@@ -2,7 +2,7 @@
 (() => {
   // demo:demo:published
   var BASE = "/agents-web-components/demo";
-  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget-changes/index.html", "/scenarios/widget-changes/", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/subagent-stop/index.html", "/scenarios/subagent-stop/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/nested-arguments/index.html", "/scenarios/nested-arguments/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/approval-elsewhere/index.html", "/scenarios/approval-elsewhere/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/page-lang.js", "/app/scenarios.js", "/app/state-styles.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-IUXTTBNP.js", "/agents-web-components.chunks/chunk-27CXD4QM.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-5CDMPMZS.js", "/agents-web-components.chunks/chunk-CSQ6YAKU.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-FEQJXQSE.js", "/agents-web-components.chunks/chunk-GUIRY6TA.js", "/agents-web-components.chunks/chunk-M3PT6CL2.js", "/agents-web-components.chunks/chunk-N56AOA6C.js", "/agents-web-components.chunks/chunk-P5W6JR2P.js", "/agents-web-components.chunks/chunk-PM67SLFD.js", "/agents-web-components.chunks/chunk-QI5Q3ODT.js", "/agents-web-components.chunks/chunk-RJUR73ZQ.js", "/agents-web-components.chunks/chunk-U4MOEPLY.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-UC6NDNQA.js", "/agents-web-components.chunks/chunk-WTI3HE3K.js", "/agents-web-components.chunks/chunk-XAMF2BFC.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-FKJH2FRA.js", "/agents-web-components.chunks/mentions_menu_view-WPUUAQHA.js", "/agents-web-components.chunks/routines_panel-AULV4KTA.js", "/agents-web-components.chunks/skill_editor_panel-NJ7PREFF.js", "/agents-web-components.chunks/skills_menu_view-DWYFQJYR.js", "/agents-web-components.chunks/subagent_feed-NJPUD6GL.js", "/agents-web-components.chunks/upload_tray-5AT5FVEF.js", "/agents-web-components.chunks/voice_mic-CD4G5DDA.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
+  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget-changes/index.html", "/scenarios/widget-changes/", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/subagent-stop/index.html", "/scenarios/subagent-stop/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/nested-arguments/index.html", "/scenarios/nested-arguments/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/approval-elsewhere/index.html", "/scenarios/approval-elsewhere/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/page-lang.js", "/app/scenarios.js", "/app/state-styles.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-IUXTTBNP.js", "/agents-web-components.chunks/chunk-27CXD4QM.js", "/agents-web-components.chunks/chunk-2UKZ27QE.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-5CDMPMZS.js", "/agents-web-components.chunks/chunk-7N4BEQ5X.js", "/agents-web-components.chunks/chunk-CSQ6YAKU.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-FEQJXQSE.js", "/agents-web-components.chunks/chunk-GUIRY6TA.js", "/agents-web-components.chunks/chunk-M3PT6CL2.js", "/agents-web-components.chunks/chunk-N56AOA6C.js", "/agents-web-components.chunks/chunk-PM67SLFD.js", "/agents-web-components.chunks/chunk-RDXDMZNA.js", "/agents-web-components.chunks/chunk-RJUR73ZQ.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-UC6NDNQA.js", "/agents-web-components.chunks/chunk-WTI3HE3K.js", "/agents-web-components.chunks/chunk-XAMF2BFC.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-TW3OKXTA.js", "/agents-web-components.chunks/mentions_menu_view-WPUUAQHA.js", "/agents-web-components.chunks/routines_panel-LLSULXAX.js", "/agents-web-components.chunks/skill_editor_panel-7RX3QONU.js", "/agents-web-components.chunks/skills_menu_view-DWYFQJYR.js", "/agents-web-components.chunks/subagent_feed-6VP7ROJY.js", "/agents-web-components.chunks/upload_tray-P6BYR5E6.js", "/agents-web-components.chunks/voice_mic-IHK5OKM7.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
 
   // demo/remote-images.mjs
   var REMOTE_ORIGIN = "https://images.example";
@@ -1143,7 +1143,7 @@ data: ${body3}
     const given = body3.resume?.[0];
     const waiting2 = row2.run?.asked ?? null;
     if (given !== void 0 && (waiting2 === null || given.interruptId !== waiting2.id)) {
-      json(res, 404, { error: "no call is held for that approval", thread_id: threadId });
+      json(res, 404, { error: "no call is held for that answer", thread_id: threadId });
       return;
     }
     const input = Array.isArray(body3.messages) ? body3.messages : [];
@@ -2737,21 +2737,54 @@ data: ${body3}
   var id = (prefix) => `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
   var EDITOR_SKILLS = [];
   var editorNextId = 1;
-  function editorSkill(draft, scope = "personal") {
-    const skill = { ...draft, id: String(editorNextId), enabled: true, scope };
+  function editorSkill(draft, scope = "personal", by = "me") {
+    const skill = { ...draft, id: String(editorNextId), enabled: true, scope, by };
     editorNextId += 1;
     EDITOR_SKILLS.push(skill);
     return skill;
   }
+  var editorVisible = () => EDITOR_SKILLS.filter((skill) => skill.scope === "shared" || skill.by === "me");
+  var editorMoves = (req) => req.headers["x-demo-skills"] ?? "both";
+  function skillEntry({ by: _by, ...skill }, moves) {
+    if (moves === "older") {
+      return skill;
+    }
+    const to = skill.scope === "shared" ? "personal" : "shared";
+    return { ...skill, scopes: to === "shared" && moves === "may-not-share" ? [] : [to] };
+  }
+  function colleaguesSkills() {
+    const flags = { userInvocable: true, modelInvocable: true };
+    for (const [name, by] of [["weekly-report", "colleague"], ["house-style", null]]) {
+      if (!EDITOR_SKILLS.some((skill) => skill.name === name && skill.by === by)) {
+        const description = `A colleague's shared skill, /${name}.`;
+        editorSkill({ name, description, body: "Collect the tickets.", ...flags }, "shared", by);
+      }
+    }
+  }
+  function editorNameTaken({ name, scope, by = "me", id: id2 }) {
+    return EDITOR_SKILLS.some(
+      (each) => each.name === name && each.id !== id2 && each.scope === scope && (scope === "shared" || each.by === by)
+    );
+  }
+  function moveRefusal(skill, scope, moves) {
+    if (moves === "refuse") {
+      return [403, { error: "This skill may not be written by this caller." }];
+    }
+    if (scope === "personal" && skill.by === null) {
+      return [400, { error: "Nobody made this skill, so turn it off instead.", field: "scope" }];
+    }
+    return editorNameTaken({ ...skill, scope }) ? [400, { error: `Another skill in the same scope is already named '${skill.name}'.`, field: "name" }] : null;
+  }
   function editorRefusal(draft) {
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(draft.name ?? "")) {
-      return `Skill name '${draft.name ?? ""}' must be kebab-case: lowercase letters, digits and single hyphens.`;
+      const error = `Skill name '${draft.name ?? ""}' must be kebab-case: lowercase letters, digits and single hyphens.`;
+      return { error, field: "name" };
     }
     if ((draft.description ?? "").trim() === "") {
-      return "A skill needs a description.";
+      return { error: "A skill needs a description.", field: "description" };
     }
-    if (EDITOR_SKILLS.some((skill) => skill.name === draft.name && skill.id !== draft.id)) {
-      return `A skill named '${draft.name}' already exists.`;
+    if (editorNameTaken(draft)) {
+      return { error: `Another skill in the same scope is already named '${draft.name}'.`, field: "name" };
     }
     return null;
   }
@@ -2760,10 +2793,11 @@ data: ${body3}
       res.writeHead(status, { "Content-Type": "application/json" });
       res.end(JSON.stringify(body4));
     };
+    const moves = editorMoves(req);
     if (req.method === "GET" && path === "/skills/") {
       json4(
         200,
-        EDITOR_SKILLS.filter((skill) => skill.enabled && skill.userInvocable).map((skill) => ({
+        editorVisible().filter((skill) => skill.enabled && skill.userInvocable).map((skill) => ({
           name: skill.name,
           title: skill.name,
           description: skill.description
@@ -2772,7 +2806,11 @@ data: ${body3}
       return;
     }
     if (req.method === "GET") {
-      json4(200, { skills: EDITOR_SKILLS });
+      const createScopes = moves === "may-not-share" ? ["personal"] : ["personal", "shared"];
+      json4(200, {
+        skills: editorVisible().map((skill) => skillEntry(skill, moves)),
+        ...moves === "older" ? {} : { createScopes }
+      });
       return;
     }
     if (req.headers["x-csrftoken"] === void 0) {
@@ -2786,13 +2824,19 @@ data: ${body3}
     req.on("end", () => {
       const draft = JSON.parse(body3 || "{}");
       const id2 = path.slice("/skills/editor/".length).replace(/\/$/, "");
+      if (path === "/skills/colleagues/") {
+        colleaguesSkills();
+        json4(200, {});
+        return;
+      }
       if (req.method === "POST") {
-        const refusal2 = editorRefusal(draft);
+        const { scope = "personal", ...fields2 } = draft;
+        const refusal2 = editorRefusal({ ...fields2, scope });
         if (refusal2 !== null) {
-          json4(400, { error: refusal2 });
+          json4(400, refusal2);
           return;
         }
-        json4(201, editorSkill(draft));
+        json4(201, skillEntry(editorSkill(fields2, scope), moves));
         return;
       }
       const index = EDITOR_SKILLS.findIndex((skill) => skill.id === id2);
@@ -2801,18 +2845,32 @@ data: ${body3}
         return;
       }
       const current = EDITOR_SKILLS[index];
+      if (req.method === "PATCH" && draft.scope !== void 0) {
+        setTimeout(() => {
+          const refusal2 = moveRefusal(current, draft.scope, moves);
+          if (refusal2 !== null) {
+            json4(...refusal2);
+            return;
+          }
+          current.scope = draft.scope;
+          const seen = editorVisible().includes(current);
+          json4(200, { ...skillEntry(current, moves), ...seen ? {} : { scopes: [] } });
+        }, 900);
+        return;
+      }
       if (req.method === "PATCH") {
-        EDITOR_SKILLS[index] = { ...current, enabled: draft.enabled === true };
-        json4(200, EDITOR_SKILLS[index]);
+        current.enabled = draft.enabled === true;
+        json4(200, skillEntry(current, moves));
         return;
       }
-      const refusal = editorRefusal({ ...draft, id: id2 });
+      const { scope: _scope, ...fields } = draft;
+      const refusal = editorRefusal({ ...current, ...fields });
       if (refusal !== null) {
-        json4(400, { error: refusal });
+        json4(400, refusal);
         return;
       }
-      EDITOR_SKILLS[index] = { ...current, ...draft, id: id2, enabled: current.enabled };
-      json4(200, EDITOR_SKILLS[index]);
+      Object.assign(current, fields, { id: id2 });
+      json4(200, skillEntry(current, moves));
     });
   }
   var CONNECTOR_TOOLS = {
@@ -5052,7 +5110,7 @@ data: ${body3}
       mentionsRoute(res, new URL(req.url, "http://demo").searchParams);
       return;
     }
-    if (path === "/skills/" || path.startsWith("/skills/editor/")) {
+    if (path === "/skills/" || path === "/skills/colleagues/" || path.startsWith("/skills/editor/")) {
       editorRoute(req, res, path);
       return;
     }

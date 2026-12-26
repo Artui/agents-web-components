@@ -138,7 +138,7 @@ export const SCENARIOS = [
     title: "The skill editor",
     since: "0.7.0",
     summary:
-      "A caller's own stored skills: the Skills button and the palette's Manage skills row open a full-panel editor, writes carry the live CSRF header, and a skill the agent saves reaches the palette without a reload (0.7.0).",
+      "A caller's own stored skills: the Skills button and the palette's Manage skills row open a full-panel editor, writes carry the live CSRF header, and a skill the agent saves reaches the palette without a reload (0.7.0). A skill's form shares it and takes it back, and a new one is personal or the company's (0.73.0).",
     prompts: [["Draft one with the agent", "/create-skill"]],
     attrs: {
       "data-skills-url": "/agents-web-components/demo/skills/",

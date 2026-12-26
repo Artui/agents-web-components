@@ -3104,7 +3104,7 @@ badge.</p>
 <tr>
 <td><code>skillReach</code></td>
 <td><code>Who can use it</code></td>
-<td>The group of the two reach flags.</td>
+<td>The group of whose a skill is, or is to be, and of the two reach flags.</td>
 </tr>
 <tr>
 <td><code>skillInMenu</code></td>
@@ -3170,6 +3170,81 @@ badge.</p>
 <td><code>skillTurnedOff</code></td>
 <td><code>/{name} is off</code></td>
 <td>Status line after turning a skill off. Token: <code>{name}</code>.</td>
+</tr>
+<tr>
+<td><code>skillShare</code></td>
+<td><code>Share</code></td>
+<td>Shares a personal skill, in the editor, and agrees to it in the question.</td>
+</tr>
+<tr>
+<td><code>skillSharePrompt</code></td>
+<td><code>Share /{name}?</code></td>
+<td>The question before a skill is shared. Token: <code>{name}</code>.</td>
+</tr>
+<tr>
+<td><code>skillShareWho</code></td>
+<td><code>Everyone who sees the shared skills here can use it, and can have the agent repeat its instructions.</code></td>
+<td>Under that question: who gets the skill.</td>
+</tr>
+<tr>
+<td><code>skillShareCheck</code></td>
+<td><code>Check the instructions for private details first.</code></td>
+<td>Under that question: what to look for.</td>
+</tr>
+<tr>
+<td><code>skillShareAgent</code></td>
+<td><code>The agent may also load it on its own for any of them.</code></td>
+<td>Under that question, for a skill the agent may load on its own.</td>
+</tr>
+<tr>
+<td><code>skillSharing</code></td>
+<td><code>Sharing...</code></td>
+<td>While a skill is being shared.</td>
+</tr>
+<tr>
+<td><code>skillShared</code></td>
+<td><code>/{name} is shared</code></td>
+<td>Status line after sharing a skill. Token: <code>{name}</code>.</td>
+</tr>
+<tr>
+<td><code>skillShareFailed</code></td>
+<td><code>The skill could not be shared.</code></td>
+<td>Shown for a refused share whose answer carried no message.</td>
+</tr>
+<tr>
+<td><code>skillUnshare</code></td>
+<td><code>Stop sharing</code></td>
+<td>Takes a shared skill back, in the editor, and agrees to it in the question.</td>
+</tr>
+<tr>
+<td><code>skillUnsharePrompt</code></td>
+<td><code>Stop sharing /{name}?</code></td>
+<td>The question before a skill is taken back. Token: <code>{name}</code>.</td>
+</tr>
+<tr>
+<td><code>skillUnshareWho</code></td>
+<td><code>Everyone else loses it, and it returns to the person who made it. If that is not you, it leaves your list.</code></td>
+<td>Under that question: what happens to the skill.</td>
+</tr>
+<tr>
+<td><code>skillUnsharing</code></td>
+<td><code>Taking it back...</code></td>
+<td>While a skill is being taken back.</td>
+</tr>
+<tr>
+<td><code>skillUnshared</code></td>
+<td><code>/{name} is no longer shared</code></td>
+<td>Status line after taking a skill back. Token: <code>{name}</code>.</td>
+</tr>
+<tr>
+<td><code>skillUnshareFailed</code></td>
+<td><code>The skill could not be taken back.</code></td>
+<td>Shown for a refused take back whose answer carried no message.</td>
+</tr>
+<tr>
+<td><code>skillMoveUnsaved</code></td>
+<td><code>Save your changes first. This applies to the skill as it is saved.</code></td>
+<td>Under Share or Stop sharing while the form holds changes, which turn the button off.</td>
 </tr>
 <tr>
 <td><code>skillsUnavailable</code></td>

@@ -1,15 +1,17 @@
 // The editor elements: <ag-ui-routines>, <ag-ui-skills> and <ag-ui-connectors>
 // mounted away from the chat. /editors/ binds both to a chat that hands its editors to the page
 // (data-editors="external"); /editors/?alone mounts them with only their URL
-// and their own CSRF token, no chat on the page.
+// and their own CSRF token, no chat on the page, and &narrow gives each a column of 240px.
 import { defineChat } from "/agents-web-components/demo/bundle.js";
 import { defineConnectors } from "/agents-web-components/demo/connectors.bundle.js";
 import { defineRoutines } from "/agents-web-components/demo/routines.bundle.js";
 import { defineSkills } from "/agents-web-components/demo/skills.bundle.js";
 
-const alone = new URLSearchParams(location.search).has("alone");
+const params = new URLSearchParams(location.search);
+const alone = params.has("alone");
+const narrow = params.has("narrow");
 const main = document.getElementById("main");
-document.getElementById(alone ? "nav-alone" : "nav-bound").setAttribute("aria-current", "page");
+document.getElementById(narrow ? "nav-narrow" : alone ? "nav-alone" : "nav-bound").setAttribute("aria-current", "page");
 
 const routines = document.createElement("ag-ui-routines");
 const skills = document.createElement("ag-ui-skills");
@@ -19,6 +21,7 @@ connectors.style.flex = "1 1 auto";
 
 if (alone) {
   main.classList.add("alone");
+  main.classList.toggle("narrow", narrow);
   routines.setAttribute("data-routines-url", "/agents-web-components/demo/routines/routines/");
   skills.setAttribute("data-skill-editor-url", "/agents-web-components/demo/skills/editor/");
   skills.setAttribute("data-csrf-token", "demo-token");
@@ -71,6 +74,11 @@ document.addEventListener("ag-ui-routines-open-thread", (event) => {
 document.addEventListener("ag-ui-open-editor", (event) => {
   const card = document.getElementById(`${event.detail.editor}-card`);
   card?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+});
+document.getElementById("colleagues").addEventListener("click", async () => {
+  await fetch("/agents-web-components/demo/skills/colleagues/", { method: "POST", headers: { "X-CSRFToken": "demo-token" } });
+  // The list is read again as if the page were opened now.
+  location.reload();
 });
 defineRoutines();
 defineSkills();

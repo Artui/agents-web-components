@@ -737,6 +737,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#sharing-a-skill-and-taking-it-back" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sharing a skill, and taking it back
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#styling-the-editor" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2188,6 +2199,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#sharing-a-skill-and-taking-it-back" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sharing a skill, and taking it back
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#styling-the-editor" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2389,12 +2411,40 @@ may be an internal name rather than words for a user. The same keys work on <cod
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="s2">"skillScope:team"</span><span class="o">:</span><span class="w"> </span><span class="s2">"Team"</span><span class="p">,</span>
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="p">};</span>
 </code></pre></div>
+<h4 id="sharing-a-skill-and-taking-it-back">Sharing a skill, and taking it back<a class="headerlink" href="#sharing-a-skill-and-taking-it-back" title="Permanent link">&para;</a></h4>
+<p>A server whose skill policy can move a skill says so on each entry with <code>scopes</code>, the scopes the caller
+may move it to, and on the list with <code>createScopes</code>, the scopes a new skill may have
+(<a href="../contract/skill-editor/#scopes">the contract</a>). The form's "Who can use it" then shows it:</p>
+<ul>
+<li><strong>A stored skill</strong> has its badge there and, where the server allows the move, <strong>Share</strong> (from
+  <code>"personal"</code> to <code>"shared"</code>) or <strong>Stop sharing</strong> (back). Either asks first. The question before a share
+  says that everyone who sees the shared skills gets it and can have the agent repeat its
+  instructions, that they should be checked for private details, and, for a skill the agent may load on its
+  own, that it may do so for them too. The question before a take back says that everyone else loses the
+  skill and that it returns to the person who made it.</li>
+<li><strong>A new skill</strong> has a choice of scope where <code>createScopes</code> holds two or more, with the first, the server's
+  default, chosen. A scope is offered by its <code>skillScope:&lt;value&gt;</code> word; where one has none there is no
+  choice, and the server's default applies.</li>
+</ul>
+<p>The move is of the skill as it is saved, so the button is off while the form holds changes, and a line
+says to save them first. When it is done, the list and the <code>/</code> palette are read again: a colleague's skill
+that was taken back is then gone from the list. A refusal stays on the form with the server's message,
+under Name when the name is taken in the other scope.</p>
+<p>There is nothing to switch on in the page, and nothing to switch it off: the server's policy decides, and
+one that sends neither key has the form without this part. What "shared" means is the server's too. The words
+assume that it is everyone who sees the shared skills; when yours is a team or a tenant, override
+<code>skillShareWho</code> and <code>skillUnshareWho</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">strings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="s2">"skillScope:shared"</span><span class="o">:</span><span class="w"> </span><span class="s2">"Team"</span><span class="p">,</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="nx">skillShareWho</span><span class="o">:</span><span class="w"> </span><span class="s2">"Everyone in your team can use it, and can have the agent repeat its instructions."</span><span class="p">,</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="p">};</span>
+</code></pre></div>
 <p><strong>Writes are CSRF-checked by default</strong> on the server, and each one sends <code>headers</code> and
 <code>getHeaders()</code> as read at that moment, so a <code>getHeaders</code> returning the current CSRF token is all a
 host needs:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">getHeaders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="s2">"X-CSRFToken"</span><span class="o">:</span><span class="w"> </span><span class="nx">readCookie</span><span class="p">(</span><span class="s2">"csrftoken"</span><span class="p">)</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="c1">// names per the server (the django-ag-ui profile)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">getHeaders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="s2">"X-CSRFToken"</span><span class="o">:</span><span class="w"> </span><span class="nx">readCookie</span><span class="p">(</span><span class="s2">"csrftoken"</span><span class="p">)</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="c1">// names per the server (the django-ag-ui profile)</span>
 </code></pre></div>
-<p>The palette catches up without a reload: after each save from the editor, on every change of
+<p>The palette catches up without a reload: after each save or move from the editor, on every change of
 <code>user-key</code>, and whenever a run sends <code>ag_ui.skills_changed</code> CUSTOM event (still
 forwarded to the page as <code>ag-ui-custom</code>). A <code>user-key</code> handover also closes the editor and drops
 what it held, the previous principal's skill bodies included.</p>
@@ -2402,9 +2452,9 @@ what it held, the previous principal's skill bodies included.</p>
 <p>Each row, field and button of the editor is a part, on <code>&lt;ag-ui-chat&gt;</code> and on <code>&lt;ag-ui-skills&gt;</code> alike.
 <code>editor-button</code>, <code>editor-label</code>, <code>editor-hint</code> and <code>editor-error</code> are shared with the routines, and
 each has a name of its own beside it:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">ag-ui-skills</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">editor-button</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">border-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nt">ag-ui-skills</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">skill-save</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="kc">rebeccapurple</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nt">ag-ui-skills</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">skill-row-off</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">opacity</span><span class="p">:</span><span class="w"> </span><span class="mf">0.7</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nt">ag-ui-skills</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">editor-button</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">border-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nt">ag-ui-skills</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">skill-save</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="kc">rebeccapurple</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nt">ag-ui-skills</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">skill-row-off</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">opacity</span><span class="p">:</span><span class="w"> </span><span class="mf">0.7</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <p>A state has its own part, since no attribute selector can follow <code>::part()</code>: <code>skill-row-off</code> on a
 skill that is off, <code>skill-input-invalid</code> on a field the server refused. The whole list is in the
@@ -2413,7 +2463,7 @@ skill that is off, <code>skill-input-invalid</code> on a field the server refuse
 <p>A server that serves routines gives a caller's routines: prompts the agent
 runs on a schedule. Point <code>data-routines-url</code> at that mount's <code>routines/</code> route and the header
 gains a Routines button that opens them in the full-panel view:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-routines-url</span><span class="o">=</span><span class="s">"/agent/routines/"</span> <span class="na">data-threads-url</span><span class="o">=</span><span class="s">"/agent/threads/"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-routines-url</span><span class="o">=</span><span class="s">"/agent/routines/"</span> <span class="na">data-threads-url</span><span class="o">=</span><span class="s">"/agent/threads/"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>Each row says its name, the first line of what it asks, its schedule in words (in the routine's
 own timezone, named when it is not the viewer's), its next run in the viewer's time ("your time"
@@ -2447,11 +2497,11 @@ view; a principal change closes it.</p>
 <h4 id="styling-a-routines-row">Styling a routine's row<a class="headerlink" href="#styling-a-routines-row" title="Permanent link">&para;</a></h4>
 <p>The row's parts let a page lay it out again, on <code>&lt;ag-ui-chat&gt;</code> and on <code>&lt;ag-ui-routines&gt;</code> alike. On a
 narrow page, this puts the last result and the buttons above the text, each across the whole row:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">@</span><span class="k">media</span><span class="w"> </span><span class="o">(</span><span class="nt">max-width</span><span class="o">:</span><span class="w"> </span><span class="nt">480px</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nt">ag-ui-routines</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">routine-row-button</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">order</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">  </span><span class="nt">ag-ui-routines</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">routine-actions</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">flex-direction</span><span class="p">:</span><span class="w"> </span><span class="kc">column</span><span class="p">;</span><span class="w"> </span><span class="k">align-items</span><span class="p">:</span><span class="w"> </span><span class="kc">stretch</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">  </span><span class="nt">ag-ui-routines</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">routine-buttons</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">margin-inline-start</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">flex-wrap</span><span class="p">:</span><span class="w"> </span><span class="kc">wrap</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">@</span><span class="k">media</span><span class="w"> </span><span class="o">(</span><span class="nt">max-width</span><span class="o">:</span><span class="w"> </span><span class="nt">480px</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nt">ag-ui-routines</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">routine-row-button</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">order</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span><span class="nt">ag-ui-routines</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">routine-actions</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">flex-direction</span><span class="p">:</span><span class="w"> </span><span class="kc">column</span><span class="p">;</span><span class="w"> </span><span class="k">align-items</span><span class="p">:</span><span class="w"> </span><span class="kc">stretch</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">  </span><span class="nt">ag-ui-routines</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">routine-buttons</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">margin-inline-start</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">flex-wrap</span><span class="p">:</span><span class="w"> </span><span class="kc">wrap</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="p">}</span>
 </code></pre></div>
 <p><code>routine-row-button</code> is the button that opens the routine, <code>routine-actions</code> the box with the last
 result and the buttons, and <code>routine-buttons</code> the box around the buttons alone, which by default keeps
@@ -2465,14 +2515,14 @@ its exact minute as an option of its own, never rounded. The timezone is a text 
 the browser's IANA zones (<code>Intl.supportedValuesOf("timeZone")</code>), set to the viewer's zone on a
 new routine; an unknown zone is refused by the server, in its words.</p>
 <p>Either field can be replaced by a control of your own, slotted on the element:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-routines-url</span><span class="o">=</span><span class="s">"/agent/routines/"</span><span class="p">&gt;</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>  <span class="p">&lt;</span><span class="nt">select</span> <span class="na">slot</span><span class="o">=</span><span class="s">"routine-time"</span> <span class="na">aria-label</span><span class="o">=</span><span class="s">"Run at"</span><span class="p">&gt;</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>    <span class="p">&lt;</span><span class="nt">option</span><span class="p">&gt;</span>07:00<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;&lt;</span><span class="nt">option</span><span class="p">&gt;</span>08:00<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;&lt;</span><span class="nt">option</span><span class="p">&gt;</span>18:00<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;</span>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>  <span class="p">&lt;/</span><span class="nt">select</span><span class="p">&gt;</span>
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>  <span class="p">&lt;</span><span class="nt">select</span> <span class="na">slot</span><span class="o">=</span><span class="s">"routine-timezone"</span> <span class="na">aria-label</span><span class="o">=</span><span class="s">"Timezone"</span><span class="p">&gt;</span>
-<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>    <span class="p">&lt;</span><span class="nt">option</span><span class="p">&gt;</span>UTC<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;&lt;</span><span class="nt">option</span><span class="p">&gt;</span>Europe/Paris<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;</span>
-<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>  <span class="p">&lt;/</span><span class="nt">select</span><span class="p">&gt;</span>
-<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-routines-url</span><span class="o">=</span><span class="s">"/agent/routines/"</span><span class="p">&gt;</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>  <span class="p">&lt;</span><span class="nt">select</span> <span class="na">slot</span><span class="o">=</span><span class="s">"routine-time"</span> <span class="na">aria-label</span><span class="o">=</span><span class="s">"Run at"</span><span class="p">&gt;</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>    <span class="p">&lt;</span><span class="nt">option</span><span class="p">&gt;</span>07:00<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;&lt;</span><span class="nt">option</span><span class="p">&gt;</span>08:00<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;&lt;</span><span class="nt">option</span><span class="p">&gt;</span>18:00<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>  <span class="p">&lt;/</span><span class="nt">select</span><span class="p">&gt;</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>  <span class="p">&lt;</span><span class="nt">select</span> <span class="na">slot</span><span class="o">=</span><span class="s">"routine-timezone"</span> <span class="na">aria-label</span><span class="o">=</span><span class="s">"Timezone"</span><span class="p">&gt;</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>    <span class="p">&lt;</span><span class="nt">option</span><span class="p">&gt;</span>UTC<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;&lt;</span><span class="nt">option</span><span class="p">&gt;</span>Europe/Paris<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>  <span class="p">&lt;/</span><span class="nt">select</span><span class="p">&gt;</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <table>
 <thead>
