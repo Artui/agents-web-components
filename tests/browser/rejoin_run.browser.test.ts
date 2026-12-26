@@ -108,6 +108,21 @@ function waiting(el: AgUiChat): string[] {
   return [...chips].filter((chip) => chip.offsetHeight > 0).map((chip) => chip.textContent ?? "");
 }
 
+/** `text` typed into the composer and sent with Enter, which queues it behind a run. */
+function type(el: AgUiChat, text: string): void {
+  const input = el.shadowRoot?.querySelector("textarea");
+  if (input === null || input === undefined) {
+    throw new Error("no composer");
+  }
+  input.value = text;
+  input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+}
+
+/** The last message of each request, which is the question it asks. */
+function asked(server: Server): unknown[] {
+  return posted(server).map((messages) => messages.at(-1)?.content);
+}
+
 describe("joining a run", () => {
   it("shows the whole thread, in order and once", async () => {
     const { el } = await opened(() => sse(secondTurn.replay));
@@ -203,6 +218,57 @@ describe("a new question the server refuses because a run holds the thread", () 
   });
 });
 
+describe("the order of the row when a question is handed back", () => {
+  const busy = (run: string) => () => json(409, { error: "busy", thread_id: THREAD, run_id: run });
+  const answered = (run: string) => () => sse(finishedRun(run, `Answer ${run}`, THREAD));
+
+  it("puts a refused new question ahead of the ones typed after it, each time", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { el, server } = mount();
+    const replays: Live[] = [];
+    let refuse = (): void => {};
+    const refusal = new Promise<void>((resolve) => {
+      refuse = resolve;
+    });
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      const response = await server.handle(url, init);
+      await (url === "/agent/" ? refusal : undefined);
+      return response;
+    });
+    const joins = (init: RequestInit | undefined) => {
+      const replay = live(init, "");
+      replays.push(replay);
+      return replay.response;
+    };
+    const end = (replay: Live | undefined): void => {
+      replay?.push(secondTurn.replay);
+      replay?.end();
+    };
+    server.starts.push(busy("t-second-2"), busy("t-second-3"));
+    server.starts.push(answered("a1"), answered("a2"), answered("a3"));
+    server.replays.push(joins, joins);
+    await el.switchThread(THREAD);
+
+    type(el, "First");
+    await vi.waitFor(() => expect(asked(server)).toEqual(["First"]));
+    type(el, "Second");
+    type(el, "Third");
+    expect(waiting(el)).toEqual(["Second", "Third"]);
+    refuse();
+    await vi.waitFor(() => expect(waiting(el)).toEqual(["First", "Second", "Third"]));
+    await vi.waitFor(() => expect(replays).toHaveLength(1));
+    end(replays[0]);
+    await vi.waitFor(() => expect(replays).toHaveLength(2));
+    expect(asked(server)).toEqual(["First", "First"]);
+    expect(waiting(el)).toEqual(["First", "Second", "Third"]);
+    end(replays[1]);
+
+    await vi.waitFor(() => expect(drawn(el)).toContain("Answer a3"));
+    expect(asked(server)).toEqual(["First", "First", "First", "Second", "Third"]);
+    expect(waiting(el)).toEqual([]);
+  });
+});
+
 describe("a Retry the server refuses because a run holds the thread", () => {
   const FILE = { id: "f1", name: "plan.png", mime: "image/png", size: 1 };
   const ANA = { id: "42", kind: "person", label: "Ana Silva", text: "@Ana Silva" };
@@ -270,9 +336,9 @@ describe("a Retry the server refuses because a run holds the thread", () => {
       metadata: { attachments: [FILE], mentions: [ANA] },
     });
     expect(sent.filter(({ content }) => content === QUESTION)).toHaveLength(1);
-    const asked = drawn(el).filter((text) => text.startsWith(QUESTION));
-    expect(asked).toHaveLength(1);
-    expect(asked[0]).toContain(FILE.name);
+    const bubbles = drawn(el).filter((text) => text.startsWith(QUESTION));
+    expect(bubbles).toHaveLength(1);
+    expect(bubbles[0]).toContain(FILE.name);
     expect(transcript(el).querySelector(".mention")?.textContent).toBe(ANA.text);
   });
 
@@ -290,6 +356,24 @@ describe("a Retry the server refuses because a run holds the thread", () => {
     expect(waiting(el)).toEqual([]);
     expect(posted(server)).toHaveLength(2);
     expect(drawn(el).filter((text) => text.startsWith(QUESTION))).toHaveLength(1);
+  });
+
+  it("goes out ahead of a question typed while the thread was on its way", async () => {
+    const { el, server, joined } = await retried(() => json(503, { error: "down" }));
+    type(el, "Second question");
+    expect(waiting(el)).toEqual(["Second question"]);
+
+    joined.push(opening);
+    await vi.waitFor(() => expect(waiting(el)).toEqual([QUESTION, "Second question"]));
+    server.starts.push(
+      () => sse(finishedRun("r9", "Asked her", THREAD)),
+      () => sse(finishedRun("r10", "And that", THREAD)),
+    );
+    joined.push(rest);
+    joined.end();
+
+    await vi.waitFor(() => expect(drawn(el)).toContain("And that"));
+    expect(asked(server)).toEqual([QUESTION, QUESTION, QUESTION, "Second question"]);
   });
 
   it("keeps the question on screen, with its Retry, when joining that run fails", async () => {
@@ -363,8 +447,8 @@ describe("a Retry the server refuses because a run holds the thread", () => {
     });
     // With the thread the snapshot redrew.
     expect(history.map(({ id }) => id)).toContain("u-t-second-2");
-    const asked = [...transcript(el).querySelectorAll(".message--user")].at(-1);
-    expect(asked?.textContent).toContain(QUESTION);
+    const last = [...transcript(el).querySelectorAll(".message--user")].at(-1);
+    expect(last?.textContent).toContain(QUESTION);
   });
 });
 

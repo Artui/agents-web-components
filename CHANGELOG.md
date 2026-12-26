@@ -26,6 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none. A host that drives `AgUiClient` itself gets `onMessagesSnapshot` a second time then, with the
   question in the list, and no `onTurnRefused`.
 
+- **A question the server refused goes out before the ones typed after it.** While another tab's run holds the thread,
+  the refused question, new or asked again with Retry, was put behind a question typed in the meantime, so that one was
+  asked first. It now waits at the front, and returns there if it is refused again.
+
+  Host opt-in: none.
+
 ## [0.74.0] — 2026-12-26
 
 ### Fixed

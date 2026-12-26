@@ -1454,7 +1454,8 @@ export class AgUiChat extends HTMLElement {
         this.#transcript.showPending();
       },
       park: (turn) => {
-        this.#queued.push(turn);
+        // Ahead of the row: what is there was typed after this one was asked.
+        this.#queued.unshift(turn);
         this.#renderQueued();
       },
     });
