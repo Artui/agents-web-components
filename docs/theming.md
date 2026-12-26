@@ -68,10 +68,10 @@ tokens move it, under every theme:
 
 In the default theme a filled button is the main action, a hairline the other ones, a red outline
 one that takes something away, and a red fill the button that confirms it. An action repeated on
-every row has no line until the pointer is over it. A label (a skill's scope, a connector's tag) is
-a soft wash with no line, and is fully round, as is a day you can pick. The editors' checkboxes take
-`--ag-ui-accent` there. `classic`, `code`, `soft` and `ledger` share the sizes and keep their own
-looks.
+every row has no line, and gets a soft wash under the pointer. A label (a skill's scope, a
+connector's tag) is a soft wash with no line, and is fully round, as is a day you can pick. A chosen
+day or tool permission is filled with `--ag-ui-accent`, and the editors' checkboxes take it too.
+`classic`, `code`, `soft` and `ledger` share the sizes and keep their own looks.
 
 ## Themes
 
@@ -170,7 +170,12 @@ it is white in the light scheme and near-black (`#111111`) in the dark one, whos
 light red; `classic` has one danger colour and keeps white. Once you set `--ag-ui-danger` it is
 white in both schemes, so set `--ag-ui-on-danger` too when your danger colour is a light one. The
 count on an unread badge (`--ag-ui-badge-fg`) follows the same rule, and is white once you set
-`--ag-ui-badge-bg`.
+`--ag-ui-badge-bg`. The filled button that confirms in the Skills, Routines and Connectors editors is
+the exception: its text is white or black by the luminance of your danger colour, as on the accent.
+
+All of this needs a plain colour. When `--ag-ui-danger` or `--ag-ui-badge-bg` is a gradient, no text
+colour can be worked out from it and the text takes the colour of what is around it, so set
+`--ag-ui-on-danger` or `--ag-ui-badge-fg` as well.
 
 ### Keeping a brand accent on the header
 

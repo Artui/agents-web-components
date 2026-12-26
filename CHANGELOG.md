@@ -22,22 +22,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   buttons of a row are one height (30px, up to 6px more than before), a label is 20px, and the main action of a footer
   no longer ends alone on a second line in a narrow panel. In the default theme a label is a soft wash without a line,
   so it no longer reads as a button; *Cancel*, *Connect* and the actions of a form have a line; a skill's *Turn off*
-  and a connector's *Remove* are outlined in red; the button that confirms a delete or a sign-out is filled; and a chosen day or tool permission
-  is a wash. `classic`, `code`, `soft` and `ledger` keep their looks.
+  and a connector's *Remove* are outlined in red; and the button that confirms a delete, a sign-out, a routine's grant
+  or a move to another scope is filled. `classic`, `code`, `soft` and `ledger` keep their looks. The words on a filled
+  red one are white or black by the red's own luminance.
 
   Host opt-in: none. Every token, part and slot keeps its name. A themed host may notice two things: a `::part()` rule
   that made these buttons shorter than 30px with `padding` now needs `min-height` as well, or
-  `--ag-ui-control-size-md`; and a rule that sets only `color` on `routine-delete-agree` or
-  `connector-sign-out-agree` now has a red fill behind it in the default theme.
+  `--ag-ui-control-size-md`; and in the default theme a rule that sets only `color` now has a fill behind it, red on
+  `routine-delete-agree`, `routine-grant-agree` and `connector-sign-out-agree`, the accent on `skill-share-agree`.
 
 ### Fixed
 
 - **Text on the danger colour is readable in the dark scheme.** The filled *Delete* of the conversation list was white
-  on a light red (2.77:1), and so was the count on an unread badge. Both are near-black there now, at 4.5:1 or more.
-  `classic` keeps white, on its darker red.
+  on a light red (2.77:1), and so were the count on an unread badge and the microphone while it records. All are
+  near-black there now, at 4.5:1 or more. `classic` keeps white, on its darker red.
 
-  Host opt-in: none. A host that sets `--ag-ui-danger`, `--ag-ui-on-danger`, `--ag-ui-badge-bg` or `--ag-ui-badge-fg`
-  keeps the colours it had.
+  Host opt-in: none, unless your fill is not a plain colour. A host that sets `--ag-ui-danger` or `--ag-ui-badge-bg` to
+  a colour, or sets `--ag-ui-on-danger` or `--ag-ui-badge-fg`, keeps the colours it had there. One that sets
+  `--ag-ui-danger` or `--ag-ui-badge-bg` to a gradient loses the white, and needs `--ag-ui-on-danger` or
+  `--ag-ui-badge-fg` set too.
+
+- **The words on a routine's buttons stay inside the list.** In a narrow panel, long translations of *Pause*, *Run now*
+  and *Delete* made the list scroll sideways; the buttons now wrap. The two that answer *Delete* are dimmed while the
+  delete is being sent.
+
+  Host opt-in: none.
 
 - **The checkboxes of the three editors take the accent** in the default theme, a host's own `--ag-ui-accent` included,
   in place of the browser's blue.
