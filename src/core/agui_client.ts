@@ -23,7 +23,7 @@ import type { SendMessageOptions } from "./send_message_options.js";
 import { StalledStreamError } from "./stalled_stream_error.js";
 import type { ToolOutcome } from "./tool_outcome.js";
 import { type UserTurn, userTurn } from "./user_turn.js";
-import { answerUnansweredCalls } from "./utils.js";
+import { answerUnansweredCalls, metadataOrTopLevel, toolCallIds } from "./utils.js";
 
 /**
  * How long a turn refused by the run it just joined waits before it is sent
@@ -220,8 +220,9 @@ export interface AgUiClientHandlers {
    * already taken back out of the history, for the host to send again once that
    * run has ended.
    *
-   * Also for a question asked again through {@link AgUiClient.resume}, once the
-   * joined run's snapshot shows that the server does not hold it.
+   * Also for a question asked again through {@link AgUiClient.resume}, or refused
+   * in a later round, once the joined run's snapshot shows that the server does
+   * not hold it.
    */
   onTurnRefused?(
     content: string,
@@ -496,6 +497,8 @@ export class AgUiClient {
   // Interrupts a Stop closed that name no tool call, so no message in the history can answer them:
   // the next request's `resume` does, until a run starts.
   #stoppedUnnamed: readonly string[] = [];
+  // The results of calls this page ran, by call, that no run the server started was sent yet.
+  readonly #unsent = new Map<string, Message>();
 
   constructor(config: AgUiClientConfig) {
     this.#agent = config.agent;
@@ -611,8 +614,11 @@ export class AgUiClient {
     };
     this.#agent.addMessage(message);
     this.#persist();
-    const turn = { id: message.id, content, attachments, mentions, retried: false };
-    await this.#run(undefined, turn);
+    const turn = { id: message.id, content, attachments, mentions, taken: false };
+    const onStarted = (): void => {
+      turn.taken = true;
+    };
+    await this.#run({ onStarted }, turn);
   }
 
   /**
@@ -754,7 +760,12 @@ export class AgUiClient {
 
   /** Append a frontend tool result to history (used by the resume path). */
   addToolResult(toolCallId: string, content: string): void {
-    this.#agent.addMessage({ id: randomUUID(), role: "tool", content, toolCallId });
+    this.#answerCall({ id: randomUUID(), role: "tool", content, toolCallId });
+  }
+
+  #answerCall(result: Extract<Message, { role: "tool" }>): void {
+    this.#agent.addMessage(result);
+    this.#unsent.set(result.toolCallId, result);
     this.#persist();
   }
 
@@ -796,7 +807,7 @@ export class AgUiClient {
         } else if (connect || !this.#rejoin(error, turn)) {
           throw error;
         } else {
-          await this.#runLoop(undefined, true, turn?.retried === true ? turn : null);
+          await this.#runLoop(undefined, true, turn?.taken === true ? turn : null);
         }
       }
       // `@ag-ui/client` filters abort errors inside `runAgent` (it resolves
@@ -836,13 +847,13 @@ export class AgUiClient {
    *
    * Only for a client that asks to detach, since only then is the run that
    * holds the thread one this conversation can come back to, and only for the
-   * thread this client was built for. The refused `turn` is taken back out of
-   * the history and handed to the host, which sends it again once the run it
-   * joins has ended; a host action refused this way is not kept, since it is
-   * not a turn there is anywhere to put back.
+   * thread this client was built for. A `turn` refused on its first request is
+   * taken back out of the history and handed to the host, which sends it again
+   * once the run it joins has ended; a host action refused this way is not kept,
+   * since it is not a turn there is anywhere to put back.
    *
-   * A retried turn is left where it is: the send before it may have reached the
-   * server, so the joined run's snapshot settles whether it goes back.
+   * A turn the server may have taken, in an earlier round or a send that failed,
+   * is left where it is: the joined run's snapshot settles whether it goes back.
    */
   #rejoin(error: unknown, turn: Turn | null): boolean {
     const holder = this.#holder(error);
@@ -850,7 +861,7 @@ export class AgUiClient {
       return false;
     }
     this.#rejoined = holder;
-    if (turn !== null && !turn.retried) {
+    if (turn !== null && !turn.taken) {
       this.#agent.setMessages(this.#agent.messages.filter((message) => message.id !== turn.id));
       this.#persist();
       this.#handlers.onTurnRefused?.(turn.content, turn.attachments, turn.mentions);
@@ -1109,6 +1120,7 @@ export class AgUiClient {
         this.#started = true;
         if (!replay) {
           this.#stoppedUnnamed = [];
+          this.#unsent.clear();
         }
         onStarted?.();
       };
@@ -1192,14 +1204,13 @@ export class AgUiClient {
         // so the very first save of it already carries how it ended, and a
         // reload reads the card off it. A success writes no metadata at all,
         // as a server's success states none.
-        this.#agent.addMessage({
+        this.#answerCall({
           id: randomUUID(),
           role: "tool",
           content: result.content,
           toolCallId: call.id,
           ...(result.outcome === undefined ? {} : { metadata: { outcome: result.outcome } }),
         });
-        this.#persist();
         executed = true;
       }
       if (!executed) {
@@ -1239,6 +1250,7 @@ export class AgUiClient {
     let wrote = false;
     let queuedOpened = replay;
     const agent = this.#agent;
+    const unsent = this.#unsent;
     return {
       onEvent({ event }) {
         wrote ||= MESSAGE_EVENT.test(event.type);
@@ -1366,7 +1378,7 @@ export class AgUiClient {
       onSubagentErrorEvent({ event }) {
         h.onSubAgentError(event.subagentRunId, event.message, event.code ?? null);
       },
-      onMessagesSnapshotEvent({ event }) {
+      onMessagesSnapshotEvent({ event, messages }) {
         // A queued start's stream is its run log's replay, which opens on the
         // stored conversation, without the turn this round just posted: the
         // client's own history is the newer one, so that snapshot is not applied.
@@ -1380,12 +1392,20 @@ export class AgUiClient {
         // the history starts over with the screen: here and no sooner, since a replay may fail
         // first or have none. A snapshot the run sent later lacks what was replayed before it.
         const startsOver = !opened && !wrote;
-        const retried = opened ? null : refused;
+        const turn = opened ? null : refused;
+        // On the event, which the client applies once this returns.
+        event.messages = withOwnResults(event.messages as Message[], unsent);
         h.onMessagesSnapshot(event.messages as readonly Message[], !opened);
         opened = true;
-        // A retried question the server holds is in the snapshot, and would go out twice.
-        if (retried !== null && !event.messages.some(({ id }) => id === retried.id)) {
-          h.onTurnRefused?.(retried.content, retried.attachments, retried.mentions);
+        // A question the server holds is in the snapshot, and would go out twice.
+        if (turn !== null && !event.messages.some(({ id }) => id === turn.id)) {
+          if (cancelled()) {
+            // Drawing it stopped the run, so nothing sends the question again: the thread keeps it.
+            event.messages.push(...messages.filter(({ id }) => id === turn.id));
+            h.onMessagesSnapshot(event.messages as readonly Message[], true);
+          } else {
+            h.onTurnRefused?.(turn.content, turn.attachments, turn.mentions);
+          }
         }
         return startsOver ? { messages: [] } : undefined;
       },
@@ -1467,8 +1487,25 @@ export class AgUiClient {
 /** The user's turn a run asks, which a refused start hands back to the host. */
 interface Turn extends UserTurn {
   readonly id: string;
-  /** Asked before, so the server may hold it already. */
-  readonly retried: boolean;
+  /** Whether the server may hold it already: a round of it was taken, or it was asked before. */
+  readonly taken: boolean;
+}
+
+/**
+ * `sent`, a snapshot, with the `unsent` results of the calls it leaves open or has as not finished,
+ * which is how another tab answers a call it did not run.
+ */
+function withOwnResults(sent: readonly Message[], unsent: ReadonlyMap<string, Message>): Message[] {
+  const unfinished = (message: Message): boolean =>
+    metadataOrTopLevel(message, "outcome") === TOOL_OUTCOME.INTERRUPTED;
+  const settled = sent.map(
+    (message) =>
+      (message.role === "tool" && unfinished(message) && unsent.get(message.toolCallId)) || message,
+  );
+  const others = sent
+    .flatMap((message) => (message.role === "assistant" ? toolCallIds(message.toolCalls) : []))
+    .filter((id) => !unsent.has(id));
+  return [...answerUnansweredCalls(settled, (id) => unsent.get(id) as Message, new Set(others))];
 }
 
 /** The question a history ending on `last` asks again, or `null` when it ends on anything else. */
@@ -1481,7 +1518,7 @@ function retriedTurn(last: Message | undefined): Turn | null {
     content: contentToText(last.content),
     attachments: messageAttachments(last),
     mentions: messageMentions(last),
-    retried: true,
+    taken: true,
   };
 }
 

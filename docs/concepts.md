@@ -203,14 +203,22 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
   and is not reported.
 - **A start on a busy thread joins the busy run.** A send the server refuses with `409` because
   another run holds the thread (a Stop's cancel has not landed yet, or a second tab) joins that run
-  instead, and the turn waits in the composer's queue, attachments included, sent once that run
-  has ended (a turn that is only files is shown by their names); a refused `run()` action is not
-  sent again. A question asked again with Retry waits in the queue too, once the joined run's
-  snapshot has arrived and only when it lacks the question. One the server already holds is in the
-  thread, answered or not, and is not sent a second time; when the join fails before a snapshot, the
-  question stays on screen with its Retry. The server logs a run's end a moment before it lets go of
-  the thread, so a turn refused by the very run it just waited out is asked once more, a quarter
-  second later, and a second refusal is shown as the error.
+  instead, and the turn waits at the front of the composer's queue, ahead of any typed since,
+  attachments included, sent once that run has ended (a turn that is only files is shown by their
+  names); a refused `run()` action is not sent again. The server logs a run's end a moment before it
+  lets go of the thread, so a turn refused by the very run it just waited out is asked once more, a
+  quarter second later, and a second refusal is shown as the error.
+- **A question the server may already have waits for the snapshot.** That is one asked again with
+  Retry, or one whose first round the server took and whose next, after a page tool, was refused. It
+  goes to the front of the queue once the joined run's snapshot has arrived, and only when that lacks
+  it. One the server holds is in the thread, answered or not, and is not sent a second time; when the
+  join fails before a snapshot, the question stays on screen with its Retry. When drawing the
+  snapshot stops the run, as an activity renderer that removes the chat does, nothing more is sent
+  and the question stays at the end of the thread.
+- **A page tool's result outlives the refusal.** The server never got it, so the snapshot has its call
+  open, or answered as not finished by another tab. The result this page has takes that place, on
+  screen and in the history, and goes with the next question; the refused round itself is not sent
+  again.
 - **A queued mount's start is followed.** A mount with a `firing_queue=`
   answers a detached start with `200 {"thread_id", "run_id"}` and leaves the run to a worker; the
   element then reads that run through `events/?after=0` and streams it as it would have streamed
