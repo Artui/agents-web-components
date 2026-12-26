@@ -31,6 +31,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none. The icons take the button's `color` and `font-size`, so a `::part()` rule on `drawer-close`,
   `drawer-row-rename` or `drawer-row-delete` keeps its effect.
 
+- **The thread-runs contract says that an event stream may start over, whatever `after` a client sent.** A server may
+  send the whole run each time, as django-ag-ui does since 0.131.0, or only the events past `after`, and both conform:
+  the contract version stays 1. The page says what the opening snapshot of a whole run must leave out, quotes a stream
+  recorded from 0.131.0, and says that a page of the JSON log can hold fewer events than `limit` before the last one.
+  [The run log](https://artui.github.io/agents-web-components/contract/thread-runs/#the-run-log).
+
+  Host opt-in: none. The chat always asks for the whole run, so it works as before with a django-ag-ui on either side of
+  0.131.0; before it, a rejoined run could show messages out of order or twice, which that release mostly fixes. A
+  client of your own that reads this stream with an `after` must replace its messages with the opening snapshot; one
+  that adds the events to what it holds shows text twice.
+
 ## [0.76.0] — 2026-12-26
 
 ### Added
