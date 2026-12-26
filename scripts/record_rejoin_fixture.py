@@ -6,6 +6,10 @@ Each entry holds what the client streamed before it left and the replay it is se
 client holds both in messages a server need not list. Run it with the released server::
 
     uv run -q --no-project --python 3.12 --with 'django-ag-ui[harness]==0.130.0' python scripts/record_rejoin_fixture.py
+
+From 0.131.0 a replay's event ids are one higher, which the missed-calls tests count, and its
+snapshot drops the activities it does not list. A test in ``agui_client_rejoin.test.ts`` answers
+an ordinary run with a replay, which no server does, so it then loses its chart.
 """
 
 from __future__ import annotations
