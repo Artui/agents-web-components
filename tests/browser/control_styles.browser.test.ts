@@ -509,25 +509,31 @@ describe.each(["chat", "standalone"] as const)(
       }
     });
 
-    it("dims the buttons of a routine's question while its delete is being sent", async () => {
-      const el = await mount("routines", where);
-      const never = new Promise<Response>(() => {});
-      vi.stubGlobal(
-        "fetch",
-        vi.fn((url: string, init?: RequestInit) =>
-          init?.method === "DELETE" ? never : answer(url),
-        ),
-      );
-      one(el, "[part~='routine-delete']").click();
-      const dim = () =>
-        all(el, "[part='routine-delete-question'] button").map((each) => {
-          const { opacity, cursor } = getComputedStyle(each);
-          return [each.getAttribute("aria-disabled"), opacity, cursor];
-        });
-      expect(dim()).toEqual(Array(2).fill(["false", "1", "pointer"]));
-      one(el, "[part~='routine-delete-agree']").click();
-      await expect.poll(dim).toEqual(Array(2).fill(["true", "0.5", "default"]));
-    });
+    it.each([
+      ["routine", () => mount("routines", where), "routine-delete"],
+      ["skill", () => sharedSkill(where), "skill-share"],
+    ] as const)(
+      "dims the buttons of a %s's question while its answer is being sent",
+      async (_, open, part) => {
+        const el = await open();
+        const never = new Promise<Response>(() => {});
+        vi.stubGlobal(
+          "fetch",
+          vi.fn((url: string, init?: RequestInit) =>
+            (init?.method ?? "GET") === "GET" ? answer(url) : never,
+          ),
+        );
+        one(el, `[part~='${part}']`).click();
+        const dim = () =>
+          all(el, `[part='${part}-question'] button`).map((each) => {
+            const { opacity, cursor } = getComputedStyle(each);
+            return [each.getAttribute("aria-disabled") ?? "false", opacity, cursor];
+          });
+        expect(dim()).toEqual(Array(2).fill(["false", "1", "pointer"]));
+        one(el, `[part~='${part}-agree']`).click();
+        await expect.poll(dim).toEqual(Array(2).fill(["true", "0.5", "default"]));
+      },
+    );
   },
 );
 
@@ -749,9 +755,11 @@ describe("text on the danger fill", () => {
       document.body.append(el);
       await expect.poll(() => all(el, ".voice-btn").length).toBe(1);
       const mic = one(el, ".voice-btn");
+      // The final colours, not one on the way to them.
+      mic.style.transition = "none";
       mic.setAttribute("data-state", "recording");
       const fill = drawn(el, "--_danger", "--_on-danger");
-      await expect.poll(() => looks(mic).fill).toBe(looks(fill).fill);
+      expect(looks(mic).fill).toBe(looks(fill).fill);
       expect(contrast(mic)).toBeGreaterThanOrEqual(4.5);
       await userEvent.hover(mic);
       expect(mic.matches(":hover")).toBe(true);
