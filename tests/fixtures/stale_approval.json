@@ -1,7 +1,7 @@
 {
   "generator": "scripts/record_stale_approval_fixture.py",
-  "djangoAgUi": "0.126.0",
-  "djangoSpecAgents": "0.68.0",
+  "djangoAgUi": "0.130.0",
+  "djangoSpecAgents": "0.69.0",
   "agUiProtocol": "1.0.0",
   "canonicalized": [
     "uuid ids",
@@ -259,7 +259,7 @@
   "refused": {
     "status": 404,
     "body": {
-      "error": "no call is held for that approval",
+      "error": "no call is held for that answer",
       "calls": [
         "call-2"
       ],
@@ -405,9 +405,15 @@
         "status": "cancelled"
       }
     ],
-    "answer": {
-      "status": 200,
-      "stream": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r9\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TOOL_CALL_RESULT\",\"timestamp\":0,\"metadata\":{\"outcome\":\"denied\"},\"messageId\":\"id-6\",\"toolCallId\":\"call-2\",\"content\":\"Cancelled by user.\",\"role\":\"tool\",\"outcome\":\"denied\"}\n\ndata: {\"type\":\"REASONING_ENCRYPTED_VALUE\",\"timestamp\":0,\"subtype\":\"message\",\"entityId\":\"id-6\",\"encryptedValue\":\"{\\\"pydantic_ai\\\": {\\\"outcome\\\": \\\"denied\\\"}}\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-7\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-7\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"timestamp\":0,\"toolCallId\":\"call-3\",\"toolCallName\":\"send_receipt\",\"parentMessageId\":\"id-7\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"timestamp\":0,\"toolCallId\":\"call-3\",\"delta\":\"{\\\"target\\\": \\\"invoice-7\\\"}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"timestamp\":0,\"toolCallId\":\"call-3\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r9\",\"outcome\":{\"type\":\"interrupt\",\"interrupts\":[{\"id\":\"int-call-3\",\"reason\":\"tool_call\",\"message\":\"Approve send_receipt({\\\"target\\\":\\\"invoice-7\\\"})?\",\"toolCallId\":\"call-3\",\"responseSchema\":{\"properties\":{\"approved\":{\"type\":\"boolean\"},\"editedArgs\":{\"type\":\"object\"},\"reason\":{\"type\":\"string\"}},\"required\":[\"approved\"],\"type\":\"object\"}}]}}\n\n"
+    "refused": {
+      "status": 404,
+      "body": {
+        "error": "no call is held for that answer",
+        "calls": [
+          "call-2"
+        ],
+        "thread_id": "t4"
+      }
     },
     "after": {
       "row": {
@@ -431,13 +437,13 @@
             }
           }
         ],
-        "run_id": "r9"
+        "run_id": "r8"
       },
       "page": {
         "status": 200,
         "body": {
           "thread_id": "t4",
-          "run_id": "r9",
+          "run_id": "r8",
           "status": "waiting",
           "events": [
             {
@@ -446,18 +452,22 @@
                 "type": "RUN_STARTED",
                 "timestamp": 0,
                 "threadId": "t4",
-                "runId": "r9",
+                "runId": "r8",
                 "protocolVersion": "1.0",
                 "input": {
                   "threadId": "t4",
-                  "runId": "r9",
+                  "runId": "r8",
+                  "parentRunId": "r7",
                   "messages": [],
                   "tools": [],
                   "context": [],
                   "resume": [
                     {
                       "interruptId": "int-call-2",
-                      "status": "cancelled"
+                      "status": "resolved",
+                      "payload": {
+                        "approved": true
+                      }
                     }
                   ]
                 }
@@ -479,7 +489,7 @@
               "content": "Please delete invoice 7"
             },
             {
-              "id": "id-8",
+              "id": "id-6",
               "role": "assistant",
               "toolCalls": [
                 {
@@ -493,13 +503,13 @@
               ]
             },
             {
-              "id": "id-9",
+              "id": "id-7",
               "role": "tool",
               "content": "noted",
               "toolCallId": "call-1"
             },
             {
-              "id": "id-10",
+              "id": "id-8",
               "role": "assistant",
               "toolCalls": [
                 {
@@ -513,19 +523,13 @@
               ]
             },
             {
-              "id": "id-6",
+              "id": "id-9",
               "role": "tool",
-              "content": "Cancelled by user.",
-              "toolCallId": "call-2",
-              "error": "Cancelled by user.",
-              "encryptedValue": "{\"pydantic_ai\": {\"outcome\": \"denied\"}}",
-              "metadata": {
-                "outcome": "denied"
-              },
-              "outcome": "denied"
+              "content": "deleted invoice-7",
+              "toolCallId": "call-2"
             },
             {
-              "id": "id-7",
+              "id": "id-10",
               "role": "assistant",
               "toolCalls": [
                 {

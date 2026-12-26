@@ -5,7 +5,7 @@ Every body is what a real ``AGUIServer`` mount with a run store answers; the scr
 chooses the ids, the prompts, the tools and when the model speaks. Run it with the
 released server::
 
-    uv run -q --no-project --python 3.12 --with 'django-ag-ui[harness]==0.125.0' python scripts/record_resumed_run_fixture.py
+    uv run -q --no-project --python 3.12 --with 'django-ag-ui[harness]==0.130.0' python scripts/record_resumed_run_fixture.py
 
 Ids the server mints and timestamps are replaced by stable placeholders.
 """

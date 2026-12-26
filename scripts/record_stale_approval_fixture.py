@@ -3,10 +3,10 @@
 
 The run of ``record_resumed_run_fixture.py``, whose receipt needs an approval too: the first one is
 answered, the thread waits again, and the first answer is sent once more. A second thread of the
-same kind is then sent a decline of its first approval, as late: django-ag-ui 0.126.0 takes it,
-where a later release may refuse it. Run it with the released server::
+same kind is then sent a decline of its first approval, as late. What a server that took such a
+decline answered is ``record_late_decline_fixture.py``'s. Run it with the released server::
 
-    uv run -q --no-project --python 3.12 --with 'django-ag-ui[harness]==0.126.0' python scripts/record_stale_approval_fixture.py
+    uv run -q --no-project --python 3.12 --with 'django-ag-ui[harness]==0.130.0' python scripts/record_stale_approval_fixture.py
 """
 
 from __future__ import annotations
@@ -75,10 +75,8 @@ async def record_late_decline() -> dict[str, Any]:
     server, _, history, resume, _ = await _twice_waiting()
     # What the chat's Decline sends.
     declined = [{"interruptId": resume[0]["interruptId"], "status": "cancelled"}]
-    response = await _start(server, _body("r9", history, resume=declined))
-    answer = {"status": response.status_code, "stream": await _drain(response)}
-    await _settled()
-    return {"resumeSent": declined, "answer": answer, "after": await _stands(server)}
+    refused = _answer(await _start(server, _body("r9", history, resume=declined)))
+    return {"resumeSent": declined, "refused": refused, "after": await _stands(server)}
 
 
 if __name__ == "__main__":
