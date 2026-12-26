@@ -377,6 +377,7 @@ describe.each(DEFAULT_THEMES)("one look for one action, under theme '%s'", (them
     one(el, ".subagent-steer").click();
     const steer = one(el, ".subagent-steer");
     expect(steer.getAttribute("aria-expanded")).toBe("true");
+    expect(filled()).toEqual(["Send"]);
     expect([looks(steer).fill, looks(steer).line]).toEqual([plain.fill, plain.line]);
     const cancel = looks(one(el, ".subagent-cancel"));
     expect([cancel.ink, cancel.line]).toEqual([

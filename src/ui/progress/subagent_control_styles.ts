@@ -58,7 +58,7 @@ ${THEME_HOST.quiet} .subagent-reply-send {
   color: var(--_on-accent);
 }
 
-${THEME_HOST.quiet} .subagent-answer[aria-expanded="true"] {
+${THEME_HOST.quiet} .subagent-actions:has([aria-expanded="true"]) .subagent-answer {
   border-color: var(--_border);
   background: var(--_bg);
   color: var(--_fg);
