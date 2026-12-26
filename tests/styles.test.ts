@@ -407,6 +407,10 @@ describe("STYLES token indirection", () => {
         ) {
           return false;
         }
+        // The second text on danger, an editor's own fill, reads the token of the first.
+        if (/^--_on-danger-fill: var\(--ag-ui-on-danger, /.test(declaration)) {
+          return false;
+        }
         // A switch reads its own token with no fallback, which is the point:
         // unset, it is unset too. An alias derived from a switch is unset with it:
         // the header buttons' default hover square, in both its forms (the second

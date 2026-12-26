@@ -1,3 +1,5 @@
+import { readableOn } from "./readable_on.js";
+
 // Every public --ag-ui-* token read into its private --_* alias on :host.
 // This is where the token defaults are declared; see the block comment below.
 export const TOKEN_STYLES: string = `
@@ -132,6 +134,9 @@ export const TOKEN_STYLES: string = `
   --_danger-set: var(--ag-ui-danger);
   --_on-danger-auto: color-mix(in srgb, #ffffff, var(--_danger-set) 0%);
   --_on-danger: var(--ag-ui-on-danger, var(--_on-danger-auto, light-dark(#ffffff, #111111)));
+  /* On the filled danger button of an editor, picked from the fill as the one on
+     the accent is: that fill is newer than the white above, so no host relies on it. */
+  --_on-danger-fill: var(--ag-ui-on-danger, light-dark(#ffffff, #111111));
 
   /* Resize grips: the corner squares and the edge strips between them. Wide
      enough to hit without being wide enough to swallow a click on the content
@@ -473,9 +478,10 @@ export const TOKEN_STYLES: string = `
    draft that rejects this expression, so the test below asks for the exact
    expression and those engines keep the fallback above. light-dark needs no
    such test: the floor is set where every engine has it. */
-@supports (color: color(from red srgb-linear clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) 0 0)) {
+@supports (color: ${readableOn("red")}) {
   :host {
-    --_on-accent: var(--ag-ui-on-accent, color(from var(--_accent) srgb-linear clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)));
+    --_on-accent: var(--ag-ui-on-accent, ${readableOn("var(--_accent)")});
+    --_on-danger-fill: var(--ag-ui-on-danger, ${readableOn("var(--_danger)")});
   }
 }
 
@@ -483,7 +489,7 @@ export const TOKEN_STYLES: string = `
    before the theme set, not the scheme's colour: their accents are dark in
    both schemes. Only on that path, so where the pick can be computed it is.
    The condition is the one above, negated, and must stay its exact twin. */
-@supports not (color: color(from red srgb-linear clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) 0 0)) {
+@supports not (color: ${readableOn("red")}) {
   :host([theme~="classic"]),
   :host([theme~="code"]) {
     --_on-accent: var(--ag-ui-on-accent, #ffffff);

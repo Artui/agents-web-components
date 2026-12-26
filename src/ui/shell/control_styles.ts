@@ -80,7 +80,7 @@ ${THEME_HOST.quiet} :is(.skill-editor-btn--primary, .skill-editor-btn--agree) {
 ${THEME_HOST.quiet} .routine-confirm .skill-editor-btn--danger {
   border-color: var(--_danger);
   background: var(--_danger);
-  color: var(--_on-danger);
+  color: var(--_on-danger-fill);
 }
 
 /* A wash in the button's own ink, over any of the looks above. */

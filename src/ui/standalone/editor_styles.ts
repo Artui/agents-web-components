@@ -1,6 +1,7 @@
 import { ROUTINES_STYLES } from "../routines/routines_styles.js";
 import { CONTROL_STYLES } from "../shell/control_styles.js";
 import { PANEL_VIEW_STYLES } from "../shell/panel_view_styles.js";
+import { readableOn } from "../shell/readable_on.js";
 import { SELECT_STYLES } from "../shell/select_styles.js";
 import { SKILL_EDITOR_STYLES } from "../skill_editor/skill_editor_styles.js";
 
@@ -28,8 +29,7 @@ const HOST_STYLES = `
   --_muted: var(--ag-ui-muted, var(--_ink-3));
   --_danger: var(--ag-ui-danger, light-dark(#b91c1c, #f87171));
   --_on-accent: var(--ag-ui-on-accent, light-dark(#ffffff, #111111));
-  --_on-danger-auto: color-mix(in srgb, #ffffff, var(--ag-ui-danger) 0%);
-  --_on-danger: var(--ag-ui-on-danger, var(--_on-danger-auto, light-dark(#ffffff, #111111)));
+  --_on-danger-fill: var(--ag-ui-on-danger, light-dark(#ffffff, #111111));
   --_control-size-sm: var(--ag-ui-control-size-sm, 24px);
   --_control-size-md: var(--ag-ui-control-size-md, 30px);
   --_control-radius: var(--ag-ui-control-radius, calc(var(--ag-ui-radius, 12px) * 2 / 3));
@@ -51,6 +51,12 @@ const HOST_STYLES = `
   background: var(--_bg);
   color: var(--_fg);
   font: var(--_text-md) / 1.45 var(--_font);
+}
+
+@supports (color: ${readableOn("red")}) {
+  :host {
+    --_on-danger-fill: var(--ag-ui-on-danger, ${readableOn("var(--_danger)")});
+  }
 }
 
 :host([hidden]) {
