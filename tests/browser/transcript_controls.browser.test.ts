@@ -496,25 +496,35 @@ describe("a host's own tokens and parts", () => {
 });
 
 describe("an editor that loads its rules later", () => {
-  it("leaves the buttons of the chat as they were, at rest and disabled", async () => {
+  it("leaves the buttons of the chat as they were, at rest, hovered and disabled", async () => {
     for (const theme of ["", "classic"]) {
       const el = await unconnected({ theme });
       void requestConfirmation(one(el, ".messages"), { toolName: "delete_rows", args: {} });
       const cancel = one(el, ".confirm-btn--cancel") as HTMLButtonElement;
       cancel.disabled = true;
-      const drawn = () => [
+      const [connect, spent] = all(el, ".connect-row-button") as [HTMLElement, HTMLButtonElement];
+      spent.disabled = true;
+      const hovered = async () => {
+        await userEvent.hover(connect);
+        const drawn = looks(connect);
+        await userEvent.unhover(connect);
+        return drawn;
+      };
+      const drawn = async () => [
+        await hovered(),
         ...[".confirm-btn--cancel", ".confirm-btn--confirm", ".connect-row-button"].map((each) =>
           looks(one(el, each)),
         ),
+        getComputedStyle(spent).opacity,
         getComputedStyle(cancel).opacity,
       ];
-      const before = drawn();
+      const before = await drawn();
       expect(before.at(-1)).toBe("0.6");
       el.openRoutines();
       await expect.poll(() => all(el, ".routine-buttons").length).toBeGreaterThan(0);
       el.closeRoutines();
       await expect.poll(() => all(el, ".confirm-btn--cancel").length).toBe(1);
-      expect(drawn()).toEqual(before);
+      expect(await drawn()).toEqual(before);
     }
   });
 });
