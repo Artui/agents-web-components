@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A question asked again with Retry is kept when the chat joins another run instead.** With `data-detach-runs`, a
+  Retry that the server refused because another tab's run held the thread joined that run, and the question left the
+  transcript for good. It now waits above the composer, with its attachments and mentions, and goes out once when that
+  run has ended, as a newly sent one does. A question the server already holds, because the failed send had reached it
+  or it was answered before, stays in the thread and is not sent a second time.
+  [How joining works](https://artui.github.io/agents-web-components/concepts/#runs-that-outlive-their-connection).
+
+  Host opt-in: none. A host that drives `AgUiClient` itself gets `onTurnRefused` for a refused `resume()` too, when the
+  history ends on a user message that the joined run's snapshot lacks.
+
+- **A message with a long run of spaces or tabs after a bullet is formatted.** From about 15,000 of them after the `-` or
+  `*` that starts a list, the whole message was drawn as typed, though the markdown parser reads it in a few
+  milliseconds. The chat now counts the bullets in such a line, and not only its length. Many bullets in one line count
+  as before, and now also with a long run of dashes or stars after them, which held the page for over five seconds.
+
+  Host opt-in: none.
+
+- **A web address with a very long run of marks after it no longer holds the page.** The markdown parser takes the marks
+  off the end of an address one at a time and reads the whole address again for each: 128 KB of `_`, `*` or `)` held
+  the page for about five seconds each time the message was drawn, and entities such as `&lt;` for longer. That now
+  counts towards the work a message may take, so from about 24,000 marks such a message is drawn as typed. Ordinary
+  addresses are links as before, one of 64 KB included.
+
+  Host opt-in: none.
+
+## [0.73.0] — 2026-12-26
+
 ### Added
 
 - **A skill can be shared from its form, and taken back.** "Who can use it" shows whose a stored skill is, with Share
@@ -40,31 +69,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A list of skills that was still loading no longer takes the place of a skill's form.** When a run saved a skill, the
   open list was read again, and a skill opened before the answer came lost its form, with what was typed in it.
-
-  Host opt-in: none.
-
-- **A question asked again with Retry is kept when the chat joins another run instead.** With `data-detach-runs`, a
-  Retry that the server refused because another tab's run held the thread joined that run, and the question left the
-  transcript for good. It now waits above the composer, with its attachments and mentions, and goes out once when that
-  run has ended, as a newly sent one does. A question the server already holds, because the failed send had reached it
-  or it was answered before, stays in the thread and is not sent a second time.
-  [How joining works](https://artui.github.io/agents-web-components/concepts/#runs-that-outlive-their-connection).
-
-  Host opt-in: none. A host that drives `AgUiClient` itself gets `onTurnRefused` for a refused `resume()` too, when the
-  history ends on a user message that the joined run's snapshot lacks.
-
-- **A message with a long run of spaces or tabs after a bullet is formatted.** From about 15,000 of them after the `-` or
-  `*` that starts a list, the whole message was drawn as typed, though the markdown parser reads it in a few
-  milliseconds. The chat now counts the bullets in such a line, and not only its length. Many bullets in one line count
-  as before, and now also with a long run of dashes or stars after them, which held the page for over five seconds.
-
-  Host opt-in: none.
-
-- **A web address with a very long run of marks after it no longer holds the page.** The markdown parser takes the marks
-  off the end of an address one at a time and reads the whole address again for each: 128 KB of `_`, `*` or `)` held
-  the page for about five seconds each time the message was drawn, and entities such as `&lt;` for longer. That now
-  counts towards the work a message may take, so from about 24,000 marks such a message is drawn as typed. Ordinary
-  addresses are links as before, one of 64 KB included.
 
   Host opt-in: none.
 
@@ -3859,7 +3863,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.72.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.73.0...HEAD
+[0.73.0]: https://github.com/Artui/agents-web-components/compare/v0.72.0...v0.73.0
 [0.72.0]: https://github.com/Artui/agents-web-components/compare/v0.71.0...v0.72.0
 [0.71.0]: https://github.com/Artui/agents-web-components/compare/v0.70.0...v0.71.0
 [0.70.0]: https://github.com/Artui/agents-web-components/compare/v0.69.0...v0.70.0

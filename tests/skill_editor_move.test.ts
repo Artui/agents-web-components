@@ -232,6 +232,21 @@ describe("the newest read of the list", () => {
     expect(at.all("[inert]")).toEqual([]);
     expect(at.names()).toEqual(["/team-handbook"]);
   });
+
+  it("leaves the form of another skill opened after the move landed", async () => {
+    const at = await open();
+    at.edit(0);
+    at.agree();
+    const read = pending<SkillEditorResult<SkillEditorList>>();
+    at.stub.list.mockReturnValueOnce(read.promise);
+    at.move.resolve(MOVED);
+    await flush();
+    at.editor.back();
+    at.edit(1);
+    read.resolve(listed([OURS]));
+    await flush();
+    expect(at.title()).toBe(STRINGS.editSkillTitle);
+  });
 });
 
 describe("the form while a move is on its way", () => {
