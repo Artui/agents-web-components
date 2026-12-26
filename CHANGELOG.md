@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.75.0] — 2026-12-26
+
+### Fixed
+
+- **A question is not sent twice when another tab's run takes the thread while its page tool works.** With
+  `data-detach-runs`, the request carrying the tool's result was then refused, and the question went back above the
+  composer and out again, though the server had it. It now stays in the thread, and waits above the composer only when
+  the run the chat joined turns out not to have it. The tool's result stays with its call, on screen and in the history,
+  and goes with the next question; the agent does not go on with the refused one by itself.
+  [How joining works](https://artui.github.io/agents-web-components/concepts/#runs-that-outlive-their-connection).
+
+  Host opt-in: none. A host that drives `AgUiClient` itself no longer gets `onTurnRefused` at once for a question
+  refused after its first round: it comes with the joined run's snapshot, and only when that lacks the question.
+
+- **Nothing is sent once drawing the joined run has stopped it.** After a Retry the server refused, an activity
+  renderer that removed the chat or stopped the run while the thread was drawn again did not keep the question from
+  going out. No request is made now, and the question stays at the end of the saved conversation and on screen.
+
+  Host opt-in: none. A host that drives `AgUiClient` itself gets `onMessagesSnapshot` a second time then, with the
+  question in the list, and no `onTurnRefused`.
+
+- **A question the server refused goes out before the ones typed after it.** While another tab's run holds the thread,
+  the refused question, new or asked again with Retry, was put behind a question typed in the meantime, so that one was
+  asked first. It now waits at the front, and returns there if it is refused again.
+
+  Host opt-in: none.
+
+- **A message of many bullets behind other list markers no longer holds the page.** A line that started with `+` or a
+  number, followed by many `-` or `*` bullets and a long run of dashes, was drawn as typed only after some 15 to 20
+  seconds, when another line followed it. It now takes about a second. The chat counts those bullets wherever they stand
+  among the markers a line starts with, behind a `>` too.
+
+  Host opt-in: none.
+
 ## [0.74.0] — 2026-12-26
 
 ### Fixed
@@ -3865,7 +3899,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.74.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.75.0...HEAD
+[0.75.0]: https://github.com/Artui/agents-web-components/compare/v0.74.0...v0.75.0
 [0.74.0]: https://github.com/Artui/agents-web-components/compare/v0.73.0...v0.74.0
 [0.73.0]: https://github.com/Artui/agents-web-components/compare/v0.72.0...v0.73.0
 [0.72.0]: https://github.com/Artui/agents-web-components/compare/v0.71.0...v0.72.0

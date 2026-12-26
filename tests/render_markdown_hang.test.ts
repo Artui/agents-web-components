@@ -129,6 +129,10 @@ describe("a message of very many nested tags", () => {
 const lines = (count: number, line: string): string =>
   `Array.from({ length: ${count} }, (_, index) => ${line}).join("\\n")`;
 
+/** A line after `before`, 1,000 bullets and 20,000 dashes. */
+const behind = (before: string): string =>
+  `${before} + "- ".repeat(1000) + "-".repeat(20000) + "a\\nb"`;
+
 /** 64 KB or more of `text` repeated. */
 const long = (text: string): string => `"${text}".repeat(${Math.ceil(65_536 / text.length)})`;
 
@@ -144,7 +148,15 @@ const SLOW = [
   ["lines after many bullets", `("- ".repeat(500) + "a\\nb\\n\\n").repeat(100)`],
   ["lines after bullets four spaces apart", `("-    ".repeat(400) + "a\\nb\\n\\n").repeat(100)`],
   ["a line after bullets and dashes", `"- ".repeat(200) + ${long("-")} + "a\\nb"`],
+  [
+    "a line after bullets and dashes before more bullets",
+    `"- ".repeat(1000) + "-".repeat(20000) + "+ - a\\nb"`,
+  ],
   ["lines after 500 stars each", `("* ".repeat(500) + "a\\nb\\n\\n").repeat(100)`],
+  ["a line after bullets behind pluses", behind(`"+ ".repeat(150)`)],
+  ["a line after bullets behind numbers", behind(`"1. 1) ".repeat(75)`)],
+  ["a line after bullets behind dashes and pluses", behind(`"- + ".repeat(75)`)],
+  ["a line after bullets behind pluses and a quote", behind(`"+ ".repeat(150) + "> "`)],
   [
     "a table of 1,500 columns by 1,500 rows left empty",
     `"|" + "a|".repeat(1500) + "\\n|" + "-|".repeat(1500) + "\\n" + "|\\n".repeat(1500)`,

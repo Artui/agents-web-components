@@ -100,6 +100,8 @@ function configuredClient(
   const reported: string[] = [];
   const snapshots: boolean[] = [];
   const handedBack: unknown[] = [];
+  const drawn: unknown[][] = [];
+  const settled: string[] = [];
   const agent = new DetachedHttpAgent({
     url: "/agent/",
     threadId: "t-second",
@@ -115,13 +117,16 @@ function configuredClient(
   });
   const handlers: AgUiClientHandlers = {
     onRunStart: () => {},
-    onMessagesSnapshot: (_messages, authoritative) => snapshots.push(authoritative),
+    onMessagesSnapshot: (messages, authoritative) => {
+      snapshots.push(authoritative);
+      drawn.push(messages.flatMap((message) => (message.role === "tool" ? [message.content] : [])));
+    },
     onTurnRefused: (...turn) => handedBack.push(turn),
     onCustomEvent: () => {},
     onTextDelta: () => {},
     onTextEnd: () => {},
     onToolCall: () => {},
-    onToolResult: () => {},
+    onToolResult: (_toolCallId, content) => settled.push(content),
     onActivity: () => {},
     onActivityChanged: () => {},
     onReasoningStart: () => {},
@@ -141,7 +146,7 @@ function configuredClient(
     ...config,
     onPersist: (saved) => saves.push(ids(saved)),
   });
-  return { agent, client, saves, reported, snapshots, handedBack };
+  return { agent, client, handlers, saves, reported, snapshots, handedBack, drawn, settled };
 }
 
 /** A page that streamed the first turn, then left the second mid-answer, about to join it. */
@@ -358,6 +363,26 @@ describe("a question asked again and refused because a run holds the thread", ()
     expect(reported).toEqual([]);
   });
 
+  it("is kept after the snapshot, and not handed back, when drawing that stops the run", async () => {
+    const { client, handlers, handedBack, saves, reported } = detachingClient(
+      [user("u-t-second-1", "Draw it"), asked],
+      busy,
+      (init) => live(init, streamOf(eventsOf(secondTurn.replay).slice(0, 2))).response,
+    );
+    const redrawn: string[][] = [];
+    handlers.onMessagesSnapshot = (messages) => {
+      redrawn.push(ids(messages));
+      client.cancel();
+    };
+
+    await client.resume();
+
+    expect(redrawn).toEqual([SNAPSHOT_IDS, [...SNAPSHOT_IDS, "u-asked"]]);
+    expect(saves.at(-1)).toEqual([...SNAPSHOT_IDS, "u-asked"]);
+    expect(handedBack).toEqual([]);
+    expect(reported).toEqual(["cancelled"]);
+  });
+
   it("is not handed back when the snapshot holds it", async () => {
     const { client, handedBack } = detachingClient([asked], busy, () => sse(heldReplay()));
 
@@ -431,5 +456,236 @@ describe("a question asked again and refused because a run holds the thread", ()
     expect(ids(client.messages)).toEqual([...SNAPSHOT_IDS, ...REPLAYED]);
     expect(handedBack).toEqual([]);
     expect(reported).toEqual([]);
+  });
+});
+
+describe("the result of a page tool whose request is refused because a run holds the thread", () => {
+  const busy = () => json(409, { error: "busy", thread_id: "t-second", run_id: "t-second-2" });
+  const CALL = "call-pick";
+  const RESULT = { role: "tool", toolCallId: CALL, content: "picked" };
+  const ran = (runId: string, ...events: Record<string, unknown>[]) =>
+    streamOf([
+      { type: "RUN_STARTED", threadId: "t-second", runId },
+      ...events,
+      { type: "RUN_FINISHED", threadId: "t-second", runId },
+    ]);
+  const called = ran(
+    "r1",
+    { type: "TOOL_CALL_START", toolCallId: CALL, toolCallName: "pick", parentMessageId: "m-call" },
+    { type: "TOOL_CALL_END", toolCallId: CALL },
+  );
+  const calling = (id: string, callId: string): Message => ({
+    id,
+    role: "assistant",
+    toolCalls: [{ id: callId, type: "function", function: { name: "pick", arguments: "{}" } }],
+  });
+  const answered = (toolCallId: string, outcome?: string): Message => ({
+    id: `server-${toolCallId}`,
+    role: "tool",
+    content: "as the server has it",
+    toolCallId,
+    ...(outcome === undefined ? {} : { metadata: { outcome } }),
+  });
+  const snapshotOf = (...messages: Message[]) => ({ type: "MESSAGES_SNAPSHOT", messages });
+  const theirs = user("u-theirs", "Another tab's question");
+
+  /** A question sent, its tool run, and the round carrying the result refused; then `replay`. */
+  async function refused(replay: string, ...answers: Answer[]) {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let runs = 0;
+    const executeTool = () => {
+      runs += 1;
+      return Promise.resolve({ content: runs === 1 ? "picked" : "picked again" });
+    };
+    const page = configuredClient(
+      { detach: () => true, executeTool },
+      [],
+      () => sse(called),
+      busy,
+      () => sse(replay),
+      ...answers,
+    );
+    await page.client.send("Pick one");
+    return page;
+  }
+
+  function resultsIn(messages: readonly Message[]): Message[] {
+    return messages.filter(({ role }) => role === "tool");
+  }
+
+  it("is kept after the call the snapshot leaves open, and saved", async () => {
+    const { client, saves, handedBack } = await refused(
+      ran("r2", snapshotOf(calling("m-call", CALL), theirs)),
+    );
+
+    expect(client.messages).toMatchObject([{ id: "m-call" }, RESULT, { id: "u-theirs" }]);
+    expect(saves.at(-1)).toEqual(ids(client.messages));
+    expect(handedBack).toHaveLength(1);
+  });
+
+  it("stays with its question, which is not handed back, when the replay has no snapshot", async () => {
+    const { client, handedBack } = await refused(ran("r2"));
+
+    expect(client.messages).toMatchObject([{ content: "Pick one" }, { id: "m-call" }, RESULT]);
+    expect(handedBack).toEqual([]);
+  });
+
+  it("takes the place of the not-finished one another tab sent for the call", async () => {
+    const { client } = await refused(
+      ran("r2", snapshotOf(calling("m-call", CALL), answered(CALL, "interrupted"), theirs)),
+    );
+
+    expect(client.messages).toMatchObject([{ id: "m-call" }, RESULT, { id: "u-theirs" }]);
+  });
+
+  it("gives way to a result the server has", async () => {
+    const { client } = await refused(
+      ran("r2", snapshotOf(calling("m-call", CALL), answered(CALL))),
+    );
+
+    expect(resultsIn(client.messages)).toEqual([answered(CALL)]);
+  });
+
+  const replayed = [
+    { type: "TOOL_CALL_START", toolCallId: CALL, toolCallName: "pick", parentMessageId: "m-call" },
+    { type: "TOOL_CALL_END", toolCallId: CALL },
+  ];
+  const resultEvent = (outcome?: string) => ({
+    type: "TOOL_CALL_RESULT",
+    toolCallId: CALL,
+    messageId: `server-${CALL}`,
+    role: "tool",
+    content: "as the server has it",
+    ...(outcome === undefined ? {} : { metadata: { outcome } }),
+  });
+
+  /** The request after `replay`: what it posts, and what the page then holds and saved. */
+  async function afterwards(replay: string) {
+    let posted: Message[] = [];
+    const next: Answer = (init) => {
+      posted = (JSON.parse(String(init?.body)) as { messages: Message[] }).messages;
+      return sse(ran("r3"));
+    };
+    const page = await refused(replay, next);
+    if (posted.length === 0) {
+      await page.client.send("And then?");
+    }
+    return { ...page, posted };
+  }
+
+  it.each([
+    ["a result the server streams", resultEvent(), "as the server has it"],
+    ["not a not-finished one it streams", resultEvent("interrupted"), "picked"],
+  ])("gives one result for the call: %s", async (_name, event, content) => {
+    const snapshot = snapshotOf(calling("m-call", CALL), theirs);
+    const { client, saves, posted } = await afterwards(ran("r2", snapshot, event));
+
+    const thread = [{ id: "m-call" }, { ...RESULT, content }, { id: "u-theirs" }];
+    expect(client.messages).toMatchObject([...thread, { content: "And then?" }]);
+    expect(posted).toMatchObject([...thread, { content: "And then?" }]);
+    expect(saves.at(-1)).toEqual(ids(client.messages));
+  });
+
+  it("does not draw the thread again for the one streamed, over what is on screen since", async () => {
+    const snapshot = snapshotOf(calling("m-call", CALL), theirs);
+    const { drawn, settled } = await refused(ran("r2", snapshot, resultEvent()));
+
+    expect(drawn).toEqual([["picked"]]);
+    expect(settled).toEqual(["as the server has it"]);
+  });
+
+  it("keeps what is drawn when the one streamed is not finished", async () => {
+    const snapshot = snapshotOf(calling("m-call", CALL), theirs);
+    const { drawn, settled } = await refused(ran("r2", snapshot, resultEvent("interrupted")));
+
+    expect(drawn).toEqual([["picked"]]);
+    expect(settled).toEqual([]);
+  });
+
+  it("takes a not-finished one streamed for a call this page did not run", async () => {
+    const snapshot = snapshotOf(calling("m-call", CALL), calling("m-other", "call-other"));
+    const event = { ...resultEvent("interrupted"), toolCallId: "call-other" };
+    const { client, settled } = await refused(ran("r2", snapshot, event));
+
+    expect(resultsIn(client.messages)).toMatchObject([RESULT, { toolCallId: "call-other" }]);
+    expect(settled).toEqual(["as the server has it"]);
+  });
+
+  it.each([
+    ["by the replayed call", []],
+    ["after a not-finished one the server streams", [resultEvent("interrupted")]],
+  ])("gives way to the tool run again %s", async (_name, events) => {
+    const asked = user("u-asked", "Pick one");
+    const after = snapshotOf(asked, calling("m-call", CALL), theirs);
+    const { client, saves, posted, settled } = await afterwards(
+      ran("r1", snapshotOf(asked), ...replayed, after, ...events),
+    );
+
+    const again = { ...RESULT, content: "picked again" };
+    const thread = [{ id: "u-asked" }, { id: "m-call" }, again, { id: "u-theirs" }];
+    expect(posted).toMatchObject(thread);
+    expect(client.messages).toMatchObject(thread);
+    expect(saves.at(-1)).toEqual(ids(client.messages));
+    expect(settled).toEqual([]);
+  });
+
+  it("leaves the other calls of the snapshot as they are", async () => {
+    const others = [calling("m-other", "call-other"), answered("call-other", "interrupted")];
+    const open = calling("m-open", "call-open");
+    const { client } = await refused(
+      ran("r2", snapshotOf(...others, calling("m-call", CALL), theirs, open)),
+    );
+
+    expect(client.messages).toMatchObject([
+      ...others,
+      { id: "m-call" },
+      RESULT,
+      { id: "u-theirs" },
+      { id: "m-open" },
+    ]);
+  });
+
+  it("is kept by a later snapshot of the joined run too", async () => {
+    const snapshot = snapshotOf(calling("m-call", CALL), theirs);
+    const { client } = await refused(ran("r2", snapshot, snapshot));
+
+    expect(resultsIn(client.messages)).toMatchObject([RESULT]);
+  });
+
+  it("is kept when the run joined after a refused next question lacks it too", async () => {
+    const replay = ran("r2", snapshotOf(calling("m-call", CALL), theirs));
+    const again = () => json(409, { error: "busy", thread_id: "t-second", run_id: "t-second-3" });
+    const { client } = await refused(replay, again, () => sse(replay));
+    await client.send("And then?");
+
+    expect(resultsIn(client.messages)).toMatchObject([RESULT]);
+  });
+
+  it("is the server's to state once a run was started with it", async () => {
+    const replay = ran("r2", snapshotOf(calling("m-call", CALL), theirs));
+    const { client } = await refused(
+      replay,
+      () => sse(ran("r3")),
+      () => sse(replay),
+    );
+    await client.send("And then?");
+    expect(resultsIn(client.messages)).toMatchObject([RESULT]);
+    await client.reattach();
+
+    expect(resultsIn(client.messages)).toEqual([]);
+  });
+
+  it("is kept when a page load gave it, for a call that left the page", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { client } = configuredClient(
+      { detach: () => true },
+      [calling("m-call", CALL)],
+      busy,
+      () => sse(ran("r2", snapshotOf(calling("m-call", CALL), theirs))),
+    );
+    client.addToolResult(CALL, "picked");
+    await client.resume();
+
+    expect(resultsIn(client.messages)).toMatchObject([RESULT]);
   });
 });
