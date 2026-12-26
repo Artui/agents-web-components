@@ -23,6 +23,8 @@ const THREAD = "t-second";
 /** The thread as the server stores it while its second run is still going. */
 const STORED = secondTurn.stored.slice(0, 7);
 const TURNS = ["Draw it", "partial answer and the rest", "Tell me the rest"];
+/** The replay up to its opening snapshot, and what follows. */
+const [opening = "", rest = ""] = secondTurn.replay.split(/(?<="MESSAGES_SNAPSHOT".*\n\n)/);
 
 beforeAll(() => {
   defineChat();
@@ -81,6 +83,23 @@ function watch(el: AgUiChat): string[][] {
     characterData: true,
   });
   return seen;
+}
+
+interface Posted {
+  readonly id: string;
+  readonly role: string;
+  readonly toolCallId?: string;
+  readonly content?: unknown;
+  readonly metadata?: unknown;
+}
+
+function posted(server: Server): Posted[][] {
+  return server.starts_().map((body) => body["messages"] as Posted[]);
+}
+
+function waiting(el: AgUiChat): string[] {
+  const chips = el.shadowRoot?.querySelectorAll<HTMLElement>(".queued-chip") ?? [];
+  return [...chips].filter((chip) => chip.offsetHeight > 0).map((chip) => chip.textContent ?? "");
 }
 
 describe("joining a run", () => {
@@ -154,27 +173,35 @@ describe("joining a run", () => {
   });
 });
 
+describe("a new question the server refuses because a run holds the thread", () => {
+  it("waits in the row at once, before that run is replayed", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { el, server } = mount();
+    let replay: Live | undefined;
+    server.starts.push(() => json(409, { error: "busy", thread_id: THREAD, run_id: "t-second-2" }));
+    server.replays.push((init) => {
+      replay = live(init, "");
+      return replay.response;
+    });
+    await el.switchThread(THREAD);
+    void el.sendMessage("And then?");
+
+    await vi.waitFor(() => expect(replay).toBeDefined());
+    expect(waiting(el)).toEqual(["And then?"]);
+    server.starts.push(() => sse(finishedRun("r9", "Afterwards", THREAD)));
+    replay?.push(secondTurn.replay);
+    replay?.end();
+    await vi.waitFor(() => expect(drawn(el)).toContain("Afterwards"));
+    expect(posted(server)).toHaveLength(2);
+    expect(waiting(el)).toEqual([]);
+  });
+});
+
 describe("a Retry the server refuses because a run holds the thread", () => {
   const FILE = { id: "f1", name: "plan.png", mime: "image/png", size: 1 };
   const ANA = { id: "42", kind: "person", label: "Ana Silva", text: "@Ana Silva" };
   const QUESTION = "Ask @Ana Silva";
   const JOINED = [...TURNS, "partial answer and the rest"];
-  const [opening = "", rest = ""] = secondTurn.replay.split(/(?<="MESSAGES_SNAPSHOT".*\n\n)/);
-
-  interface Posted {
-    readonly id: string;
-    readonly content?: unknown;
-    readonly metadata?: unknown;
-  }
-
-  function posted(server: Server): Posted[][] {
-    return server.starts_().map((body) => body["messages"] as Posted[]);
-  }
-
-  function waiting(el: AgUiChat): string[] {
-    const chips = el.shadowRoot?.querySelectorAll<HTMLElement>(".queued-chip") ?? [];
-    return [...chips].filter((chip) => chip.offsetHeight > 0).map((chip) => chip.textContent ?? "");
-  }
 
   function pressRetry(el: AgUiChat): void {
     const buttons = transcript(el).querySelectorAll<HTMLButtonElement>(".message-action--retry");
@@ -290,5 +317,95 @@ describe("a Retry the server refuses because a run holds the thread", () => {
     const [first, second] = posted(server);
     expect(second).toEqual(first);
     expect(drawn(el)).toHaveLength(2);
+  });
+});
+
+describe("a question whose page tool ran before another tab's run took the thread", () => {
+  const QUESTION = "Pick the red one";
+  const TOOL = "pick_row";
+  const CALL = "call-pick";
+  const CALLED = [
+    { type: "RUN_STARTED", threadId: THREAD, runId: "r1" },
+    { type: "TOOL_CALL_START", toolCallId: CALL, toolCallName: TOOL, parentMessageId: "m-call" },
+    { type: "TOOL_CALL_ARGS", toolCallId: CALL, delta: "{}" },
+    { type: "TOOL_CALL_END", toolCallId: CALL },
+    { type: "RUN_FINISHED", threadId: THREAD, runId: "r1" },
+  ]
+    .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+    .join("");
+
+  /** The question's second round, which posts the tool's result, refused and the other run joined. */
+  async function refusedAfterItsTool() {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { el, server } = mount();
+    const picked = vi.fn(() => "picked row 7");
+    el.registerTool({
+      name: TOOL,
+      description: "Pick a row.",
+      parameters: { type: "object", properties: {} },
+      handler: picked,
+    });
+    let replay: Live | undefined;
+    server.starts.push(
+      () => sse(CALLED),
+      () => json(409, { error: "busy", thread_id: THREAD, run_id: "t-second-2" }),
+    );
+    server.replays.push((init) => {
+      replay = live(init, "");
+      return replay.response;
+    });
+    await el.switchThread(THREAD);
+    void el.sendMessage(QUESTION);
+    const joined = await vi.waitFor(() => {
+      if (replay === undefined) {
+        throw new Error("no run joined");
+      }
+      return replay;
+    });
+    return { el, server, joined, picked };
+  }
+
+  it("is in the thread once and goes out once, its result with it", async () => {
+    const { el, server, joined, picked } = await refusedAfterItsTool();
+    expect(waiting(el)).toEqual([]);
+    // As the server has it: the first round, whose call this page was still answering.
+    const [, second = []] = posted(server);
+    const taken = second.filter(({ role }) => role !== "tool");
+    expect(taken).toHaveLength(2);
+    joined.push(
+      secondTurn.replay.replace(
+        '{"id":"u-t-second-2"',
+        () => `${JSON.stringify(taken).slice(1, -1)},{"id":"u-t-second-2"`,
+      ),
+    );
+    joined.end();
+
+    await vi.waitFor(() => expect(el.running).toBe(false));
+    expect(waiting(el)).toEqual([]);
+    expect(posted(server)).toHaveLength(2);
+    expect(drawn(el).filter((text) => text === QUESTION)).toHaveLength(1);
+    expect(transcript(el).textContent).toContain("picked row 7");
+    server.starts.push(() => sse(finishedRun("r9", "Afterwards", THREAD)));
+    await el.sendMessage("And then?");
+
+    const sent = posted(server).at(-1) ?? [];
+    expect(sent.filter(({ content }) => content === QUESTION)).toHaveLength(1);
+    const call = sent.findIndex(({ id }) => id === "m-call");
+    expect(sent[call + 1]).toMatchObject({ toolCallId: CALL, content: '"picked row 7"' });
+    expect(sent.filter(({ toolCallId }) => toolCallId === CALL)).toHaveLength(1);
+    expect(picked).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits in the row when the server turns out not to hold it", async () => {
+    const { el, server, joined } = await refusedAfterItsTool();
+    joined.push(opening);
+    await vi.waitFor(() => expect(waiting(el)).toEqual([QUESTION]));
+    server.starts.push(() => sse(finishedRun("r9", "Picked", THREAD)));
+    joined.push(rest);
+    joined.end();
+
+    await vi.waitFor(() => expect(drawn(el)).toContain("Picked"));
+    expect(posted(server)).toHaveLength(3);
+    expect(posted(server)[2]?.filter(({ content }) => content === QUESTION)).toHaveLength(1);
   });
 });

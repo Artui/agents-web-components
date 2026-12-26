@@ -208,7 +208,11 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
   sent again. A question asked again with Retry waits in the queue too, once the joined run's
   snapshot has arrived and only when it lacks the question. One the server already holds is in the
   thread, answered or not, and is not sent a second time; when the join fails before a snapshot, the
-  question stays on screen with its Retry. The server logs a run's end a moment before it lets go of
+  question stays on screen with its Retry. The same settles a question whose first round the server
+  took, when the round after one of its page tools is the one refused. That tool's result, which the
+  server never got, stays with its call on screen and in the history, also where another tab had the
+  call answered as not finished, and goes with the next question; the refused round itself is not
+  sent again. The server logs a run's end a moment before it lets go of
   the thread, so a turn refused by the very run it just waited out is asked once more, a quarter
   second later, and a second refusal is shown as the error.
 - **A queued mount's start is followed.** A mount with a `firing_queue=`

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A question is not sent twice when another tab's run takes the thread while its page tool works.** With
+  `data-detach-runs`, the request carrying the tool's result was then refused, and the question went back above the
+  composer and out again, though the server had it. It now stays in the thread, and waits above the composer only when
+  the run the chat joined turns out not to have it. The tool's result stays with its call, on screen and in the history,
+  and goes with the next question; the agent does not go on with the refused one by itself.
+  [How joining works](https://artui.github.io/agents-web-components/concepts/#runs-that-outlive-their-connection).
+
+  Host opt-in: none. A host that drives `AgUiClient` itself no longer gets `onTurnRefused` at once for a question
+  refused after its first round: it comes with the joined run's snapshot, and only when that lacks the question.
+
 ## [0.74.0] — 2026-12-26
 
 ### Fixed

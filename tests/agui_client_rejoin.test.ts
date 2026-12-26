@@ -433,3 +433,139 @@ describe("a question asked again and refused because a run holds the thread", ()
     expect(reported).toEqual([]);
   });
 });
+
+describe("the result of a page tool whose request is refused because a run holds the thread", () => {
+  const busy = () => json(409, { error: "busy", thread_id: "t-second", run_id: "t-second-2" });
+  const CALL = "call-pick";
+  const RESULT = { role: "tool", toolCallId: CALL, content: "picked" };
+  const ran = (runId: string, ...events: Record<string, unknown>[]) =>
+    streamOf([
+      { type: "RUN_STARTED", threadId: "t-second", runId },
+      ...events,
+      { type: "RUN_FINISHED", threadId: "t-second", runId },
+    ]);
+  const called = ran(
+    "r1",
+    { type: "TOOL_CALL_START", toolCallId: CALL, toolCallName: "pick", parentMessageId: "m-call" },
+    { type: "TOOL_CALL_END", toolCallId: CALL },
+  );
+  const calling = (id: string, callId: string): Message => ({
+    id,
+    role: "assistant",
+    toolCalls: [{ id: callId, type: "function", function: { name: "pick", arguments: "{}" } }],
+  });
+  const answered = (toolCallId: string, outcome?: string): Message => ({
+    id: `server-${toolCallId}`,
+    role: "tool",
+    content: "as the server has it",
+    toolCallId,
+    ...(outcome === undefined ? {} : { metadata: { outcome } }),
+  });
+  const snapshotOf = (...messages: Message[]) => ({ type: "MESSAGES_SNAPSHOT", messages });
+  const theirs = user("u-theirs", "Another tab's question");
+
+  /** A question sent, its tool run, and the round carrying the result refused; then `replay`. */
+  async function refused(replay: string, ...answers: Answer[]) {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const page = configuredClient(
+      { detach: () => true, executeTool: () => Promise.resolve({ content: "picked" }) },
+      [],
+      () => sse(called),
+      busy,
+      () => sse(replay),
+      ...answers,
+    );
+    await page.client.send("Pick one");
+    return page;
+  }
+
+  function resultsIn(messages: readonly Message[]): Message[] {
+    return messages.filter(({ role }) => role === "tool");
+  }
+
+  it("is kept after the call the snapshot leaves open, and saved", async () => {
+    const { client, saves, handedBack } = await refused(
+      ran("r2", snapshotOf(calling("m-call", CALL), theirs)),
+    );
+
+    expect(client.messages).toMatchObject([{ id: "m-call" }, RESULT, { id: "u-theirs" }]);
+    expect(saves.at(-1)).toEqual(ids(client.messages));
+    expect(handedBack).toHaveLength(1);
+  });
+
+  it("takes the place of the not-finished one another tab sent for the call", async () => {
+    const { client } = await refused(
+      ran("r2", snapshotOf(calling("m-call", CALL), answered(CALL, "interrupted"), theirs)),
+    );
+
+    expect(client.messages).toMatchObject([{ id: "m-call" }, RESULT, { id: "u-theirs" }]);
+  });
+
+  it("gives way to a result the server has", async () => {
+    const { client } = await refused(
+      ran("r2", snapshotOf(calling("m-call", CALL), answered(CALL))),
+    );
+
+    expect(resultsIn(client.messages)).toEqual([answered(CALL)]);
+  });
+
+  it("leaves the other calls of the snapshot as they are", async () => {
+    const others = [calling("m-other", "call-other"), answered("call-other", "interrupted")];
+    const open = calling("m-open", "call-open");
+    const { client } = await refused(
+      ran("r2", snapshotOf(...others, calling("m-call", CALL), theirs, open)),
+    );
+
+    expect(client.messages).toMatchObject([
+      ...others,
+      { id: "m-call" },
+      RESULT,
+      { id: "u-theirs" },
+      { id: "m-open" },
+    ]);
+  });
+
+  it("is kept by a later snapshot of the joined run too", async () => {
+    const snapshot = snapshotOf(calling("m-call", CALL), theirs);
+    const { client } = await refused(ran("r2", snapshot, snapshot));
+
+    expect(resultsIn(client.messages)).toMatchObject([RESULT]);
+  });
+
+  it("is kept when the run joined after a refused next question lacks it too", async () => {
+    const replay = ran("r2", snapshotOf(calling("m-call", CALL), theirs));
+    const again = () => json(409, { error: "busy", thread_id: "t-second", run_id: "t-second-3" });
+    const { client } = await refused(replay, again, () => sse(replay));
+    await client.send("And then?");
+
+    expect(resultsIn(client.messages)).toMatchObject([RESULT]);
+  });
+
+  it("is the server's to state once a run was started with it", async () => {
+    const replay = ran("r2", snapshotOf(calling("m-call", CALL), theirs));
+    const { client } = await refused(
+      replay,
+      () => sse(ran("r3")),
+      () => sse(replay),
+    );
+    await client.send("And then?");
+    expect(resultsIn(client.messages)).toMatchObject([RESULT]);
+    await client.reattach();
+
+    expect(resultsIn(client.messages)).toEqual([]);
+  });
+
+  it("is kept when a page load gave it, for a call that left the page", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { client } = configuredClient(
+      { detach: () => true },
+      [calling("m-call", CALL)],
+      busy,
+      () => sse(ran("r2", snapshotOf(calling("m-call", CALL), theirs))),
+    );
+    client.addToolResult(CALL, "picked");
+    await client.resume();
+
+    expect(resultsIn(client.messages)).toMatchObject([RESULT]);
+  });
+});
