@@ -159,6 +159,26 @@ describe("Stop on the folded row (real browser)", () => {
     expect(getComputedStyle(glyph).fill).toBe(getComputedStyle(button).color);
   });
 
+  it("outlines Stop in the danger ink, on the folded row and in the delegation", async () => {
+    const { el } = await run("470px");
+    const probe = document.createElement("span");
+    probe.style.color = "var(--_danger)";
+    el.shadowRoot?.append(probe);
+    const danger = getComputedStyle(probe).color;
+    probe.remove();
+
+    for (const selector of [".tool-group-stop", ".subagent-stop"]) {
+      const { borderTopWidth, borderTopStyle, borderTopColor } = getComputedStyle(
+        one(el, selector),
+      );
+      expect([borderTopWidth, borderTopStyle, borderTopColor], selector).toEqual([
+        "1px",
+        "solid",
+        danger,
+      ]);
+    }
+  });
+
   it("keeps the mark visible in forced colours", async () => {
     await cdp().send("Emulation.setEmulatedMedia", {
       features: [{ name: "forced-colors", value: "active" }],
