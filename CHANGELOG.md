@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The chat's own buttons follow the rule of the editors' buttons.** Under every theme each row of them is one
+  height. On the cards that ask for a decision it is 36px, by `--ag-ui-control-size-lg`, which nothing read before: an
+  approval's *Edit* was 28px over a 40px *Approve*, and a confirmation's buttons 35px. It is 30px in the conversation
+  list, on *Connect* in the transcript, and for the starters, files and queued messages above the composer, and 24px
+  on a delegated task. In the default theme they also share the editors' looks: one filled button per row, the others
+  with a hairline, *Cancel* and *Stop* on a task outlined in red. An open *Steer* no longer looks like the main
+  action; *Send* is filled in its place. A file is a soft wash without a line, and a queued message has the fill of
+  the user's bubble. `classic`, `code`, `soft` and `ledger` keep their looks.
+
+  Host opt-in: none. Every token, part and slot keeps its name. A themed host may notice four things, the last three in
+  the default theme only: a `::part()` rule that made one of these buttons shorter with `padding` now needs
+  `min-height` as well, or the size token; the corner of *New chat* and *Connect* is `--ag-ui-control-radius`, two
+  thirds of `--ag-ui-radius`; *Connect* is written in `--ag-ui-fg` and not in the accent, as in the connectors list; and
+  a rule that sets only `color` on `subagent-reply-send` or `queued-chip` now has a fill behind it, `--ag-ui-accent`
+  and `--ag-ui-user-bg`.
+
+- **The conversation list draws the package's own icons** for closing it and for renaming and deleting a conversation,
+  in place of text characters and a colour emoji. Each is 30px to press.
+
+  Host opt-in: none. The icons take the button's `color` and `font-size`, so a `::part()` rule on `drawer-close`,
+  `drawer-row-rename` or `drawer-row-delete` keeps its effect.
+
 ## [0.76.0] — 2026-12-26
 
 ### Added
@@ -32,28 +56,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that made these buttons shorter than 30px with `padding` now needs `min-height` as well, or
   `--ag-ui-control-size-md`; and in the default theme a rule that sets only `color` now has a fill behind it, red on
   `routine-delete-agree`, `routine-grant-agree` and `connector-sign-out-agree`, the accent on `skill-share-agree`.
-
-- **The chat's own buttons follow the same rule.** Under every theme each row of them is one height. On the cards that
-  ask for a decision it is 36px, by `--ag-ui-control-size-lg`, which nothing read before: an approval's *Edit* was 28px
-  over a 40px *Approve*, and a confirmation's buttons 35px. It is 30px in the conversation list, on *Connect* in the
-  transcript, and for the starters, files and queued messages above the composer, and 24px on a delegated task. In the
-  default theme they also share the editors' looks: one filled button per row, the others with a hairline, *Cancel* and
-  *Stop* on a task outlined in red. An open *Steer* no longer looks like the main action; *Send* is filled in its
-  place. A file is a soft wash without a line, and a queued message has the fill of the user's bubble. `classic`,
-  `code`, `soft` and `ledger` keep their looks.
-
-  Host opt-in: none. Every token, part and slot keeps its name. A themed host may notice four things, the last three in
-  the default theme only: a `::part()` rule that made one of these buttons shorter with `padding` now needs
-  `min-height` as well, or the size token; the corner of *New chat* and *Connect* is `--ag-ui-control-radius`, two
-  thirds of `--ag-ui-radius`; *Connect* is written in `--ag-ui-fg` and not in the accent, as in the connectors list; and
-  a rule that sets only `color` on `subagent-reply-send` or `queued-chip` now has a fill behind it, `--ag-ui-accent`
-  and `--ag-ui-user-bg`.
-
-- **The conversation list draws the package's own icons** for closing it and for renaming and deleting a conversation,
-  in place of text characters and a colour emoji. Each is 30px to press.
-
-  Host opt-in: none. The icons take the button's `color` and `font-size`, so a `::part()` rule on `drawer-close`,
-  `drawer-row-rename` or `drawer-row-delete` keeps its effect.
 
 ### Fixed
 
