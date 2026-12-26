@@ -1,4 +1,5 @@
 import { ROUTINES_STYLES } from "../routines/routines_styles.js";
+import { BUTTON_STYLES } from "../shell/button_styles.js";
 import { CONTROL_STYLES } from "../shell/control_styles.js";
 import { PANEL_VIEW_STYLES } from "../shell/panel_view_styles.js";
 import { readableOn } from "../shell/readable_on.js";
@@ -121,6 +122,7 @@ export const EDITOR_STYLES: string = [
   HOST_STYLES,
   PANEL_VIEW_STYLES,
   SELECT_STYLES,
+  BUTTON_STYLES,
   CONTROL_STYLES,
   SKILL_EDITOR_STYLES,
   ROUTINES_STYLES,

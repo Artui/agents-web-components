@@ -62,20 +62,4 @@ export const QUESTION_STYLES: string = `
   display: flex;
   justify-content: flex-end;
 }
-
-.question-btn {
-  border: 1px solid var(--_accent);
-  border-radius: 8px;
-  padding: 8px 14px;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  background: var(--_accent);
-  color: var(--_on-accent);
-}
-
-.question-btn:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
 `;

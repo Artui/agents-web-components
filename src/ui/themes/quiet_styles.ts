@@ -97,6 +97,18 @@ ${THEME_HOST.quiet} :is(.suggestion-chip, .skill-chip):hover {
   color: var(--_fg);
 }
 
+/* A starter is an outlined choice. A file is a label: a fill with no line, under the
+   host's own answer tint. A queued message has the fill of the bubble it will be. */
+${THEME_HOST.quiet} .attachment-chip:not(.attachment-chip--error) {
+  border-color: transparent;
+  background: linear-gradient(var(--_assistant-bg), var(--_assistant-bg)) var(--_hover);
+}
+
+${THEME_HOST.quiet} .queued-chip {
+  background: var(--_user-bg);
+  color: var(--_user-fg);
+}
+
 ${THEME_HOST.quiet} .confirm {
   border: 1px solid var(--_line-strong);
   border-radius: var(--_radius);
@@ -105,17 +117,9 @@ ${THEME_HOST.quiet} .confirm {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
 }
 
-${THEME_HOST.quiet} .confirm-btn {
-  border-radius: 8px;
-  padding: 7px 14px;
+/* Beside the main one, which keeps the weight every theme gives it. */
+${THEME_HOST.quiet} :is(.approval-btn--deny, .approval-mode, .confirm-btn--cancel) {
   font-weight: 500;
-  font-size: var(--_text-sm);
-  border-color: var(--_line-strong);
-}
-
-${THEME_HOST.quiet} .confirm-btn--confirm {
-  border-color: var(--_accent);
-  font-weight: 600;
 }
 
 ${THEME_HOST.quiet} .launcher {

@@ -1,4 +1,6 @@
-/** How a button looks: the rules are in `shell/control_styles.ts`. */
+import { textButton } from "../shell/text_button.js";
+
+/** How a button looks: the rules are in `shell/button_styles.ts` and `shell/control_styles.ts`. */
 export type EditorButtonLook = "primary" | "agree" | "secondary" | "ghost" | "danger" | "block";
 
 /**
@@ -10,10 +12,5 @@ export function editorButton(
   text: string,
   look: EditorButtonLook = "secondary",
 ): HTMLButtonElement {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = `skill-editor-btn skill-editor-btn--${look}`;
-  button.setAttribute("part", `editor-button ${part}`);
-  button.textContent = text;
-  return button;
+  return textButton(`skill-editor-btn--${look}`, `editor-button ${part}`, text);
 }

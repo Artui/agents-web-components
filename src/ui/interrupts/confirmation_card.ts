@@ -1,6 +1,7 @@
 import { fillUiString } from "../fill_ui_string.js";
 import type { PayloadDisplay } from "../progress/readable_payload.js";
 import type { ToolPayloadFormatter } from "../progress/tool_call_card.js";
+import { textButton } from "../shell/text_button.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { fillAskedArguments } from "./fill_asked_arguments.js";
 import { focusWhenFree } from "./focus_when_free.js";
@@ -19,12 +20,12 @@ export interface ConfirmationRequest {
 
 /** Build a labelled action button. */
 function actionButton(modifier: string, label: string): HTMLButtonElement {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = `confirm-btn confirm-btn--${modifier}`;
-  button.setAttribute("part", `confirm-button confirm-${modifier}`);
-  button.textContent = label;
-  return button;
+  const primary = modifier === "confirm" ? " skill-editor-btn--primary" : "";
+  return textButton(
+    `confirm-btn confirm-btn--${modifier}${primary}`,
+    `confirm-button confirm-${modifier}`,
+    label,
+  );
 }
 
 /** Options for {@link requestConfirmation}. */

@@ -206,7 +206,7 @@ export const SKILL_EDITOR_STYLES: string = `
   gap: 8px;
 }
 
-.skill-editor-btn:disabled,
+.panel-view .skill-editor-btn:disabled,
 .routine-delete-question .skill-editor-btn[aria-disabled="true"] {
   border-color: var(--_border);
   opacity: 0.5;
