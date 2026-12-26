@@ -1,5 +1,5 @@
 import type { Context } from "@ag-ui/core";
-import { ICON_WIDGET, WIDGET_CONTEXT, WIDGET_INCLUDES } from "../../constants.js";
+import { ICON_CLOSE, ICON_WIDGET, WIDGET_CONTEXT, WIDGET_INCLUDES } from "../../constants.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { includeOf } from "./include_of.js";
@@ -51,7 +51,7 @@ export class ReferenceChip {
     this.#remove.className = "reference-remove";
     this.#remove.setAttribute("part", "reference-remove");
     this.#remove.type = "button";
-    this.#remove.textContent = "✕";
+    this.#remove.innerHTML = ICON_CLOSE;
     this.element.append(this.#icon, this.#label, this.#include, this.#remove);
   }
 

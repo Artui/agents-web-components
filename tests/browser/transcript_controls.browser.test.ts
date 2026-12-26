@@ -1,13 +1,9 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
-import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
-import type { ClientConversationStore } from "../../src/core/conversation_store.js";
 import { defineChat } from "../../src/core/define_chat.js";
-import { viewConsent } from "../../src/mcp_apps/view_consent.js";
 import { requestApproval } from "../../src/ui/interrupts/approval_card.js";
 import { requestConfirmation } from "../../src/ui/interrupts/confirmation_card.js";
-import { requestQuestion } from "../../src/ui/interrupts/question_card.js";
 import { SubAgentPanel } from "../../src/ui/progress/subagent_panel.js";
 import { subAgentUpdate } from "../../src/ui/progress/subagent_update.js";
 import { ToolCallCard } from "../../src/ui/progress/tool_call_card.js";
@@ -15,6 +11,20 @@ import { DEFAULT_UI_STRINGS } from "../../src/ui/ui_strings.js";
 import connectors from "../fixtures/connectors.json";
 import recorded from "../fixtures/connectors_need_connect.json";
 import routines from "../fixtures/routines.json";
+import { asking, chat, composing, drawer, type Options } from "../helpers/chat_controls.js";
+import {
+  all,
+  CLEAR,
+  colour,
+  DEFAULT_THEMES,
+  expectOneRow,
+  height,
+  lineContrast,
+  looks,
+  OTHER_THEMES,
+  one,
+  THEMES,
+} from "../helpers/control_looks.js";
 import { makeFakeAgent } from "../helpers/fake_agent.js";
 import { taskStep } from "../helpers/task_control_fixture.js";
 
@@ -23,101 +33,6 @@ import { taskStep } from "../helpers/task_control_fixture.js";
  * composer, measured in every built-in theme: one height and one centre line in
  * a row, and one look for what does one thing.
  */
-
-const DEFAULT_THEMES = ["", "dark", "acme"];
-const OTHER_THEMES = ["classic", "classic dark", "code", "soft", "soft dark", "ledger"];
-const THEMES = [...DEFAULT_THEMES, ...OTHER_THEMES];
-
-type Tokens = Readonly<Record<string, string>>;
-interface Options {
-  readonly theme?: string;
-  readonly tokens?: Tokens;
-  readonly width?: number;
-}
-
-function all(el: HTMLElement, selector: string): HTMLElement[] {
-  return [...(el.shadowRoot as ShadowRoot).querySelectorAll<HTMLElement>(selector)].filter((each) =>
-    each.checkVisibility(),
-  );
-}
-
-function one(el: HTMLElement, selector: string): HTMLElement {
-  const [found] = all(el, selector);
-  if (found === undefined) {
-    throw new Error(`no ${selector} in the shadow root`);
-  }
-  return found;
-}
-
-const store: ClientConversationStore = {
-  threadId: () => "t0",
-  setActiveThread: () => {},
-  loadMessages: () => Promise.resolve(null),
-  saveMessages: () => {},
-  loadCheckpoint: () => null,
-  saveCheckpoint: () => {},
-  clear: () => {},
-  listThreads: () =>
-    Promise.resolve([
-      { threadId: "t0", title: "Standup", updatedAt: 1, preview: "Notes" },
-      { threadId: "t1", title: "Budget", updatedAt: 1, preview: "Figures" },
-    ]),
-  renameThread: () => {},
-};
-
-function chat(
-  { theme = "", tokens = {}, width = 375 }: Options,
-  set: Tokens = {},
-  own: Partial<Pick<AgUiChat, "uploadHandler">> = {},
-): AgUiChat {
-  const el = document.createElement(ELEMENT_TAG) as AgUiChat;
-  for (const [name, value] of Object.entries({ placement: "embedded", theme, ...set })) {
-    el.setAttribute(name, value);
-  }
-  el.style.cssText = `width: ${width}px; height: 700px`;
-  for (const [name, value] of Object.entries(tokens)) {
-    el.style.setProperty(name, value);
-  }
-  Object.assign(el, { conversationStore: store, ...own });
-  document.body.append(el);
-  return el;
-}
-
-/** A card that asks for a decision, drawn in a chat's transcript. */
-function asking(
-  kind: "approval" | "confirm" | "consent" | "question",
-  options: Options = {},
-): AgUiChat {
-  const el = chat(options);
-  const list = one(el, ".messages");
-  if (kind === "approval") {
-    const args = { room: "oak", day: "2026-08-14" };
-    const shown = { arguments: new Map([["room", { title: "Room" }]]) };
-    const request = { message: "Book it?", toolName: "book_room", args };
-    void requestApproval(list, request, { onEdit: () => {}, display: shown });
-  } else if (kind === "confirm") {
-    const request = { toolName: "delete_rows", args: { count: 12 } };
-    void requestConfirmation(list, request, { onAlwaysAllow: () => {} });
-  } else if (kind === "consent") {
-    const consent = viewConsent(
-      list,
-      () => DEFAULT_UI_STRINGS,
-      () => "en",
-    );
-    void consent.ask({ method: "tools/call", name: "delete_rows", arguments: { count: 12 } });
-  } else {
-    void requestQuestion(list, { question: "Which?", options: ["One", "Two"] });
-  }
-  return el;
-}
-
-/** The history drawer, open on two conversations. */
-async function drawer(options: Options = {}, set: Tokens = {}): Promise<AgUiChat> {
-  const el = chat(options, set);
-  el.openThreads();
-  await expect.poll(() => all(el, ".drawer-row").length).toBe(2);
-  return el;
-}
 
 function json(body: unknown): Response {
   return new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
@@ -200,114 +115,6 @@ async function starting(options: Options = {}): Promise<AgUiChat> {
   return el;
 }
 
-/** A chat mid-run, with two messages queued and two files attached, one of them refused. */
-async function composing(options: Options = {}): Promise<AgUiChat> {
-  const uploadHandler = ({ name, type, size }: File) =>
-    name === "bad.csv"
-      ? Promise.reject(new Error("refused"))
-      : Promise.resolve({ id: name, name, mime: type, size });
-  const el = chat(options, { endpoint: "/agent/" }, { uploadHandler });
-  el.agentFactory = () =>
-    makeFakeAgent({
-      script: async (emit) => {
-        emit.runStart();
-        await new Promise(() => {});
-      },
-    }).agent;
-  const input = one(el, ".input") as HTMLTextAreaElement;
-  for (const text of ["first", "and the totals", "and the dates"]) {
-    input.value = text;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-  }
-  await expect.poll(() => all(el, ".queued-chip").length).toBe(2);
-  const root = el.shadowRoot as ShadowRoot;
-  await expect.poll(() => root.querySelector(".attachment-tray")).not.toBeNull();
-  const picker = root.querySelector(".attach-input") as HTMLInputElement;
-  const files = new DataTransfer();
-  files.items.add(new File(["a,b"], "good.csv", { type: "text/csv" }));
-  files.items.add(new File(["a,b"], "bad.csv", { type: "text/csv" }));
-  picker.files = files.files;
-  picker.dispatchEvent(new Event("change", { bubbles: true }));
-  await expect.poll(() => all(el, ".attachment-chip--error").length).toBe(1);
-  await expect.poll(() => all(el, ".attachment-chip--ready").length).toBe(1);
-  return el;
-}
-
-const height = (el: HTMLElement): number => Math.round(el.getBoundingClientRect().height * 10) / 10;
-const centre = (el: HTMLElement): number => {
-  const { top, height: tall } = el.getBoundingClientRect();
-  return top + tall / 2;
-};
-
-/** Every control is `size` tall and on one line with the others. */
-function expectOneRow(controls: readonly HTMLElement[], size: number, count: number): void {
-  expect(controls.map(height)).toEqual(Array.from({ length: count }, () => size));
-  for (const each of controls) {
-    expect(Math.abs(centre(each) - centre(controls[0] as HTMLElement))).toBeLessThan(0.6);
-  }
-}
-
-const looks = (el: HTMLElement) => {
-  const style = getComputedStyle(el);
-  return {
-    fill: style.backgroundColor,
-    line: `${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor}`,
-    ink: style.color,
-    radius: style.borderTopLeftRadius,
-    text: `${style.fontWeight} ${style.fontSize}`,
-    height: height(el),
-  };
-};
-const CLEAR = "rgba(0, 0, 0, 0)";
-
-/** The sRGB a screen shows where `colours` are painted one over the other on white. */
-function painted(...colours: readonly string[]): number[] {
-  const canvas = document.createElement("canvas");
-  canvas.width = 1;
-  canvas.height = 1;
-  const context = canvas.getContext("2d") as CanvasRenderingContext2D;
-  for (const each of ["#ffffff", ...colours]) {
-    context.fillStyle = each;
-    context.fillRect(0, 0, 1, 1);
-  }
-  return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
-}
-
-function luminance(rgb: readonly number[]): number {
-  const [r = 0, g = 0, b = 0] = rgb.map((channel) => {
-    const part = channel / 255;
-    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-/** The contrast of an element's line against what is painted behind the element. */
-function lineContrast(el: HTMLElement): number {
-  const behind: string[] = [];
-  for (let node: Node | null = el.parentNode; node !== null; ) {
-    if (node instanceof Element) {
-      behind.unshift(getComputedStyle(node).backgroundColor);
-    }
-    node = node instanceof ShadowRoot ? node.host : node.parentNode;
-  }
-  const [light, dark] = [
-    luminance(painted(...behind, getComputedStyle(el).borderTopColor)),
-    luminance(painted(...behind)),
-  ].sort((a, b) => b - a) as [number, number];
-  return (light + 0.05) / (dark + 0.05);
-}
-
-/** What `name` draws in the element, as a computed colour. */
-function colour(el: HTMLElement, name: string): string {
-  const probe = document.createElement("span");
-  probe.style.color = `var(${name})`;
-  (el.shadowRoot as ShadowRoot).append(probe);
-  const { color } = getComputedStyle(probe);
-  probe.remove();
-  return color;
-}
-
 beforeAll(() => {
   defineChat();
 });
@@ -384,8 +191,8 @@ describe.each(DEFAULT_THEMES)("one look for one action, under theme '%s'", (them
     const row = one(el, ".connect-row-button");
     const drawn = looks(row);
     await userEvent.hover(row);
-    const hovered = [looks(row), getComputedStyle(row).backgroundImage];
-    expect(hovered[1]).toContain("linear-gradient");
+    const hovered = [looks(row), getComputedStyle(row).boxShadow];
+    expect(hovered[1]).toContain("inset");
     await userEvent.unhover(row);
     el.openConnectors();
     await expect.poll(() => all(el, ".skill-row > .skill-editor-btn").length).toBe(1);
@@ -393,7 +200,7 @@ describe.each(DEFAULT_THEMES)("one look for one action, under theme '%s'", (them
     expect(listed.textContent).toBe("Connect");
     expect(looks(listed)).toEqual(drawn);
     await userEvent.hover(listed);
-    expect([looks(listed), getComputedStyle(listed).backgroundImage]).toEqual(hovered);
+    expect([looks(listed), getComputedStyle(listed).boxShadow]).toEqual(hovered);
     await userEvent.unhover(listed);
   });
 

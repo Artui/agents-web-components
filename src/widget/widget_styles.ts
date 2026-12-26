@@ -1,5 +1,7 @@
 import { A2UI_STYLES } from "../a2ui/a2ui_styles.js";
 import { CHART_STYLES } from "../ui/charts/chart_styles.js";
+import { BUTTON_BOX, DECISION_BOX, HOVER_LOOK, PRIMARY_LOOK } from "../ui/shell/button_parts.js";
+import { readableOn } from "../ui/shell/readable_on.js";
 
 // The widget's shadow stylesheet, then the a2ui rules its surface is drawn
 // with and the rules inside a chart, which a chat has in its own sheet. Public
@@ -23,12 +25,16 @@ const HOST_STYLES = `
   --_hover: var(--ag-ui-hover, color-mix(in oklch, var(--_fg) 6%, var(--_bg)));
   --_input-bg: var(--ag-ui-input-bg, var(--_bg));
   --_ring: var(--ag-ui-ring, color-mix(in oklch, var(--_accent) 40%, var(--_fg)));
-  --_danger: var(--ag-ui-danger, light-dark(#b42318, #f97066));
+  --_danger: var(--ag-ui-danger, light-dark(#b91c1c, #f87171));
+  --_on-danger: var(--ag-ui-on-danger, color-mix(in srgb, #ffffff, var(--ag-ui-danger) 0%));
   --_radius: var(--ag-ui-radius, 8px);
   --_font: var(--ag-ui-font, inherit);
   --_code-font: var(--ag-ui-code-font, ui-monospace, "SF Mono", Menlo, monospace);
   --_text-xs: var(--ag-ui-text-xs, 11.5px);
   --_text-sm: var(--ag-ui-text-sm, 12.5px);
+  --_control-size-md: var(--ag-ui-control-size-md, 30px);
+  --_control-size-lg: var(--ag-ui-control-size-lg, 36px);
+  --_control-radius: var(--ag-ui-control-radius, calc(var(--ag-ui-radius, 12px) * 2 / 3));
   --_leading: var(--ag-ui-leading, 1.55);
   --_space: var(--ag-ui-space, 10px);
   --_pad: var(--ag-ui-pad, 16px);
@@ -48,6 +54,12 @@ const HOST_STYLES = `
   font-family: var(--_font);
   font-size: 14px;
   line-height: 1.45;
+}
+/* The colour that reads on the accent, as the chat picks it. */
+@supports (color: ${readableOn("red")}) {
+  :host {
+    --_on-accent: var(--ag-ui-on-accent, ${readableOn("var(--_accent)")});
+  }
 }
 :host([hidden]) {
   display: none;
@@ -75,6 +87,8 @@ const HOST_STYLES = `
 .widget:focus-visible,
 .consent:focus-visible,
 .frame-button:focus-visible,
+.export-item:focus-visible,
+.tool-call-raw-toggle:focus-visible,
 .frozen summary:focus-visible {
   outline: 2px solid var(--_ring);
   outline-offset: 2px;
@@ -98,30 +112,30 @@ const HOST_STYLES = `
 .shared-mark {
   flex: none;
   max-width: 100%;
-  padding: 1px 8px;
+  padding: 0 8px;
   border-radius: 999px;
   background: var(--_hover);
   color: var(--_ink-2);
   font-size: var(--_text-xs);
+  line-height: 20px;
 }
-.frame-button {
+.frame-button {${BUTTON_BOX}
   max-width: 100%;
-  padding: 3px 10px;
-  border: 1px solid var(--_line);
-  border-radius: var(--_radius);
-  background: transparent;
-  color: var(--_ink-2);
-  font: inherit;
-  font-size: var(--_text-sm);
-  cursor: pointer;
+  border-radius: var(--_control-radius);
 }
-.frame-button:hover {
+.frame-button:hover:not([aria-disabled="true"]) {${HOVER_LOOK}
+}
+/* A wash while its question is open, and solid once chosen: an outline is the focus ring's alone. */
+.frame-button[aria-expanded="true"] {
   background: var(--_hover);
 }
-.frame-button:is([aria-pressed="true"], [aria-expanded="true"]) {
-  border-color: var(--_accent);
-  background: var(--_wash);
-  color: var(--_fg);
+.frame-button:is([aria-pressed="true"], .consent-agree, .share-agree) {${PRIMARY_LOOK}
+}
+.consent-buttons .frame-button {${DECISION_BOX}
+  font-weight: 500;
+}
+.consent-buttons [part$="agree"] {
+  font-weight: 600;
 }
 /* The icon and the label centre on each other in a row of their own, and wrap with the label if a host gives a long one. */
 .frame-button[part~="pin"] {
@@ -202,7 +216,9 @@ const HOST_STYLES = `
 .messages[data-failed] .status {
   color: var(--_danger);
 }
+/* Its buttons lie on a wash, where the lighter line is lost. */
 .consent {
+  --_border: var(--ag-ui-border, var(--ag-ui-line, var(--_line-strong)));
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -243,10 +259,6 @@ const HOST_STYLES = `
   font-size: var(--_text-sm);
   text-decoration: underline;
   cursor: pointer;
-}
-.consent .tool-call-raw-toggle:focus-visible {
-  outline: 2px solid var(--_ring);
-  outline-offset: 2px;
 }
 /* The list as the chat's tool card lays it out, whose stylesheet is not here:
    the value column keeps a floor, so a long key cannot starve it. */
@@ -303,9 +315,15 @@ const HOST_STYLES = `
 .delete {
   margin-inline-start: auto;
 }
-.frame-button.delete-agree {
+.frame-button.delete {
   border-color: currentColor;
   color: var(--_danger);
+}
+/* Filled, since it answers the question. */
+.frame-button.delete-agree {
+  border-color: var(--_danger);
+  background: var(--_danger);
+  color: var(--_on-danger, light-dark(#ffffff, #111111));
 }
 .export-formats {
   display: contents;
@@ -321,6 +339,7 @@ const HOST_STYLES = `
   flex: 1 1 12em;
   min-width: 0;
   max-width: 100%;
+  min-height: var(--_control-size-md);
   padding: 3px 6px;
   border: 1px solid var(--_line-strong);
   border-radius: var(--_radius);
@@ -328,10 +347,6 @@ const HOST_STYLES = `
   color: var(--_fg);
   font: inherit;
   font-size: var(--_text-sm);
-}
-.export-item:focus-visible {
-  outline: 2px solid var(--_ring);
-  outline-offset: 2px;
 }
 .frame-button[aria-disabled="true"] {
   opacity: 0.6;
@@ -344,16 +359,11 @@ const HOST_STYLES = `
 .question-status:empty {
   position: absolute;
 }
-.frame-button.agree {
-  border-color: var(--_accent);
-  background: var(--_accent);
-  color: var(--_on-accent);
-}
 [hidden] {
   display: none !important;
 }
 @media (pointer: coarse) {
-  .frame-button,
+  .frame-button.frame-button,
   .export-item {
     min-height: 44px;
   }

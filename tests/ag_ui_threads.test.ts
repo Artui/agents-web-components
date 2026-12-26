@@ -431,6 +431,33 @@ describe("driving the chat", () => {
     );
   });
 
+  it("names the rename and the delete button after a title with dollar signs as it is written", async () => {
+    const { chat, list } = mount();
+    list.toggleAttribute("data-rename", true);
+    await flush();
+    saved(chat.conversationStore, "t1", "Pay $& to $'A'");
+    await list.refresh();
+
+    const names = ["rename", "delete"].map((part) =>
+      row(list, "t1").querySelector(`.${part}`)?.getAttribute("aria-label"),
+    );
+    expect(names).toEqual(["Rename Pay $& to $'A'", "Delete Pay $& to $'A'"]);
+  });
+
+  it("offers no rename beside the question Delete asks, and offers it again after Cancel", async () => {
+    const { chat, list } = mount();
+    list.toggleAttribute("data-rename", true);
+    await flush();
+    saved(chat.conversationStore, "t1");
+    await list.refresh();
+    const rename = () => row(list, "t1").querySelector(".rename");
+
+    row(list, "t1").querySelector<HTMLButtonElement>(".delete")?.click();
+    expect(rename()).toBeNull();
+    row(list, "t1").querySelector<HTMLButtonElement>(".no")?.click();
+    expect(rename()).not.toBeNull();
+  });
+
   it("draws pills with no empty text, and deletes from a pill after the inline confirm", async () => {
     const { chat, list } = mount();
     list.variant = "pills";

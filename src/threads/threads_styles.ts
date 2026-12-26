@@ -2,6 +2,8 @@
 // aliases on :host only, as the chat's token styles do, so a theme set on an
 // ancestor reaches the list too. It sets no color-scheme: it sits in the host's
 // own chrome, so it inherits the page's, and light-dark picks that half.
+import { BUTTON_BOX, HOVER_LOOK } from "../ui/shell/button_parts.js";
+
 export const THREADS_STYLES: string = `
 :host {
   --_fg: var(--ag-ui-fg, light-dark(#1b1b1d, #ececee));
@@ -11,10 +13,16 @@ export const THREADS_STYLES: string = `
   --_line: var(--ag-ui-line, color-mix(in oklch, var(--_fg) 11%, var(--_bg)));
   --_hover: var(--ag-ui-hover, color-mix(in oklch, var(--_fg) 6%, var(--_bg)));
   --_ring: var(--ag-ui-ring, color-mix(in oklch, var(--_accent) 40%, var(--_fg)));
-  --_danger: var(--ag-ui-danger, light-dark(#b42318, #f97066));
+  --_danger: var(--ag-ui-danger, light-dark(#b91c1c, #f87171));
   --_waiting: var(--ag-ui-waiting, light-dark(#b54708, #fdb022));
   --_radius: var(--ag-ui-radius, 8px);
   --_font: var(--ag-ui-font, inherit);
+  --_border: var(--ag-ui-border, var(--ag-ui-line, color-mix(in oklch, var(--_fg) 20%, var(--_bg))));
+  --_on-danger: var(--ag-ui-on-danger, color-mix(in srgb, #ffffff, var(--ag-ui-danger) 0%));
+  --_text-sm: var(--ag-ui-text-sm, 12.5px);
+  --_control-size-md: var(--ag-ui-control-size-md, 30px);
+  --_control-radius: var(--ag-ui-control-radius, calc(var(--ag-ui-radius, 12px) * 2 / 3));
+  --_control-size-sm: var(--ag-ui-control-size-sm, 24px);
   display: block;
   box-sizing: border-box;
   min-width: 0;
@@ -44,13 +52,18 @@ export const THREADS_STYLES: string = `
 *::after {
   box-sizing: border-box;
 }
-.list[hidden],
-.empty[hidden],
-.confirm[hidden],
-.row-main[hidden],
-.rename[hidden],
-.delete[hidden] {
-  display: none;
+/* Each button's own rule follows, so this one only clears the browser's. */
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 2px solid var(--_ring);
+  outline-offset: -2px;
 }
 .row {
   display: flex;
@@ -70,20 +83,9 @@ export const THREADS_STYLES: string = `
   gap: 8px;
   min-width: 0;
   padding: 8px 10px;
-  border: 0;
+  padding-inline-end: 11px;
   border-radius: inherit;
-  background: none;
-  color: inherit;
-  font: inherit;
   text-align: start;
-  cursor: pointer;
-}
-.row-main:focus-visible,
-.rename:focus-visible,
-.delete:focus-visible,
-.confirm button:focus-visible {
-  outline: 2px solid var(--_ring);
-  outline-offset: -2px;
 }
 .title,
 .preview {
@@ -98,37 +100,28 @@ export const THREADS_STYLES: string = `
 }
 .mark,
 .unread {
-  position: relative;
   flex: none;
   width: 8px;
   height: 8px;
   overflow: hidden;
   border-radius: 50%;
-  color: transparent;
-  font-size: 0;
-}
-.mark::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
   box-shadow: inset 0 0 0 2px currentColor;
-}
-.mark[part~="mark-running"] {
   color: var(--_accent);
+  font-size: 0;
 }
 .mark[part~="mark-waiting"] {
   color: var(--_waiting);
 }
-.mark[part~="mark-failed"],
-.mark[part~="mark-unread"] {
-  background: currentColor;
-}
 .mark[part~="mark-failed"] {
   color: var(--_danger);
 }
-.mark[part~="mark-unread"] {
-  color: var(--_accent);
+/* Filled where it reports a thing done, a ring while one goes on. A dot's fill is all of it, so a
+   page's colour on the part is not ringed in another. */
+.mark[part~="mark-failed"],
+.mark[part~="mark-unread"],
+.unread {
+  background: currentColor;
+  box-shadow: none;
 }
 .row-main[data-detail] {
   flex-direction: column;
@@ -149,38 +142,32 @@ export const THREADS_STYLES: string = `
 .time {
   flex: none;
 }
-.unread {
-  background: var(--_accent);
-}
 .rename,
 .delete {
   flex: none;
   display: inline-grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
+  width: var(--_control-size-md);
+  height: var(--_control-size-md);
   border-radius: 6px;
-  background: none;
   color: var(--_ink-3);
-  font: inherit;
-  cursor: pointer;
-  opacity: 0;
 }
-/* No outer margin: flush with the row, the delete's centre falls on the marks' centre.
-   At rest they hold no width, so every row's mark ends at the same edge; they stay
-   focusable, and the negative margin takes back the row's gap. */
+/* Flush with the row, whose own padding puts the marks' centre under the delete's. At rest
+   they hold no width, so every row's mark ends at the same edge; they stay focusable, and
+   their negative margin takes back the row's gap. */
 .row:not(:hover, :focus-within) :is(.rename, .delete) {
   width: 0;
   margin-inline: -4px 0;
   overflow: hidden;
+  opacity: 0;
 }
-.row:hover .rename,
-.row:focus-within .rename,
-.row:hover .delete,
-.row:focus-within .delete {
-  opacity: 1;
+.glyph {
+  width: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .rename:hover {
   color: var(--_fg);
@@ -207,25 +194,24 @@ export const THREADS_STYLES: string = `
   gap: 6px;
   min-width: 0;
   padding: 6px 10px;
+  overflow-wrap: anywhere;
 }
 .confirm span {
   flex: 1 1 auto;
 }
-.confirm button {
-  padding: 3px 10px;
-  border: 1px solid var(--_line);
-  border-radius: 6px;
-  background: var(--_bg);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+.confirm button {${BUTTON_BOX}
+  border-radius: var(--_control-radius);
+  /* Around the fill, not in it; a pill's scrolling row cuts off more than this. */
+  outline-offset: 1px;
 }
 .confirm .yes {
   border-color: var(--_danger);
-  color: var(--_danger);
+  background: var(--_danger);
+  color: var(--_on-danger, light-dark(#ffffff, #111111));
+}
+.confirm button:hover {${HOVER_LOOK}
 }
 .empty {
-  display: block;
   padding: 8px 10px;
   color: var(--_ink-3);
 }
@@ -257,20 +243,17 @@ export const THREADS_STYLES: string = `
 }
 :host([variant="pills"]) .row-main {
   gap: 6px;
+  margin-inline-end: -6px;
   padding: 4px 12px;
 }
 :host([variant="pills"]) .rename,
 :host([variant="pills"]) .delete {
-  width: 22px;
-  height: 22px;
-  margin-inline: -6px 4px;
-  border-radius: 50%;
+  width: var(--_control-size-sm);
+  height: var(--_control-size-sm);
+  margin-inline: 0;
 }
-:host([variant="pills"]) .rename {
-  margin-inline-end: 0;
-}
-:host([variant="pills"]) .rename + .delete {
-  margin-inline-start: 0;
+:host([variant="pills"]) .delete {
+  margin-inline-end: 4px;
 }
 :host([variant="pills"]) .rename-input {
   width: 10rem;
@@ -283,11 +266,14 @@ export const THREADS_STYLES: string = `
 }
 :host([variant="pills"]) .confirm {
   flex-wrap: nowrap;
-  padding: 3px 4px 3px 12px;
+  padding: 2px 4px 2px 12px;
   white-space: nowrap;
 }
 :host([variant="pills"]) .confirm button {
+  min-height: var(--_control-size-sm);
   padding: 1px 8px;
-  border-radius: 999px;
+}
+[hidden] {
+  display: none;
 }
 `;

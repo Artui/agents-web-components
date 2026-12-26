@@ -307,12 +307,15 @@ export const SUBAGENT_PHASE = {
  * The `SUBAGENT_ERROR` codes that close a delegation without the child failing,
  * mapped to the phase the panel draws for each. Any other code, or none, is
  * {@link SUBAGENT_PHASE}`.FAILED`. A map rather than an object, so a code that
- * names an `Object.prototype` key reads as unknown.
+ * names an `Object.prototype` key reads as unknown. Built in a pure call, so that a
+ * bundle which never reads it drops it: esbuild keeps a bare `new Map([...])`.
  */
-export const SUBAGENT_ERROR_CODE_PHASE: ReadonlyMap<string, "cancelled" | "unfinished"> = new Map([
-  ["cancelled", SUBAGENT_PHASE.CANCELLED],
-  ["unfinished", SUBAGENT_PHASE.UNFINISHED],
-]);
+export const SUBAGENT_ERROR_CODE_PHASE: ReadonlyMap<string, "cancelled" | "unfinished"> =
+  /* @__PURE__ */ (() =>
+    new Map([
+      ["cancelled", SUBAGENT_PHASE.CANCELLED],
+      ["unfinished", SUBAGENT_PHASE.UNFINISHED],
+    ]))();
 
 /** Roles a chat message can take. */
 export const MESSAGE_ROLE = {

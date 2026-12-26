@@ -1,3 +1,5 @@
+import { THEME_HOST } from "../themes/theme_hosts.js";
+
 // The thread drawer, its list and filter, and the checkpoint menu. The
 // queued-message row over the composer sits among them only because no rule
 // moved in the split.
@@ -177,33 +179,16 @@ export const HISTORY_STYLES: string = `
   margin-inline-start: auto;
 }
 
-/* The two things in the row that actually do something, so they are the two
-   things that look like it: a filled surface at rest rather than a transparent
-   outline, which on top of the old row highlight was nearly invisible. */
-.checkpoint-action {
-  font: inherit;
-  font-size: 0.75rem;
-  line-height: 1.4;
-  cursor: pointer;
-  padding: 0.1875rem 0.5625rem;
-  border: 1px solid var(--_border);
-  border-radius: 0.375rem;
-  background: var(--_bg);
-  color: inherit;
-  transition:
-    background var(--_motion) var(--_ease),
-    border-color var(--_motion) var(--_ease),
-    transform var(--_motion) var(--_ease);
-}
-
 /* Resume is what a reader wants nine times in ten; fork is the deliberate choice
-   beside it. Filled and outlined, the same pair the confirmation and approval
-   cards already use for their primary and secondary action. */
+   beside it, so it is the outlined one. */
 .checkpoint-resume {
   font-weight: 600;
-  border-color: var(--_accent);
-  background: var(--_accent);
-  color: var(--_on-accent);
+}
+
+/* The row under them is a wash, where the lighter line is lost. */
+${THEME_HOST.quiet} .checkpoint-action {
+  --_border: var(--ag-ui-border, var(--ag-ui-line, var(--_line-strong)));
+  font-weight: inherit;
 }
 
 .checkpoint-fork:hover {
@@ -215,11 +200,6 @@ export const HISTORY_STYLES: string = `
    white label, so it dims instead. */
 .checkpoint-resume:hover {
   opacity: 0.88;
-}
-
-/* Pressed: a pixel down, so the click is felt as well as seen. */
-.checkpoint-action:active {
-  transform: translateY(1px);
 }
 
 /* Keyboard focus was invisible here, in a panel that traps focus and is reached

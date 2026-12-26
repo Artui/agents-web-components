@@ -106,6 +106,15 @@ export function markFailed(line: HTMLElement, name: string, failed: boolean): vo
   line.setAttribute("part", failed ? `${name} ${name}-failed` : name);
 }
 
+/** Make `box` a question that takes focus itself, named and described by the elements with those ids. */
+export function asQuestion(box: HTMLElement, name: string, description: string): void {
+  box.classList.add("consent");
+  box.setAttribute("role", "group");
+  box.setAttribute("aria-labelledby", name);
+  box.setAttribute("aria-describedby", description);
+  box.tabIndex = -1;
+}
+
 /** A button around a surface, in the look they share. */
 export function button(name: string): HTMLButtonElement {
   const element = part("button", name);

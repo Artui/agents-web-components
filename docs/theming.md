@@ -55,16 +55,17 @@ inside), and a host's `--ag-ui-radius` still sets both.
 
 ### Control sizes
 
-The buttons and labels of the chat's cards, its conversation list and its task controls, and those of
-the Skills, Routines and Connectors editors, in the chat and on their own elements, share one rule, so
-the controls of a row are one height whatever their text or look. These tokens move it, under every
-theme:
+The buttons and labels of the chat's cards, its lists and its task controls, those of the Skills,
+Routines and Connectors editors, in the chat and on their own elements, and those of `<ag-ui-inbox>`,
+`<ag-ui-threads>`, `<ag-ui-widget>`, `<ag-ui-answer>` and an A2UI surface share one size, so the
+controls of a row are one height whatever their text or look, and one button is as tall in a chat as
+alone on a page. These tokens move it, under every theme:
 
 | Token | Default | What it sets |
 | --- | --- | --- |
-| `--ag-ui-control-size-sm` | `24px` | The least height of a small control: a day of the week, a connector tool's choice, *Steer*, *Answer*, *Cancel* and *Stop* on a delegated task |
-| `--ag-ui-control-size-md` | `30px` | The least height of a button in a row, a question or a footer, of *Connect* in the transcript, and of a starter, a file and a queued message above the composer |
-| `--ag-ui-control-size-lg` | `36px` | The least height of a button on a card that asks for a decision: an approval, a confirmation, a question |
+| `--ag-ui-control-size-sm` | `24px` | The least height of a small control: a day of the week, a connector tool's choice, *Steer*, *Answer*, *Cancel* and *Stop* on a delegated task, and the buttons of a pill in `<ag-ui-threads>` |
+| `--ag-ui-control-size-md` | `30px` | The least height of a button in a row, a question or a footer, of *Connect* in the transcript, of *Resume* and *Fork*, of a starter, a file and a queued message above the composer, of the buttons of a saved widget, an answer and a conversation's row, and of a button and a choice chip on an A2UI surface |
+| `--ag-ui-control-size-lg` | `36px` | The least height of a button that answers a question: on an approval, a confirmation or a question in the chat, in the inbox, and in what a saved widget asks |
 | `--ag-ui-control-radius` | two thirds of `--ag-ui-radius` (`8px`) | The corner of those buttons, in the default theme and a theme word of your own |
 
 In the default theme a filled button is the main action, a hairline the other ones, a red outline
@@ -75,10 +76,16 @@ day or tool permission is filled with `--ag-ui-accent`, and the editors' checkbo
 On a delegated task the filled button is the next one to press: *Answer*, then *Send* once a reply is
 open. Above the composer a starter is an outlined choice, an attached file a label, and a queued
 message has a dashed line in the colour of its muted text (`--ag-ui-muted`).
-`classic`, `code`, `soft` and `ledger` share the sizes and keep their own looks.
+`classic`, `code`, `soft` and `ledger` share the sizes and keep their own looks. The inbox, the thread
+list, a widget and an answer have no themes: they take the looks of the default one.
+
+A button's line is `--ag-ui-border`, else `--ag-ui-line`. With neither set it is, in the default
+theme, a hairline, and a darker one where the button lies on a wash: in the questions of a widget and
+of the thread list, and in the rows of the checkpoint menu.
 
 The sizes are a `min-height`, so a `::part()` rule that makes one of these buttons shorter sets
-`min-height` as well as `padding`.
+`min-height` as well as `padding`. On a touch screen the buttons of a widget, and the buttons and
+choice chips of an A2UI surface, are at least 44px whatever the tokens say.
 
 ## Themes
 

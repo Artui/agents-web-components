@@ -13,7 +13,7 @@ export const PAPER_STYLES = `
      The ones that say something, the accent and a chart's, stay. */
   --ag-ui-fg: #1b1b1d !important;
   --ag-ui-bg: #ffffff !important;
-  --ag-ui-danger: #b42318 !important;
+  --ag-ui-danger: #b91c1c !important;
   --ag-ui-ink-2: initial !important;
   --ag-ui-ink-3: initial !important;
   --ag-ui-line: initial !important;

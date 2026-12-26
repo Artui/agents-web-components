@@ -630,7 +630,8 @@
             </li>
             <li>
               <strong>Attachments and voice.</strong> The paperclip uploads to the mock server (or
-              paste an image); the microphone records and transcribes to a fixed sentence.
+              paste an image), which refuses a file with <code>refused</code> in its name, so its chip
+              turns red and offers to try again; the microphone records and transcribes to a fixed sentence.
             </li>
             <li>
               <strong>Above the composer.</strong> Host markup directly above the composer, below
@@ -1467,8 +1468,8 @@
           <ul>
             <li>
               <strong>A form from data.</strong> <em>A2UI form</em> draws a Card of a Text field, a
-              ChoicePicker, a CheckBox and a Button through <code>registerA2ui</code>, loaded from
-              the second vendored file. The name is required: the button stays disabled with the
+              ChoicePicker as a list and another as chips, a CheckBox and a Button through
+              <code>registerA2ui</code>, loaded from the second vendored file. The name is required: the button stays disabled with the
               rule's message until you type one.
             </li>
             <li>

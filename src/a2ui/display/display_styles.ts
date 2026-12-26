@@ -68,16 +68,16 @@ export const DISPLAY_STYLES: string = `
     overflow: visible;
   }
 }
-:is([part~="a2ui-row"], [part~="a2ui-column"], [part~="a2ui-list"])[data-justify="center"] { justify-content: center; }
-:is([part~="a2ui-row"], [part~="a2ui-column"], [part~="a2ui-list"])[data-justify="end"] { justify-content: flex-end; }
-:is([part~="a2ui-row"], [part~="a2ui-column"], [part~="a2ui-list"])[data-justify="spaceBetween"] { justify-content: space-between; }
-:is([part~="a2ui-row"], [part~="a2ui-column"], [part~="a2ui-list"])[data-justify="spaceAround"] { justify-content: space-around; }
-:is([part~="a2ui-row"], [part~="a2ui-column"], [part~="a2ui-list"])[data-justify="spaceEvenly"] { justify-content: space-evenly; }
-:is([part~="a2ui-row"], [part~="a2ui-column"], [part~="a2ui-list"])[data-justify="stretch"] { justify-content: stretch; }
-:is([part~="a2ui-row"], [part~="a2ui-column"], [part~="a2ui-list"])[data-justify="stretch"] > * { flex-grow: 1; }
-:is([part~="a2ui-row"], [part~="a2ui-column"], [part~="a2ui-list"])[data-align="start"] { align-items: flex-start; }
-:is([part~="a2ui-row"], [part~="a2ui-column"], [part~="a2ui-list"])[data-align="center"] { align-items: center; }
-:is([part~="a2ui-row"], [part~="a2ui-column"], [part~="a2ui-list"])[data-align="end"] { align-items: flex-end; }
+[part^="a2ui-"][data-justify="center"] { justify-content: center; }
+[part^="a2ui-"][data-justify="end"] { justify-content: flex-end; }
+[part^="a2ui-"][data-justify="spaceBetween"] { justify-content: space-between; }
+[part^="a2ui-"][data-justify="spaceAround"] { justify-content: space-around; }
+[part^="a2ui-"][data-justify="spaceEvenly"] { justify-content: space-evenly; }
+[part^="a2ui-"][data-justify="stretch"] { justify-content: stretch; }
+[part^="a2ui-"][data-justify="stretch"] > * { flex-grow: 1; }
+[part^="a2ui-"][data-align="start"] { align-items: flex-start; }
+[part^="a2ui-"][data-align="center"] { align-items: center; }
+[part^="a2ui-"][data-align="end"] { align-items: flex-end; }
 
 [part~="a2ui-card"] {
   display: block;
@@ -134,15 +134,5 @@ export const DISPLAY_STYLES: string = `
   width: 100%;
   height: 100%;
   fill: currentColor;
-}
-
-[part~="a2ui-row"][hidden],
-[part~="a2ui-column"][hidden],
-[part~="a2ui-list"][hidden],
-[part~="a2ui-card"][hidden],
-[part~="a2ui-divider"][hidden],
-[part~="a2ui-image"][hidden],
-[part~="a2ui-icon"][hidden] {
-  display: none;
 }
 `;
