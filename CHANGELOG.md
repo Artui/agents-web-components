@@ -32,6 +32,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Text on the danger colour is readable in the dark scheme.** The filled *Delete* of the conversation list was white
+  on a light red (2.77:1), and so was the count on an unread badge. Both are near-black there now, at 4.5:1 or more.
+  `classic` keeps white, on its darker red.
+
+  Host opt-in: none. A host that sets `--ag-ui-danger`, `--ag-ui-on-danger`, `--ag-ui-badge-bg` or `--ag-ui-badge-fg`
+  keeps the colours it had.
+
+- **The checkboxes of the three editors take the accent** in the default theme, a host's own `--ag-ui-accent` included,
+  in place of the browser's blue.
+
+  Host opt-in: none.
+
+## [0.75.0] — 2026-12-26
+
+### Fixed
+
 - **A question is not sent twice when another tab's run takes the thread while its page tool works.** With
   `data-detach-runs`, the request carrying the tool's result was then refused, and the question went back above the
   composer and out again, though the server had it. It now stays in the thread, and waits above the composer only when
@@ -59,18 +75,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   number, followed by many `-` or `*` bullets and a long run of dashes, was drawn as typed only after some 15 to 20
   seconds, when another line followed it. It now takes about a second. The chat counts those bullets wherever they stand
   among the markers a line starts with, behind a `>` too.
-
-  Host opt-in: none.
-
-- **Text on the danger colour is readable in the dark scheme.** The filled *Delete* of the conversation list was white
-  on a light red (2.77:1), and so was the count on an unread badge. Both are near-black there now, at 4.5:1 or more.
-  `classic` keeps white, on its darker red.
-
-  Host opt-in: none. A host that sets `--ag-ui-danger`, `--ag-ui-on-danger`, `--ag-ui-badge-bg` or `--ag-ui-badge-fg`
-  keeps the colours it had.
-
-- **The checkboxes of the three editors take the accent** in the default theme, a host's own `--ag-ui-accent` included,
-  in place of the browser's blue.
 
   Host opt-in: none.
 
@@ -3932,7 +3936,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.74.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.75.0...HEAD
+[0.75.0]: https://github.com/Artui/agents-web-components/compare/v0.74.0...v0.75.0
 [0.74.0]: https://github.com/Artui/agents-web-components/compare/v0.73.0...v0.74.0
 [0.73.0]: https://github.com/Artui/agents-web-components/compare/v0.72.0...v0.73.0
 [0.72.0]: https://github.com/Artui/agents-web-components/compare/v0.71.0...v0.72.0

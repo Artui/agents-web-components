@@ -212,13 +212,16 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
   Retry, or one whose first round the server took and whose next, after a page tool, was refused. It
   goes to the front of the queue once the joined run's snapshot has arrived, and only when that lacks
   it. One the server holds is in the thread, answered or not, and is not sent a second time; when the
-  join fails before a snapshot, the question stays on screen with its Retry. When drawing the
-  snapshot stops the run, as an activity renderer that removes the chat does, nothing more is sent
-  and the question stays at the end of the thread.
+  join fails before a snapshot, the question stays on screen with its Retry. When the joined run's
+  replay ends without one, the question stays in the thread with any tool result it has, is not sent
+  again by itself, and can be asked again. When drawing the snapshot stops the run, as an activity
+  renderer that removes the chat does, nothing more is sent and the question stays at the end of the
+  thread.
 - **A page tool's result outlives the refusal.** The server never got it, so the snapshot has its call
   open, or answered as not finished by another tab. The result this page has takes that place, on
   screen and in the history, and goes with the next question; the refused round itself is not sent
-  again.
+  again. When the joined run then streams a finished result for that call, the history takes that one,
+  and the card shows it from the next load.
 - **A queued mount's start is followed.** A mount with a `firing_queue=`
   answers a detached start with `200 {"thread_id", "run_id"}` and leaves the run to a worker; the
   element then reads that run through `events/?after=0` and streams it as it would have streamed
