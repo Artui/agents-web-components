@@ -220,7 +220,8 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
 - **A page tool's result outlives the refusal.** The server never got it, so the snapshot has its call
   open, or answered as not finished by another tab. The result this page has takes that place, on
   screen and in the history, and goes with the next question; the refused round itself is not sent
-  again.
+  again. When the joined run then streams a finished result for that call, the history takes that one,
+  and the card shows it from the next load.
 - **A queued mount's start is followed.** A mount with a `firing_queue=`
   answers a detached start with `200 {"thread_id", "run_id"}` and leaves the run to a worker; the
   element then reads that run through `events/?after=0` and streams it as it would have streamed

@@ -586,11 +586,11 @@ describe("the result of a page tool whose request is refused because a run holds
     expect(saves.at(-1)).toEqual(ids(client.messages));
   });
 
-  it("draws the thread again without its own result before the one streamed", async () => {
+  it("does not draw the thread again for the one streamed, over what is on screen since", async () => {
     const snapshot = snapshotOf(calling("m-call", CALL), theirs);
     const { drawn, settled } = await refused(ran("r2", snapshot, resultEvent()));
 
-    expect(drawn).toEqual([["picked"], []]);
+    expect(drawn).toEqual([["picked"]]);
     expect(settled).toEqual(["as the server has it"]);
   });
 

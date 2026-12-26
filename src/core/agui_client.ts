@@ -210,8 +210,7 @@ export interface AgUiClientHandlers {
    * `authoritative` is true for the first snapshot of a reattach
    * ({@link AgUiClient.reattach}): the server's replay opens with the
    * conversation as it stands, which the host draws in place of its own, since
-   * nothing of the run it joins is on screen yet. It is true too, with no event, when a streamed
-   * result is about to take the place of this page's own, so that its call is drawn open again.
+   * nothing of the run it joins is on screen yet.
    */
   onMessagesSnapshot(messages: readonly Message[], authoritative: boolean): void;
   /**
@@ -1324,16 +1323,12 @@ export class AgUiClient {
       },
       onToolCallResultEvent({ event, messages }) {
         // This page's result stands against a not-finished one, as in a snapshot, and gives way
-        // to any other.
+        // to any other: in the history, since a drawn card keeps the first result it is given.
         const own = unsent.get(event.toolCallId);
         if (own && unfinished(event)) {
           return { stopPropagation: true };
         }
         const others = own && messages.filter(({ id }) => id !== own.id);
-        // A card keeps the first result it is given, so the thread is drawn again without ours.
-        if (others) {
-          h.onMessagesSnapshot(others, true);
-        }
         // In the event's `metadata`, the one place on it `@ag-ui/client` 1.0
         // declares open by key. Its enforcement stage strips every undeclared
         // key before a subscriber runs, so an `outcome` stated at the top level
