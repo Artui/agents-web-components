@@ -4384,7 +4384,11 @@ they are <code>printAll</code> for its button, <code>report</code> and <code>rep
 <code>exportCancel</code>, <code>exporting</code>, <code>exported</code> and <code>exportFailed</code>.</p>
 <p>What a <a href="#charts">chart</a> with nothing to draw says is set in the catalog instead.</p>
 <p>It reads the same <a href="../theming/"><code>--ag-ui-*</code> tokens</a> as the other elements, and follows the page's
-<code>color-scheme</code>. Its parts:</p>
+<code>color-scheme</code>. Its buttons take the <a href="../theming/#control-sizes">control sizes</a>: <code>--ag-ui-control-size-md</code>
+in its rows, <code>--ag-ui-control-size-lg</code> where they answer a question, and at least 44px on a touch
+screen. A filled button is on, as a pressed <em>Pin</em>, or the answer that goes ahead, which is
+<code>--ag-ui-danger</code> in the question <em>Delete</em> asks. A ring around a button is always the keyboard's focus.
+Its parts:</p>
 <table>
 <thead>
 <tr>

@@ -2176,9 +2176,11 @@ on screen as current, and drives the chat through the <a href="../header-and-pan
   <code>mark</code> (plus <code>mark-running</code>, <code>mark-waiting</code>, <code>mark-failed</code> or <code>mark-unread</code>), <code>row-time</code>,
   <code>row-preview</code>, <code>row-unread</code>, <code>rename</code>, <code>rename-input</code>, <code>delete</code>, <code>confirm</code>, <code>empty</code>; slot
   <code>empty</code>. The chat's colour tokens apply, plus <code>--ag-ui-danger</code> (the delete
-  confirmation and the failed mark) and <code>--ag-ui-waiting</code> (the waiting mark). The list takes the
-  light or dark half of each from the page's own <code>color-scheme</code>, since it sits in your chrome
-  rather than in the chat's. The host carries <code>data-empty</code> when the chat has no conversations.</li>
+  confirmation, filled with it, and the failed mark), <code>--ag-ui-on-danger</code> (the text on it),
+  <code>--ag-ui-waiting</code> (the waiting mark) and the <a href="../theming/#control-sizes">control sizes</a>: a row's
+  icons and the confirmation are <code>--ag-ui-control-size-md</code>, and <code>--ag-ui-control-size-sm</code> in pills.
+  The list takes the light or dark half of each colour from the page's own <code>color-scheme</code>, since it
+  sits in your chrome rather than in the chat's. The host carries <code>data-empty</code> when the chat has no conversations.</li>
 </ul>
 <p>The main <code>/bundle</code> does not carry the element. Without a build step, load
 <code>/threads/bundle</code> beside it:</p>

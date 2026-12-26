@@ -2537,10 +2537,11 @@ polling or by SSE as <code>data-inbox-transport</code> says, and redraws on each
   <code>list</code>, <code>row</code>, <code>row-button</code>, <code>mark</code>, <code>agent</code>, <code>row-time</code>, <code>summary</code>, <code>destructive</code>, <code>actions</code>,
   <code>approve-button</code>, <code>deny-button</code>, <code>answer-error</code>, <code>empty</code>, <code>footer</code>; slots <code>icon</code>, <code>empty</code>,
   <code>footer</code>. The chat's colour tokens apply, plus
-  <code>--ag-ui-waiting</code> (the count and the marks) and <code>--ag-ui-danger</code> (a destructive approval), in
-  the page's own <code>color-scheme</code>, since it sits in your chrome. The badge's popover stacks one
-  above <code>--ag-ui-z-index</code> (the chat's layer, <code>2147483000</code> by default), so it opens over a floating
-  <code>&lt;ag-ui-chat&gt;</code>. A navbar that creates its own stacking context (<code>position: fixed</code> or <code>sticky</code>,
+  <code>--ag-ui-waiting</code> (the count and the marks), <code>--ag-ui-danger</code> (a destructive approval) and the
+  <a href="../theming/#control-sizes">control sizes</a> (<em>Approve</em> and <em>Deny</em> are <code>--ag-ui-control-size-lg</code>, as on
+  a card in the chat), in the page's own <code>color-scheme</code>, since it sits in your chrome. The badge's
+  popover stacks one above <code>--ag-ui-z-index</code> (the chat's layer, <code>2147483000</code> by default), so it opens
+  over a floating <code>&lt;ag-ui-chat&gt;</code>. A navbar that creates its own stacking context (<code>position: fixed</code> or <code>sticky</code>,
   <code>transform</code>, <code>backdrop-filter</code>, an <code>opacity</code> below 1) caps it there: give that navbar a
   <code>z-index</code> above the chat's, or place the badge outside it.</p>
 <p>The main <code>/bundle</code> does not carry the element. Without a build step, load <code>/inbox/bundle</code> beside
