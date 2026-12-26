@@ -8,3 +8,11 @@ export function weekdayName(day: number, locale?: string): string {
     MONDAY + day * DAY_MS,
   );
 }
+
+/** A choice whose text is its value. */
+export function option(value: string): HTMLOptionElement {
+  const choice = document.createElement("option");
+  choice.value = value;
+  choice.textContent = value;
+  return choice;
+}

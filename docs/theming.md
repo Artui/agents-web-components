@@ -31,9 +31,10 @@ ag-ui-chat {
 
   /* What is drawn on top of the accent and danger fills. Unset, the one on
      the accent is white or black by the accent's luminance (see Text on the
-     accent below); set it to pin a colour of your own. */
+     accent below), and the one on danger is the scheme's (see Text on the
+     danger colour); set either to pin a colour of your own. */
   --ag-ui-on-accent: #ffffff;
-  --ag-ui-on-danger: #ffffff;
+  --ag-ui-on-danger: #ffffff;     /* #111111 in the dark scheme */
 
   /* Layout */
   --ag-ui-width: 380px;
@@ -51,6 +52,26 @@ the edge of the window. `page` and `sidebar` draw it square, and so does every p
 meets that edge. `--ag-ui-panel-radius` sets the frame on its own, in any placement. Each theme
 gives the floating frame a radius of its own (`--ag-ui-frame-radius`: 14px in Quiet against 12px
 inside), and a host's `--ag-ui-radius` still sets both.
+
+### Control sizes
+
+The buttons and labels of the Skills, Routines and Connectors editors, in the chat and on their own
+elements, share one rule, so the controls of a row are one height whatever their text or look. These
+tokens move it, under every theme:
+
+| Token | Default | What it sets |
+| --- | --- | --- |
+| `--ag-ui-control-size-sm` | `24px` | The least height of a small control: a day of the week, a connector tool's choice |
+| `--ag-ui-control-size-md` | `30px` | The least height of a button in a row, a question or a footer |
+| `--ag-ui-control-size-lg` | `36px` | The least height of a button on a card that asks for a decision. Nothing reads it yet |
+| `--ag-ui-control-radius` | two thirds of `--ag-ui-radius` (`8px`) | The corner of those buttons, in the default theme and a theme word of your own |
+
+In the default theme a filled button is the main action, a hairline the other ones, a red outline
+one that takes something away, and a red fill the button that confirms it. An action repeated on
+every row has no line, and gets a soft wash under the pointer. A label (a skill's scope, a
+connector's tag) is a soft wash with no line, and is fully round, as is a day you can pick. A chosen
+day or tool permission is filled with `--ag-ui-accent`, and the editors' checkboxes take it too.
+`classic`, `code`, `soft` and `ledger` share the sizes and keep their own looks.
 
 ## Themes
 
@@ -141,6 +162,23 @@ those browsers see the same contrast. On code's green the computed pick is black
 fallback white (2.5:1), as it always was. What they miss is the correction for a host's accent: a
 mid-tone brand accent can fall under 4.5:1 there, under any theme. If you support those browsers
 and set a mid-tone accent, set `--ag-ui-on-accent` yourself. There is no script path.
+
+### Text on the danger colour
+
+`--ag-ui-on-danger` is the text on a filled danger button, such as the *Delete* that confirms. Unset,
+it is white in the light scheme and near-black (`#111111`) in the dark one, whose danger colour is a
+light red; `classic` has one danger colour and keeps white. Once you set `--ag-ui-danger` it is
+white in both schemes, so set `--ag-ui-on-danger` too when your danger colour is a light one. The
+count on an unread badge (`--ag-ui-badge-fg`) follows the same rule, and is white once you set
+`--ag-ui-badge-bg`. The filled button that confirms in the Skills, Routines and Connectors editors is
+the exception: its text is white or black by the luminance of your danger colour, as on the accent.
+Firefox 120 to 127 and Safari 17.5 and 17.6 cannot compute that either and take the scheme's colour,
+white in light and near-black in dark, so set `--ag-ui-on-danger` yourself if you support them.
+
+All of this needs a plain colour, and so does the accent. When `--ag-ui-accent`, `--ag-ui-danger` or
+`--ag-ui-badge-bg` is a gradient, no text colour can be worked out from it and the text takes the
+colour of what is around it, so set `--ag-ui-on-accent`, `--ag-ui-on-danger` or `--ag-ui-badge-fg` as
+well.
 
 ### Keeping a brand accent on the header
 

@@ -3,6 +3,7 @@ import type { AgUiRoutines } from "../../src/routines/ag_ui_routines.js";
 import { defineRoutines } from "../../src/routines/define_routines.js";
 import type { AgUiSkills } from "../../src/skills/ag_ui_skills.js";
 import { defineSkills } from "../../src/skills/define_skills.js";
+import { SKILL_ONLY_STYLES } from "../../src/ui/skill_editor/skill_only_styles.js";
 import { EDITOR_STYLES } from "../../src/ui/standalone/editor_styles.js";
 import routinesFixture from "../fixtures/routines.json";
 import skillsFixture from "../fixtures/skill_editor.json";
@@ -67,7 +68,11 @@ describe("the editor elements in a real browser", () => {
     const el = inBox<AgUiRoutines>("ag-ui-routines", ["data-routines-url", "/routines/"], 600);
     await settle();
     const names = [
-      ...new Set([...EDITOR_STYLES.matchAll(/var\(--_([a-z0-9-]+)/g)].map((m) => m[1])),
+      ...new Set(
+        [...`${EDITOR_STYLES}${SKILL_ONLY_STYLES}`.matchAll(/var\(--_([a-z0-9-]+)/g)].map(
+          (m) => m[1],
+        ),
+      ),
     ];
     expect(names.length).toBeGreaterThan(10);
     const style = getComputedStyle(el);

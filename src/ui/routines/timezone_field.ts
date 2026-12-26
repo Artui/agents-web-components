@@ -1,3 +1,5 @@
+import { option } from "./utils.js";
+
 /** The timezone text field and the zones it suggests. */
 export interface TimezoneField {
   readonly input: HTMLInputElement;
@@ -25,11 +27,4 @@ export function buildTimezoneField(zone: string): TimezoneField {
   list.append(...[...zones].sort().map((name) => option(name)));
   input.setAttribute("list", list.id);
   return { input, list };
-}
-
-function option(value: string): HTMLOptionElement {
-  const choice = document.createElement("option");
-  choice.value = value;
-  choice.textContent = value;
-  return choice;
 }

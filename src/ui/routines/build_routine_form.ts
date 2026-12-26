@@ -1,6 +1,8 @@
 import { fillUiString } from "../fill_ui_string.js";
 import { nearestLocale } from "../nearest_locale.js";
 import { prettifyToolName } from "../progress/prettify_tool_name.js";
+import { editorButton } from "../skill_editor/editor_button.js";
+import { partElement } from "./part_element.js";
 import type { GrantableTool, RoutineDraft } from "./routines_client.js";
 import type { RoutinesStrings } from "./routines_strings.js";
 import { slottedField } from "./slotted_field.js";
@@ -38,21 +40,19 @@ export function buildRoutineForm(
   onSubmit: () => void,
   host: HTMLElement | null = null,
 ): RoutineForm {
-  const form = document.createElement("form");
-  form.className = "skill-form routine-form";
-  form.setAttribute("part", "routine-form");
+  const form = partElement("form", "skill-form routine-form", "routine-form");
   form.noValidate = true;
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     onSubmit();
   });
 
-  const formError = document.createElement("div");
-  formError.className = "skill-form-error";
-  formError.setAttribute("part", "editor-error routine-form-error");
+  const formError = partElement("div", "skill-form-error", "editor-error routine-form-error");
   formError.setAttribute("role", "alert");
   formError.hidden = true;
 
+  const hintLine = (text: string): HTMLElement =>
+    partElement("div", "skill-field-hint", "editor-hint routine-field-hint", text);
   const field = (
     key: string,
     label: string,
@@ -63,19 +63,12 @@ export function buildRoutineForm(
     const wrap = document.createElement("div");
     wrap.className = "skill-field";
     wrap.dataset["field"] = key;
-    const caption = document.createElement("label");
-    caption.className = "skill-field-label";
-    caption.setAttribute("part", "editor-label routine-field-label");
-    caption.textContent = label;
+    const caption = fieldLabel("label", label);
     control.id = `routine-field-${key}`;
     caption.htmlFor = control.id;
     wrap.append(caption, shown);
     if (hint !== undefined) {
-      const note = document.createElement("div");
-      note.className = "skill-field-hint";
-      note.setAttribute("part", "editor-hint routine-field-hint");
-      note.textContent = hint;
-      wrap.append(note);
+      wrap.append(hintLine(hint));
     }
     return wrap;
   };
@@ -96,10 +89,7 @@ export function buildRoutineForm(
 
   const when = document.createElement("fieldset");
   when.className = "skill-field routine-when";
-  const legend = document.createElement("legend");
-  legend.className = "skill-field-label";
-  legend.setAttribute("part", "editor-label routine-field-label");
-  legend.textContent = strings.routineSchedule;
+  const legend = fieldLabel("legend", strings.routineSchedule);
   const kinds = document.createElement("div");
   kinds.className = "routine-kinds";
   const kind = (value: "weekly" | "interval", label: string): HTMLInputElement => {
@@ -140,11 +130,8 @@ export function buildRoutineForm(
     return box;
   });
   const atValue = draft.schedule.kind === "weekly" ? draft.schedule.at : "09:00";
-  const atCaption = document.createElement("span");
-  atCaption.className = "skill-field-label";
-  atCaption.setAttribute("part", "editor-label routine-field-label");
+  const atCaption = fieldLabel("span", strings.routineAt);
   atCaption.id = "routine-label-at";
-  atCaption.textContent = strings.routineAt;
   const time = buildTimeField(atValue, atCaption.id, strings);
   const at = slottedField("routine-time", atValue, [time.element], time.value);
   const atField = document.createElement("div");
@@ -198,17 +185,11 @@ export function buildRoutineForm(
     });
   }
 
-  const grant = document.createElement("fieldset");
-  grant.className = "skill-field routine-tools";
-  grant.setAttribute("part", "routine-tools");
-  const grantLegend = document.createElement("legend");
-  grantLegend.className = "skill-field-label";
-  grantLegend.setAttribute("part", "editor-label routine-field-label");
-  grantLegend.textContent = strings.routineTools;
-  const grantHint = document.createElement("div");
-  grantHint.className = "skill-field-hint";
-  grantHint.setAttribute("part", "editor-hint routine-field-hint");
-  grantHint.textContent = tools.length === 0 ? strings.routineNoTools : strings.routineToolsHint;
+  const grant = partElement("fieldset", "skill-field routine-tools", "routine-tools");
+  const grantLegend = fieldLabel("legend", strings.routineTools);
+  const grantHint = hintLine(
+    tools.length === 0 ? strings.routineNoTools : strings.routineToolsHint,
+  );
   grant.append(grantLegend, grantHint);
   const granted = new Set(draft.preapprovedTools);
   const confirmed = new Set(draft.confirmDestructive);
@@ -254,6 +235,14 @@ export function buildRoutineForm(
   };
 }
 
+/** What names a field: its label, or the legend of a group. */
+function fieldLabel<K extends "label" | "legend" | "span">(
+  tag: K,
+  text: string,
+): HTMLElementTagNameMap[K] {
+  return partElement(tag, "skill-field-label", "editor-label routine-field-label", text);
+}
+
 /** One tool's switch; a destructive one asks, naming it destructive, before it is granted. */
 function toolRow(
   tool: GrantableTool,
@@ -261,24 +250,24 @@ function toolRow(
   confirmed: Set<string>,
   strings: RoutinesStrings,
 ): HTMLElement {
-  const wrap = document.createElement("div");
-  wrap.className = "routine-tool";
-  wrap.setAttribute("part", "routine-tool");
-  const row = document.createElement("label");
-  row.className = "skill-switch";
-  row.setAttribute("part", "editor-switch routine-switch");
+  const wrap = partElement("div", "routine-tool", "routine-tool");
+  const row = partElement("label", "skill-switch", "editor-switch routine-switch");
   const text = document.createElement("span");
   // The wire carries no title; the raw name stays on the switch and in what is sent.
-  const name = document.createElement("span");
-  name.className = "routine-tool-name";
-  name.setAttribute("part", "editor-switch-label routine-tool-name");
-  name.textContent = prettifyToolName(tool.name);
+  const name = partElement(
+    "span",
+    "routine-tool-name",
+    "editor-switch-label routine-tool-name",
+    prettifyToolName(tool.name),
+  );
   text.append(name);
   if (tool.destructive) {
-    const tag = document.createElement("span");
-    tag.className = "routine-destructive";
-    tag.setAttribute("part", "routine-destructive");
-    tag.textContent = strings.routineDestructive;
+    const tag = partElement(
+      "span",
+      "routine-destructive",
+      "routine-destructive",
+      strings.routineDestructive,
+    );
     text.append(tag);
   }
   const box = document.createElement("input");
@@ -289,27 +278,15 @@ function toolRow(
   row.append(text, box);
   wrap.append(row);
 
-  const confirm = document.createElement("div");
-  confirm.className = "routine-confirm";
-  confirm.setAttribute("part", "routine-grant-question");
+  const confirm = partElement("div", "routine-confirm", "routine-grant-question");
   confirm.setAttribute("role", "alertdialog");
   confirm.hidden = true;
-  const question = document.createElement("p");
   const asked = fillUiString(strings.routineGrantDestructive, {
     name: prettifyToolName(tool.name),
   });
-  question.setAttribute("part", "routine-grant-prompt");
-  question.textContent = asked;
-  const yes = document.createElement("button");
-  yes.type = "button";
-  yes.className = "skill-editor-btn skill-editor-btn--danger";
-  yes.setAttribute("part", "editor-button routine-grant-agree");
-  yes.textContent = strings.routineGrant;
-  const no = document.createElement("button");
-  no.type = "button";
-  no.className = "skill-editor-btn skill-editor-btn--ghost";
-  no.setAttribute("part", "editor-button routine-grant-cancel");
-  no.textContent = strings.cancel;
+  const question = partElement("p", "", "routine-grant-prompt", asked);
+  const yes = editorButton("routine-grant-agree", strings.routineGrant, "danger");
+  const no = editorButton("routine-grant-cancel", strings.cancel, "ghost");
   confirm.append(question, yes, no);
   confirm.setAttribute("aria-label", asked);
   wrap.append(confirm);

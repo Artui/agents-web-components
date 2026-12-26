@@ -7,6 +7,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.76.0] — 2026-12-26
+
+### Added
+
+- **Tokens for the size and corner of controls.** `--ag-ui-control-size-sm` (24px), `--ag-ui-control-size-md` (30px)
+  and `--ag-ui-control-size-lg` (36px, not read yet) set the least height of a control, and `--ag-ui-control-radius`
+  its corner, which is two thirds of `--ag-ui-radius` unless you set it.
+  [Control sizes](https://artui.github.io/agents-web-components/theming/#control-sizes).
+
+  Host opt-in: none.
+
+### Changed
+
+- **The Skills, Routines and Connectors editors draw their buttons and labels by one rule.** Under every theme the
+  buttons of a row are one height (30px, up to 6px more than before), a label is 20px, and the main action of a footer
+  no longer ends alone on a second line in a narrow panel. In the default theme a label is a soft wash without a line,
+  so it no longer reads as a button; *Cancel*, *Connect* and the actions of a form have a line; a skill's *Turn off*
+  and a connector's *Remove* are outlined in red; and the button that confirms a delete, a sign-out, a routine's grant
+  or a move to another scope is filled. `classic`, `code`, `soft` and `ledger` keep their looks. The words on a filled
+  red one are white or black by the red's own luminance.
+
+  Host opt-in: none. Every token, part and slot keeps its name. A themed host may notice two things: a `::part()` rule
+  that made these buttons shorter than 30px with `padding` now needs `min-height` as well, or
+  `--ag-ui-control-size-md`; and in the default theme a rule that sets only `color` now has a fill behind it, red on
+  `routine-delete-agree`, `routine-grant-agree` and `connector-sign-out-agree`, the accent on `skill-share-agree`.
+
+### Fixed
+
+- **Text on the danger colour is readable in the dark scheme.** The filled *Delete* of the conversation list was white
+  on a light red (2.77:1), and so were the count on an unread badge and the microphone while it records. All are
+  near-black there now, at 4.5:1 or more. `classic` keeps white, on its darker red.
+
+  Host opt-in: none, unless your fill is not a plain colour. A host that sets `--ag-ui-danger` or `--ag-ui-badge-bg` to
+  a colour, or sets `--ag-ui-on-danger` or `--ag-ui-badge-fg`, keeps the colours it had there. One that sets
+  `--ag-ui-danger` or `--ag-ui-badge-bg` to a gradient loses the white, and needs `--ag-ui-on-danger` or
+  `--ag-ui-badge-fg` set too.
+
+- **The words on a routine's buttons stay inside the list.** In a narrow panel, long translations of *Pause*, *Run now*
+  and *Delete* made the list scroll sideways; the buttons now wrap. The two that answer *Delete* are dimmed while the
+  delete is being sent.
+
+  Host opt-in: none.
+
+- **Text on a host's accent is readable in the editor elements.** In `<ag-ui-routines>`, `<ag-ui-skills>` and
+  `<ag-ui-connectors>` the words on *Save* and on a chosen day followed the scheme and not the accent, so a dark
+  `--ag-ui-accent` had near-black text in the dark scheme. They are white or black by the accent now, as in the chat.
+
+  Host opt-in: none for a plain colour. A host that sets `--ag-ui-on-accent` keeps its colour. A host whose
+  `--ag-ui-accent` is a gradient sets `--ag-ui-on-accent` too, because no text colour can be worked out from one.
+
+- **The checkboxes of the three editors take the accent** in the default theme, a host's own `--ag-ui-accent` included,
+  in place of the browser's blue.
+
+  Host opt-in: none.
+
 ## [0.75.0] — 2026-12-26
 
 ### Fixed
@@ -3899,7 +3954,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.75.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.76.0...HEAD
+[0.76.0]: https://github.com/Artui/agents-web-components/compare/v0.75.0...v0.76.0
 [0.75.0]: https://github.com/Artui/agents-web-components/compare/v0.74.0...v0.75.0
 [0.74.0]: https://github.com/Artui/agents-web-components/compare/v0.73.0...v0.74.0
 [0.73.0]: https://github.com/Artui/agents-web-components/compare/v0.72.0...v0.73.0

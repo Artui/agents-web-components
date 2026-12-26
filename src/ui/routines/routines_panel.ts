@@ -1,3 +1,4 @@
+import { CONTROL_STYLES } from "../shell/control_styles.js";
 import { SKILL_EDITOR_STYLES } from "../skill_editor/skill_editor_styles.js";
 import type { LazyStyles } from "../styles.js";
 import { RoutinesClient, type RoutinesRequest } from "./routines_client.js";
@@ -19,7 +20,11 @@ export function routinesPanel(host: RoutinesViewHost): RoutinesPanel {
   return {
     view: new RoutinesView(host),
     // Its rows, fields and buttons are the skill editor's, so its rules come too.
-    styles: { skillEditor: SKILL_EDITOR_STYLES, routines: ROUTINES_STYLES },
+    styles: {
+      controls: CONTROL_STYLES,
+      skillEditor: SKILL_EDITOR_STYLES,
+      routines: ROUTINES_STYLES,
+    },
     client: (url, request) => new RoutinesClient(url, request),
   };
 }

@@ -23,6 +23,8 @@ export const CLASSIC_TOKENS: string = `
   --_muted: var(--ag-ui-muted, light-dark(#6b7280, #9aa0b4));
   --_success: var(--ag-ui-success, #15803d);
   --_danger: var(--ag-ui-danger, #b91c1c);
+  --_on-danger: var(--ag-ui-on-danger, #ffffff);
+  --_badge-fg: var(--ag-ui-badge-fg, #ffffff);
   --_tooltip-bg: var(--ag-ui-tooltip-bg, #1f2430);
   --_tooltip-fg: var(--ag-ui-tooltip-fg, #f5f6fa);
   --_font: var(--ag-ui-font, inherit);
