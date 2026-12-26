@@ -1,6 +1,8 @@
 // The answer's shadow stylesheet. Public --ag-ui-* tokens are read into --_*
 // aliases on :host only, as the inbox does, so a theme set on an ancestor
 // reaches it too. It sets no color-scheme: it sits in the host's own page.
+import { BUTTON_BOX, HOVER_LOOK } from "../ui/shell/button_parts.js";
+
 export const ANSWER_STYLES: string = `
 :host {
   --_fg: var(--ag-ui-fg, light-dark(#1b1b1d, #ececee));
@@ -10,9 +12,13 @@ export const ANSWER_STYLES: string = `
   --_line: var(--ag-ui-line, color-mix(in oklch, var(--_fg) 11%, var(--_bg)));
   --_hover: var(--ag-ui-hover, color-mix(in oklch, var(--_fg) 6%, var(--_bg)));
   --_ring: var(--ag-ui-ring, color-mix(in oklch, var(--_accent) 40%, var(--_fg)));
-  --_danger: var(--ag-ui-danger, light-dark(#b42318, #f97066));
+  --_danger: var(--ag-ui-danger, light-dark(#b91c1c, #f87171));
   --_radius: var(--ag-ui-radius, 8px);
   --_font: var(--ag-ui-font, inherit);
+  --_border: var(--ag-ui-border, var(--_line));
+  --_text-sm: var(--ag-ui-text-sm, 12.5px);
+  --_control-size-md: var(--ag-ui-control-size-md, 30px);
+  --_control-radius: var(--ag-ui-control-radius, calc(var(--ag-ui-radius, 12px) * 2 / 3));
   --_avatar-size: var(--ag-ui-avatar-size, 28px);
   --_avatar-radius: var(--ag-ui-avatar-radius, 50%);
   --_action-size: var(--ag-ui-action-size, 28px);
@@ -35,36 +41,17 @@ export const ANSWER_STYLES: string = `
 *::after {
   box-sizing: border-box;
 }
-.panel[hidden],
-.subtitle[hidden],
-.regenerate[hidden],
-.generate[hidden],
-.stop[hidden],
-.status[hidden] {
-  display: none;
-}
 button {
   font: inherit;
   color: inherit;
   cursor: pointer;
 }
-.trigger {
-  padding: 4px 10px;
-  border: 1px solid var(--_line);
-  border-radius: var(--_radius);
-  background: var(--_bg);
+:is(.trigger, .regenerate, .generate, .stop) {${BUTTON_BOX}
+  border-radius: var(--_control-radius);
 }
-.trigger:hover,
-.regenerate:hover,
-.generate:hover,
-.stop:hover {
-  background: var(--_hover);
+:is(.trigger, .regenerate, .generate, .stop):hover {${HOVER_LOOK}
 }
-.trigger:focus-visible,
-.regenerate:focus-visible,
-.generate:focus-visible,
-.stop:focus-visible,
-.message-action:focus-visible {
+button:focus-visible {
   outline: 2px solid var(--_ring);
   outline-offset: 2px;
 }
@@ -96,11 +83,6 @@ button {
 .generate,
 .stop {
   margin-top: 8px;
-  padding: 2px 8px;
-  border: 1px solid var(--_line);
-  border-radius: var(--_radius);
-  background: transparent;
-  color: var(--_ink-3);
 }
 .subtitle {
   margin: 0 0 6px;
@@ -223,5 +205,8 @@ button {
   :host {
     --_action-size: var(--ag-ui-action-size, 44px);
   }
+}
+[hidden] {
+  display: none;
 }
 `;

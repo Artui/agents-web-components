@@ -1,3 +1,6 @@
+import { BUTTON_BOX, HOVER_LOOK, PRIMARY_LOOK } from "../../ui/shell/button_parts.js";
+import { THEME_HOST } from "../../ui/themes/theme_hosts.js";
+
 /** The input components' shadow styles; only the --_* aliases, never a public token. */
 export const INPUT_STYLES: string = `
 [part~="a2ui-button"] {
@@ -19,20 +22,14 @@ export const INPUT_STYLES: string = `
 [part~="a2ui-row"]:has(> [part~="a2ui-button"]) > [part~="a2ui-button"] > [part~="a2ui-button-control"] [part~="a2ui-text"] {
   overflow-wrap: break-word;
 }
-[part~="a2ui-button-control"] {
-  padding: 6px 14px;
-  border: 1px solid var(--_border);
+[part~="a2ui-button-control"] {${BUTTON_BOX}
   border-radius: 8px;
-  background: var(--_bg);
-  color: var(--_fg);
-  font: inherit;
   font-weight: 600;
-  cursor: pointer;
 }
-[data-variant="primary"] > [part~="a2ui-button-control"] {
-  border-color: var(--_accent);
-  background: var(--_accent);
-  color: var(--_on-accent);
+[part~="a2ui-button-control"] [part~="a2ui-text"] {
+  line-height: inherit;
+}
+[data-variant="primary"] > [part~="a2ui-button-control"] {${PRIMARY_LOOK}
 }
 [data-variant="borderless"] > [part~="a2ui-button-control"] {
   padding: 2px 4px;
@@ -42,9 +39,13 @@ export const INPUT_STYLES: string = `
 [part~="a2ui-button-control"]:hover:not(:disabled) {
   filter: brightness(0.96);
 }
-[part~="a2ui-button-control"]:focus-visible {
-  outline: 2px solid var(--_ring);
-  outline-offset: 1px;
+/* The default theme's looks, as the buttons around the surface have them. */
+${THEME_HOST.quiet} [part~="a2ui-button-control"] {
+  border-radius: var(--_control-radius);
+  font-weight: inherit;
+}
+${THEME_HOST.quiet} [part~="a2ui-button-control"]:hover:not(:disabled) {${HOVER_LOOK}
+  filter: none;
 }
 [part~="a2ui-button-control"]:disabled {
   cursor: default;
@@ -90,6 +91,7 @@ textarea[part~="a2ui-text-field-input"] {
 [part~="a2ui-text-field-input"][aria-invalid="true"] {
   border-color: var(--_danger);
 }
+[part~="a2ui-button-control"]:focus-visible,
 [part~="a2ui-text-field-input"]:focus-visible,
 [part~="a2ui-choice-picker-filter"]:focus-visible,
 [part~="a2ui-check-box-input"]:focus-visible,
@@ -123,9 +125,12 @@ textarea[part~="a2ui-text-field-input"] {
 }
 [data-display="chips"] [part~="a2ui-choice-picker-option"] {
   position: relative;
+  min-height: var(--_control-size-md);
   padding: 4px 12px;
   border: 1px solid var(--_border);
   border-radius: 999px;
+  font-size: var(--_text-sm);
+  line-height: 1.4;
 }
 [data-display="chips"] [part~="a2ui-choice-picker-option"][data-selected] {
   border-color: var(--_accent);
@@ -168,18 +173,16 @@ textarea[part~="a2ui-text-field-input"] {
   font-size: var(--_text-xs);
   white-space: pre-line;
 }
-[part~="a2ui-text-field-message"][data-severity="error"],
-[part~="a2ui-check-box-message"][data-severity="error"],
-[part~="a2ui-choice-picker-message"][data-severity="error"] {
+[part^="a2ui-"][data-severity="error"] {
   color: var(--_danger);
 }
-[part~="a2ui-button-message"][hidden],
-[part~="a2ui-text-field-label"][hidden],
-[part~="a2ui-choice-picker-label"][hidden],
-[part~="a2ui-choice-picker-option"][hidden],
-[part~="a2ui-text-field-message"][hidden],
-[part~="a2ui-check-box-message"][hidden],
-[part~="a2ui-choice-picker-message"][hidden] {
+/* Every part of ours names itself first. */
+[part^="a2ui-"][hidden] {
   display: none;
+}
+@media (pointer: coarse) {
+  [part~="a2ui-button-control"] {
+    min-height: 44px;
+  }
 }
 `;

@@ -2,6 +2,8 @@ import { FROZEN_PATH } from "../constants.js";
 import { randomRunId } from "../core/random_run_id.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
 import { prettifyToolName } from "../ui/progress/prettify_tool_name.js";
+import { BUTTON_BOX, HOVER_LOOK, PRIMARY_LOOK } from "../ui/shell/button_parts.js";
+import { THEME_HOST } from "../ui/themes/theme_hosts.js";
 import { inTime, pointerTokens } from "../widget/utils.js";
 import type { A2uiStrings } from "./a2ui_options.js";
 import { canonicalJson } from "./canonical_json.js";
@@ -785,20 +787,21 @@ const SAVE_STYLES: string = `
 [part~="a2ui-save-button"],
 [part~="a2ui-save-submit"],
 [part~="a2ui-save-close"],
-[part~="a2ui-save-offer"] {
+[part~="a2ui-save-offer"] {${BUTTON_BOX}
   max-width: 100%;
-  padding: 4px 10px;
-  border: 1px solid var(--_border);
   border-radius: 6px;
-  background: var(--_bg);
-  color: var(--_fg);
-  font: inherit;
-  cursor: pointer;
 }
-[part~="a2ui-save-submit"] {
-  border-color: var(--_accent);
-  background: var(--_accent);
-  color: var(--_on-accent);
+[part~="a2ui-save-submit"] {${PRIMARY_LOOK}
+}
+/* Inside a sentence. */
+[part~="a2ui-save-offer"] {
+  min-height: var(--_control-size-sm);
+  padding-block: 1px;
+}
+${THEME_HOST.quiet} [part~="a2ui-save"] button {
+  border-radius: var(--_control-radius);
+}
+${THEME_HOST.quiet} [part~="a2ui-save"] button:hover:not([aria-disabled="true"]) {${HOVER_LOOK}
 }
 [part~="a2ui-save-submit"][aria-disabled="true"] {
   cursor: default;
