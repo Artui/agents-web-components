@@ -160,6 +160,12 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
       "a message around a link of 64 KB",
       `${SENTENCE} See https://example.com/a?${long("key_1=v&")}\n\n- ${SENTENCE}`,
     ],
+    ["an address of 64 KB that ends in marks", `See https://example.com/a?${long("key_1=v&")}_*).`],
+    [
+      "addresses that end in marks",
+      "(https://a.b/c_(d)), www.a.b/c**. ftp://a.b/?c=d&amp; ".repeat(5000),
+    ],
+    ["an address before 20,000 marks", `**a** https://example.com/a${"_".repeat(20_000)}`],
     ["15,000 letters before an @ that makes no address", `${"a".repeat(15_000)}!@`],
     ["20,000 addresses", "Write to some.one_else@example.com, or a!b@c_d. ".repeat(10_000)],
     [
@@ -193,6 +199,16 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ["200 bullets four spaces apart, and a line", `${"-    ".repeat(200)}a\nb`],
   ])("reads %s as marked does", (_name, text) => {
     expect(Parser.parse(readMarkdown(text))).toBe(plain.parse(text));
+  });
+
+  it.each([
+    ["a short one", "https://example.com/a_b?c=d&e"],
+    ["one of 64 KB", `https://example.com/a?${long("key_1=v&")}e`],
+  ])("links a web address, %s, without the marks after it", (_name, url) => {
+    const href = url.replaceAll("&", "&amp;");
+    expect(Parser.parse(readMarkdown(`${url}_).`))).toBe(
+      `<p><a href="${href}">${href}</a>_).</p>\n`,
+    );
   });
 
   // marked itself takes minutes for this one.
@@ -270,6 +286,11 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ["64 KB of letters before an @ that makes no address", `${long("a")}!@`],
     ["64 KB of emphasis in one word", long("_ab_")],
     ["64 KB of http", long("http")],
+    ["an address before 64 KB of underscores", `https://example.com/a${long("_")}`],
+    ["an address with no protocol before 64 KB of brackets", `www.example.com/a${long(")")}`],
+    ["a chat address before 64 KB of dots", `xmpp:a@example.com/a${long(".")}`],
+    ["an address before 64 KB of entities", `https://example.com/a${long("&lt;")}`],
+    ["128 KB of addresses in brackets left open", long("(https://a.b/cde").repeat(2)],
     ["1 MB of spaces in one line", `a${" ".repeat(1024 * 1024)}b`],
     ["a long domain that makes no address", `${"_a".repeat(4000)}@b.${"a".repeat(56_000)}-`],
     ["a long domain after another address", `a@${"_a".repeat(4000)}@b.${"a".repeat(56_000)}-`],

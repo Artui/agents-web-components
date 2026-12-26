@@ -16,6 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Host opt-in: none.
 
+- **A web address with a very long run of marks after it no longer holds the page.** The markdown parser takes the marks
+  off the end of an address one at a time and reads the whole address again for each: 128 KB of `_`, `*` or `)` held
+  the page for about five seconds each time the message was drawn, and entities such as `&lt;` for longer. That now
+  counts towards the work a message may take, so from about 24,000 marks such a message is drawn as typed. Ordinary
+  addresses are links as before, one of 64 KB included.
+
+  Host opt-in: none.
+
 ## [0.72.0] — 2026-12-25
 
 ### Fixed

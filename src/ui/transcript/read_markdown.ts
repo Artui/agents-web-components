@@ -62,6 +62,12 @@ const ADDRESS_END = /[^a-zA-Z0-9.!#$%&'*+/=?_`{|}~-]|$/;
 const ADDRESS = 1 / 5;
 
 /**
+ * What taking a mark off the end of a web address costs, for each character the address has. Measured in
+ * Chromium, one takes 0.6 nanoseconds, and 4 where entities as `&lt;` are taken off.
+ */
+const ADDRESS_TRIM = 1 / 10;
+
+/**
  * A run of spaces that is slow to read whole, and the length of the pieces it is cut into. The parser's
  * rule for text looks for a line's end from each space of a run, over the rest of it. A run before a
  * line's end is left whole: it is read fast, and is no text.
@@ -80,7 +86,7 @@ const CUT = 1 / 20;
  * 6.8 million, for one of 911 KB.
  *
  * Measured in Chromium, nested blocks, lines under a bullet and emphasis are read, or given up on,
- * within about half a second, a word that may be an address within about a second, strikes beside emoji
+ * within about half a second, an address or a word that may be one within about a second, strikes beside emoji
  * within a second and a half, a run of spaces within half a second, and a table is drawn within about a
  * second. Nothing else is bounded.
  */
@@ -206,6 +212,9 @@ class MeteredTokenizer extends Tokenizer {
    * The look for an e-mail address is charged there too: 18.4.0 tries that rule at each place it looks
    * from. 18.4.2 and later look only once, and 18.4.3 and later link `_a@b.c` otherwise once `url` or
    * `inlineText` is ours, the method or the rule.
+   *
+   * So is each mark taken off the end of a web address, since the whole address is read again for the
+   * next. From 18.4.4 on they are taken off at once, and this rule is gone.
    */
   watchRules(): void {
     const { block, inline, other } = this.rules;
@@ -232,6 +241,7 @@ class MeteredTokenizer extends Tokenizer {
         }),
         emStrongRDelimAst: closer(inline.emStrongRDelimAst, "*", CLOSER_MARK),
         emStrongRDelimUnd: closer(inline.emStrongRDelimUnd, "_", CLOSER_MARK),
+        _backpedal: watched(inline._backpedal, (src) => this.spend(src.length * ADDRESS_TRIM)),
         delRDelim: closer(inline.delRDelim, "~", CLOSER_TILDE),
       },
       other: {
