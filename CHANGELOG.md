@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The files built for vendoring carry marked 18.4.2.** Some markdown, lists and emphasis among it, is drawn
+  differently, as that release of the parser fixes it. A message of 64 KB of letters or of `http`, and one of thousands
+  of quoted bullets, was drawn as typed and is now formatted, since the parser reads it at once. Each file that reads
+  markdown is about 5.5 KB larger minified and 1.9 KB gzipped.
+
+  Host opt-in: none.
+
+### Fixed
+
+- **A label on a row under the pointer holds 4.5:1 in Chrome 161.** A skill's scope, a connector's tag and a routine's
+  destructive mark stood at 4.48:1 there in the default theme. The wash behind them is now 9% of their ink (it was 10%).
+
+  Host opt-in: none.
+
 ## [0.78.0] — 2026-12-26
 
 ### Changed

@@ -88,7 +88,7 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
   );
 
   // marked 18.4.2 and later link `éwww.a.b@`, and 18.4.3 and later link `_a@b.c` whole, once one of these
-  // is not its own. The version locked here does not, so the texts above read right either way.
+  // is not its own.
   it("leaves marked its own rules and methods for an address", () => {
     const reading = vi.spyOn(Lexer.prototype, "inlineTokens");
     readMarkdown("a");
@@ -200,6 +200,10 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ["a bullet before 64 KB of dashes", `- ${long("-")}a`],
     ["bullets behind other marks", "1. - one\n+ - two\n> - * three\n".repeat(1500)],
     ["a bullet behind other marks before 64 KB of spaces", `+ 1. > - ${long(" ")}a`],
+    // Slow enough under marked 18.4.0 to be given up on. 18.4.2 reads each in under 0.1 s.
+    ["quoted bullets, each before a line", "> - a\nb\n".repeat(5000)],
+    ["64 KB of letters before an @ that makes no address", `${long("a")}!@`],
+    ["64 KB of http", long("http")],
   ])("reads %s as marked does", (_name, text) => {
     expect(Parser.parse(readMarkdown(text))).toBe(plain.parse(text));
   });
@@ -267,7 +271,6 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
       `- a\n${"  b\n  ```c```\n".repeat(6000)}`,
     ],
     ["quoted headings, each before a line", "> # b\na\n".repeat(6000)],
-    ["quoted bullets, each before a line", "> - a\nb\n".repeat(5000)],
     ["double quotes, each before a line", "> > a\nb\n> # h\n".repeat(5000)],
     ["quoted lines, each before a line", "> a\nb\n".repeat(20_000)],
     ["a table of 400 columns by 400 rows left empty", table(400, 400, "|")],
@@ -287,9 +290,7 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ],
     ["unclosed strikes, prose and a closing mark", `${"~~a ".repeat(1200)}${LONG_PROSE}a~~`],
     ["unclosed strikes, a closing mark and prose", `${"~~a ".repeat(1200)}a~~ ${LONG_PROSE}`],
-    ["64 KB of letters before an @ that makes no address", `${long("a")}!@`],
     ["64 KB of emphasis in one word", long("_ab_")],
-    ["64 KB of http", long("http")],
     ["an address before 64 KB of underscores", `https://example.com/a${long("_")}`],
     ["an address with no protocol before 64 KB of brackets", `www.example.com/a${long(")")}`],
     ["a chat address before 64 KB of dots", `xmpp:a@example.com/a${long(".")}`],

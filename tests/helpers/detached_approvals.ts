@@ -10,10 +10,7 @@ import type { Server } from "./detached_server.js";
 
 /** How the server said `t4` stood at one point of the recorded run that waits. */
 export type Standing =
-  | typeof resumed.before
-  | typeof resumed.parked
-  | typeof resumed.running
-  | typeof resumed.after;
+  typeof resumed.before | typeof resumed.parked | typeof resumed.running | typeof resumed.after;
 
 /** From now on the server answers about `t4` as it did at `at`. */
 export function stand(server: Server, at: Standing): void {

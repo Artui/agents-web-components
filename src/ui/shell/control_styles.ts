@@ -1,7 +1,7 @@
 import { THEME_HOST } from "../themes/theme_hosts.js";
 
-/** A wash in the ink of the control that draws it. */
-const WASH = "color-mix(in srgb, currentColor 10%, transparent)";
+/** A wash in the ink of what draws it. At 10% a muted label on a row under the pointer is below 4.5:1. */
+const WASH = "color-mix(in srgb, currentColor 9%, transparent)";
 
 // What only the skill, routine and connector editors draw: their labels, and the
 // looks of a button beside those in button_styles.ts, which comes ahead of this.
