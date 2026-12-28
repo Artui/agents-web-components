@@ -2,7 +2,13 @@
 export interface FeedbackDetail {
   /** The rated message's text, as rendered. */
   readonly content: string;
+  /** Which button was pressed. A good and a poor rating replace each other. */
   readonly rating: "up" | "down";
+  /**
+   * `true` when the press took {@link rating} back, so the message has none now;
+   * `false` when it gave it, replacing whatever the message had.
+   */
+  readonly withdrawn: boolean;
   /**
    * The AG-UI id of the rated assistant message: the id it streamed under, or
    * the stored message's `id` when it was restored from history.

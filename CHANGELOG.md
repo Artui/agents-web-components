@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **An answer is rated good or poor, never both, and a rating taken back says so.** Both buttons could be pressed at
+  once, and taking a rating back fired the same `ag-ui-feedback` as giving it. Pressing one button now releases the
+  other and fires one event, for the new rating. `FeedbackDetail` has a new key that is always there, `withdrawn`:
+  `true` when the press took the rating back. The same holds in `<ag-ui-chat>` and `<ag-ui-answer>`:
+  [Storing a rating](https://artui.github.io/agents-web-components/messages/#storing-a-rating).
+
+  Host opt-in: a listener on `ag-ui-feedback` has to read `withdrawn`, and remove the stored rating when it is `true`.
+  One that ignores it still files a withdrawn rating as a new one. A handler given to `attachMessageActions` gets the
+  same value as its second argument.
+
 ## [0.80.0] — 2026-12-28
 
 ### Added

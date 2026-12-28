@@ -703,10 +703,11 @@ export class AgUiAnswer extends HTMLElement {
         : {}),
       ...(rateable
         ? {
-            onFeedback: (rating: "up" | "down") => {
+            onFeedback: (rating: "up" | "down", withdrawn: boolean) => {
               const detail: FeedbackDetail = {
                 content: copyPayload(body).text,
                 rating,
+                withdrawn,
                 messageId,
                 threadId,
                 ...(runId === null ? {} : { runId }),

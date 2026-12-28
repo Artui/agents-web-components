@@ -34,6 +34,22 @@ function bubble(text = "the answer"): HTMLElement {
   return el;
 }
 
+/** A bubble with the rating pair, what it reported, and `[up, down]` as pressed now. */
+function rated() {
+  const el = bubble();
+  const seen: [rating: string, withdrawn: boolean][] = [];
+  attachMessageActions(el, {
+    strings: DEFAULT_UI_STRINGS,
+    onFeedback: (rating, withdrawn) => seen.push([rating, withdrawn]),
+  });
+  const button = (rating: string) =>
+    el.nextElementSibling?.querySelector(`.message-action--${rating}`) as HTMLButtonElement;
+  const up = button("up");
+  const down = button("down");
+  const pressed = () => [up, down].map((each) => each.getAttribute("aria-pressed"));
+  return { seen, up, down, pressed };
+}
+
 describe("attachMessageActions", () => {
   it("omits Copy when no text source is passed", () => {
     // The button's job and the statement that it belongs are the same option,
@@ -121,23 +137,34 @@ describe("attachMessageActions", () => {
     expect(down?.getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("lets a rating be taken back", () => {
-    const el = bubble();
-    const seen: string[] = [];
-    attachMessageActions(el, {
-      strings: DEFAULT_UI_STRINGS,
-      text: () => "x",
-      onFeedback: (rating) => seen.push(rating),
-    });
-    const up = el.nextElementSibling?.querySelector<HTMLButtonElement>(".message-action--up");
+  it("lets a rating be taken back, and says so", () => {
+    const { seen, up, pressed } = rated();
 
-    up?.click();
-    up?.click();
+    up.click();
+    up.click();
 
     // The press toggles. A rating that could only ever be given, never
     // withdrawn, is a control that punishes a misclick.
-    expect(up?.getAttribute("aria-pressed")).toBe("false");
-    expect(seen).toEqual(["up", "up"]);
+    expect(pressed()).toEqual(["false", "false"]);
+    expect(seen).toEqual([
+      ["up", false],
+      ["up", true],
+    ]);
+  });
+
+  it.each([
+    ["up", "down"],
+    ["down", "up"],
+  ] as const)("releases %s when %s is pressed, in one report", (first, second) => {
+    const { seen, up, down, pressed } = rated();
+    const buttons = { up, down };
+
+    buttons[first].click();
+    seen.length = 0;
+    buttons[second].click();
+
+    expect(pressed()).toEqual(second === "up" ? ["true", "false"] : ["false", "true"]);
+    expect(seen).toEqual([[second, false]]);
   });
 
   it("does not stack rows on a second call", () => {

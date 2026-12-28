@@ -297,9 +297,11 @@ it. The row is built for each answer: a regenerate, a stop or a reset takes the 
 its rating with it.
 
 A rating fires `ag-ui-feedback`, bubbling and composed, with the chat's `FeedbackDetail`:
-`{content, rating, messageId, threadId, runId?}`. `messageId` is the body's `message_id`, or
+`{content, rating, withdrawn, messageId, threadId, runId?}`. `messageId` is the body's `message_id`, or
 for a streamed answer the id of the message the stream wrote; `runId` is the element's
-`runId`, left out when it is `null`. The element stores nothing: listen for the event and keep
+`runId`, left out when it is `null`. One rating at most is pressed: pressing the other button
+releases the first and fires one event, for the new rating. Pressing the pressed button takes the
+rating back, with `withdrawn: true`. The element stores nothing: listen for the event and keep
 the rating where your product keeps its signal. An answer with no thread or message id to file
 a rating under (a server older than django-ag-ui 0.102.0 sends no `message_id` on a stored
 answer) gets copy and no rating pair, and a stop before any text gets no row.
@@ -309,8 +311,9 @@ answer) gets copy and no rating pair, and a stop before any text gets no row.
               data-message-actions="copy,feedback"></ag-ui-answer>
 <script type="module">
   document.addEventListener("ag-ui-feedback", (event) => {
-    const { rating, messageId, threadId } = event.detail;
-    fetch("/ratings/", { method: "POST", body: JSON.stringify({ rating, messageId, threadId }) });
+    const { rating, withdrawn, messageId, threadId } = event.detail;
+    const stored = withdrawn ? null : rating;
+    fetch("/ratings/", { method: "POST", body: JSON.stringify({ rating: stored, messageId, threadId }) });
   });
 </script>
 ```
