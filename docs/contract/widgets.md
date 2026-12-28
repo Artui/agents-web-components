@@ -367,8 +367,10 @@ An element compares the two for equality only, never for which is higher. Where 
 `version` than the fetch did, the element takes nothing from it, sends no second leg, and fetches the
 widget again. The refresh was counted against [the floor](#the-floor) as any other, so that fetch should
 carry the values it just read. Where the refresh after that fetch differs once more, as from a replica
-that lags, the element treats it as failed and does not fetch in a loop. With no `version` on either
-answer, it draws the refresh as it is.
+that lags, the element treats it as failed and does not fetch again for it. A later refresh that differs may
+fetch once more, so a server that never agrees gets at most one fetch for every two refreshes, and no more
+than the first where nothing asks for another refresh. With no `version` on either answer, it draws the
+refresh as it is.
 
 ### The floor
 

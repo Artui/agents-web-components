@@ -272,7 +272,7 @@ export class AgUiWidget extends HTMLElement {
   #owed: readonly string[] = [];
   /** Set while a second leg the server had nothing kept for is started over, which is done once. */
   #restarted = false;
-  /** Set by a fetch that a refresh of another version caused, until a refresh is of the version drawn. */
+  /** Set by a fetch that a refresh of another version caused, until a refresh agrees or differs again. */
   #refetched = false;
   /** Set where such a refresh found an action or a pin on its way, which the fetch would drop. */
   #putOff = false;
@@ -779,6 +779,7 @@ export class AgUiWidget extends HTMLElement {
     }
     const ended = this.#take(shown, answer.body.outcomes.map(settled));
     this.#restarted = false;
+    const firstSinceUpdate = this.#refetched;
     this.#refetched = false;
     this.#tries.startOver();
     this.#readAt = ended.ok > 0 ? new Date() : null;
@@ -786,8 +787,8 @@ export class AgUiWidget extends HTMLElement {
     const key = this.#message?.key;
     if (UNSETTLED.has(key)) {
       this.#say("refreshed");
-    } else if (key === "refreshed" || (key === "actionOk" && !acted)) {
-      // The action's own refresh leaves its outcome to be read; the next one takes it down.
+    } else if (key === "refreshed" || (key === "actionOk" && !acted && !firstSinceUpdate)) {
+      // Its own refresh, and a new drawing's first, leave an action's outcome to be read.
       this.#say(null);
     }
     this.#planNext();
@@ -797,7 +798,8 @@ export class AgUiWidget extends HTMLElement {
   /**
    * The widget was saved again since it was drawn, so none of the answer is taken: its
    * paths need not be the drawing's. The widget is fetched again, once: where the
-   * refresh after that differs too, as from a server that lags, it counts as failed.
+   * refresh after that differs too, as from a server that lags, it counts as failed,
+   * and only the one after that may fetch it again.
    */
   async #updated(shown: Shown, second: boolean): Promise<void> {
     this.#run = null;
@@ -806,6 +808,7 @@ export class AgUiWidget extends HTMLElement {
       return;
     }
     if (this.#refetched) {
+      this.#refetched = false;
       this.#notRefreshed(shown, { body: null, status: 200, retryAfter: null }, second);
       return;
     }
@@ -823,6 +826,7 @@ export class AgUiWidget extends HTMLElement {
   /** Ask for the refresh that waited for an action or a pin to end. */
   #resume(): void {
     if (this.#putOff) {
+      this.#putOff = false;
       this.#clock.plan(0);
     }
   }

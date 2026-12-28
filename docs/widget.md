@@ -125,9 +125,17 @@ read. Focus that was in the card goes to the card itself, and `ag-ui-widget-load
 action or a pin is on its way, or the card asks for a consent, this waits until that is answered, and the
 line that says what came of it stays.
 
-If the refresh after that still reads another version than the one loaded, as from a server whose copies lag
-behind, the card keeps what it shows and says "Could not refresh. This is the data read before.". It does
-not load the widget again by itself then, until someone presses Refresh.
+If the refresh after that reads another version than the one loaded, as when the widget was saved once more
+meanwhile, or from a server whose copies lag behind, the card keeps what it shows and says "Could not
+refresh. This is the data read before.". It does not load the widget again for that refresh. What comes next
+depends on [`refresh-seconds`](#refreshing):
+
+- With it, the next refresh is made at the interval, no closer together than the server's limit, and may load
+  the widget again. A widget saved twice in a row catches up by itself. A server that never agrees costs one
+  load for every two refreshes.
+- Without it, no refresh is planned, so the card loads and reads nothing more by itself. The next refresh is
+  one that is asked for, with the Refresh button, by a call of `refresh()` or after an action, and it may load
+  the widget again.
 
 This needs a server that sends [`version`](contract/widgets.md#when-the-widget-was-updated). From one that
 does not, a refresh is drawn as it always was. Two things do not follow an update by themselves:
