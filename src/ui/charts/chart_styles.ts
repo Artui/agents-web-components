@@ -60,4 +60,11 @@ export const CHART_STYLES: string = `
   border-radius: 2px;
   flex: 0 0 auto;
 }
+
+/* A swatch keeps its series' colour under forced colours, as the drawing's lines do. */
+@media (forced-colors: active) {
+  .chart-legend-swatch {
+    forced-color-adjust: none;
+  }
+}
 `;

@@ -1,6 +1,12 @@
 import { expect } from "vitest";
 import { defineConnectors } from "../../src/connectors/define_connectors.js";
-import { CONNECTORS_TAG, ELEMENT_TAG, ROUTINES_TAG, SKILLS_TAG } from "../../src/constants.js";
+import {
+  CHART_ACTIVITY_TYPE,
+  CONNECTORS_TAG,
+  ELEMENT_TAG,
+  ROUTINES_TAG,
+  SKILLS_TAG,
+} from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { type AgUiInbox, defineInbox, INBOX_TAG, type InboxProvider } from "../../src/inbox.js";
 import { defineRoutines } from "../../src/routines/define_routines.js";
@@ -16,7 +22,8 @@ import { standaloneFetch } from "./standalone_controls.js";
 
 /**
  * The places a forced-colours test looks at that no other helper draws: the editors, a chat's
- * action row and the inbox's badge. `placesFetch` answers for them and for `standaloneFetch`'s.
+ * action row, its dots and upload bar, a collapsed chat's badge and the inbox's. `placesFetch`
+ * answers for them and for `standaloneFetch`'s.
  */
 
 const EDITORS = {
@@ -239,4 +246,103 @@ export async function badge(theme = ""): Promise<AgUiInbox> {
   element.provider = provider;
   await expect.poll(() => all(element, ".count").length).toBe(1);
   return element;
+}
+
+/** A chat whose run is awaited, with its dots. */
+export async function awaiting(options: Options = {}): Promise<AgUiChat> {
+  const el = chat(options, { endpoint: "/agent/" });
+  el.agentFactory = () =>
+    makeFakeAgent({
+      script: async (emit) => {
+        emit.runStart();
+        await new Promise(() => {});
+      },
+    }).agent;
+  void el.sendMessage("What is open?");
+  await expect.poll(() => all(el, ".pending-dot").length).toBe(3);
+  return el;
+}
+
+/** A chat with a file a little over half uploaded. */
+export async function uploading(options: Options = {}): Promise<AgUiChat> {
+  const uploadHandler = (_file: File, report: (fraction: number) => void) => {
+    report(0.6);
+    return new Promise<never>(() => {});
+  };
+  const el = chat(options, { endpoint: "/agent/" }, { uploadHandler });
+  const root = el.shadowRoot as ShadowRoot;
+  await expect.poll(() => root.querySelector(".attachment-tray")).not.toBeNull();
+  const picker = root.querySelector(".attach-input") as HTMLInputElement;
+  const files = new DataTransfer();
+  files.items.add(new File(["a,b"], "figures.csv", { type: "text/csv" }));
+  picker.files = files.files;
+  picker.dispatchEvent(new Event("change", { bubbles: true }));
+  await expect.poll(() => all(el, ".attachment-chip-bar-fill").length).toBe(1);
+  return el;
+}
+
+/**
+ * A chat collapsed `to` a launcher, a bar or the sheet's strip, with one answer unread, and with
+ * `running` a second run that does not end.
+ */
+export async function collapsedUnread(
+  to: "launcher" | "bar" | "peek",
+  theme = "",
+  running = false,
+): Promise<AgUiChat> {
+  let runs = 0;
+  const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+  el.setAttribute("theme", theme);
+  el.setAttribute("collapse-to", to);
+  if (to === "peek") {
+    el.setAttribute("data-small-viewport", "sheet");
+  }
+  el.setAttribute("endpoint", "/agent/");
+  el.agentFactory = () =>
+    makeFakeAgent({
+      script: async (emit) => {
+        emit.runStart();
+        runs += 1;
+        if (runs > 1) {
+          await new Promise(() => {});
+        }
+        emit.text("Two invoices are open.");
+        emit.textEnd("Two invoices are open.");
+        emit.runEnd();
+      },
+    }).agent;
+  document.body.append(el);
+  void el.sendMessage("What is open?");
+  await expect.poll(() => el.unread).toBe(1);
+  if (running) {
+    await expect.poll(() => el.running).toBe(false);
+    void el.sendMessage("And the rest?");
+    await expect.poll(() => el.running).toBe(true);
+  }
+  return el;
+}
+
+/** A chat with a line chart of two series, and so a legend. */
+export async function charted(options: Options = {}): Promise<AgUiChat> {
+  const el = chat(options, { endpoint: "/agent/" });
+  el.enableCharts(["activity"]);
+  el.agentFactory = () =>
+    makeFakeAgent({
+      script: (emit) => {
+        emit.runStart();
+        emit.activity(CHART_ACTIVITY_TYPE, {
+          kind: "line",
+          title: "Requested and approved",
+          labels: ["April", "May", "June"],
+          series: [
+            { label: "requested", points: [12, 18, 9] },
+            { label: "approved", points: [3, 8, 14] },
+          ],
+        });
+        emit.runEnd();
+      },
+    }).agent;
+  void el.sendMessage("Chart it");
+  await expect.poll(() => all(el, ".chart-legend-swatch").length).toBe(2);
+  return el;
 }

@@ -1,3 +1,5 @@
+import { FORCED_BADGE } from "../shell/forced_styles.js";
+
 // The launcher a collapsed widget shrinks to: the round button, its unread
 // badge, and the sidebar's edge rail, which is the same element styled again.
 export const LAUNCHER_STYLES: string = `
@@ -184,6 +186,11 @@ export const LAUNCHER_STYLES: string = `
 @media (prefers-reduced-motion: reduce) {
   :host {
     --_motion: var(--ag-ui-motion, 0.001s);
+  }
+}
+
+@media (forced-colors: active) {
+  .launcher-badge {${FORCED_BADGE}
   }
 }
 `;

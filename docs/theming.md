@@ -290,6 +290,12 @@ in every theme, says with the reader's system colours what it otherwise says wit
 - **A button under the pointer** is that pair turned round.
 - **The inbox's badge and the *Delete* that confirms in the history drawer** have a line. A label, such as a
   skill's scope or a tool's *New*, has none, and neither has a file's chip in the default theme.
+- **The dots of an awaited answer** are in `CanvasText`. An upload's progress is in `Highlight`, on a track
+  with a line in `CanvasText`.
+- **The unread badge** of the launcher, the collapsed bar and the sheet's strip is `HighlightText` on
+  `Highlight`, ringed in `Canvas`. The running mark beside it on the bar and the strip is in `CanvasText`.
+- **A chart's legend** is the one exception: each swatch keeps its series' colour, your
+  `--ag-ui-chart-*` tokens included, as its line, bar or point does.
 - **A question an editor asks**, such as the one before a connector is removed, has a line around it.
 - **The mark of a tool call, and of a folded group of them**, is in `CanvasText`: its icon, the dot of one that
   waits for you, the chevron. A spinner keeps the gap that tells it from a ring.
@@ -299,8 +305,9 @@ in every theme, says with the reader's system colours what it otherwise says wit
 There is nothing to set. Your tokens and your `::part()` rules still give these places their sizes, corners
 and spacing, but not their colours: the pair is `!important`, since a fill of yours under the reader's text
 could not be read. What the open conversation and an active row hold takes the row's colours too. That is so
-with `forced-color-adjust: none` on the element too. A mark, a label, the badge and every other place take a
-system colour from a `::part()` rule of yours:
+with `forced-color-adjust: none` on the element too. A mark, a label, a badge and every other place take a
+system colour from a `::part()` rule of yours. The launcher's, bar's and strip's unread badge shows any colour
+such a rule gives it, so set a colour of your own there under `@media not (forced-colors: active)`:
 
 ```css
 @media (forced-colors: active) {

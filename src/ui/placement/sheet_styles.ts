@@ -1,3 +1,5 @@
+import { FORCED_BADGE } from "../shell/forced_styles.js";
+
 // The bottom-sheet phone shape: data-small-viewport="sheet" on a narrow host.
 export const SHEET_STYLES: string = `
 /* Bottom sheet: the opt-in phone shape, reached from the same six placements
@@ -297,5 +299,15 @@ export const SHEET_STYLES: string = `
 .sheet-strip-history:focus-visible {
   outline: 2px solid var(--_ring);
   outline-offset: -2px;
+}
+
+@media (forced-colors: active) {
+  .sheet-strip-badge {${FORCED_BADGE}
+  }
+
+  :host([data-running]) .sheet-strip-title::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }
 `;

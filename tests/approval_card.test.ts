@@ -1149,9 +1149,9 @@ describe("a connector's call: its provenance line and Always allow", () => {
       "You may not always allow delete_issue.",
     ],
     [
-      "the generic rule when the refusal names none",
+      "that the tool asks every time, when the refusal names no rule",
       () => Promise.resolve({ kind: "forbidden", rule: null }),
-      DEFAULT_UI_STRINGS.connectorAlwaysForbidden,
+      DEFAULT_UI_STRINGS.approvalToolAsks,
     ],
     [
       "a failure line when the write failed",
