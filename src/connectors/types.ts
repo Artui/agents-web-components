@@ -186,6 +186,14 @@ export interface ConnectorsStrings {
   connectorSaved: string;
   connectorSignedIn: string;
   connectorIsOff: string;
+  /** The question an editor's Remove asks where each person signs in on their own: `{name}`. */
+  connectorRemovePrompt: string;
+  /** Under that question: what is deleted with the connector. */
+  connectorRemoveBody: string;
+  /** The question Remove asks where the credential is everyone's: `{name}`. */
+  connectorRemoveSharedPrompt: string;
+  /** Under that question: that everyone loses the connector, and what is deleted with it. */
+  connectorRemoveSharedBody: string;
   connectorRemoved: string;
   /** A read-only row's state, beside its sign-in. */
   connectorOn: string;

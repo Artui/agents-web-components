@@ -480,15 +480,17 @@ describe("connectors (real browser)", () => {
     await settle();
   });
 
-  it.each([
-    ["380px", "640px", "system-ui"],
-    ["240px", "640px", "system-ui"],
-    ["240px", "420px", "system-ui"],
-    // As wide as the fonts CI's Linux falls back to.
-    ["240px", "420px", "Verdana"],
-  ])(
-    "asks before signing everyone out, all of the question in sight over the footer at %s by %s in %s",
-    async (width, height, font) => {
+  it.each(
+    ["sign-out", "remove"].flatMap((kind) => [
+      [kind, "380px", "640px", "system-ui"],
+      [kind, "240px", "640px", "system-ui"],
+      [kind, "240px", "420px", "system-ui"],
+      // As wide as the fonts CI's Linux falls back to.
+      [kind, "240px", "420px", "Verdana"],
+    ]),
+  )(
+    "asks before a shared connector's %s, all of the question in sight over the footer at %s by %s in %s",
+    async (kind, width, height, font) => {
       const linear = recorded.answers.reviewed.body;
       vi.stubGlobal(
         "fetch",
@@ -510,9 +512,10 @@ describe("connectors (real browser)", () => {
       el.style.setProperty("--ag-ui-height", height);
       el.style.setProperty("--ag-ui-font", font);
       await toolsScreen(el);
-      const question = q(el, ".connector-question");
+      const question = q(el, `[part="connector-${kind}-question"]`);
+      const opener = q(el, `[part~="connector-${kind}"]`);
       expect(getComputedStyle(question).display).toBe("none");
-      q(el, ".connector-sign-out").click();
+      opener.click();
       await settle();
       expect(root(el).activeElement).toBe(question);
 
@@ -520,9 +523,9 @@ describe("connectors (real browser)", () => {
       const box = question.getBoundingClientRect();
       const parts = [...question.children] as HTMLElement[];
       expect(parts.map((part) => part.getAttribute("part"))).toEqual([
-        "connector-sign-out-prompt",
-        "connector-sign-out-note",
-        "editor-button connector-sign-out-agree",
+        `connector-${kind}-prompt`,
+        `connector-${kind}-note`,
+        `editor-button connector-${kind}-agree`,
         "editor-button connector-cancel",
       ]);
       for (const part of parts) {
@@ -538,7 +541,7 @@ describe("connectors (real browser)", () => {
 
       (parts[3] as HTMLElement).click();
       expect(getComputedStyle(question).display).toBe("none");
-      expect(root(el).activeElement).toBe(q(el, ".connector-sign-out"));
+      expect(root(el).activeElement).toBe(opener);
     },
   );
 
