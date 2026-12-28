@@ -10,6 +10,7 @@ import { defineSkills } from "../../src/skills/define_skills.js";
 import connectors from "../fixtures/connectors.json";
 import routines from "../fixtures/routines.json";
 import skills from "../fixtures/skill_editor.json";
+import { ownCorner } from "../helpers/control_looks.js";
 
 /**
  * The shared rule for buttons, labels and selected choices, where the editors
@@ -652,8 +653,7 @@ describe.each(["chat", "standalone"] as const)("the editors' checkboxes, in the 
 describe.each(OTHER_THEMES)("the corner theme '%s' keeps", (theme) => {
   it("is its own on an editor's button, and 6px where the theme sets none", async () => {
     const el = await sharedSkill("chat", theme);
-    const corner = theme.startsWith("soft") ? "22px" : "6px";
-    expect(looks(one(el, "[part~='skill-save']")).radius).toBe(corner);
+    expect(looks(one(el, "[part~='skill-save']")).radius).toBe(ownCorner(theme) ?? "6px");
   });
 });
 

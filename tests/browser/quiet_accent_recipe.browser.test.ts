@@ -98,7 +98,7 @@ function ownLook(theme: string): {
       rest: "var(--_header-fg)",
       hover: "var(--_header-fg)",
       square: "rgba(255, 255, 255, 0.18)",
-      radius: "6px",
+      radius: theme.startsWith("code") ? "3px" : "6px",
     };
   }
   return { rest: "var(--_ink-3)", hover: "var(--_fg)", square: "var(--_hover)", radius: "8px" };

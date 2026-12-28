@@ -16,6 +16,7 @@ import {
   looks,
   OTHER_THEMES,
   one,
+  ownCorner,
   THEMES,
 } from "../helpers/control_looks.js";
 import { bytes } from "../helpers/ink_contrast.js";
@@ -176,7 +177,7 @@ describe.each(OTHER_THEMES)("theme '%s'", (theme) => {
   it("keeps its corners, its lettering and the line of a file", async () => {
     const approval = asking("approval", { theme });
     const deny = looks(one(approval, ".approval-btn--deny"));
-    const corner = theme.startsWith("soft") ? "22px" : "8px";
+    const corner = ownCorner(theme) ?? "8px";
     expect([deny.radius, deny.text.split(" ")[0]]).toEqual([corner, "600"]);
     expect(looks(one(approval, ".approval-mode")).text.split(" ")[0]).toBe("400");
     const above = await composing({ theme });
