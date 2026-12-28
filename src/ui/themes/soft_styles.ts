@@ -162,9 +162,9 @@ export const SOFT_STYLES: string = `
   border-radius: 12px;
 }
 
-/* Squarer still where the host's own radius is, which this field has always followed. */
+/* This field follows the host's own radius, and is a field of the theme without one. */
 :host([theme~="soft"]) .drawer-filter {
-  border-radius: min(var(--_radius), 12px);
+  --_radius: var(--ag-ui-radius, 12px);
 }
 
 /* The two segments are one button. */

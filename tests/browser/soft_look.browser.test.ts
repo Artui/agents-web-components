@@ -391,6 +391,8 @@ describe("a host's own tokens and parts, under soft", () => {
     );
     expect(looks(one(asking("approval", own), ".approval")).fill).toBe(tokens["--ag-ui-tint"]);
     expect(looks(one(await renaming(own), ".drawer-filter")).radius).toBe("3px");
+    const rounder = { theme, tokens: { "--ag-ui-radius": "20px" } };
+    expect(looks(one(await renaming(rounder), ".drawer-filter")).radius).toBe("20px");
   });
 
   it("keep a part's rule over the theme's", async () => {

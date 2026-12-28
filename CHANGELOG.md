@@ -57,8 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     allow* form one pill. A label that wraps to several lines keeps a 22px corner, which does not cut its words.
   - The approval and question cards look as the confirm card did: a tinted fill, a light line, 18px corners and 16px
     padding, with no accent outline. The question an editor asks before a write is tinted, with 14px corners.
-  - Text fields have 12px corners, the drawer's rename field and filter included. The filter still follows an
-    `--ag-ui-radius` below that.
+  - Text fields have 12px corners, the drawer's rename field and filter included. The filter still follows a
+    host's `--ag-ui-radius`.
   - A label is a tag with 7px corners, no longer a pill, and a skill's scope is in the accent's ink. A file is tinted.
 
   Host opt-in: none. Every token, part, slot and string keeps its name, and a page's own token or `::part()` rule still
