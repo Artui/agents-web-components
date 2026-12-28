@@ -36,13 +36,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [Runs that outlive their connection](https://artui.github.io/agents-web-components/concepts/#runs-that-outlive-their-connection).
 
   Host opt-in: none.
+
 - **Host code that acts while a refused question joins a run leaves the right thread behind.** Three cases, all with
-  `data-detach-runs`. An activity renderer that calls `newChat()` no longer has the rest of the old thread, and a waiting
-  row that stayed, drawn into the new chat. A new question is kept at the end of its thread when a renderer stops the run
-  or removes the chat, where it was lost. A question stopped by the conversation store's save no longer goes back to the
-  queue and out again.
+  `data-detach-runs`. An activity renderer that calls `newChat()` no longer has its own card, the rest of the old
+  thread and a waiting row that stayed drawn into the new chat. A new question is kept at the end of its thread when a
+  renderer stops the run or removes the chat, where it was lost. A question stopped by the conversation store's save no
+  longer goes back to the queue and out again.
 
   Host opt-in: none.
+
 - **A label on a row under the pointer holds 4.5:1 in Chrome 161.** A skill's scope, a connector's tag and a routine's
   destructive mark stood at 4.48:1 there in the default theme. The wash behind them is now 9% of their ink (it was 10%).
 
@@ -709,6 +711,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   consent question, the approval card's list, and a tool card from the moment an approval is asked on it. Other tool
   cards keep the short time. A fraction of a second is left out; View raw has it.
   Host opt-in: none.
+
 - **A mention opened with an emoji is found when the emoji picker adds a skin tone or a variation selector.** The
   extra character was searched for as the first character of the name, so nothing matched. It is now left out of the
   search, and a pick replaces it with the trigger and the name. A server still offers one code point as a trigger.
@@ -762,6 +765,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   changed keeps its value under the new label; one whose argument turns out hidden is dropped, and that argument is
   sent as it was proposed. An answered card is left as it was answered.
   Host opt-in: none.
+
 - **A control character in a server tool's arguments shows on the approval card and on the tool card it sits on**, as
   its `\u` escape. It drew as nothing, so a person could approve text that was not what they read. So it does in the
   approval card's prompt, which a server writes with the raw arguments in it, and in the labels of its edit fields; an
@@ -784,11 +788,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   list items of `<a href=...><b>text</a></b>`, each with its own address, is drawn as typed. So does an unfenced tag
   that is never closed, such as `<name>`, count.
   Host opt-in: none.
+
 - **The docs no longer offer an attribute on these parts as something a page's CSS can select.** `data-scope`,
   `data-excluded`, `data-outcome` and the others stay on their elements for scripts and tests, and each page names the
   part instead. A page with a rule such as `::part(skill-scope)[data-scope="shared"]`, which never matched, writes
   `::part(skill-scope-shared)`.
   Host opt-in: none.
+
 - **The line under a surface's save form is not marked as a failure once it is empty.** After a refused save, pressing
   Save with no title cleared the line and left `data-failed` on it.
   Host opt-in: none.
@@ -951,6 +957,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   an answer, a delivery, a child's report, `<ag-ui-answer>` and A2UI text all draw it. Markup in it makes no element.
   The thread list reads such a text as typed too, so a live run that ends in one no longer says that it failed.
   Host opt-in: none.
+
 - **The link to a child session is as readable as a link in an answer.** The link on a tool card was drawn in the
   raw accent in every theme, so a light `--ag-ui-accent` left it hard to read: 2.41:1 for `#79aec8` on the default
   light panel. It now takes the text and underline colour each theme gives a link in an answer, so classic and code
@@ -979,6 +986,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   new string `shareFrozenPath`: "It cannot be shared: some of its data stays as it was saved." Any other
   `shareRefused` says nothing. django-ag-ui sends both from 0.120.0.
   Host opt-in: none.
+
 - **A shared card is marked.** "Shared" stands beside its title, in the new part `shared-mark` and the new string
   `sharedMark`, with `data-share-button="false"` too.
   Host opt-in: none. To have no mark, hide it: `ag-ui-widgets::part(shared-mark) { display: none }`.
@@ -1011,11 +1019,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `formatRelativeTime` of its chat, else the element's `strings`). Only the text changes: nothing is read or
   requested, and focus and an open rename stay. Rows drawn by `renderRow` are the host's to keep current.
   Host opt-in: none.
+
 - **Pressing Save under a drawn surface shows that the save is under way.** With the form at the foot of the
   chat, the line that says so was drawn below what was visible, and only the greyed-out fields showed until the
   answer came. The chat now scrolls as far as it takes to show the line, for a live save and a snapshot, and
   for the line that says to wait until the answer is finished. It stays where it is when the line is already in view.
   Host opt-in: none.
+
 - **A routine's last result no longer offers a thread the viewer cannot open.** A server may list a routine to
   someone who may run it but does not own its threads, such as a named agent's standing duty. When it sends
   `canOpenThread: false`, the last result is plain text instead of a button, in `<ag-ui-routines>` and in the
@@ -1047,6 +1057,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   attribute) in the tool card, so one date could read two ways. Both now follow the chat's, for a tool with
   or without argument displays. A host's own `approvalRenderer` is given what it was before.
   Host opt-in: none.
+
 - **The radios in the question card and in a routine's "When it runs" sit level with their words.** In
   Chromium they were about 2 px low, and an answer that wrapped had its radio in the middle of the
   block instead of on its first line. The space between a radio and its words is now even: 8 px in the
@@ -1059,6 +1070,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   typing does, which a page that listens for `input` on the chat will hear. See
   [A chosen mention](https://artui.github.io/agents-web-components/mentions/#a-chosen-mention).
   Host opt-in: none.
+
 - **The mentions menu opens again after a page replaces the draft.** After Escape on a mention, setting `draft` to
   other text left the menu shut for a trigger at the same position: Escape on `@an`, `el.draft = "@bo"`, then
   typing opened nothing. It now opens. An append (`el.draft += " today"`) leaves a dismissed mention dismissed.
@@ -1077,6 +1089,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   keep their names. See
   [Your own pin](https://artui.github.io/agents-web-components/widget/#your-own-pin).
   Host opt-in: none.
+
 - **Parts for the editors, the sources list, an MCP App view and the full-panel view**, where a page
   could only set colour and size tokens. The skill editor, the routines and the connectors share
   `editor-button`, each button with a name of its own beside it (`skill-save`, `routine-toggle`,
@@ -1843,6 +1856,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Saving a surface from the chat gives up the same way: after a minute on what may be saved, and
   after two on the save itself.
   Host opt-in: none.
+
 - **An action on a widget now reaches its other copies on the page.** With one widget drawn twice,
   say on its own and in `<ag-ui-widgets>`, the other copy kept showing what the action changed, and
   a click on it failed. It refreshes as soon as the server's floor allows. Host opt-in: none.
@@ -2160,6 +2174,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sheet now waits below the bottom edge and opens by rising from it; the opacity fade stays, and
   under reduced motion nothing travels. The peek strip (`collapse-to="peek"`) is unchanged.
   Host opt-in: none.
+
 - **`<ag-ui-answer>` no longer flashes the load error after a failed Regenerate.** While it
   re-reads the answer the server kept, the status stays empty (so the live region announces
   nothing) until the kept answer and its "Could not regenerate the answer." status replace it;

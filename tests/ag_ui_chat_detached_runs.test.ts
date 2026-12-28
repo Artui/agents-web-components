@@ -714,6 +714,7 @@ describe("a host that acts while the run a refused question joins is drawn", () 
     expect(started).toBe(true);
     expect(transcriptText(el)).not.toContain("the old thread");
     expect(transcriptText(el)).not.toContain("an old answer");
+    expect(transcriptText(el)).not.toContain("a host card");
     expect(shadow(el).querySelector(".pending")).toBeNull();
     expect(el.running).toBe(false);
   });
