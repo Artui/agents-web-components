@@ -2602,10 +2602,7 @@ export class AgUiChat extends HTMLElement {
    * it once, when configuration lands, not between turns.
    */
   async reload(): Promise<void> {
-    if (this.#capabilities?.result?.document === null) {
-      this.#capabilities = null;
-      this.#readCapabilities();
-    }
+    this.#rereadCapabilities();
     this.#cancelRun();
     this.#resetState();
     this.#setRunning(false);
@@ -3523,9 +3520,17 @@ export class AgUiChat extends HTMLElement {
    * `data-capabilities-url`: AG-UI's `AgentCapabilities` plus `contractVersion`,
    * `surfaces` and the optional `maxContextChars`, with every other key as served. `undefined` without the
    * attribute, or when the read failed or was not a JSON object. A read still
-   * in flight is awaited, and a first call starts it.
+   * in flight is awaited, and a first call starts it. With `retry`, a read that
+   * failed is made again, and nothing else is: not the draft, a run or the history.
    */
-  async getCapabilities(): Promise<CapabilitiesDocument | undefined> {
+  async getCapabilities({
+    retry = false,
+  }: {
+    readonly retry?: boolean;
+  } = {}): Promise<CapabilitiesDocument | undefined> {
+    if (retry) {
+      this.#rereadCapabilities();
+    }
     this.#readCapabilities();
     const held = this.#capabilities;
     if (held === null) {
@@ -3617,6 +3622,14 @@ export class AgUiChat extends HTMLElement {
       }
       this.#applyCapabilities();
     });
+  }
+
+  /** Read a document that failed again; one that answered, or is in flight, is kept. */
+  #rereadCapabilities(): void {
+    if (this.#capabilities?.result?.document === null) {
+      this.#capabilities = null;
+      this.#readCapabilities();
+    }
   }
 
   /** Remount onto the surfaces the document declares, unless a run is in flight. */
