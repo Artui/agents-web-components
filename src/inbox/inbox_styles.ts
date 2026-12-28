@@ -242,6 +242,7 @@ button:focus-visible,
    with more past it say that this one scrolls. The first two layers move with the text
    and cover the shade at the end they reach. */
 .wording[data-scrolls] {
+  max-height: calc(9.5lh + 8px);
   padding: 6px 8px;
   border: 1px solid var(--_line);
   border-radius: calc(var(--_radius) - 2px);
