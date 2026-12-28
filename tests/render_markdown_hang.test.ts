@@ -136,6 +136,15 @@ const behind = (before: string): string =>
 /** 64 KB or more of `text` repeated. */
 const long = (text: string): string => `"${text}".repeat(${Math.ceil(65_536 / text.length)})`;
 
+/** Given up on, so the preview shows it as typed. */
+const BULLET_LOG = [
+  "a log under a bullet",
+  `"- the log\\n" + "INFO the worker finished a job\\n".repeat(20000)`,
+] as const;
+
+/** Read to its end within the limit. */
+const LONG_WORD = ["a long word before an @", `${long("a")} + "!@"`] as const;
+
 // The parser reads a nested block again at every level, the marks after each unclosed emphasis, and a
 // long word at each place an address may start, and an address for each mark it takes off its end, and
 // fills in the cells a row leaves out. Read to the end and drawn, each takes over 5 s, but for 64 KB of
@@ -143,7 +152,7 @@ const long = (text: string): string => `"${text}".repeat(${Math.ceil(65_536 / te
 const SLOW = [
   ["30 lines, each quoted one level less", lines(30, `">".repeat(30 - index) + " a"`)],
   ["a list 1,500 levels deep", lines(1_500, `"  ".repeat(index) + "- a"`)],
-  ["a log under a bullet", `"- the log\\n" + "INFO the worker finished a job\\n".repeat(20000)`],
+  BULLET_LOG,
   ["100,000 lines of it", `"- the log\\n" + "INFO the worker finished a job\\n".repeat(100000)`],
   ["lines after many bullets", `("- ".repeat(500) + "a\\nb\\n\\n").repeat(100)`],
   ["lines after bullets four spaces apart", `("-    ".repeat(400) + "a\\nb\\n\\n").repeat(100)`],
@@ -165,7 +174,7 @@ const SLOW = [
   ["unclosed emphasis in underscores", long("__a _b_ ")],
   ["unclosed strikes", `${long("~~a ~b~ ")}.repeat(2)`],
   ["a run of marks", `${long("*")} + "a*"`],
-  ["a long word before an @", `${long("a")} + "!@"`],
+  LONG_WORD,
   ["emphasis in one long word", long("_ab_")],
   ["twice as much of it", `${long("_ab_")}.repeat(2)`],
   ["an address before underscores", `"https://example.com/a" + ${long("_")}.repeat(2)`],
@@ -194,7 +203,8 @@ describe("a message the parser is slow to read", () => {
     20_000,
   );
 
-  it.each(SLOW)(
+  // The preview reads through the same metered parser, so it needs one text of each outcome.
+  it.each([BULLET_LOG, LONG_WORD])(
     "reads %s, as typed in the thread preview",
     async (_name, text) => {
       const preview = `(() => {

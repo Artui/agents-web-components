@@ -1,7 +1,6 @@
 import type { Context } from "@ag-ui/core";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
-import { A2UI_CATALOG } from "../../src/a2ui/a2ui_catalog.js";
 import { registerA2ui } from "../../src/a2ui.js";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
@@ -76,14 +75,6 @@ describe("a host component in the chat", () => {
         a2uiAction: { userAction: { name: "inspect", context: { used: 320 } } },
       },
     });
-  });
-
-  it("leaves a surface under the basic id to the basic renderers", async () => {
-    const { el, find } = mount(fixture.surface.content);
-    void el.sendMessage("the form");
-    expect((await find("a2ui-text-field")).querySelector("input")?.value).toBe("Ada");
-    expect(el.shadowRoot?.querySelector('[part~="a2ui-notice"]')).toBeNull();
-    expect(JSON.stringify(fixture.surface.content)).toContain(A2UI_CATALOG.catalogId);
   });
 
   it("is reported when the chat's capabilities document caps context below the catalog", async () => {

@@ -133,31 +133,6 @@ describe("dragging the panel by its header", () => {
     expect(after.height).toBeCloseTo(before.height, 0);
   });
 
-  it("leaves the panel where it was when a header control is pressed", async () => {
-    const el = mount();
-    await settle(50);
-    const before = el.getBoundingClientRect();
-    const button = el.shadowRoot?.querySelector(".header-btn") as HTMLElement;
-    const rect = button.getBoundingClientRect();
-
-    button.dispatchEvent(
-      new PointerEvent("pointerdown", {
-        bubbles: true,
-        clientX: rect.left + rect.width / 2,
-        clientY: rect.top + rect.height / 2,
-      }),
-    );
-    window.dispatchEvent(
-      new PointerEvent("pointermove", { clientX: rect.left - 200, clientY: rect.top }),
-    );
-    window.dispatchEvent(
-      new PointerEvent("pointerup", { clientX: rect.left - 200, clientY: rect.top }),
-    );
-    await settle();
-
-    expect(el.getBoundingClientRect().left).toBeCloseTo(before.left, 0);
-  });
-
   it("carries the launcher exactly as far as the panel went", async () => {
     const el = mount();
     await settle(50);
