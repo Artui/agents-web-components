@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **An open widget card follows an update of its widget.** The widgets contract has an optional `version`, on the
+  fetch and on both legs of a refresh. Where a refresh answers another one than the card was drawn from,
+  `<ag-ui-widget>` takes none of it and loads the widget again, so new data is no longer written into the old
+  drawing. It waits for an action, a consent or a pin that is on its way, and it loads once and not in a loop when
+  the server keeps answering another version:
+  [When the widget was updated](https://artui.github.io/agents-web-components/widget/#when-the-widget-was-updated).
+
+  Host opt-in: none on the page. The server has to send `version`; with one that does not, nothing changes. A page
+  that counts `ag-ui-widget-loaded` hears it again after an update.
+
 ## [0.79.0] — 2026-12-28
 
 ### Changed

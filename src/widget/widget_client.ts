@@ -214,6 +214,7 @@ function readDetail(body: unknown): WidgetDetail | null {
     frozen: named("paths", "path", "frozen"),
     unbound: named("actions", "name", "unbound"),
     minRefreshSeconds: typeof floor === "number" && floor >= 0 ? floor : DEFAULT_FLOOR_SECONDS,
+    version: readVersion(body),
   };
 }
 
@@ -222,7 +223,15 @@ function readRefresh(body: unknown): WidgetRefresh | null {
     return null;
   }
   const calls: readonly unknown[] = Array.isArray(body["clientCalls"]) ? body["clientCalls"] : [];
-  return { outcomes: body["paths"].flatMap(readOutcome), calls: calls.filter(isCall) };
+  return {
+    outcomes: body["paths"].flatMap(readOutcome),
+    calls: calls.filter(isCall),
+    version: readVersion(body),
+  };
+}
+
+function readVersion({ version }: Record<string, unknown>): number | null {
+  return Number.isInteger(version) ? (version as number) : null;
 }
 
 /** An entry that names a path and no outcome this element knows reads as failed, so the path is emptied. */
