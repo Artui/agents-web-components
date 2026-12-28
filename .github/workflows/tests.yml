@@ -203,7 +203,7 @@ jobs:
         run: pnpm exec playwright install chromium
       - name: Build it and run this part's scenarios
         env:
-          # Out of as many parts as the matrix lists, so no part can go missing.
+          # Out of as many parts as the matrix has jobs, so `part` lists 1 to N and is its only axis.
           SHARD: ${{ matrix.part }}/${{ strategy.job-total }}
         run: make demo-pages-check
 

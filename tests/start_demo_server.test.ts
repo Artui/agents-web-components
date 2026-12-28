@@ -115,7 +115,7 @@ describe("startDemoServer", () => {
     await new Promise<void>((done) => other.listen(0, "127.0.0.1", done));
     const port = portOf(other);
     const check = spawn(process.execPath, ["demo/check-reset.mjs"], {
-      env: { ...process.env, PORT: String(port), HOSTED: "", BROWSER: "" },
+      env: { ...process.env, PORT: String(port), HOSTED: "", BROWSER: "", SHARD: "1/1" },
     });
     let said = "";
     check.stderr.on("data", (chunk) => {
