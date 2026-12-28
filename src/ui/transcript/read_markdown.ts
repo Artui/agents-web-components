@@ -36,6 +36,13 @@ const RULE = /(?:[-*][ \t]*)+/g;
 const TITLE_END =
   /\n(?:[ \t]*\n| {0,3}(?:(?:[-*+]|\d{1,9}[.)]) |>|#{1,6}\s|`{3,}(?=[^`\n]*(?:\n|$))|~{3}|<!--|(?:(?:=+|-+)[ \t]*|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})(?:\n|$)))/;
 
+/**
+ * What the parser reads before a step over a bullet or quote mark, as it tries the rule for `- - -`
+ * there, and what it costs for each character. Measured in Node, one takes about 5 nanoseconds.
+ */
+const RULE_AHEAD = /^ {0,3}(?:[-*][ \t]*)+/;
+const STEP = 1 / 4;
+
 /** Four columns of indentation, as spaces or up to a tab. */
 const TAB_STOP = / {4}| {0,3}\t/g;
 
@@ -215,6 +222,10 @@ class MeteredTokenizer extends Tokenizer {
    *
    * So is each mark taken off the end of a web address, since the whole address is read again for the
    * next. From 18.4.4 on they are taken off at once, and this rule is gone.
+   *
+   * Where a line with less indent follows one of an item, 18.3.0 and later step over the marks that
+   * line starts with. They do so as they collect a list's items, before any of them is read, so
+   * {@link MeteredTokenizer.list} is too late for it.
    */
   watchRules(): void {
     const { block, inline, other } = this.rules;
@@ -246,6 +257,10 @@ class MeteredTokenizer extends Tokenizer {
       },
       other: {
         ...other,
+        // Tried at each of those steps.
+        nestedBlockMarker: watched(other.nestedBlockMarker, (src) => {
+          this.spend((RULE_AHEAD.exec(src)?.[0].length ?? 0) * STEP);
+        }),
         // Tried at the start of each item.
         listItemRegex: (bullet) =>
           watched(other.listItemRegex(bullet), (_src, found) => {
