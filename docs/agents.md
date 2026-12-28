@@ -351,12 +351,6 @@ polling or by SSE as `data-inbox-transport` says, and redraws on each `ag-ui-inb
   server are answered in their conversation only. The row leaves when the provider's inbox next
   lists it as answered. Keyboard focus stays on the control it was on (or the row's button, once
   Approve is busy) as the list redraws.
-- <span id="answering-in-the-inbox"></span>**What is answered is shown whole.** A row with Approve
-  and Deny has the full text of every call they answer above them (part `wording`): its `x-confirm`,
-  else its message, with its line breaks, and numbered when there are several. One longer than nine
-  lines scrolls in a box of its own, so the other rows stay in reach. Tab stops on that box and the
-  arrow keys scroll it, and a redraw keeps the place. The text is beside the row's button, so it can
-  be selected, and a click on it does not open the conversation.
 - **`strings`** translates every piece of text (`label`, `badge` with `{count}`, `empty`,
   `untitled`, `approval`, `question`, `external`, `destructive`, `more` with `{count}`,
   `approve`, `deny`, `answerFailed`, and the times' `justNow`, `minutesAgo`, `hoursAgo`,
@@ -375,3 +369,12 @@ polling or by SSE as `data-inbox-transport` says, and redraws on each `ag-ui-inb
 
 The main `/bundle` does not carry the element. Without a build step, load `/inbox/bundle` beside
 it; it inlines neither the chat nor the provider, which come from `/bundle`.
+
+### Answering in the inbox
+
+What is answered is shown whole. A row with Approve and Deny has the full text of every call they
+answer above them (part `wording`): its `x-confirm`, else its message, with its line breaks, and
+numbered when there are several. One longer than nine lines scrolls in a box of its own, so the
+other rows stay in reach. Tab stops on that box and the arrow keys scroll it, and a redraw keeps the
+place. The text is beside the row's button, so it can be selected, and a click on it does not open
+the conversation.
