@@ -79,13 +79,16 @@ jobs:
           name: dist
           path: dist/
 
+  # Each shard runs a third of the test files. It covers only part of the source, so its own
+  # thresholds are off, and `coverage` below holds the 100% gate on the three together.
   test:
-    name: node ${{ matrix.node-version }}
+    name: node ${{ matrix.node-version }}, shard ${{ matrix.shard }} of 3
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         node-version: ["22", "24"]
+        shard: [1, 2, 3]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -103,7 +106,48 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Test
-        run: pnpm test
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: >-
+          pnpm test --shard="$SHARD/3"
+          --reporter=default --reporter=blob --outputFile.blob="blobs/shard-$SHARD.json"
+          --coverage.thresholds.lines=0 --coverage.thresholds.functions=0
+          --coverage.thresholds.statements=0 --coverage.thresholds.branches=0
+      - name: Upload the shard's report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: blob-node${{ matrix.node-version }}-${{ matrix.shard }}
+          path: blobs/
+          if-no-files-found: error
+          overwrite: true
+
+  # The merge cannot tell that a shard is missing. `needs` can: this job runs only when every shard
+  # passed, and `tests-passed` fails when it is skipped.
+  coverage:
+    name: coverage, node ${{ matrix.node-version }}
+    needs: [test]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["22", "24"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: "pnpm"
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Download the shards' reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: blob-node${{ matrix.node-version }}-*
+          path: blobs/
+          merge-multiple: true
+      - name: Merge them, at 100% coverage
+        run: pnpm test --merge-reports=blobs
       - name: Upload coverage artifact
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -111,6 +155,7 @@ jobs:
           name: coverage-node${{ matrix.node-version }}
           path: coverage/
           if-no-files-found: ignore
+          overwrite: true
 
   docs:
     name: docs
@@ -178,7 +223,7 @@ jobs:
     # always(), never !cancelled(): a skipped job reports a skipped check, and
     # branch protection counts a skipped required check as passing.
     if: always()
-    needs: [lint, pre-commit, build, test, docs, demo, release-branch]
+    needs: [lint, pre-commit, build, test, coverage, docs, demo, release-branch]
     runs-on: ubuntu-latest
     steps:
       # Pass on an exact `success` from every job above, rather than failing on

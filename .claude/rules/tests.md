@@ -25,6 +25,7 @@ Two Vitest projects share one coverage report: `happy-dom` runs most of the suit
 - **The component writes to `localStorage` on purpose.** Both projects clear both stores before each
   test in a setup file. A test that seeds a store does it in the test.
 - Restructure the code instead of excluding a line from coverage.
-- **A run split with `--shard` is judged on its merged report**, `vitest --merge-reports <dir> --coverage`
-  over each shard's `--reporter=blob` file. `scripts/merge-line-ends.mjs` is what makes that verdict
-  the full run's.
+- **CI runs the tests in three shards** and judges them on the merged report: `vitest --merge-reports
+  <dir> --coverage` over each shard's `--reporter=blob` file. `scripts/merge-line-ends.mjs` is what
+  makes that verdict the full run's. A blob holds absolute paths, so it merges only in a checkout at
+  the same path.

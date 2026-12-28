@@ -15,6 +15,7 @@ node_modules/
 
 # Test / coverage
 coverage/
+blobs/
 *.lcov
 .nyc_output/
 
