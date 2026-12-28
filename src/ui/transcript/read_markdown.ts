@@ -27,11 +27,8 @@ const RULE = /(?:[-*][ \t]*)+/g;
 /**
  * Where the parser stops looking for the line of `===` or `---` that makes a heading of the text above
  * it: at one, or where another block starts. A bullet with a tab after it does not stop it, nor do
- * three backticks with another on their line, which are code in a sentence. It also stops at a table
- * and at an HTML tag. Those are left out here, so lines before one are charged for more than they cost.
- *
- * What it costs depends on the version of marked. 6,000 pairs of a line and one of such backticks under
- * a bullet take 18.4.0 about 2 s. 18.0.9, 18.3.0 and 18.4.4 take under 0.1 s, and are charged the same.
+ * three backticks with another on their line, which are code in a sentence. It also stops at an HTML
+ * tag, which is left out here, so lines before one are charged for more than they cost.
  */
 const TITLE_END =
   /\n(?:[ \t]*\n| {0,3}(?:(?:[-*+]|\d{1,9}[.)]) |>|#{1,6}\s|`{3,}(?=[^`\n]*(?:\n|$))|~{3}|<!--|(?:(?:=+|-+)[ \t]*|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})(?:\n|$)))/;
@@ -59,14 +56,11 @@ const CLOSER_TILDE = 1 / 2;
 /** What a try at opening emphasis costs, for each character of the run of marks it starts at. */
 const OPENER_MARK = 1 / 3;
 
-/** Where a run of the characters an e-mail address may have before its `@` ends. */
-const ADDRESS_END = /[^a-zA-Z0-9.!#$%&'*+/=?_`{|}~-]|$/;
-
 /**
- * What looking for an e-mail address costs, for each character it goes over. Measured in Chromium, one
- * takes 1 to 5 nanoseconds.
+ * What going back over the marks before one that may open emphasis costs, for each. The parser does so at
+ * each such mark, to find where the run it is in starts.
  */
-const ADDRESS = 1 / 5;
+const RUN_BEHIND = 1 / 16;
 
 /**
  * A run of spaces that is slow to read whole, and the length of the pieces it is cut into. The parser's
@@ -87,7 +81,7 @@ const CUT = 1 / 20;
  * 6.8 million, for one of 911 KB.
  *
  * Measured in Chromium, nested blocks, lines under a bullet and emphasis are read, or given up on,
- * within about half a second, an address or a word that may be one within about a second, strikes beside emoji
+ * within about half a second, strikes beside emoji
  * within a second and a half, a run of spaces within half a second, and a table is drawn within about a
  * second. Nothing else is bounded.
  */
@@ -104,16 +98,14 @@ interface Look {
 /** Before the first look in a text: it stops before any place in it, so the next has to be measured. */
 const NO_LOOK: Look = { after: Number.POSITIVE_INFINITY, lines: 0 };
 
-/** How far a look for an e-mail address goes, as how many characters there are after each end. */
-interface AddressLook {
-  /** After what may be the name before its `@`. */
-  readonly name: number;
-  /** After what may be the domain too, or after the name where no `@` follows it. */
-  readonly after: number;
+/** Where a run of one mark starts and ends in the text being read. */
+interface Run {
+  readonly start: number;
+  readonly end: number;
 }
 
-/** Before the first look in a text, as {@link NO_LOOK} is. */
-const NO_ADDRESS: AddressLook = { name: Number.POSITIVE_INFINITY, after: 0 };
+/** Before the first run in a text. */
+const NO_RUN: Run = { start: 0, end: 0 };
 
 /** Takes `work` from what is left, and throws once nothing is. */
 type Spend = (work: number) => void;
@@ -192,8 +184,9 @@ class MeteredTokenizer extends Tokenizer {
   #item = 0;
   /** The last look for a heading's underline in the text being read. */
   look = NO_LOOK;
-  /** The last look for an e-mail address in the text being read. */
-  address = NO_ADDRESS;
+  /** The text now read for its emphasis, links and code, and the last run of marks looked at in it. */
+  source = "";
+  run = NO_RUN;
   /** What each text now taken for its emphasis, links and code costs beside its characters. */
   cell = 0;
 
@@ -210,13 +203,13 @@ class MeteredTokenizer extends Tokenizer {
    * marks after it until one closes it. An `emStrong` or `del` of ours would make the parser prepare
    * every text for them, one without a mark included.
    *
-   * The look for an e-mail address is charged there too: 18.4.0 tries that rule at each place it looks
-   * from. 18.4.2 and later look only once, and 18.4.3 and later link `_a@b.c` otherwise once `url` or
-   * `inlineText` is ours, the method or the rule.
+   * Addresses are not charged for: the parser links `_a@b.c` otherwise once `url` or `inlineText` is
+   * ours, the method or the rule.
    *
-   * Where a line with less indent follows one of an item, 18.3.0 and later step over the marks that
-   * line starts with. They do so as they collect a list's items, before any of them is read, so
-   * {@link MeteredTokenizer.list} is too late for it.
+   * Where a line with less indent follows one of an item, the parser steps over the marks that line
+   * starts with. It does so as it collects a list's items, before any of them is read, so
+   * {@link MeteredTokenizer.list} is too late for it. A line of dashes for a table there has it read
+   * the HTML of the item's lines again, from each that opens some.
    */
   watchRules(): void {
     const { block, inline, other } = this.rules;
@@ -233,13 +226,14 @@ class MeteredTokenizer extends Tokenizer {
           this.quote = overLines(found);
           this.spend(this.quote / 16);
         }),
+        html: watched(block.html, (_src, found) => this.spend(found.length / 16)),
       },
       inline: {
         ...inline,
         // Tried at each mark of a run in turn, and reads to the run's end every time.
         emStrongLDelim: watched(inline.emStrongLDelim, (src, found) => {
           this.spend(found.length * OPENER_MARK);
-          this.#lookForAddress(src);
+          this.#goBehind(src);
         }),
         emStrongRDelimAst: closer(inline.emStrongRDelimAst, "*", CLOSER_MARK),
         emStrongRDelimUnd: closer(inline.emStrongRDelimUnd, "_", CLOSER_MARK),
@@ -269,17 +263,24 @@ class MeteredTokenizer extends Tokenizer {
   }
 
   /**
-   * Charges for a look for an e-mail address at the start of `src`, which goes to the end of the word. A
-   * long word is cut at each `_` or `http` in it, and at every letter where an `@` follows that makes no
-   * address, and is looked at again from there.
+   * Charges for the marks before the one `src` starts with, in the same run. Each run is gone over once
+   * here, and remembered for the marks after it.
    */
-  #lookForAddress(src: string): void {
-    if (src.length <= this.address.name) {
-      const end = src.search(ADDRESS_END);
-      const domain = src[end] === "@" ? 1 + src.slice(end + 1).search(ADDRESS_END) : 0;
-      this.address = { name: src.length - end, after: src.length - end - domain };
+  #goBehind(src: string): void {
+    const { source } = this;
+    const at = source.length - src.length;
+    if (at >= this.run.end) {
+      let end = at + 1;
+      while (source[end] === source[at]) {
+        end += 1;
+      }
+      let start = at;
+      while (start > 0 && source[start - 1] === source[at]) {
+        start -= 1;
+      }
+      this.run = { start, end };
     }
-    this.spend((src.length - this.address.after) * ADDRESS);
+    this.spend((at - this.run.start) * RUN_BEHIND);
   }
 
   /**
@@ -372,13 +373,15 @@ class MeteredLexer extends Lexer {
   /** Called for each text once its blocks are read, and again for what each emphasis or link in it holds. */
   override inlineTokens(src: string, tokens?: Token[]): Token[] {
     this.#tokenizer.spend(src.length * INLINE);
-    const outer = this.#tokenizer.address;
-    this.#tokenizer.address = NO_ADDRESS;
+    const { source, run } = this.#tokenizer;
+    this.#tokenizer.source = src;
+    this.#tokenizer.run = NO_RUN;
     const { extensions = null } = this.options;
     this.options.extensions = cutLongRuns(src, this.#tokenizer.spend);
     const read = super.inlineTokens(src, tokens);
     this.options.extensions = extensions;
-    this.#tokenizer.address = outer;
+    this.#tokenizer.source = source;
+    this.#tokenizer.run = run;
     return read;
   }
 }

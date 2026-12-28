@@ -433,7 +433,7 @@ export const LAZY_CHUNK = `dist/${VENDORED_CHUNKS}/ (each chunk loaded by import
  */
 export const BUNDLE_BUDGET = {
   "dist/agents-web-components.bundle.js": { minified: 805_000, gzip: 233_000 },
-  "dist/agents-web-components.root.bundle.js": { minified: 488_000, gzip: 153_000 },
+  "dist/agents-web-components.root.bundle.js": { minified: 488_000, gzip: 158_000 },
   [LAZY_CHUNK]: { minified: 35_000, gzip: 10_000 },
   "dist/agents-web-components.a2ui.bundle.js": { minified: 204_000, gzip: 70_000 },
   "dist/agents-web-components.mcp-apps.bundle.js": { minified: 27_000, gzip: 10_000 },

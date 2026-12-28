@@ -10,8 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **marked 18.4.4 is the oldest version of the parser this package installs with**, and the files built for vendoring
-  carry it. It was 18.0.9. The limit on slow messages no longer reads a rule that 18.4.4 took out of the parser, so
-  that it type-checks and is tested against the versions an install gets. A table whose line of dashes has tabs in it is
+  carry it. It was 18.0.9. The limit on slow messages now follows what 18.4.4 does, which is what a new install already
+  got. A table whose line of dashes has tabs in it is
   now drawn as one, a web address keeps a bracket left open in it, `*a**b** c*` is one emphasis with bold inside, and
   an underscore after an Arabic vowel sign opens no emphasis. Each file that reads markdown is about 4.3 KB larger
   minified and 2.4 KB gzipped.
@@ -20,8 +20,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **A message with a very long run of `*`, or a web address before a long run of marks, is formatted.** It was drawn as
-  typed, since the parser took too long to read it. marked 18.4.4 reads one of 64 KB in under 0.1 seconds.
+- **A message with a very long run of `*`, a web address before a long run of marks, or emphasis or an `@` in a very
+  long word is formatted.** It was drawn as typed, since the parser took too long to read it. marked 18.4.4 reads one of
+  64 KB in under 0.1 seconds.
+
+  Host opt-in: none.
+- **Two messages that marked 18.4.4 is slow to read no longer hold the page.** One is a list with thousands of items that
+  open an HTML tag, before a line of dashes for a table; the other is a run of hundreds of thousands of `_` before a
+  shorter one. Each took seconds from about 256 KB in a project that installed 18.4.4, and is now drawn as typed.
 
   Host opt-in: none.
 
