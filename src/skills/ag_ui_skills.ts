@@ -28,6 +28,8 @@ export class AgUiSkills extends EditorElement<AgUiSkillsStrings> {
   protected readonly editorName = "skills";
   protected readonly surface = "skill-editor";
   readonly #editor: SkillEditor;
+  /** Whether the draft this element asked for has not ended yet. */
+  #drafting = false;
 
   constructor() {
     super(DEFAULT_AG_UI_SKILLS_STRINGS);
@@ -52,17 +54,24 @@ export class AgUiSkills extends EditorElement<AgUiSkillsStrings> {
 
   /**
    * Ask `chat` for a draft in a conversation of its own, unless a host takes the
-   * step over: this page is not where the open conversation is read.
+   * step over: this page is not where the open conversation is read. A press
+   * while the last draft is still going is ignored: it would start a second.
    */
   #draft(chat: SkillsChat): void {
+    if (this.#drafting) {
+      return;
+    }
     const proceed = this.dispatchEvent(
       new CustomEvent(SKILL_DRAFT_EVENT, { bubbles: true, composed: true, cancelable: true }),
     );
     if (!proceed) {
       return;
     }
+    this.#drafting = true;
     chat.newChat();
-    void chat.sendMessage("/create-skill");
+    void chat.sendMessage("/create-skill").finally(() => {
+      this.#drafting = false;
+    });
   }
 
   protected get atRoot(): boolean {

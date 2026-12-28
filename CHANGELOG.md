@@ -12,7 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`<ag-ui-skills>` drafts a skill in a new conversation.** *Draft one with the agent* sent `/create-skill` into
   whatever conversation the bound chat had open, which a reader on the skills page may not see. It now starts a new
   one first, as *New chat* does: a run in flight stops, unless `data-detach-runs` leaves it to the server, and text
-  typed in the composer stays. The chat's own skill editor still drafts in the open conversation:
+  typed in the composer stays. Drafting moves the focus to the chat's composer, unless the chat is collapsed, and a
+  second press does nothing until that draft ends or the reader leaves it. The chat's own skill editor still drafts in
+  the open conversation:
   [The skills element](https://artui.github.io/agents-web-components/editors/#the-skills-element).
 
   Host opt-in: none for the new conversation. The new cancelable event `ag-ui-skill-draft` (`SKILL_DRAFT_EVENT`)

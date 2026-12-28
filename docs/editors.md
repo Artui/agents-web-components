@@ -116,11 +116,13 @@ sharing](skills.md#sharing-a-skill-and-taking-it-back), are the chat's [skill ed
 
 - **Draft one with the agent** starts a new conversation in the bound chat and sends
   `/create-skill` there, so the one open in that chat gains nothing. (The chat's own editor panel
-  drafts in the open conversation instead.) Bound to nothing, the button is absent.
+  drafts in the open conversation instead.) Bound to nothing, the button is absent. A second press does nothing
+  until that draft ends or the reader leaves it.
 - **Starting it is a New chat.** A run in flight in that chat stops, as New chat stops it; with
   [`data-detach-runs`](concepts.md#runs-that-outlive-their-connection) the page only lets go of the run and the server
   finishes it. Turns waiting in the queue and files picked but not sent are dropped. Text typed in the
-  composer stays, and a conversation with no message leaves no row in the history.
+  composer stays, and a conversation with no message leaves no row in the history. Drafting also moves the focus to the
+  chat's composer, unless the chat is collapsed.
 - **To do that step yourself**, listen for **`ag-ui-skill-draft`** (`SKILL_DRAFT_EVENT`, no detail,
   bubbling, composed and cancelable). It fires first, and `preventDefault()` means the element
   starts nothing and sends nothing:
