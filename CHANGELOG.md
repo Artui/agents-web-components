@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.81.0] — 2026-12-28
+
 ### Changed
 
 - **`<ag-ui-skills>` drafts a skill in a new conversation.** *Draft one with the agent* sent `/create-skill` into
@@ -4396,7 +4398,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.80.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.81.0...HEAD
+[0.81.0]: https://github.com/Artui/agents-web-components/compare/v0.80.0...v0.81.0
 [0.80.0]: https://github.com/Artui/agents-web-components/compare/v0.79.0...v0.80.0
 [0.79.0]: https://github.com/Artui/agents-web-components/compare/v0.78.0...v0.79.0
 [0.78.0]: https://github.com/Artui/agents-web-components/compare/v0.77.0...v0.78.0
