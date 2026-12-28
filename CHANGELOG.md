@@ -85,6 +85,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   brackets inside it, with no space at the sides unless it sets `padding` too:
   [Themes](https://artui.github.io/agents-web-components/theming/#themes).
 
+- **The `classic` theme has one corner, and its question cards no longer look focused.** It mixed round and square
+  corners, and drew the accent all round a card that asks, as a focus ring is drawn. A `classic` host will notice:
+
+  - Buttons, the days of a routine, a connector tool's permission, choice chips, attached files and the field that
+    renames a conversation have an 8px corner. They had 6px, 8px, 12px or round ends. The buttons of a delegated task
+    keep 6px.
+  - An approval, a question and a confirmation have a grey line, a 3px top edge in the accent and a 12px corner. The
+    top edge turns grey once the card is answered.
+  - A label (a skill's scope, a connector's tag, *Destructive*) has a 5px corner, and a scope is written in the accent.
+  - `classic dark` fills with the light red it writes in, `#f87171`, with near-black text on it: the *Delete* that
+    confirms, and the unread badge.
+
+  Host opt-in: none. Every token, part, slot and string keeps its name. In `classic`, `--ag-ui-control-radius` also
+  sets the corner of the days, permissions, choice chips, files and that field, and `--ag-ui-radius` still rounds
+  *New chat*, *Connect* and an MCP App's *Exit*. A page that sets `--ag-ui-danger` keeps its red with white on it. To
+  keep the accent all round a card, set `border` on `::part(approval)`, `::part(question)` and `::part(confirm)`.
+
 ### Fixed
 
 - **An answer is rated good or poor, never both, and a rating taken back says so.** Both buttons could be pressed at

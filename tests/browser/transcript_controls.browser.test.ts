@@ -215,8 +215,9 @@ describe("a label longer than its place", () => {
       const card = one(asking(kind, { width: 280 }), `.${kind}`);
       const word = "Donaudampfschifffahrtsgesellschaftskapitaen".repeat(2);
       const buttons = [...card.querySelectorAll<HTMLElement>(".skill-editor-btn")];
-      for (const each of [...buttons, card.querySelector<HTMLElement>(".question-body")]) {
-        each?.replaceChildren(word);
+      const words = card.querySelectorAll<HTMLElement>(".question-body, .question-choice-text");
+      for (const each of [...buttons, ...words]) {
+        each.replaceChildren(word);
       }
       expect(buttons.length).toBeGreaterThan(0);
       expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);

@@ -70,8 +70,8 @@ alone on a page. These tokens move it, under every theme:
 
 Under every theme a filled button is the main action, a hairline the other ones, a red outline one
 that takes something away, and a red fill the button that confirms it. An action repeated on every
-row has no line. A label (a skill's scope, a connector's tag) is a soft wash with no line, and is
-fully round, as is a day you can pick. A chosen day or tool permission is filled with
+row has no line. A label (a skill's scope, a connector's tag) is a soft wash with no line. It is
+fully round, as is a day you can pick, unless the theme has a corner of its own for them. A chosen day or tool permission is filled with
 `--ag-ui-accent`, and the editors' checkboxes take it too. Under the pointer a button, a day, a tool
 permission and a choice chip get a soft wash in their own text colour.
 On a delegated task the filled button is the next one to press: *Answer*, then *Send* once a reply is
@@ -121,7 +121,7 @@ The built-in themes:
 | `quiet` | The default. Neutral graphite on white, no bubble for the agent's turn, hairlines, status as an icon. Set one brand accent and the user's turn, the send button and the links follow it. |
 | `soft` | Rounded and tinted: surfaces and cards mixed from the accent, pill buttons and chips, a deep frame shadow. Violet by default. |
 | `ledger` | Dense and editorial: paper and ink, square corners, serif for what the agent says and monospace for the chrome. |
-| `classic` | The look before themes: the indigo header, the accent user bubble, the status pill and the round launcher. Pin it to keep that look. |
+| `classic` | The look before themes: the indigo header, the accent user bubble, the status pill and the round launcher. Its buttons, days, tool permissions, choice chips and files have one corner, `8px` (`6px` on a delegated task), and `--ag-ui-control-radius` sets it for all of them. A card that asks has a grey line with the accent along its top edge, and a label a `5px` corner. |
 | `code` | A dark terminal, in one scheme: monospace, a green accent, small corners, question cards with a green left edge, and labels written in brackets, `[Company]`, which a screen reader does not read out. |
 
 **The default scheme is `light`, not `auto`**, because the widget sits on your page and only you
@@ -189,7 +189,7 @@ and set a mid-tone accent, set `--ag-ui-on-accent` yourself. There is no script 
 
 `--ag-ui-on-danger` is the text on a filled danger button, such as the *Delete* that confirms. Unset,
 it is white in the light scheme and near-black (`#111111`) in the dark one, whose danger colour is a
-light red; `classic` has one danger colour and keeps white. Once you set `--ag-ui-danger` it is
+light red. Once you set `--ag-ui-danger` it is
 white in both schemes, so set `--ag-ui-on-danger` too when your danger colour is a light one. The
 count on an unread badge (`--ag-ui-badge-fg`) follows the same rule, and is white once you set
 `--ag-ui-badge-bg`. The filled button that confirms in the Skills, Routines and Connectors editors is
@@ -232,8 +232,8 @@ dark one, that holds 4.5:1 on the panel and on a row under the pointer.
 It is computed with relative colour syntax, so the browsers without it (see [the fallback](#text-on-the-accent))
 draw your colour as text the way you gave it.
 
-`classic` fills with one red, too dark for text on its dark panel, so `classic dark` writes in a lighter
-one, `#f87171`. `code` writes and fills with `#ff7b72`. `classic dark` writes its indigo as `#a5a0ff`.
+`classic dark` and `code` each write and fill with one light red, `#f87171` and `#ff7b72`, with dark text
+on the fill. `classic dark` writes its indigo as `#a5a0ff`.
 
 `classic` draws the light header and the launcher in the accent, so their text is picked from it, white or
 black, as on a filled button. If you set `--ag-ui-header-bg` or `--ag-ui-launcher-bg`, the text on it stays
