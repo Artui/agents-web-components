@@ -13,8 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   whatever conversation the bound chat had open, which a reader on the skills page may not see. It now starts a new
   one first, as *New chat* does: a run in flight stops, unless `data-detach-runs` leaves it to the server, and text
   typed in the composer stays. Drafting moves the focus to the chat's composer, unless the chat is collapsed, and a
-  second press does nothing until that draft ends or the reader leaves it. The chat's own skill editor still drafts in
-  the open conversation:
+  second press does nothing until that draft ends. Leaving the draft ends it here too, once a browser tool it is running
+  has returned. The chat's own skill editor still drafts in the open conversation:
   [The skills element](https://artui.github.io/agents-web-components/editors/#the-skills-element).
 
   Host opt-in: none for the new conversation. The new cancelable event `ag-ui-skill-draft` (`SKILL_DRAFT_EVENT`)
@@ -73,9 +73,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `classic`, and its question cards looked as if they had the focus. A host of `code` will notice:
 
   - The corners are 3px on every button, icon buttons and *Send* included, and on days, tool permissions, chips, fields,
-  tool cards and the message box. The panel, the message bubbles and the launcher keep theirs.
-  - An approval, a confirmation and a question have a grey line and a 3px edge in the accent where their text starts, where the whole line
-    was the accent. The edge turns grey once the card is answered.
+    tool cards and the message box. The panel, the message bubbles and the launcher keep theirs.
+  - An approval, a confirmation and a question have a grey line, with a 3px edge in the accent where their text starts.
+    The whole line was the accent. The edge turns grey once the card is answered.
   - A label is written in brackets, `[Company]`, with no fill. The brackets are drawn by the stylesheet, so its text and
     what a screen reader says have not changed.
   - A red fill, as on the *Delete* that confirms and the launcher's badge, is `#ff7b72` with dark text, the red the theme

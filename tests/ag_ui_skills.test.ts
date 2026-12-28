@@ -317,6 +317,22 @@ describe("<ag-ui-skills>", () => {
       expect(unhandled).toEqual([failure]);
     });
 
+    it("starts one on the next press where a new conversation could not start", async () => {
+      const { host, el, threads } = await drafting();
+      const failure = new Error("the store is full");
+      vi.spyOn(host, "newChat").mockImplementationOnce(() => {
+        throw failure;
+      });
+
+      expect(() => byText(el, "Draft one with the agent").click()).toThrow(failure);
+      await flush();
+      expect(threads).toHaveLength(0);
+
+      byText(el, "Draft one with the agent").click();
+      await flush();
+      expect(threads).toHaveLength(1);
+    });
+
     it("holds nothing for a host that prevented the event", async () => {
       const { host, el } = await drafting();
       const sent = vi.spyOn(host, "sendMessage");

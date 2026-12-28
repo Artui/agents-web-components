@@ -67,8 +67,8 @@ export class AgUiSkills extends EditorElement<AgUiSkillsStrings> {
     if (!proceed) {
       return;
     }
-    this.#drafting = true;
     chat.newChat();
+    this.#drafting = true;
     void chat.sendMessage("/create-skill").finally(() => {
       this.#drafting = false;
     });
