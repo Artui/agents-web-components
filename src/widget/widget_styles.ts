@@ -1,6 +1,7 @@
 import { A2UI_STYLES } from "../a2ui/a2ui_styles.js";
 import { CHART_STYLES } from "../ui/charts/chart_styles.js";
 import { BUTTON_BOX, DECISION_BOX, HOVER_LOOK, PRIMARY_LOOK } from "../ui/shell/button_parts.js";
+import { FORCED_CHOSEN, FORCED_HOVER } from "../ui/shell/forced_styles.js";
 import { readableOn } from "../ui/shell/readable_on.js";
 
 // The widget's shadow stylesheet, then the a2ui rules its surface is drawn
@@ -366,6 +367,12 @@ const HOST_STYLES = `
   .frame-button.frame-button,
   .export-item {
     min-height: 44px;
+  }
+}
+@media (forced-colors: active) {
+  .frame-button:is([aria-pressed="true"], .consent-agree, .share-agree) {${FORCED_CHOSEN}
+  }
+  .frame-button:hover:not([aria-disabled="true"]) {${FORCED_HOVER}
   }
 }
 `;

@@ -1,3 +1,5 @@
+import { FORCED_CHOSEN } from "../shell/forced_styles.js";
+
 // The routines view inside the full-panel view (it borrows the skill editor's
 // rows, fields and buttons). The routine badge on a thread row it once held is
 // history/drawer_routine_styles.ts: the drawer draws it without the view loaded.
@@ -166,5 +168,9 @@ button.routine-last {
 
 .routine-delete-status[data-failed] {
   color: var(--_danger-text);
+}
+@media (forced-colors: active) {
+  .routine-day:has(:checked) {${FORCED_CHOSEN}
+  }
 }
 `;

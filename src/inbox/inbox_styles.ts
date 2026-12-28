@@ -2,6 +2,7 @@
 // aliases on :host only, as the thread list does, so a theme set on an ancestor
 // reaches it too. It sets no color-scheme: it sits in the host's own chrome.
 import { BUTTON_BOX, DECISION_BOX, HOVER_LOOK, PRIMARY_LOOK } from "../ui/shell/button_parts.js";
+import { FORCED_CHOSEN, FORCED_HOVER } from "../ui/shell/forced_styles.js";
 import { readableOn } from "../ui/shell/readable_on.js";
 
 export const INBOX_STYLES: string = `
@@ -297,5 +298,19 @@ button:focus-visible,
 [hidden],
 .footer ::slotted([hidden]) {
   display: none;
+}
+@media (forced-colors: active) {
+  .badge {
+    border: 1px solid ButtonText;
+  }
+  .approve:enabled,
+  .count {${FORCED_CHOSEN}
+  }
+  .badge:hover,
+  .action:hover:enabled {${FORCED_HOVER}
+  }
+  .mark {
+    border: 2px solid CanvasText;
+  }
 }
 `;

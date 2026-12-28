@@ -523,4 +523,10 @@ ${THEME_HOST.quiet} .checkpoint-action {
   border-right: none;
   box-shadow: none;
 }
+/* Its fill is gone, so the Delete that answers has its line back. */
+@media (forced-colors: active) {
+  .drawer-confirm-yes {
+    border-width: 1px;
+  }
+}
 `;

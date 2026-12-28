@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **In a high-contrast mode, what is chosen, the main button and the status marks can be told apart.** With the
+  reader's colours forced over the page's (Windows contrast themes), a chosen day, segment, chip or thumb looked like
+  one that was not, *Approve* looked like *Deny*, a conversation's mark and the fill of the inbox's count were gone,
+  the inbox's badge and the history drawer's confirming *Delete* read as plain text, a label looked like a button, and
+  a button barely changed under the pointer. Each now uses the reader's own system colours, in every theme. Nothing
+  changes without forced colours. The cap of the vendored routines file is raised by 1,000 gzipped bytes for it:
+  [Forced colours](https://artui.github.io/agents-web-components/theming/#forced-colours).
+
+  Host opt-in: none. With forced colours on, a chosen item, a main button and a button under the pointer now take
+  `Highlight` and `HighlightText` whatever a page sets: `--ag-ui-accent` and `--ag-ui-on-accent`, a `::part()` rule's
+  colours, or `forced-color-adjust: none` on the element. A page that gave these system colours of its own choice
+  loses that choice. Its sizes, corners and spacing hold, and so do its system colours on a mark, a label, the badge
+  and every other part.
+
 ## [0.79.0] — 2026-12-28
 
 ### Changed

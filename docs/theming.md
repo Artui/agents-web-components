@@ -277,6 +277,32 @@ ag-ui-chat {
 - Pick the pair yourself: `--ag-ui-header-fg` is not derived from the header colour the way
   `--ag-ui-on-accent` is from the accent.
 
+### Forced colours
+
+A reader's high-contrast mode, such as Windows contrast themes, replaces a page's colours with the
+reader's own and drops its shadows. Under it (`forced-colors: active`) every element of this package,
+in every theme, says with the reader's system colours what it otherwise says with yours:
+
+- **What is chosen, and the main button**, is `HighlightText` on `Highlight`: a day of a routine, *Ask* or
+  *Always allow*, a chip of an A2UI surface, a pressed thumb, a pinned widget's *Pin*, *Approve*, *Save*,
+  *Resume*, the inbox's count. A main button that is disabled keeps the reader's own grey.
+- **A button under the pointer** is that pair turned round.
+- **The inbox's badge and the *Delete* that confirms in the history drawer** have a line. A label, such as a
+  skill's scope or a tool's *New*, has none, and neither has a file's chip in the default theme.
+- **A conversation's mark** keeps its shape, a ring or a dot. *Running* and *unread* are in `Highlight`,
+  *waiting* and *failed* in `CanvasText`.
+
+There is nothing to set. Your tokens and your `::part()` rules still give these places their sizes, corners
+and spacing, but not their colours: the pair is `!important`, since a fill of yours under the reader's text
+could not be read. That is so with `forced-color-adjust: none` on the element too. A mark, a label, the badge
+and every other place take a system colour from a `::part()` rule of yours:
+
+```css
+@media (forced-colors: active) {
+  ag-ui-threads::part(mark-waiting) { border-color: LinkText; }
+}
+```
+
 ### Overriding a theme, lightest layer first
 
 Four layers, each documented and each lighter than the next. Reach for the first one that does
