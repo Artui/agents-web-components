@@ -167,8 +167,10 @@ export interface ConnectorsStrings {
   connectorAlwaysAllow: string;
   connectorAsksEveryTime: string;
   connectorAskNotice: string;
-  /** The host's rule, shown where its policy forbids always allow. */
+  /** The host's rule, shown where its policy forbids always allow for every tool. */
   connectorAlwaysForbidden: string;
+  /** The host's rule where its policy forbids always allow for only some of the listed tools. */
+  connectorAlwaysSomeForbidden: string;
   connectorChangedNotice: string;
   connectorToolNew: string;
   connectorToolChanged: string;
