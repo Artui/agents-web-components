@@ -106,15 +106,24 @@ function expectRowFits(el: AgUiChat): void {
   }
 }
 
-/** Open the panel on Linear's tools screen. */
-async function toolsScreen(el: AgUiChat): Promise<void> {
+/** Wait for what the panel draws once the server has answered, however slow the machine. */
+async function drawn(el: AgUiChat, selector: string): Promise<void> {
+  await expect.poll(() => root(el).querySelector(selector), { message: selector }).not.toBeNull();
+}
+
+/** Open the panel on its list, its rows drawn: it shows as open before they are. */
+async function openList(el: AgUiChat): Promise<void> {
   el.openConnectors();
   await settle();
-  await expect
-    .poll(() => el.shadowRoot?.querySelector(".chat")?.hasAttribute("data-panel-view"))
-    .toBe(true);
+  await drawn(el, ".skill-row");
+}
+
+/** Open the panel on Linear's tools screen, its tools drawn. */
+async function toolsScreen(el: AgUiChat): Promise<void> {
+  await openList(el);
   q(el, ".skill-row-open").click();
   await settle();
+  await drawn(el, ".connector-tool");
 }
 
 describe("connectors (real browser)", () => {
@@ -154,11 +163,7 @@ describe("connectors (real browser)", () => {
     );
     const el = mount("240px");
     await settle();
-    el.openConnectors();
-    await settle();
-    await expect
-      .poll(() => el.shadowRoot?.querySelector(".chat")?.hasAttribute("data-panel-view"))
-      .toBe(true);
+    await openList(el);
     const panel = q(el, ".chat").getBoundingClientRect();
     const readOnly = [...root(el).querySelectorAll<HTMLElement>(".skill-row[data-read-only]")];
     expect(readOnly).toHaveLength(4);
@@ -198,11 +203,7 @@ describe("connectors (real browser)", () => {
     );
     const el = mount("240px");
     await settle();
-    el.openConnectors();
-    await settle();
-    await expect
-      .poll(() => el.shadowRoot?.querySelector(".chat")?.hasAttribute("data-panel-view"))
-      .toBe(true);
+    await openList(el);
     const wiki = [...root(el).querySelectorAll<HTMLElement>(".skill-row[data-read-only]")].find(
       (one) => one.textContent?.startsWith("Shared wiki"),
     ) as HTMLElement;
@@ -221,11 +222,7 @@ describe("connectors (real browser)", () => {
     const weight = (): string =>
       getComputedStyle(q(el, ".connector-detail-status .connector-status")).fontWeight;
     expect(weight()).toBe("500");
-    el.openConnectors();
-    await settle();
-    await expect
-      .poll(() => el.shadowRoot?.querySelector(".chat")?.hasAttribute("data-panel-view"))
-      .toBe(true);
+    await openList(el);
     const calendar = [...root(el).querySelectorAll<HTMLElement>(".skill-row[data-read-only]")].find(
       (one) => one.textContent?.startsWith("Calendar"),
     ) as HTMLElement;
@@ -381,19 +378,18 @@ describe("connectors (real browser)", () => {
       }),
     );
     const el = mount("240px");
-    el.openConnectors();
-    await settle();
-    await expect
-      .poll(() => el.shadowRoot?.querySelector(".chat")?.hasAttribute("data-panel-view"))
-      .toBe(true);
+    await openList(el);
     const inside = (node: Element | null, box: DOMRect, name: string): void => {
       const rect = (node as Element).getBoundingClientRect();
       expect(rect.width, name).toBeGreaterThan(0);
       expect(rect.left, name).toBeGreaterThanOrEqual(box.left - 1);
       expect(rect.right, name).toBeLessThanOrEqual(box.right + 1);
     };
-    const rows = [...root(el).querySelectorAll<HTMLElement>(".skill-row")];
-    expect(rows.map((row) => row.dataset["status"])).toEqual(["view-changed", "sign-in"]);
+    const listed = () => [...root(el).querySelectorAll<HTMLElement>(".skill-row")];
+    await expect
+      .poll(() => listed().map((row) => row.dataset["status"]))
+      .toEqual(["view-changed", "sign-in"]);
+    const rows = listed();
     for (const row of rows) {
       const box = row.getBoundingClientRect();
       inside(row.querySelector(".connector-status"), box, `${row.dataset["status"]} status`);
@@ -409,23 +405,22 @@ describe("connectors (real browser)", () => {
 
     ((rows[0] as HTMLElement).querySelector(".skill-row-open") as HTMLElement).click();
     await settle();
+    await drawn(el, ".connector-tool[data-view-changed]");
     const tool = q(el, ".connector-tool[data-view-changed]");
     inside(tool.querySelector(".connector-tag"), tool.getBoundingClientRect(), "tag");
     expect(tool.querySelector(".connector-tag")?.textContent).toBe("View changed");
 
     q(el, ".header-btn--back").click();
     await settle();
+    await drawn(el, ".skill-row");
     (root(el).querySelectorAll<HTMLElement>(".skill-row-open")[1] as HTMLElement).click();
     await settle();
     const footer = q(el, ".panel-view-footer");
-    const buttons = [...footer.querySelectorAll<HTMLElement>("button")];
-    expect(buttons.map((button) => button.textContent)).toEqual([
-      "Remove",
-      "Turn off",
-      "Sign out",
-      "Test again",
-      "Connect",
-    ]);
+    const footerButtons = () => [...footer.querySelectorAll<HTMLElement>("button")];
+    await expect
+      .poll(() => footerButtons().map((button) => button.textContent))
+      .toEqual(["Remove", "Turn off", "Sign out", "Test again", "Connect"]);
+    const buttons = footerButtons();
     for (const button of buttons) {
       inside(button, footer.getBoundingClientRect(), button.textContent ?? "");
     }
@@ -578,11 +573,7 @@ describe("connectors (real browser)", () => {
     }
 
     el.closeConnectors();
-    el.openConnectors();
-    await settle();
-    await expect
-      .poll(() => el.shadowRoot?.querySelector(".chat")?.hasAttribute("data-panel-view"))
-      .toBe(true);
+    await openList(el);
     const add = [...root(el).querySelectorAll<HTMLButtonElement>("button")].find(
       (button) => button.textContent === "Add a connector",
     ) as HTMLButtonElement;
