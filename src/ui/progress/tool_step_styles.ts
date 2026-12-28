@@ -74,7 +74,7 @@ export const TOOL_STEP_STYLES: string = `
    the state is waiting-on-you rather than an outcome. */
 .tool-call[data-status="deferred"] .tool-call-icon {
   border-radius: 50%;
-  background: var(--_accent);
+  background: var(--_accent-text);
 }
 
 /* Settled: a themeable glyph coloured by outcome. */
@@ -85,7 +85,7 @@ export const TOOL_STEP_STYLES: string = `
 
 .tool-call[data-status="error"] .tool-call-icon::before {
   content: var(--_tool-icon-error);
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 
 .tool-call[data-status="declined"] .tool-call-icon::before {
@@ -127,7 +127,7 @@ export const TOOL_STEP_STYLES: string = `
 }
 
 .tool-call[data-status="deferred"] .tool-call-status {
-  color: var(--_accent);
+  color: var(--_accent-text);
 }
 
 .tool-call[data-status="done"] .tool-call-status {
@@ -135,7 +135,7 @@ export const TOOL_STEP_STYLES: string = `
 }
 
 .tool-call[data-status="error"] .tool-call-status {
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 
 .tool-call[data-status="declined"] .tool-call-status,
@@ -179,7 +179,7 @@ export const TOOL_STEP_STYLES: string = `
 .skill-item-token {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 0.92em;
-  color: var(--_accent);
+  color: var(--_accent-text);
   margin-right: 6px;
 }
 
@@ -245,7 +245,7 @@ export const TOOL_STEP_STYLES: string = `
   background: none;
   font: inherit;
   font-size: 10px;
-  color: var(--_accent);
+  color: var(--_accent-text);
   cursor: pointer;
 }
 
@@ -463,7 +463,7 @@ ol.tool-call-field-items > .tool-call-field-item + .tool-call-field-item {
   background: none;
   font: inherit;
   text-align: left;
-  color: var(--_accent);
+  color: var(--_accent-text);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
@@ -494,7 +494,7 @@ ${THEME_HOST.quiet} .child-session-link:not([data-status="waiting"]) {
 /* A child parked on a person: worded so, and drawn in the danger colour so it
    is seen. Still only a link; the answer is given in the child's thread. */
 .child-session-link[data-status="waiting"] {
-  color: var(--_danger);
+  color: var(--_danger-text);
   font-weight: 600;
 }
 
@@ -524,7 +524,7 @@ ${THEME_HOST.quiet} .child-session-link:not([data-status="waiting"]) {
   content: var(--_disclosure-collapsed);
   flex: none;
   margin-left: auto;
-  color: var(--_accent);
+  color: var(--_accent-text);
 }
 
 .subagent-row[aria-expanded="true"]::after {
@@ -570,7 +570,7 @@ ${THEME_HOST.quiet} .child-session-link:not([data-status="waiting"]) {
 
 .subagent[data-phase="failed"] .subagent-icon::before {
   content: var(--_tool-icon-error);
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 
 /* A task the parent cancelled, or one still open when the run ended: nothing
@@ -588,7 +588,7 @@ ${THEME_HOST.quiet} .child-session-link:not([data-status="waiting"]) {
 /* An open question: the task waits on the parent, so a still ring in the accent
    colour instead of the spinner. Cleared on the answer or the close. */
 .subagent[data-awaiting-answer] .subagent-icon {
-  border: 2px solid var(--_accent);
+  border: 2px solid var(--_accent-text);
   border-radius: 50%;
 }
 
@@ -657,7 +657,7 @@ ${THEME_HOST.quiet} .child-session-link:not([data-status="waiting"]) {
 
 .subagent-step[data-ok="false"] .subagent-step-icon::before {
   content: var(--_tool-icon-error);
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 
 .subagent-step-name {
@@ -673,7 +673,7 @@ ${THEME_HOST.quiet} .child-session-link:not([data-status="waiting"]) {
   background: none;
   font: inherit;
   font-weight: 600;
-  color: var(--_accent);
+  color: var(--_accent-text);
   cursor: pointer;
 }
 

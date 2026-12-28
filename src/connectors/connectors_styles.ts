@@ -33,7 +33,7 @@ ${THEME_HOST.quiet} .skill-row:is([data-status="auth"], [data-status="sign-in"],
 
 .skill-row[data-status="refused"] .connector-status,
 .connector-reason {
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 
 .skill-row[data-status="unreachable"] .connector-status,
@@ -198,8 +198,8 @@ ${THEME_HOST.quiet} .skill-row:is([data-status="auth"], [data-status="sign-in"],
 
 .connector-tool[data-status="changed"] .connector-tag,
 .connector-tool--removed .connector-tag {
-  border-color: var(--_danger);
-  color: var(--_danger);
+  border-color: var(--_danger-text);
+  color: var(--_danger-text);
 }
 
 .connector-ask {

@@ -19,6 +19,7 @@ import type {
 } from "../../src/core/conversation_store.js";
 import { defineChat } from "../../src/core/define_chat.js";
 import { RECEIPT_CONTENT } from "../helpers/child_session_fixture.js";
+import { bytes } from "../helpers/ink_contrast.js";
 
 const MARKUP_TITLE =
   '<img src="x" onerror="window.__breadcrumbPwned = true"> a parent conversation whose title runs well past the width of a narrow panel';
@@ -239,7 +240,7 @@ describe("the child-session link at rest (real browser)", () => {
     const link = part(el, ".child-session-link");
     expect(link.getAttribute("data-status")).toBe("waiting");
     const style = getComputedStyle(link);
-    expect(style.color).toBe("rgb(200, 0, 0)");
+    expect(bytes(style.color)).toEqual([200, 0, 0, 255]);
     expect(style.textDecorationLine).toBe("underline");
   });
 });

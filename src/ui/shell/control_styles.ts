@@ -19,7 +19,7 @@ export const CONTROL_STYLES: string = `
 }
 
 .skill-editor-btn--danger {
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 
 /* A label says something and does nothing when pressed. */

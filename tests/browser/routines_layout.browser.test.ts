@@ -5,6 +5,7 @@ import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import type { ClientConversationStore, ThreadMeta } from "../../src/core/conversation_store.js";
 import { defineChat } from "../../src/core/define_chat.js";
 import recorded from "../fixtures/routines.json";
+import { bytes } from "../helpers/ink_contrast.js";
 
 // The chat loads this panel's chunk on first open; loaded here once, so each
 // open below lands within the settle it waits, as when the panel was eager.
@@ -229,7 +230,7 @@ describe("routines (real browser)", () => {
         inside(status.getBoundingClientRect(), part(el, ".routine-row").getBoundingClientRect()),
       ).toBe(true);
       // A refusal is drawn in the danger colour, which the host set below.
-      expect(getComputedStyle(status).color).toBe("rgb(1, 2, 3)");
+      expect(bytes(getComputedStyle(status).color)).toEqual([1, 2, 3, 255]);
     },
   );
 

@@ -257,7 +257,7 @@ ${THEME_HOST.quiet} .checkpoint-action {
 .drawer-new {
   flex: none;
   border-radius: var(--_radius);
-  color: var(--_accent);
+  color: var(--_accent-text);
 }
 
 /* Narrows the list. Sits under the header rather than in it: the header's two
@@ -502,7 +502,7 @@ ${THEME_HOST.quiet} .checkpoint-action {
 }
 
 .drawer-confirm-label {
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 
 /* Filled, since it answers a question; the fill has no line of its own. */

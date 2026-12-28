@@ -153,11 +153,11 @@ export const MESSAGE_ACTION_STYLES: string = `
 
 .message-action[aria-pressed="true"] {
   opacity: 1;
-  color: var(--_accent);
+  color: var(--_accent-text);
 }
 
 .message-action--confirmed {
   opacity: 1;
-  color: var(--_accent);
+  color: var(--_accent-text);
 }
 `;

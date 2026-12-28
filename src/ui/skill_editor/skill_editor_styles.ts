@@ -62,9 +62,9 @@ export const SKILL_EDITOR_STYLES: string = `
   font-size: var(--_text-xs);
 }
 
-.skill-row--off .skill-row-name,
-.skill-row--off .skill-row-desc {
-  opacity: 0.6;
+/* In the muted ink its description has already. Faded, neither held 4.5:1. */
+.skill-row--off .skill-row-name {
+  color: var(--_muted);
 }
 
 .skill-row > .skill-editor-btn {
@@ -145,7 +145,7 @@ export const SKILL_EDITOR_STYLES: string = `
 
 .skill-field-error,
 .skill-form-error {
-  color: var(--_danger);
+  color: var(--_danger-text);
   font-size: var(--_text-sm);
 }
 

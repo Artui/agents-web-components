@@ -52,6 +52,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Host opt-in: none.
 
+- **Links, icons and status words read in every theme, with a host's own colours too.** Text holds 4.5:1 and an icon
+  3:1. Where a host's `--ag-ui-accent`, `--ag-ui-danger` or `--ag-ui-success` is drawn as text or as a mark, it is now a
+  shade made from that colour, darker on a light panel and lighter on a dark one:
+  [The accent and the status colours as text](https://artui.github.io/agents-web-components/theming/#the-accent-and-the-status-colours-as-text).
+  With the built-in colours:
+
+  - `classic dark` writes its indigo as `#a5a0ff` and its red as `#f87171`: links, *New chat*, *Connect*, *Steer*,
+    *View raw*, a pressed thumb, *Delete*, a task's *Cancel*, a failed file. They were at 1.67 to 2.88:1.
+  - `code` writes its red as `#ff7b72` and *done* as `#7ee787` (1.84 to 2.92:1 before).
+  - `classic` in light has a darker muted text, `#5f6675` (3.93 and 4.29:1 before on grey).
+  - The Stop icon of the composer is white or black by the grey it is on (2.61:1 before in `classic dark`).
+  - A skill, a routine or a connector that is switched off is written in the muted text and no longer faded, in every
+    theme (its description was at 2.32 to 3.3:1).
+
+  Host opt-in: none. Every token, part and slot keeps its name, and a rule on a part still wins. A themed host may
+  notice:
+
+  - An accent, danger or success colour that did not read as text is drawn in a shade as text. One that reads is
+    drawn as before, and a fill keeps the colour itself. `--ag-ui-accent-ink`, `--ag-ui-tool-fg` and `--ag-ui-muted` are
+    drawn as given.
+  - In `classic` in light, the text on the header and the launcher is black on a pale accent, where it was white, until
+    the host sets `--ag-ui-header-bg`, `--ag-ui-launcher-bg` or the text itself. A host that paints the header with
+    `::part(header)` over a pale accent sets the text's colour there too.
+  - The computed `color` of such text can read `color(srgb-linear ...)` instead of `rgb(...)`.
+
 - **A label on a row under the pointer holds 4.5:1 in Chrome 161.** A skill's scope, a connector's tag and a routine's
   destructive mark stood at 4.48:1 there in the default theme. The wash behind them is now 9% of their ink (it was 10%).
 

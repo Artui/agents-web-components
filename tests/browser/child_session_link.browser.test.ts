@@ -186,7 +186,12 @@ describe("the child-session link's colour (real browser)", () => {
   it.each(THEMES)("keeps the danger colour for a waiting child under %j", async (theme) => {
     const el = await mount(theme, true);
 
-    expect(drawn(el, LINK)).toEqual([DANGER, DANGER, "underline"]);
+    const [ink, line, decoration] = drawn(el, LINK) as [string, string, string];
+    expect([line, decoration]).toEqual([ink, "underline"]);
+    // The red reads on the light panels, and gets a lighter shade on the dark ones.
+    const dark = getComputedStyle(el).colorScheme === "dark";
+    expect(paint(ink)).toEqual(dark ? [215, 133, 133] : paint(DANGER));
+    expect(contrast(el, LINK)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("takes a page's colour, and for a waiting child the one of the later rule", async () => {

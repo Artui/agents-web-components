@@ -32,7 +32,7 @@ export const CONNECT_ROW_STYLES: string = `
 /* The other themes write it in the accent; the default one draws it as a connector's row does. */
 .connect-row-button {
   border-radius: var(--_radius);
-  color: var(--_accent);
+  color: var(--_accent-text);
 }
 
 .connect-row-button:hover {
