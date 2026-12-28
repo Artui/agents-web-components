@@ -206,10 +206,10 @@ dark one, that holds 4.5:1 on the panel and on a row under the pointer.
   `<ag-ui-threads>` (a conversation's mark, *Delete* under the pointer), `<ag-ui-inbox>` (*destructive*, a
   failed answer), `<ag-ui-widget>` and the error messages of an A2UI surface draw your colour as you gave it, so
   pick one that reads on their panel, or style the part.
-- **A colour that reads on every surface of the panel is drawn exactly as you gave it.** One that passes on
-  the panel but not on a row under the pointer takes a shade close to it: `#2563eb`, 5.17:1 on white, is drawn
-  slightly darker. The shade starts at a WCAG relative luminance above 0.135 on a light panel and below 0.33
-  on a dark one.
+- **A colour at or below a WCAG relative luminance of 0.135 on a light panel, or at or above 0.33 on a dark
+  one, is drawn exactly as you gave it.** Any other takes a shade. The limits leave room for a row under the
+  pointer, so that takes in some colours that already read, which are drawn slightly darker or lighter:
+  `#2563eb` and `#6b6b6b` on white, `#6c8cff` on a dark panel.
 - **It is made for a panel that is nearly white or nearly black, and for sRGB colours.** On a mid-tone panel
   (`#444444`, `#d0d0d0`) it reads better than your colour but can stay under 4.5:1, and a wide-gamut colour
   can fall just short of it.

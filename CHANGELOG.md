@@ -71,9 +71,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none. Every token, part and slot keeps its name, and a rule on a part still wins. A themed host may
   notice:
 
-  - An accent, danger or success colour short of 4.5:1 on any surface of the panel, the row under the pointer
-    included, is drawn in a shade as text. That takes in some that pass on the panel alone: `#2563eb` on white is
-    drawn slightly darker. Any other is drawn as before, and a fill keeps the colour itself. `--ag-ui-accent-ink`, `--ag-ui-tool-fg` and `--ag-ui-muted` are
+  - An accent, danger or success colour is drawn in a shade as text when its relative luminance is above 0.135 on a
+    light panel or below 0.33 on a dark one. That takes in some that already read, drawn slightly darker or lighter:
+    `#2563eb` on white, `#6c8cff` on a dark panel. Any other is drawn as before, and a fill keeps the colour itself. `--ag-ui-accent-ink`, `--ag-ui-tool-fg` and `--ag-ui-muted` are
     drawn as given.
   - In `classic` in light, the text on the header and the launcher is black on a pale accent, where it was white, until
     the host sets `--ag-ui-header-bg`, `--ag-ui-launcher-bg` or the text itself. A host that paints the header with
