@@ -209,6 +209,23 @@ describe.each(DEFAULT_THEMES)("a message waiting its turn, under theme '%s'", (t
 });
 
 describe("a label longer than its place", () => {
+  it.each(["approval", "confirm", "question"] as const)(
+    "breaks a word longer than the %s card, in its text and on its buttons",
+    (kind) => {
+      const card = one(asking(kind, { width: 280 }), `.${kind}`);
+      const word = "Donaudampfschifffahrtsgesellschaftskapitaen".repeat(2);
+      const buttons = [...card.querySelectorAll<HTMLElement>(".skill-editor-btn")];
+      for (const each of [...buttons, card.querySelector<HTMLElement>(".question-body")]) {
+        each?.replaceChildren(word);
+      }
+      expect(buttons.length).toBeGreaterThan(0);
+      expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
+      for (const button of buttons) {
+        expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
+      }
+    },
+  );
+
   it("wraps an answer inside a card 280px wide", () => {
     const el = chat({ width: 280 });
     const approve = "Genehmigen und die Buchung sofort und verbindlich ausführen";

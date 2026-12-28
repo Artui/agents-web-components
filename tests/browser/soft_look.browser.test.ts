@@ -395,6 +395,20 @@ describe("a host's own tokens and parts, under soft", () => {
     expect(looks(one(await renaming(rounder), ".drawer-filter")).radius).toBe("20px");
   });
 
+  it("keep --ag-ui-radius on New chat and Connect, under the control's own token", async () => {
+    const radius = { "--ag-ui-radius": "5px" };
+    const both = { ...radius, "--ag-ui-control-radius": "9px" };
+    for (const [tokens, corner] of [
+      [radius, "5px"],
+      [both, "9px"],
+      [{}, "22px"],
+    ] as const) {
+      expect(looks(one(await drawer({ theme, tokens }), ".drawer-new")).radius).toBe(corner);
+      const row = await unconnected({ theme, tokens });
+      expect(looks(one(row, ".connect-row-button")).radius).toBe(corner);
+    }
+  });
+
   it("keep a part's rule over the theme's", async () => {
     const page = document.createElement("style");
     page.textContent = `

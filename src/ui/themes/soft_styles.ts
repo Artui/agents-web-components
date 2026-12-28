@@ -167,6 +167,10 @@ export const SOFT_STYLES: string = `
   --_radius: var(--ag-ui-radius, 12px);
 }
 
+:host([theme~="soft"]) :is(.drawer-new, .connect-row-button) {
+  --_control-radius: var(--ag-ui-control-radius, var(--ag-ui-radius, max(22px, calc(var(--_control-size-lg) / 2))));
+}
+
 /* The two segments are one button. */
 :host([theme~="soft"]) .connector-seg {
   border-radius: var(--_control-radius);

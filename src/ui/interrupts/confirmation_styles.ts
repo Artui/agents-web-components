@@ -71,6 +71,7 @@ export const CONFIRMATION_STYLES: string = `
   border-radius: var(--_control-radius, 8px);
   font-size: inherit;
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 :is(.approval, .confirm, .question) .skill-editor-btn:disabled {
