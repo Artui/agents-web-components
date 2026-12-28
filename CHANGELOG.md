@@ -43,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   renderer stops the run or removes the chat, where it was lost. A question stopped by the conversation store's save no
   longer goes back to the queue and out again.
 
+  Host opt-in: none.
+
 - **A list whose later items start with thousands of bullets no longer holds the page.** A message of 100 KB
   could take several seconds before it was drawn as typed; it now takes under a second. The parser went over the
   bullets of each item, and of each line in one, before their cost was counted. Lists as people write them are
