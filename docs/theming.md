@@ -70,8 +70,9 @@ alone on a page. These tokens move it, under every theme:
 
 Under every theme a filled button is the main action, a hairline the other ones, a red outline one
 that takes something away, and a red fill the button that confirms it. An action repeated on every
-row has no line. A label (a skill's scope, a connector's tag) is a soft wash with no line. It is
-fully round, as is a day you can pick, unless the theme has a corner of its own for them. A chosen day or tool permission is filled with
+row has no line. A label (a skill's scope, a connector's tag) is a soft wash with no line, except under
+`code`, which gives it no fill and writes it in brackets. A label and a day you can pick are fully
+round, unless the theme has a corner of its own for them. A chosen day or tool permission is filled with
 `--ag-ui-accent`, and the editors' checkboxes take it too. Under the pointer a button, a day, a tool
 permission and a choice chip get a soft wash in their own text colour.
 On a delegated task the filled button is the next one to press: *Answer*, then *Send* once a reply is
@@ -204,8 +205,8 @@ well.
 
 ### The accent and the status colours as text
 
-The component also writes in the accent, the danger and the success colour: a link, *New chat*, *View raw*,
-*Delete*, a failed file, a status word or its mark. A brand's colour is often too pale for that on a light
+The component also writes in the accent, the danger and the success colour: a link, *New chat* (under the default
+theme only), *View raw*, *Delete*, a failed file, a status word or its mark. A brand's colour is often too pale for that on a light
 panel, or too deep on a dark one. So when you set `--ag-ui-accent`, `--ag-ui-danger` or
 `--ag-ui-success`, the text takes a shade made from your colour, darker on a light panel and lighter on a
 dark one, that holds 4.5:1 on the panel and on a row under the pointer.
