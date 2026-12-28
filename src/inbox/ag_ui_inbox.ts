@@ -55,8 +55,9 @@ const SVG_NS = "http://www.w3.org/2000/svg";
  * A row whose every interrupt is a non-destructive approval, whose agent the
  * provider lists, and whose mount names the parked run (`runId`), also offers
  * Approve and Deny: they POST the mount's `resume/<run_id>/` with a detached
- * run and report the outcome as {@link INBOX_ANSWER_EVENT}. Anything else is
- * answered in its conversation.
+ * run and report the outcome as {@link INBOX_ANSWER_EVENT}. Such a row shows the
+ * whole wording of every call it answers; any other cuts its summary to a line,
+ * and is answered in its conversation.
  *
  * `variant="badge"` (the default) is a button counting the waiting
  * conversations that opens the list in a popover, for a host's navbar;
@@ -103,6 +104,12 @@ export class AgUiInbox extends HTMLElement {
   readonly #failed = new Set<string>();
   /** The formatter last warned about, so that one set is warned about once. */
   #warnedFormat: unknown;
+  /** Fits each drawn wording again when its width changes: that wraps it anew. */
+  readonly #fits = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      fitWording(target as HTMLElement);
+    }
+  });
   /** The built-in rows' times, which move on with no change in the provider. */
   readonly #times = new RowTimes((timestamp) => this.#timeInWords(timestamp));
 
@@ -371,6 +378,10 @@ export class AgUiInbox extends HTMLElement {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
       return;
     }
+    // On a long wording the arrows scroll it, which is how the keyboard reads to its end.
+    if ((event.composedPath()[0] as Element).classList.contains("wording")) {
+      return;
+    }
     const buttons = [...this.#list.querySelectorAll<HTMLButtonElement>(".row-main")];
     const at = buttons.indexOf((this.shadowRoot as ShadowRoot).activeElement as HTMLButtonElement);
     const step = event.key === "ArrowDown" ? 1 : -1;
@@ -427,8 +438,15 @@ export class AgUiInbox extends HTMLElement {
     this.#heading.textContent = strings.label;
     this.#list.setAttribute("aria-label", strings.label);
     const held = this.#held();
+    const read = this.#readTo();
     this.#times.clear();
-    this.#list.replaceChildren(...this.#items.map((item) => this.#row(item)));
+    this.#fits.disconnect();
+    this.#list.replaceChildren(...this.#items.map((item, index) => this.#row(item, index)));
+    for (const wording of this.#wordings()) {
+      fitWording(wording);
+      wording.scrollTop = read.get(placeOf(wording)) ?? 0;
+      this.#fits.observe(wording);
+    }
     this.#times.follow(this.isConnected);
     this.#list.hidden = count === 0;
     this.#empty.hidden = count !== 0;
@@ -438,6 +456,15 @@ export class AgUiInbox extends HTMLElement {
     }
   }
 
+  #wordings(): HTMLElement[] {
+    return [...this.#list.querySelectorAll<HTMLElement>(".wording")];
+  }
+
+  /** How far each wording is scrolled, so that a redraw does not send its reader back to the top. */
+  #readTo(): Map<string, number> {
+    return new Map(this.#wordings().map((wording) => [placeOf(wording), wording.scrollTop]));
+  }
+
   /** The row, its index and the control that hold focus in the list, to find after a redraw. */
   #held(): Held | null {
     const active = (this.shadowRoot as ShadowRoot).activeElement;
@@ -445,7 +472,7 @@ export class AgUiInbox extends HTMLElement {
     if (active === null || active === undefined || row === null || row === undefined) {
       return null;
     }
-    const control = ["approve", "deny"].find((name) => active.classList.contains(name));
+    const control = ["approve", "deny", "wording"].find((name) => active.classList.contains(name));
     return {
       threadId: row.dataset["threadId"] as string,
       index: [...this.#list.children].indexOf(row),
@@ -458,8 +485,11 @@ export class AgUiInbox extends HTMLElement {
     const row = [...this.#list.children].find(
       (child) => (child as HTMLElement).dataset["threadId"] === held.threadId,
     );
-    const control = row?.querySelector<HTMLButtonElement>(`.${held.control}`);
-    if (control !== null && control !== undefined && !control.disabled) {
+    // A busy button takes no focus, nor does a wording that no longer scrolls.
+    const control = row?.querySelector<HTMLElement>(
+      `.${held.control}:is(button:enabled, [tabindex])`,
+    );
+    if (control !== null && control !== undefined) {
       control.focus();
     } else if (row !== undefined) {
       (row.querySelector(".row-main") as HTMLButtonElement).focus();
@@ -477,29 +507,39 @@ export class AgUiInbox extends HTMLElement {
     return row === undefined ? this.#panel : (row.querySelector(".row-main") as HTMLElement);
   }
 
-  #row(item: InboxItem): HTMLLIElement {
+  #row(item: InboxItem, index: number): HTMLLIElement {
     const row = made("li", "row", "row");
     row.dataset["threadId"] = item.threadId;
     row.dataset["agentId"] = item.agentId;
     const main = made("button", "row-main", "row-button");
     const agent = this.#provider?.agents.find((entry) => entry.id === item.agentId);
     const custom = this.#renderRow?.(item) ?? null;
+    const answered = agent !== undefined && answerable(item);
     if (custom !== null) {
       main.toggleAttribute("data-custom", true);
       main.append(custom);
     } else {
-      this.#drawContent(main, item, agent?.name ?? "");
+      this.#drawContent(main, item, agent?.name ?? "", !answered);
     }
     main.addEventListener("click", () => this.#select(item));
     row.append(main);
-    if (agent !== undefined && answerable(item)) {
-      row.append(this.#actions(item));
+    if (answered) {
+      const actions = this.#actions(item);
+      const wording = custom === null ? this.#wording(item.interrupts) : null;
+      if (wording !== null) {
+        wording.id = `wording-${index}`;
+        for (const button of actions.querySelectorAll("button")) {
+          button.setAttribute("aria-describedby", wording.id);
+        }
+        row.append(wording);
+      }
+      row.append(actions);
     }
     return row;
   }
 
   /** The built-in content: mark, title and agent, under detail the time, then the summary. */
-  #drawContent(main: HTMLButtonElement, item: InboxItem, agentName: string): void {
+  #drawContent(main: HTMLButtonElement, item: InboxItem, agentName: string, worded: boolean): void {
     const strings = this.#strings;
     const mark = made("span", "mark", "mark");
     mark.setAttribute("aria-hidden", "true");
@@ -519,7 +559,7 @@ export class AgUiInbox extends HTMLElement {
       main.toggleAttribute("data-detail", true);
       main.append(this.#times.draw(item.updatedAt));
     }
-    main.append(this.#summary(item.interrupts));
+    main.append(this.#summary(item.interrupts, worded));
   }
 
   /** Approve and Deny, and the line saying the last answer failed. */
@@ -637,8 +677,38 @@ export class AgUiInbox extends HTMLElement {
     }
   }
 
-  /** What the row waits on: its first interrupt's kind and message, and how many more. */
-  #summary(interrupts: readonly Interrupt[]): HTMLSpanElement {
+  /**
+   * The whole text of every call the row answers, or `null` when none has any. It is beside the
+   * row's button, not in it: a long one scrolls, so it takes focus, and a button may hold nothing
+   * that does.
+   */
+  #wording(interrupts: readonly Interrupt[]): HTMLDivElement | null {
+    const texts = interrupts.map((interrupt) => escapeUnseen(wordingOf(interrupt)));
+    if (texts.every((text) => text === "")) {
+      return null;
+    }
+    const wording = made("div", "wording", "wording");
+    wording.setAttribute("aria-label", this.#strings.approval);
+    if (texts.length === 1) {
+      wording.append(...texts);
+      return wording;
+    }
+    const calls = document.createElement("ol");
+    for (const text of texts) {
+      const call = document.createElement("li");
+      // One press answers this call too, so a call the server sent no text for still counts.
+      call.textContent = text === "" ? this.#strings.approval : text;
+      calls.append(call);
+    }
+    wording.append(calls);
+    return wording;
+  }
+
+  /**
+   * What the row waits on: its first interrupt's kind and, when `worded`, its message and how
+   * many more there are.
+   */
+  #summary(interrupts: readonly Interrupt[], worded: boolean): HTMLSpanElement {
     const strings = this.#strings;
     const first = interrupts[0] as Interrupt;
     const kind = kindOf(first);
@@ -653,9 +723,12 @@ export class AgUiInbox extends HTMLElement {
       destructive.textContent = ` · ${strings.destructive}`;
       summary.append(destructive);
     }
-    const wording = (kind === "approval" ? confirmPhrase(first) : undefined) ?? first.message;
-    if (typeof wording === "string" && wording !== "") {
-      // An approval is answered in this row, so it reads as the chat's own card does.
+    if (!worded) {
+      return summary;
+    }
+    const wording = wordingOf(first);
+    if (wording !== "") {
+      // An approval reads here as it does on the chat's own card.
       summary.append(`: ${kind === "approval" ? escapeUnseen(wording) : wording}`);
     }
     if (interrupts.length > 1) {
@@ -689,6 +762,35 @@ function answerable(item: InboxItem): item is InboxItem & { runId: string } {
       (interrupt) => kindOf(interrupt) === "approval" && !isDestructive(interrupt),
     )
   );
+}
+
+/** An interrupt's text: an approval's `x-confirm`, else its message; empty when it has none. */
+function wordingOf(interrupt: Interrupt): string {
+  const phrase = kindOf(interrupt) === "approval" ? confirmPhrase(interrupt) : undefined;
+  const wording: unknown = phrase ?? interrupt.message;
+  return typeof wording === "string" ? wording : "";
+}
+
+/** A wording's row and text: a changed text is another one, read from its top. */
+function placeOf(wording: HTMLElement): string {
+  const row = wording.parentElement as HTMLElement;
+  return JSON.stringify([row.dataset["threadId"], wording.textContent]);
+}
+
+/** Marks a wording taller than its limit, and has the keyboard reach it to scroll. */
+function fitWording(wording: HTMLElement): void {
+  const scrolls = wording.scrollHeight > wording.clientHeight;
+  if (scrolls === wording.hasAttribute("data-scrolls")) {
+    return;
+  }
+  wording.toggleAttribute("data-scrolls", scrolls);
+  if (scrolls) {
+    wording.tabIndex = 0;
+    wording.setAttribute("role", "group");
+  } else {
+    wording.removeAttribute("tabindex");
+    wording.removeAttribute("role");
+  }
 }
 
 /** Whether a row waits on the user: a parked run with at least one interrupt. */

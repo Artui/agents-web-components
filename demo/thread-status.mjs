@@ -26,6 +26,14 @@ const RUN_MS = 20000;
 const started = Date.now();
 const at = (offset) => new Date(started + offset).toISOString();
 
+const LABEL_WORDING = [
+  "Label these 14 invoices as paid?",
+  "",
+  ...Array.from({ length: 14 }, (_, at) => `Invoice ${301 + at}: paid on ${at + 3} March by bank transfer`),
+  "",
+  "Each customer gets a receipt by email.",
+].join("\n");
+
 const threads = new Map([
   [
     "status-approve",
@@ -59,7 +67,35 @@ const threads = new Map([
           reason: "tool_call",
           message: "label_invoices",
           toolCallId: "call-2",
-          metadata: { destructive: false, kind: "approval" },
+          // Long on purpose: the inbox answers it in its row, so all of it can be read there.
+          metadata: { destructive: false, kind: "approval", "x-confirm": LABEL_WORDING },
+        },
+      ],
+    },
+  ],
+  // Two calls that one Approve answers: the inbox words each.
+  [
+    "status-remind",
+    {
+      title: "Chase the late invoices",
+      status: "waiting",
+      updated: -50000,
+      read: -50000,
+      runId: "run-remind-1",
+      interrupts: [
+        {
+          id: "int-call-3",
+          reason: "tool_call",
+          message: "send_reminder",
+          toolCallId: "call-3",
+          metadata: { destructive: false, kind: "approval", "x-confirm": "Send a reminder to Northwind for invoice 41?" },
+        },
+        {
+          id: "int-call-4",
+          reason: "tool_call",
+          message: "add_note",
+          toolCallId: "call-4",
+          metadata: { destructive: false, kind: "approval", "x-confirm": "Add this note to the account?\n\nReminder sent. Call them if nothing arrives by Friday." },
         },
       ],
     },
@@ -127,21 +163,19 @@ function run(req, res) {
     const input = JSON.parse(raw);
     const row = threads.get(input.threadId);
     const approved = input.resume?.[0]?.payload?.approved === true;
-    const call = row?.interrupts?.[0]?.toolCallId ?? "call-1";
-    const text = input.resume === undefined ? "Nothing to do here." : approved ? "Deleted." : "Kept.";
+    const calls = row?.interrupts?.map((interrupt) => interrupt.toolCallId) ?? ["call-1"];
+    const results = calls.map((call) => ({
+      id: `status-result-${call}`,
+      role: "tool",
+      toolCallId: call,
+      content: approved ? "done" : "declined",
+    }));
+    const text = input.resume === undefined ? "Nothing to do here." : approved ? "Done." : "Left as it was.";
     const events = [
       { type: "RUN_STARTED", threadId: input.threadId, runId: input.runId },
       ...(input.resume === undefined
         ? []
-        : [
-            {
-              type: "TOOL_CALL_RESULT",
-              messageId: "status-result",
-              toolCallId: call,
-              content: approved ? "deleted invoice-7" : "declined",
-              role: "tool",
-            },
-          ]),
+        : results.map(({ id, ...result }) => ({ type: "TOOL_CALL_RESULT", messageId: id, ...result }))),
       { type: "TEXT_MESSAGE_START", messageId: "status-answer", role: "assistant" },
       { type: "TEXT_MESSAGE_CONTENT", messageId: "status-answer", delta: text },
       { type: "TEXT_MESSAGE_END", messageId: "status-answer" },
@@ -152,7 +186,7 @@ function run(req, res) {
       row.updated = Date.now() - started;
       row.read = row.updated;
       row.answer = [
-        { id: "status-result", role: "tool", toolCallId: call, content: events[1].content },
+        ...results,
         { id: "status-answer", role: "assistant", content: text },
       ];
     }
@@ -198,13 +232,11 @@ export function statusRoute(req, res, path) {
         ? {
             id: `a-${id}`,
             role: "assistant",
-            toolCalls: [
-              {
-                id: row.interrupts[0].toolCallId,
-                type: "function",
-                function: { name: row.interrupts[0].message, arguments: '{"target":"invoice-7"}' },
-              },
-            ],
+            toolCalls: row.interrupts.map((interrupt) => ({
+              id: interrupt.toolCallId,
+              type: "function",
+              function: { name: interrupt.message, arguments: '{"target":"invoice-7"}' },
+            })),
           }
         : { id: `a-${id}`, role: "assistant", content: `Its last run is ${row.status}.` },
       ...(row.answer === undefined ? [] : row.answer),

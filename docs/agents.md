@@ -277,7 +277,7 @@ polling or by SSE as `data-inbox-transport` says, and redraws on each `ag-ui-inb
 
 - **What it counts.** One row per conversation whose `status` is `waiting` with at least one
   interrupt. The badge's number is the number of rows, not of interrupts; a row parked on several
-  calls says how many more after its first. **`items`** *(read-only)* is the rows, in the
+  calls says how many more after its first, or words each when it is answered in place. **`items`** *(read-only)* is the rows, in the
   provider's order (newest first). The host carries `data-count`, and `data-empty` when nothing
   waits.
 - **Binding.** `agents` names the provider's `id`, looked up in the inbox's own root, so a badge
@@ -290,7 +290,8 @@ polling or by SSE as `data-inbox-transport` says, and redraws on each `ag-ui-inb
   whether the popover is open. `list` draws the list alone, with its empty text and no badge.
 - **Each row** names the conversation (`untitled` when it has none) and its agent, then what it
   waits on: `approval` (marked `destructive` unless the server says `destructive: false`),
-  `question`, or `external` for any other kind, followed by the interrupt's message.
+  `question`, or `external` for any other kind, followed by the interrupt's message on one line,
+  cut where the row ends. A row [answered in place](#answering-in-the-inbox) shows its text whole.
 - **Row detail.** Under **`data-row-detail`** (`rowDetail`) each row also shows the time it last
   changed (part `row-time`) beside its title, in the popover and in the list alike, in the
   inbox's own `justNow` ... `weeksAgo` strings (`{n}` is the count), cut as `<ag-ui-threads>`
@@ -314,7 +315,8 @@ polling or by SSE as `data-inbox-transport` says, and redraws on each `ag-ui-inb
   `InboxItem` (its `threadId`, `agentId`, `title`, `updatedAt`, `interrupts`) and the node it
   returns goes inside the row's button in place of the mark, title, agent, time and summary, so
   the row still opens its conversation on a click and keeps its Approve and Deny. Return `null` to
-  draw the built-in row; set the property to `null` to stop. Since the node sits inside a button,
+  draw the built-in row; set the property to `null` to stop. A row of yours that has Approve and
+  Deny shows only what you draw, so word every interrupt in it. Since the node sits inside a button,
   give it no controls of its own, and a time in it is yours to keep current.
 - **Slots.** A child with **`slot="icon"`** replaces the badge's tray (an `<svg>` or `<img>` there
   is drawn at the tray's 20px; the tray is the fallback, so your navbar's own icon set can supply
@@ -349,12 +351,18 @@ polling or by SSE as `data-inbox-transport` says, and redraws on each `ag-ui-inb
   server are answered in their conversation only. The row leaves when the provider's inbox next
   lists it as answered. Keyboard focus stays on the control it was on (or the row's button, once
   Approve is busy) as the list redraws.
+- <span id="answering-in-the-inbox"></span>**What is answered is shown whole.** A row with Approve
+  and Deny has the full text of every call they answer above them (part `wording`): its `x-confirm`,
+  else its message, with its line breaks, and numbered when there are several. One longer than nine
+  lines scrolls in a box of its own, so the other rows stay in reach. Tab stops on that box and the
+  arrow keys scroll it, and a redraw keeps the place. The text is beside the row's button, so it can
+  be selected, and a click on it does not open the conversation.
 - **`strings`** translates every piece of text (`label`, `badge` with `{count}`, `empty`,
   `untitled`, `approval`, `question`, `external`, `destructive`, `more` with `{count}`,
   `approve`, `deny`, `answerFailed`, and the times' `justNow`, `minutesAgo`, `hoursAgo`,
   `daysAgo`, `weeksAgo` with `{n}`), merged over the English.
 - **Styling.** Parts `badge`, `icon` (the built-in tray only), `count`, `panel`, `heading`,
-  `list`, `row`, `row-button`, `mark`, `agent`, `row-time`, `summary`, `destructive`, `actions`,
+  `list`, `row`, `row-button`, `mark`, `agent`, `row-time`, `summary`, `destructive`, `wording`, `actions`,
   `approve-button`, `deny-button`, `answer-error`, `empty`, `footer`; slots `icon`, `empty`,
   `footer`. The chat's colour tokens apply, plus
   `--ag-ui-waiting` (the count and the marks), `--ag-ui-danger` (a destructive approval) and the

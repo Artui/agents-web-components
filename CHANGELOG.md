@@ -18,6 +18,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **An approval answered in the inbox shows its whole text, and every call it approves.** A row with *Approve* and
+  *Deny* cut its text to one line, and showed only the first of several calls that one press answered. It now shows
+  each call's text above the buttons, with its line breaks, and numbers them when there are several. A text longer
+  than nine lines scrolls in a box of its own, by mouse and by keyboard. A row without the two buttons keeps its
+  one-line summary: [Answering in place](https://artui.github.io/agents-web-components/agents/#answering-in-the-inbox).
+
+  Host opt-in: none for the built-in rows. A `renderRow` that draws a row with *Approve* and *Deny* has to word every
+  interrupt itself, as before. The text is in a new part, `wording`, no longer in `summary`: a page that styles
+  `::part(summary)` to change it styles `::part(wording)` too. A click on the text no longer opens the conversation;
+  the title above it does.
+
 - **A label on a row under the pointer holds 4.5:1 in Chrome 161.** A skill's scope, a connector's tag and a routine's
   destructive mark stood at 4.48:1 there in the default theme. The wash behind them is now 9% of their ink (it was 10%).
 
