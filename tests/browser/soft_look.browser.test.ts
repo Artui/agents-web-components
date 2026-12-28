@@ -157,6 +157,12 @@ describe.each(["soft", "soft dark", "soft auto"])("under theme '%s'", (theme) =>
     }
   });
 
+  it("leaves the main button of a confirm card the heavier one", () => {
+    const el = asking("confirm", { theme });
+    const weight = (name: string) => getComputedStyle(one(el, `.confirm-btn--${name}`)).fontWeight;
+    expect(["confirm", "cancel", "always"].map(weight)).toEqual(["600", "500", "500"]);
+  });
+
   it("keeps the fields of a card on the panel's own fill", () => {
     for (const el of [
       editing("fields", { theme }),

@@ -351,6 +351,27 @@ describe("<ag-ui-skills>", () => {
       expect(host.threadId).toBe(open);
     });
 
+    it("is heard outside the shadow root of what wraps the element", async () => {
+      const { el } = await drafting((bound, host) => {
+        bound.chat = host;
+      });
+      const wrapper = document.createElement("div");
+      wrapper.attachShadow({ mode: "open" }).append(el);
+      document.body.append(wrapper);
+      await flush();
+      const heard: Event[] = [];
+      const take = (event: Event) => {
+        heard.push(event);
+        event.preventDefault();
+      };
+      document.addEventListener(SKILL_DRAFT_EVENT, take);
+
+      byText(el, "Draft one with the agent").click();
+      document.removeEventListener(SKILL_DRAFT_EVENT, take);
+
+      expect(heard).toHaveLength(1);
+    });
+
     it("keeps what was typed in the composer", async () => {
       const { host, el } = await drafting();
       const input = q<HTMLTextAreaElement>(host, "textarea");
