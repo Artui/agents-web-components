@@ -1,3 +1,5 @@
+import { readableOn } from "./readable_on.js";
+
 // Every public --ag-ui-* token read into its private --_* alias on :host.
 // This is where the token defaults are declared; see the block comment below.
 export const TOKEN_STYLES: string = `
@@ -106,6 +108,13 @@ export const TOKEN_STYLES: string = `
   --_header-btn-size: var(--ag-ui-header-btn-size, 30px);
   --_header-gap: var(--ag-ui-header-gap, 4px);
   --_action-icon-size: var(--ag-ui-action-icon-size, 15px);
+  /* The least height of a text button: inline in the transcript, in a row or a
+     footer, and on a card that asks for a decision. */
+  --_control-size-sm: var(--ag-ui-control-size-sm, 24px);
+  --_control-size-md: var(--ag-ui-control-size-md, 30px);
+  --_control-size-lg: var(--ag-ui-control-size-lg, 36px);
+  /* Two thirds of the host's radius, so 8px at the default 12px. */
+  --_control-radius: var(--ag-ui-control-radius, calc(var(--_radius) * 2 / 3));
   --_tooltip-bg: var(--ag-ui-tooltip-bg, var(--_fg));
   --_tooltip-fg: var(--ag-ui-tooltip-fg, var(--_bg));
 
@@ -119,7 +128,15 @@ export const TOKEN_STYLES: string = `
      accent in both schemes. Classic and code take white instead, in the
      second block. */
   --_on-accent: var(--ag-ui-on-accent, light-dark(#ffffff, #111111));
-  --_on-danger: var(--ag-ui-on-danger, #ffffff);
+  /* On the danger fill, white in light and near-black on the pale red of the
+     dark scheme. A host that sets the fill keeps the white it had: the switch
+     is white once --ag-ui-danger is set and unset otherwise. */
+  --_danger-set: var(--ag-ui-danger);
+  --_on-danger-auto: color-mix(in srgb, #ffffff, var(--_danger-set) 0%);
+  --_on-danger: var(--ag-ui-on-danger, var(--_on-danger-auto, light-dark(#ffffff, #111111)));
+  /* On the filled danger button of an editor, picked from the fill as the one on
+     the accent is: that fill is newer than the white above, so no host relies on it. */
+  --_on-danger-fill: var(--ag-ui-on-danger, light-dark(#ffffff, #111111));
 
   /* Resize grips: the corner squares and the edge strips between them. Wide
      enough to hit without being wide enough to swallow a click on the content
@@ -197,7 +214,10 @@ export const TOKEN_STYLES: string = `
 
   /* Unread badge on the launcher. */
   --_badge-bg: var(--ag-ui-badge-bg, var(--_danger));
-  --_badge-fg: var(--ag-ui-badge-fg, #ffffff);
+  /* The same pick as the text on the danger fill, with the badge's own switch. */
+  --_badge-bg-set: var(--ag-ui-badge-bg);
+  --_badge-fg-auto: color-mix(in srgb, #ffffff, var(--_badge-bg-set, var(--_danger-set)) 0%);
+  --_badge-fg: var(--ag-ui-badge-fg, var(--_badge-fg-auto, light-dark(#ffffff, #111111)));
   --_badge-size: var(--ag-ui-badge-size, 18px);
   --_badge-font-size: var(--ag-ui-badge-font-size, 11px);
 
@@ -458,9 +478,10 @@ export const TOKEN_STYLES: string = `
    draft that rejects this expression, so the test below asks for the exact
    expression and those engines keep the fallback above. light-dark needs no
    such test: the floor is set where every engine has it. */
-@supports (color: color(from red srgb-linear clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) 0 0)) {
+@supports (color: ${readableOn("red")}) {
   :host {
-    --_on-accent: var(--ag-ui-on-accent, color(from var(--_accent) srgb-linear clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)));
+    --_on-accent: var(--ag-ui-on-accent, ${readableOn("var(--_accent)")});
+    --_on-danger-fill: var(--ag-ui-on-danger, ${readableOn("var(--_danger)")});
   }
 }
 
@@ -468,7 +489,7 @@ export const TOKEN_STYLES: string = `
    before the theme set, not the scheme's colour: their accents are dark in
    both schemes. Only on that path, so where the pick can be computed it is.
    The condition is the one above, negated, and must stay its exact twin. */
-@supports not (color: color(from red srgb-linear clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) 0 0)) {
+@supports not (color: ${readableOn("red")}) {
   :host([theme~="classic"]),
   :host([theme~="code"]) {
     --_on-accent: var(--ag-ui-on-accent, #ffffff);

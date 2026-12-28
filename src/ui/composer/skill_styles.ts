@@ -12,19 +12,22 @@ export const SKILL_STYLES: string = `
   align-self: stretch;
 }
 
-.suggestion-chip {
+.suggestion-chip,
+.skill-chip {
+  min-height: var(--_control-size-md);
   border: 1px solid var(--_border);
   border-radius: 999px;
   padding: 4px 12px;
   font: inherit;
-  font-size: 0.9em;
+  font-size: var(--_text-sm);
+  line-height: 1.4;
   text-align: left;
   cursor: pointer;
   background: var(--_assistant-bg);
   color: var(--_fg);
 }
 
-.suggestion-chip:hover,
+:is(.suggestion-chip, .skill-chip):hover,
 .suggestion-chip:focus-visible {
   border-color: var(--_accent);
 }

@@ -1,6 +1,9 @@
 // The inbox's shadow stylesheet. Public --ag-ui-* tokens are read into --_*
 // aliases on :host only, as the thread list does, so a theme set on an ancestor
 // reaches it too. It sets no color-scheme: it sits in the host's own chrome.
+import { BUTTON_BOX, DECISION_BOX, HOVER_LOOK, PRIMARY_LOOK } from "../ui/shell/button_parts.js";
+import { readableOn } from "../ui/shell/readable_on.js";
+
 export const INBOX_STYLES: string = `
 :host {
   --_fg: var(--ag-ui-fg, light-dark(#1b1b1d, #ececee));
@@ -10,10 +13,14 @@ export const INBOX_STYLES: string = `
   --_line: var(--ag-ui-line, color-mix(in oklch, var(--_fg) 11%, var(--_bg)));
   --_hover: var(--ag-ui-hover, color-mix(in oklch, var(--_fg) 6%, var(--_bg)));
   --_ring: var(--ag-ui-ring, color-mix(in oklch, var(--_accent) 40%, var(--_fg)));
-  --_danger: var(--ag-ui-danger, light-dark(#b42318, #f97066));
+  --_danger: var(--ag-ui-danger, light-dark(#b91c1c, #f87171));
   --_waiting: var(--ag-ui-waiting, light-dark(#b54708, #fdb022));
   --_radius: var(--ag-ui-radius, 8px);
   --_font: var(--ag-ui-font, inherit);
+  --_border: var(--ag-ui-border, var(--_line));
+  --_on-accent: var(--ag-ui-on-accent, light-dark(#ffffff, #111111));
+  --_control-size-lg: var(--ag-ui-control-size-lg, 36px);
+  --_control-radius: var(--ag-ui-control-radius, calc(var(--ag-ui-radius, 12px) * 2 / 3));
   position: relative;
   display: inline-block;
   box-sizing: border-box;
@@ -23,6 +30,12 @@ export const INBOX_STYLES: string = `
   font-family: var(--_font);
   font-size: 14px;
   line-height: 1.35;
+}
+/* The colour that reads on the accent, as the chat picks it. */
+@supports (color: ${readableOn("red")}) {
+  :host {
+    --_on-accent: var(--ag-ui-on-accent, ${readableOn("var(--_accent)")});
+  }
 }
 :host([variant="list"]) {
   display: block;
@@ -35,12 +48,14 @@ export const INBOX_STYLES: string = `
 *::after {
   box-sizing: border-box;
 }
-.badge[hidden],
-.panel[hidden],
-.count[hidden],
-.list[hidden],
-.empty[hidden] {
-  display: none;
+/* Each button's own rule follows, so this one only clears the browser's. */
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 .badge {
   position: relative;
@@ -48,13 +63,7 @@ export const INBOX_STYLES: string = `
   place-items: center;
   width: 36px;
   height: 36px;
-  padding: 0;
-  border: 0;
   border-radius: var(--_radius);
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
 }
 /* The badge sits in the host's bar, whose colour only its text tells: tint from that,
    not from the popover's own surface, or the icon is lost on a dark bar. */
@@ -143,13 +152,8 @@ export const INBOX_STYLES: string = `
   align-items: center;
   width: 100%;
   padding: 8px 10px;
-  border: 0;
   border-radius: inherit;
-  background: none;
-  color: inherit;
-  font: inherit;
   text-align: start;
-  cursor: pointer;
 }
 .row-main[data-detail] {
   grid-template-columns: 8px minmax(0, 1fr) auto;
@@ -168,24 +172,18 @@ export const INBOX_STYLES: string = `
   gap: 6px;
   padding: 0 10px 8px 28px;
 }
-.action {
-  min-height: 28px;
-  padding: 2px 10px;
-  border: 1px solid var(--_line);
-  border-radius: calc(var(--_radius) - 2px);
-  background: var(--_bg);
-  color: inherit;
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
+.action {${BUTTON_BOX}${DECISION_BOX}
+  border-radius: var(--_control-radius);
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
-.approve {
-  border-color: transparent;
-  background: var(--_accent);
-  color: var(--_bg);
+.approve {${PRIMARY_LOOK}
+  font-weight: 600;
+}
+.action:hover:enabled {${HOVER_LOOK}
 }
 .action:disabled {
-  opacity: 0.55;
+  opacity: 0.6;
   cursor: default;
 }
 .answer-error {
@@ -194,12 +192,14 @@ export const INBOX_STYLES: string = `
   color: var(--_danger);
   font-size: 13px;
 }
-.badge:focus-visible,
-.panel:focus-visible,
-.row-main:focus-visible,
-.action:focus-visible {
+button:focus-visible,
+.panel:focus-visible {
   outline: 2px solid var(--_ring);
   outline-offset: -2px;
+}
+/* Around a filled answer, where a ring inside its fill is not seen. */
+.action:focus-visible {
+  outline-offset: 1px;
 }
 .mark {
   width: 8px;
@@ -260,6 +260,7 @@ export const INBOX_STYLES: string = `
   outline: 2px solid var(--_ring);
   outline-offset: -2px;
 }
+[hidden],
 .footer ::slotted([hidden]) {
   display: none;
 }

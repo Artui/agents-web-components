@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import schema from "../docs/contract/thread-runs.schema.json";
@@ -113,6 +114,31 @@ describe("thread-runs.schema.json against the recorded django-ag-ui bodies", () 
       expect(failed.every((error) => error !== null)).toBe(true);
     },
   );
+});
+
+describe("the event stream the page quotes", () => {
+  const stream = detached.replayFromMidRun;
+  const seqs = [...stream.matchAll(/^id: (\d+)$/gm)].map(([, seq]) => Number(seq));
+  const { after, events } = detached.pageRunning.body;
+
+  it("starts over when it is asked for the events after the last one read", () => {
+    expect(events.at(-1)?.seq).toBe(after);
+    expect(seqs).toContain(after);
+    expect(stream).toBe(detached.replayFromStart);
+  });
+
+  it("opens with one snapshot, which holds nothing the run wrote", () => {
+    const sent = [...stream.matchAll(/^data: (.*)$/gm)].map(([, data]) => JSON.parse(String(data)));
+    const snapshots = sent.filter(({ type }) => type === "MESSAGES_SNAPSHOT");
+    expect(sent.slice(0, 2).map(({ type }) => type)).toEqual(["RUN_STARTED", "MESSAGES_SNAPSHOT"]);
+    expect(snapshots).toHaveLength(1);
+    expect(snapshots[0].messages.map(({ role }: { role: string }) => role)).toEqual(["user"]);
+  });
+
+  it("is on the page as it was recorded", () => {
+    const page = readFileSync("docs/contract/thread-runs.md", "utf8");
+    expect(page).toContain(`\`\`\`text\n${stream.trimEnd()}\n\`\`\``);
+  });
 });
 
 describe("the component's requests and parsers agree with the schema", () => {

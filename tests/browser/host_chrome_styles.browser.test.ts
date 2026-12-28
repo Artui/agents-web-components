@@ -103,7 +103,7 @@ describe("a thread row at rest", () => {
     const remove = row.querySelector(".delete") as HTMLElement;
     expect(main.offsetWidth).toBe(row.offsetWidth);
     main.focus();
-    expect(remove.offsetWidth).toBe(28);
-    expect(main.offsetWidth).toBeLessThan(row.offsetWidth - 56);
+    expect(remove.offsetWidth).toBe(30);
+    expect(main.offsetWidth).toBeLessThan(row.offsetWidth - 60);
   });
 });

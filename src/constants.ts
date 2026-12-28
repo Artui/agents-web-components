@@ -307,12 +307,15 @@ export const SUBAGENT_PHASE = {
  * The `SUBAGENT_ERROR` codes that close a delegation without the child failing,
  * mapped to the phase the panel draws for each. Any other code, or none, is
  * {@link SUBAGENT_PHASE}`.FAILED`. A map rather than an object, so a code that
- * names an `Object.prototype` key reads as unknown.
+ * names an `Object.prototype` key reads as unknown. Built in a pure call, so that a
+ * bundle which never reads it drops it: esbuild keeps a bare `new Map([...])`.
  */
-export const SUBAGENT_ERROR_CODE_PHASE: ReadonlyMap<string, "cancelled" | "unfinished"> = new Map([
-  ["cancelled", SUBAGENT_PHASE.CANCELLED],
-  ["unfinished", SUBAGENT_PHASE.UNFINISHED],
-]);
+export const SUBAGENT_ERROR_CODE_PHASE: ReadonlyMap<string, "cancelled" | "unfinished"> =
+  /* @__PURE__ */ (() =>
+    new Map([
+      ["cancelled", SUBAGENT_PHASE.CANCELLED],
+      ["unfinished", SUBAGENT_PHASE.UNFINISHED],
+    ]))();
 
 /** Roles a chat message can take. */
 export const MESSAGE_ROLE = {
@@ -684,6 +687,15 @@ export const ICON_BACK = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="tr
 
 /** The add control in a full-panel view's bar. */
 export const ICON_PLUS = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
+
+/** Closes the conversation list. */
+export const ICON_CLOSE = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+
+/** Renames a conversation (a pencil). */
+export const ICON_RENAME = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4.5l3.5 3.5L8.5 19l-4.5 1 1-4.5z"/></svg>`;
+
+/** Deletes a conversation (a bin). */
+export const ICON_DELETE = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4h5v3M6.5 7l1 13h9l1-13"/></svg>`;
 
 /** The checkpoints control's mark (an arrow turning back, counter-clockwise). */
 export const ICON_CHECKPOINTS = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`;

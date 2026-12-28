@@ -1,3 +1,5 @@
+import { THEME_HOST } from "../themes/theme_hosts.js";
+
 // The thread drawer, its list and filter, and the checkpoint menu. The
 // queued-message row over the composer sits among them only because no rule
 // moved in the split.
@@ -177,33 +179,16 @@ export const HISTORY_STYLES: string = `
   margin-inline-start: auto;
 }
 
-/* The two things in the row that actually do something, so they are the two
-   things that look like it: a filled surface at rest rather than a transparent
-   outline, which on top of the old row highlight was nearly invisible. */
-.checkpoint-action {
-  font: inherit;
-  font-size: 0.75rem;
-  line-height: 1.4;
-  cursor: pointer;
-  padding: 0.1875rem 0.5625rem;
-  border: 1px solid var(--_border);
-  border-radius: 0.375rem;
-  background: var(--_bg);
-  color: inherit;
-  transition:
-    background var(--_motion) var(--_ease),
-    border-color var(--_motion) var(--_ease),
-    transform var(--_motion) var(--_ease);
-}
-
 /* Resume is what a reader wants nine times in ten; fork is the deliberate choice
-   beside it. Filled and outlined, the same pair the confirmation and approval
-   cards already use for their primary and secondary action. */
+   beside it, so it is the outlined one. */
 .checkpoint-resume {
   font-weight: 600;
-  border-color: var(--_accent);
-  background: var(--_accent);
-  color: var(--_on-accent);
+}
+
+/* The row under them is a wash, where the lighter line is lost. */
+${THEME_HOST.quiet} .checkpoint-action {
+  --_border: var(--ag-ui-border, var(--ag-ui-line, var(--_line-strong)));
+  font-weight: inherit;
 }
 
 .checkpoint-fork:hover {
@@ -215,11 +200,6 @@ export const HISTORY_STYLES: string = `
    white label, so it dims instead. */
 .checkpoint-resume:hover {
   opacity: 0.88;
-}
-
-/* Pressed: a pixel down, so the click is felt as well as seen. */
-.checkpoint-action:active {
-  transform: translateY(1px);
 }
 
 /* Keyboard focus was invisible here, in a panel that traps focus and is reached
@@ -275,15 +255,9 @@ export const HISTORY_STYLES: string = `
 }
 
 .drawer-new {
-  flex: 0 0 auto;
-  border: 1px solid var(--_border);
+  flex: none;
   border-radius: var(--_radius);
-  background: var(--_bg);
   color: var(--_accent);
-  padding: 4px 10px;
-  font: inherit;
-  font-size: 0.85em;
-  cursor: pointer;
 }
 
 /* Narrows the list. Sits under the header rather than in it: the header's two
@@ -308,6 +282,7 @@ export const HISTORY_STYLES: string = `
 
 .queued-chip {
   max-width: 100%;
+  min-height: var(--_control-size-md);
   overflow: hidden;
   padding: 4px 10px;
   border: 1px dashed var(--_border);
@@ -315,7 +290,8 @@ export const HISTORY_STYLES: string = `
   background: var(--_bg);
   color: var(--_muted);
   font: inherit;
-  font-size: 0.9em;
+  font-size: var(--_text-sm);
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
@@ -463,14 +439,38 @@ export const HISTORY_STYLES: string = `
   padding: 0 6px;
 }
 
+/* A mark alone, in the box a button of its row has. The mark is as tall as the text. */
+.drawer-close,
 .drawer-row-rename,
 .drawer-row-delete {
-  border: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--_control-size-md);
+  min-height: var(--_control-size-md);
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
   background: none;
   color: var(--_muted);
-  font-size: 0.9em;
-  padding: 4px;
+  font: inherit;
+  font-size: 16px;
   cursor: pointer;
+}
+
+.drawer-close {
+  color: inherit;
+  font-size: 18px;
+}
+
+:is(.drawer-close, .drawer-row-actions > *):hover {
+  background: var(--_hover);
+}
+
+.drawer .glyph {
+  width: 1em;
+  height: 1em;
 }
 
 .drawer-rename-input {
@@ -485,67 +485,37 @@ export const HISTORY_STYLES: string = `
   font: inherit;
 }
 
+/* A label is the host's to write, so the row wraps, and so does a label longer
+   than the panel. */
 .drawer-confirm {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
   font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+
+.drawer-confirm button {
+  white-space: normal;
 }
 
 .drawer-confirm-label {
   color: var(--_danger);
 }
 
+/* Filled, since it answers a question; the fill has no line of its own. */
 .drawer-confirm-yes {
-  border: none;
-  border-radius: 6px;
+  border-width: 0;
   background: var(--_danger);
   color: var(--_on-danger);
-  padding: 3px 10px;
-  font: inherit;
-  cursor: pointer;
-}
-
-.drawer-confirm-no {
-  border: 1px solid var(--_border);
-  border-radius: 6px;
-  background: none;
-  color: inherit;
-  padding: 3px 10px;
-  font: inherit;
-  cursor: pointer;
 }
 
 /* Embedded placement: an inline, flush side panel rather than a dimmed,
    floating slide-over. */
 :host([placement="embedded"]) .drawer-backdrop {
   background: none;
-}
-
-/* The way back out of the list. It sits beside New chat, which is the control
-   it must not be mistaken for: one returns you to the conversation you were
-   reading, the other replaces it. */
-.drawer-close {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.drawer-close:hover {
-  background: var(--_hover);
 }
 
 :host([placement="embedded"]) .drawer-panel {

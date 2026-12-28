@@ -11,7 +11,7 @@ A run outlives its request only under ASGI, so everything is driven through
 ``AsyncRequestFactory`` on one event loop, the way django-ag-ui's own
 ``test_events_view.py`` drives it. Run it with the released server::
 
-    uv run -q --no-project --python 3.12 --with 'django-ag-ui[harness]==0.91.0' python scripts/record_detached_fixture.py
+    uv run -q --no-project --python 3.12 --with 'django-ag-ui[harness]==0.131.0' python scripts/record_detached_fixture.py
 
 Ids the server mints (message ids, tool call ids it names itself) and
 timestamps are replaced by stable placeholders, so a regeneration diffs clean.
@@ -202,7 +202,9 @@ async def _running_thread() -> dict[str, Any]:
     replay = (await _events(server, "t1", "?after=0", **SSE)).streaming_content
     opened = await _chunks_until(replay, "MESSAGES_SNAPSHOT")
     page = await _events(server, "t1", "?after=0")
-    mid = (await _events(server, "t1", "?after=2", **SSE)).streaming_content
+    # Asked for past the message's start, as a client that had read the page would.
+    read = json.loads(page.content)["after"]
+    mid = (await _events(server, "t1", f"?after={read}", **SSE)).streaming_content
     mid_opened = await _chunks_until(mid, "MESSAGES_SNAPSHOT")
     gate.release.set()
     tail = await _drain(replay)

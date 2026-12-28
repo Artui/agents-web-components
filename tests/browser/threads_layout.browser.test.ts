@@ -137,7 +137,7 @@ describe("rows in a narrow rail", () => {
     const remove = (all(list, ".delete")[0] as HTMLElement).getBoundingClientRect();
     const mark = (all(list, ".mark")[1] as HTMLElement).getBoundingClientRect();
 
-    expect(remove.width).toBe(28);
+    expect(remove.width).toBe(30);
     expect(remove.left + remove.width / 2).toBeCloseTo(mark.left + mark.width / 2, 1);
   });
 

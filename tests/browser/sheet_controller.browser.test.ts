@@ -280,7 +280,8 @@ describe("the bottom sheet controller (real browser)", () => {
     const palette = el.shadowRoot?.querySelector(".skill-palette") as HTMLElement;
     input.value = "/";
     input.dispatchEvent(new Event("input", { bubbles: true }));
-    expect(palette.hidden).toBe(false);
+    // The palette's drawing is its own chunk: a "/" typed before it lands opens it then.
+    await vi.waitUntil(() => !palette.hidden);
     esc(input);
     expect(palette.hidden).toBe(true);
     expect(handle.abortRuns).toBe(0);

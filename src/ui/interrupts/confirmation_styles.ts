@@ -63,26 +63,26 @@ export const CONFIRMATION_STYLES: string = `
   justify-content: flex-end;
 }
 
-.confirm-btn {
-  border: 1px solid var(--_border);
+/* The buttons of every card that asks for a decision, over the size of a row's. A
+   long answer wraps inside the card. */
+:is(.approval, .confirm, .question) .skill-editor-btn {
+  min-height: var(--_control-size-lg);
+  padding: 4px 14px;
   border-radius: 8px;
-  padding: 8px 14px;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  background: var(--_bg);
-  color: var(--_fg);
+  font-size: inherit;
+  white-space: normal;
 }
 
-.confirm-btn:disabled {
+:is(.approval, .confirm, .question) .skill-editor-btn:disabled {
   cursor: default;
   opacity: 0.6;
 }
 
-.confirm-btn--confirm {
-  border-color: var(--_accent);
-  background: var(--_accent);
-  color: var(--_on-accent);
+/* The ones that answer. */
+.approval-btn,
+.confirm-btn,
+.question-btn {
+  font-weight: 600;
 }
 
 /* The session waiver. Deliberately the quietest of the three: it is the widest

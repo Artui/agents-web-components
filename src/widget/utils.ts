@@ -44,7 +44,7 @@ export const UNANSWERED = { body: null, status: null, retryAfter: null } as cons
 export async function inTime<T>(
   signal: AbortSignal,
   ask: (signal: AbortSignal) => Promise<T>,
-  none: T,
+  none: NoInfer<T>,
   ms: number = ANSWER_TIMEOUT_MS,
 ): Promise<T> {
   const own = new AbortController();
@@ -104,6 +104,15 @@ export function part<K extends keyof HTMLElementTagNameMap>(
 /** Say on `line`, made by {@link part}, whether what it says is a failure: `::part()` reads no attribute. */
 export function markFailed(line: HTMLElement, name: string, failed: boolean): void {
   line.setAttribute("part", failed ? `${name} ${name}-failed` : name);
+}
+
+/** Make `box` a question that takes focus itself, named and described by the elements with those ids. */
+export function asQuestion(box: HTMLElement, name: string, description: string): void {
+  box.classList.add("consent");
+  box.setAttribute("role", "group");
+  box.setAttribute("aria-labelledby", name);
+  box.setAttribute("aria-describedby", description);
+  box.tabIndex = -1;
 }
 
 /** A button around a surface, in the look they share. */

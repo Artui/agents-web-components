@@ -147,7 +147,9 @@ function fill(el: HTMLElement, id: string, text: string): void {
 
 /** Whether the shared button part is on every button drawn as one, and on nothing else. */
 function sharesEveryButton(el: HTMLElement): void {
-  const drawn = all(el, ".skill-editor-btn").map((button) => button.id || button.textContent);
+  const drawn = all(el, ".panel-view .skill-editor-btn").map(
+    (button) => button.id || button.textContent,
+  );
   expect(drawn.length).toBeGreaterThan(0);
   expect(reached(el, "editor-button")).toEqual(drawn);
 }

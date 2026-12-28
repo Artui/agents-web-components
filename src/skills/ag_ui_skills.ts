@@ -1,6 +1,7 @@
 import { CUSTOM_AGENT_EVENT, SKILLS_CHANGED_CUSTOM_NAME } from "../constants.js";
 import type { CustomAgentDetail } from "../core/events/custom_agent_detail.js";
 import { SkillEditor } from "../ui/skill_editor/skill_editor.js";
+import { SKILL_ONLY_STYLES } from "../ui/skill_editor/skill_only_styles.js";
 import { EditorElement } from "../ui/standalone/editor_element.js";
 import { SkillEditorClient } from "./skill_editor_client.js";
 import { DEFAULT_AG_UI_SKILLS_STRINGS } from "./skills_element_strings.js";
@@ -29,6 +30,10 @@ export class AgUiSkills extends EditorElement<AgUiSkillsStrings> {
 
   constructor() {
     super(DEFAULT_AG_UI_SKILLS_STRINGS);
+    const root = this.shadowRoot as ShadowRoot;
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(SKILL_ONLY_STYLES);
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
     const element = this;
     this.#editor = new SkillEditor({
       view: this.view,

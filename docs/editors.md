@@ -61,7 +61,8 @@ Both elements share these rules:
   `panel-view-sub`, `panel-view-actions`, `panel-view-status`, `panel-view-body`,
   `panel-view-footer`, `back-button`) and the view's own, as listed under
   [Theming](theming.md#theming-density-and-placement). The chat's colour, font and size tokens apply,
-  plus `--ag-ui-danger`. The element takes the page's `color-scheme`, unless its `theme`
+  plus `--ag-ui-danger`, `--ag-ui-on-danger` and the [control sizes](theming.md#control-sizes).
+  The element takes the page's `color-scheme`, unless its `theme`
   attribute names `light`, `dark` or `auto`.
 - **Capabilities.** An element bound to a chat (by `for` or the `chat` property) that has
   `data-capabilities-url` reads the chat's [capabilities document](contract/capabilities.md) first

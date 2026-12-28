@@ -28,5 +28,5 @@ export function threadsRelativeTime(
 }
 
 function fill(template: string, n: number): string {
-  return template.replace(/\{n\}/g, () => String(n));
+  return template.replaceAll("{n}", () => String(n));
 }

@@ -130,7 +130,7 @@ export const SOFT_STYLES: string = `
 
 :host([theme~="soft"]) .confirm-btn {
   border-radius: 999px;
-  padding: 8px 16px;
+  padding: 4px 16px;
   font-weight: 500;
   background: var(--_bg);
   border-color: var(--_border);

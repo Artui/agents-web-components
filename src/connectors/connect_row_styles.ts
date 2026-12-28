@@ -1,7 +1,9 @@
+import { THEME_HOST } from "../ui/themes/theme_hosts.js";
+
 // The row a run leaves in the transcript for a connector it could not connect,
 // adopted with the connectors panel's rules. Its text wraps beside a Connect
 // that keeps its width, and the pair wraps onto two lines at the narrow end.
-export const CONNECT_ROW_STYLES = `
+export const CONNECT_ROW_STYLES: string = `
 .connect-row {
   display: flex;
   flex-wrap: wrap;
@@ -27,17 +29,18 @@ export const CONNECT_ROW_STYLES = `
   overflow-wrap: anywhere;
 }
 
+/* The other themes write it in the accent; the default one draws it as a connector's row does. */
 .connect-row-button {
-  padding: 3px 10px;
-  border: 1px solid var(--_border);
   border-radius: var(--_radius);
-  background: var(--_bg);
   color: var(--_accent);
-  font: inherit;
-  cursor: pointer;
 }
 
 .connect-row-button:hover {
   background: var(--_hover);
+}
+
+${THEME_HOST.quiet} .connect-row-button {
+  background: none;
+  color: var(--_fg);
 }
 `;

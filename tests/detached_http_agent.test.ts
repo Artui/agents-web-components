@@ -55,15 +55,20 @@ describe("DetachedHttpAgent", () => {
     expect(assistantText(agent.messages)).toBe("partial answer and the rest");
   });
 
-  it("replays a run joined mid-way, whose snapshot re-opens the answer", async () => {
+  it("shows an answer it held in part once, from a stream that starts over", async () => {
     const agent = new DetachedHttpAgent({
       url: "/agent/",
       fetch: async () => sse(recorded.replayFromMidRun),
       threadId: "t1",
       eventsUrl: "/agent/threads/t1/events/",
+      initialMessages: [
+        { id: "u-r1", role: "user", content: "Tell me the rest" },
+        { id: "id-1", role: "assistant", content: "partial answer" },
+      ],
     });
     await agent.connectAgent();
 
+    expect(agent.messages.map(({ id }) => id)).toEqual(["u-r1", "id-1"]);
     expect(assistantText(agent.messages)).toBe("partial answer and the rest");
   });
 

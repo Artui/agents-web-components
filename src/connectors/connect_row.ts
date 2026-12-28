@@ -1,4 +1,5 @@
 import { fillUiString } from "../ui/fill_ui_string.js";
+import { textButton } from "../ui/shell/text_button.js";
 import type { Transcript } from "../ui/transcript/transcript.js";
 import type { UiStrings } from "../ui/ui_strings.js";
 
@@ -98,11 +99,11 @@ export class ConnectRow {
       host: connector.host,
     });
     if (this.#host.canConnect()) {
-      const connect = document.createElement("button");
-      connect.type = "button";
-      connect.className = "connect-row-button";
-      connect.setAttribute("part", "connector-connect-button");
-      connect.textContent = strings.connectorConnect;
+      const connect = textButton(
+        "connect-row-button",
+        "connector-connect-button",
+        strings.connectorConnect,
+      );
       connect.addEventListener("click", () => this.#host.connect(connector.id));
       row.append(connect);
     }

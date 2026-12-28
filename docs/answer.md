@@ -280,7 +280,7 @@ See [Authenticating requests](authentication.md) for the cross-origin case.
 `messageActions`, `copy`, `copied`, `copyFailed`, `feedbackUp`, `feedbackDown`); anything
 slotted into the element replaces the button's label. It reads the same `--ag-ui-*` tokens as
 the other elements (the action row's `--ag-ui-action-size` and `--ag-ui-action-icon-size`
-included), and exposes the parts `trigger`, `panel`, `body`, `status`, `stop`, `regenerate` and
+included, and `--ag-ui-control-size-md`, the least height of its buttons), and exposes the parts `trigger`, `panel`, `body`, `status`, `stop`, `regenerate` and
 `generate`; for the content hooks `subtitle`, `avatar`, `avatar-assistant`, `message-footer` and
 `answer-note`; and for the action row the chat's `message-actions`, `message-action`,
 `message-action-copy`, `message-action-up`, `message-action-down` and `message-action-icon`.

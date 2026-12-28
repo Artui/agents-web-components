@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { ELEMENT_TAG, MISSED_CALLS_EVENT, SUBMIT_EVENT } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
+import { RunAnnouncer } from "../src/ui/progress/run_announcer.js";
 import { FakeAgUiServer } from "./helpers/fake_ag_ui_server.js";
 
 let server: FakeAgUiServer;
@@ -116,10 +117,13 @@ describe("a turn sent in a fork a reload brought back unread", () => {
   it("waits in the queue while the earlier turns are read, and goes once, after them", async () => {
     const chat = await restoredFork();
     const open = holdReads();
+    const said = vi.spyOn(RunAnnouncer.prototype, "announce");
     await chat.say("go on");
     expect(chat.waiting()).toEqual(["go on"]);
     expect(chat.drawn()).toEqual(["instead", "ok"]);
     expect(chat.submits).toEqual([]);
+    expect(said.mock.calls).toEqual([["Waiting to send"]]);
+    said.mockRestore();
 
     open();
     await settle();

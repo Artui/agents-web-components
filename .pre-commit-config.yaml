@@ -50,7 +50,7 @@ repos:
         stages: [pre-commit]
 
   - repo: https://github.com/Artui/convention-checks
-    rev: v0.3.0
+    rev: v0.5.0
     hooks:
       - id: pinned-actions
       - id: check-changelog

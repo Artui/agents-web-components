@@ -1395,8 +1395,8 @@ export class AgUiClient {
       },
       onMessagesSnapshotEvent({ event, messages }) {
         // A queued start's stream is its run log's replay, which opens on the
-        // stored conversation, without the turn this round just posted: the
-        // client's own history is the newer one, so that snapshot is not applied.
+        // stored conversation. A server may leave out the turn this round just
+        // posted, and the client's own history has it, so that snapshot is not applied.
         const queuedOpening = !queuedOpened && agent instanceof DetachedHttpAgent && agent.followed;
         queuedOpened = true;
         if (queuedOpening) {

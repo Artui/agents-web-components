@@ -1,6 +1,7 @@
 import { RowTimes } from "../../core/row_times.js";
 import type { RunRow } from "../../core/run_index.js";
 import { FocusTrap } from "../shell/focus_trap.js";
+import { textButton } from "../shell/text_button.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { type RelativeTimeFormatter, relativeTime } from "./relative_time.js";
 
@@ -293,11 +294,9 @@ export class CheckpointMenu {
   }
 
   #action(runId: string, verb: CheckpointVerb, label: string): HTMLButtonElement {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `checkpoint-action checkpoint-${verb}`;
-    button.setAttribute("part", `checkpoint-action checkpoint-${verb}`);
-    button.textContent = label;
+    const names = `checkpoint-action checkpoint-${verb}`;
+    const main = verb === "resume" ? " skill-editor-btn--primary" : "";
+    const button = textButton(names + main, names, label);
     button.addEventListener("click", () => {
       this.close();
       this.#onPick(runId, verb);

@@ -32,28 +32,47 @@ and `tests/fixtures/task_routes.json` (`scripts/record_task_routes_fixture.py`, 
 ## The run log
 
 `events/` is the log of the thread's current run, or its last one when none is live. Asked as
-`text/event-stream`, it is an AG-UI stream: the log from `?after=<seq>` replayed, then followed
-until the run's `RUN_FINISHED` or `RUN_ERROR`. A frame that comes from the log carries `id: <seq>`;
-a server may open with a `MESSAGES_SNAPSHOT` of the stored transcript so a replay from mid-run
-draws what came before. A run that stopped with no terminal event in its log is closed with a
-`RUN_ERROR`, so a replay always ends. From mid-run, as recorded (`?after=2`):
+`text/event-stream`, it is an AG-UI stream: the run replayed, then followed until its
+`RUN_FINISHED` or `RUN_ERROR`. A frame that comes from the log carries `id: <seq>`, and the numbers
+may have gaps. A run that stopped with no terminal event in its log is closed with a `RUN_ERROR`, so
+a replay always ends.
+
+**A client must accept a stream that starts over, whatever `after` it sent.** A server may send the
+whole run each time, or only the events past `?after=<seq>`; both conform, and django-ag-ui sends the
+whole run [since 0.131.0](django-ag-ui-profile.md#versions). So a client that held part of the run
+replaces its messages with the opening `MESSAGES_SNAPSHOT`, then applies every event that follows,
+those it has seen included. The component always asks for `?after=0`, for which every server sends the
+whole run, and a chat that rejoins a run starts over at that snapshot. The JSON page below always
+starts after `after`.
+
+A server that replays the whole run should open with one `MESSAGES_SNAPSHOT` of the thread the run
+began on, the run's own user turn included. The snapshot must not hold text the run wrote: the events
+write it again, so a client would show it twice. A server that starts after `after` puts what came
+before in its snapshot instead.
+
+As recorded, for a client that had read the log up to `3` and asked for `?after=3`. The stream starts
+over, and `3` is sent again:
 
 ```text
-data: {"type":"RUN_STARTED","timestamp":0,"threadId":"t1","runId":"r1",...}
+data: {"type":"RUN_STARTED","timestamp":0,"threadId":"t1","runId":"r1","protocolVersion":"1.0"}
 
-data: {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"u-r1","role":"user","content":"Tell me the rest"},{"id":"id-1","role":"assistant","content":""}]}
-
-data: {"type":"TEXT_MESSAGE_START","timestamp":0,"messageId":"id-1","role":"assistant"}
+data: {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"u-r1","role":"user","content":"Tell me the rest"}],"metadata":{"@ag-ui/client":{"authoritativeActivityTypes":null}}}
 
 id: 3
-data: {"type":"TEXT_MESSAGE_CONTENT","timestamp":0,"messageId":"id-1","delta":"partial answer and the rest"}
+data: {"type":"TEXT_MESSAGE_START","timestamp":0,"messageId":"id-1","role":"assistant"}
 
 id: 4
-data: {"type":"TEXT_MESSAGE_END","timestamp":0,"messageId":"id-1",...}
+data: {"type":"TEXT_MESSAGE_CONTENT","timestamp":0,"messageId":"id-1","delta":"partial answer and the rest"}
 
 id: 5
+data: {"type":"TEXT_MESSAGE_END","timestamp":0,"metadata":{"model_id":"function:function::stream_fn"},"messageId":"id-1"}
+
+id: 6
 data: {"type":"RUN_FINISHED","timestamp":0,"threadId":"t1","runId":"r1","outcome":{"type":"success"}}
 ```
+
+The snapshot's `metadata` tells `@ag-ui/client` to drop every activity, such as a chart, that the
+snapshot leaves out. The component drops them without it.
 
 The same route asked as `application/json` answers one page of the log. The component asks for
 one event (`?after=0&limit=1`) and reads two keys:
@@ -100,9 +119,11 @@ without the route. A thread that never ran:
 
 ### What a server may add to the page
 
-`thread_id`; `events`, each `{"seq", "event"}` with the AG-UI event as sent; `after`, the last
-`seq` in the page (the next page's `?after=`); `done`, true once the run ended and the page holds
-the rest of its log. django-ag-ui also answers a strong `ETag` over the page and `304` to an
+`thread_id`; `events`, each `{"seq", "event"}` with the AG-UI event as logged; `after`, the last
+`seq` the page read (the next page's `?after=`); `done`, true once the run ended and the page holds
+the rest of its log. A server may leave out entries it sends to no client, so a page can hold fewer
+events than `limit`, or none, before the last one: read on by `after` until `done`, never by the
+number of events. django-ag-ui also answers a strong `ETag` over the page and `304` to an
 `If-None-Match` carrying it. The component reads none of these.
 
 ## Cancel

@@ -7,6 +7,214 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The files built for vendoring carry marked 18.4.2.** Some markdown, lists and emphasis among it, is drawn
+  differently, as that release of the parser fixes it. A message of 64 KB of letters or of `http`, and one of thousands
+  of quoted bullets, was drawn as typed and is now formatted, since the parser reads it at once. Each file that reads
+  markdown is about 5.5 KB larger minified and 1.9 KB gzipped.
+
+  Host opt-in: none.
+
+### Fixed
+
+- **A label on a row under the pointer holds 4.5:1 in Chrome 161.** A skill's scope, a connector's tag and a routine's
+  destructive mark stood at 4.48:1 there in the default theme. The wash behind them is now 9% of their ink (it was 10%).
+
+  Host opt-in: none.
+
+## [0.78.0] — 2026-12-26
+
+### Changed
+
+- **The inbox, the thread list, a saved widget, an answer and an A2UI surface take the button sizes of the chat.**
+  Each row of buttons is one height, and a button is as tall alone on a page as in a chat. In the inbox *Approve* and
+  *Deny* are 36px (they were 28px) and look as on the chat's cards. In the thread list the icons of a row and the
+  question *Delete* asks are 30px (28px and 27px), and 24px in pills (22px and 23px). A saved widget's buttons are 30px
+  (26px), and 36px where they answer a question. An answer's are 30px (30px and 26px). A button on an A2UI surface is
+  30px (36px) with 12.5px text, and so is a choice drawn as a chip (30px and 32px). *Resume* and *Fork* in the
+  checkpoint menu are 30px (25px). The tokens are `--ag-ui-control-size-sm`, `-md` and `-lg`:
+  [Control sizes](https://artui.github.io/agents-web-components/theming/#control-sizes).
+
+  The looks follow the chat's default theme. A pressed *Pin* is filled with the accent, where it had a dark outline that
+  read as the keyboard's focus. The *Delete* that confirms, in the thread list and on a widget, is filled red, and the
+  one that asks is outlined in red. In the chat, `classic`, `code`, `soft` and `ledger` take the sizes and keep their
+  looks.
+
+  Host opt-in: none. Every token, part and slot keeps its name. A themed host may notice:
+
+  - A `::part()` rule that made one of these buttons shorter with `padding` now needs `min-height` as well, or the size
+    token.
+  - The red of these elements, unless you set `--ag-ui-danger`, is the chat's: `#b91c1c` in place of `#b42318`, and
+    `#f87171` in place of `#f97066` in dark. A failed mark and an error line take it too.
+  - `--ag-ui-border` now colours the lines of these buttons, as it does in the chat; where it is not set,
+    `--ag-ui-line` does, as before.
+  - Their corner is `--ag-ui-control-radius`, two thirds of `--ag-ui-radius`. An A2UI button and *Resume* and *Fork* take
+    it in the default theme only.
+  - A widget's buttons and an answer's *Regenerate*, *Generate* and *Stop* are written in `--ag-ui-fg` on `--ag-ui-bg`.
+    They were muted text on no fill.
+  - A rule that sets only `color` on `pin` has `--ag-ui-accent` behind it while the widget is pinned, and one on
+    `delete-agree` or `share-agree` has a fill behind it too.
+  - A light `--ag-ui-danger` now needs `--ag-ui-on-danger`. The *Delete* that confirms, in the thread list and on a
+    widget (`delete-agree`), is filled, and its text is white once you set the colour: 2.77:1 on `#f87171`.
+  - *Share*'s agreeing button is filled with the accent, and is 36px with 14px semibold text.
+  - The text of the thread list's confirm buttons and of an answer's buttons is 12.5px, where it was 14px. *Resume* is in
+    regular weight in the default theme, where it was semibold.
+  - *Resume* and *Fork* no longer move when pressed or fade from one state to another, under any theme.
+
+- **Icons in place of characters**, the package's own: *Rename* and *Delete* in the thread list, *Remove* and
+  *Retry* on a file in the composer, and *Remove* on the widget a conversation is about. The two on a file are 20px to
+  press, where they were 8 to 13px. Their names for a screen reader are the same.
+
+  Host opt-in: none. The icons take the button's `color`. On a file they take its `font-size` as well; in the thread
+  list they are 16px, so a `font-size` on `::part(rename)` or `::part(delete)` no longer changes them.
+
+- **On a touch screen a button and a choice chip of an A2UI surface are at least 44px tall**, as a saved widget's buttons
+  were. They were 36px and 30 to 32px.
+
+  Host opt-in: none.
+
+### Fixed
+
+- **The text on a filled button of a widget or of the inbox is white or black by the accent's luminance**, as in the
+  chat. It was the scheme's, so a light accent in a light page had white text on it. Set `--ag-ui-on-accent` to choose it
+  yourself. A gradient accent has no luminance to read: without the token the text takes the colour around it, as on the
+  chat's buttons.
+
+  Host opt-in: none for an accent that is one colour. With a gradient one, set `--ag-ui-on-accent`.
+
+- **A gradient accent keeps a button's fill under the pointer.** The hover's wash took the gradient's place, so a filled
+  button of the chat turned clear, and white text on it could not be read. The wash is an inset `box-shadow` now, over the
+  fill, so a `::part()` rule with a `box-shadow` of its own replaces it.
+
+  Host opt-in: none.
+
+- **The focus ring of the inbox's *Approve* and *Deny* is drawn around the button.** It was drawn inside, where it could
+  not be seen on the filled *Approve*.
+
+  Host opt-in: none.
+
+- **An answer's *Copy*, *Good answer* and *Poor answer* are drawn in outline, in their text colour**, as in the
+  chat. They were solid black, so they could not be seen on a dark page. `--ag-ui-glyph-stroke` sets their line.
+
+  Host opt-in: none.
+
+- **The thread list's *Delete* is named after the conversation as it is written.** A title with `$&` or `$'` in it put
+  other text in the button's name for a screen reader.
+
+  Host opt-in: none.
+
+- **The thread list draws no *Rename* beside the question *Delete* asks.** It stood in front of the question, at the
+  start of the row.
+
+  Host opt-in: none.
+
+- **A long word in the inbox's *Approve* or *Deny*, or in the question the thread list's *Delete* asks, breaks** in a
+  narrow column. It ran out of it.
+
+  Host opt-in: none.
+
+## [0.77.0] — 2026-12-26
+
+### Changed
+
+- **The chat's own buttons follow the rule of the editors' buttons.** Under every theme each row of them is one
+  height. On the cards that ask for a decision it is 36px, by `--ag-ui-control-size-lg`, which nothing read before: an
+  approval's *Edit* was 28px over a 40px *Approve*, and a confirmation's buttons 35px. It is 30px in the conversation
+  list, on *Connect* in the transcript, and for the starters, files and queued messages above the composer, and 24px
+  on a delegated task. In the default theme they also share the editors' looks: one filled button per row, the others
+  with a hairline, *Cancel* and *Stop* on a task outlined in red. An open *Steer* no longer looks like the main
+  action; *Send* is filled in its place. A file is a soft wash without a line, and the dashed line of a queued message
+  is darker, in the colour of its text (`--ag-ui-muted`). `classic`, `code`, `soft` and `ledger` keep their looks.
+
+  Host opt-in: none. Every token, part and slot keeps its name. A themed host may notice six things, the last five in
+  the default theme only: a `::part()` rule that made one of these buttons shorter with `padding` now needs
+  `min-height` as well, or the size token; the corner of *New chat* and *Connect* is `--ag-ui-control-radius`, two
+  thirds of `--ag-ui-radius`; *Connect* is written in `--ag-ui-fg` and not in the accent, as in the connectors list; a
+  rule that sets only `color` on `subagent-reply-send` or `subagent-answer` can now have another fill behind it,
+  `--ag-ui-accent` behind *Send*, and `--ag-ui-bg` behind *Answer* while a reply is open; `--ag-ui-border` no longer
+  changes the line of a queued message; and a gradient in `--ag-ui-assistant-bg` no longer paints a file chip, which
+  is then left with no fill, so give it one with `::part(attachment-chip)`.
+
+- **A screen reader is told when a message starts to wait**, with the words of the `queued` string, *Waiting to send*:
+  a message typed while a run is going on, one held while a conversation is read, and one the server hands back because
+  another run holds the thread. Nothing is said of a message sent at once, or of one taken back. The same
+  words twice within a moment are now said twice, for this and for the chat's other announcements.
+
+  Host opt-in: none. A host that rewrote `queued` in `strings` hears its own words.
+
+- **The conversation list draws the package's own icons** for closing it and for renaming and deleting a conversation,
+  in place of text characters and a colour emoji. Each is 30px to press.
+
+  Host opt-in: none. The icons take the button's `color` and `font-size`, so a `::part()` rule on `drawer-close`,
+  `drawer-row-rename` or `drawer-row-delete` keeps its effect.
+
+- **The thread-runs contract says that an event stream may start over, whatever `after` a client sent.** A server may
+  send the whole run each time, as django-ag-ui does since 0.131.0, or only the events past `after`, and both conform:
+  the contract version stays 1. The page says what the opening snapshot of a whole run must leave out, quotes a stream
+  recorded from 0.131.0, and says that a page of the JSON log can hold fewer events than `limit` before the last one.
+  [The run log](https://artui.github.io/agents-web-components/contract/thread-runs/#the-run-log).
+
+  Host opt-in: none. The chat always asks for the whole run, so it works as before with a django-ag-ui on either side of
+  0.131.0; before it, a rejoined run could show messages out of order or twice, which that release mostly fixes. A
+  client of your own that reads this stream with an `after` must replace its messages with the opening snapshot; one
+  that adds the events to what it holds shows text twice.
+
+## [0.76.0] — 2026-12-26
+
+### Added
+
+- **Tokens for the size and corner of controls.** `--ag-ui-control-size-sm` (24px), `--ag-ui-control-size-md` (30px)
+  and `--ag-ui-control-size-lg` (36px, not read yet) set the least height of a control, and `--ag-ui-control-radius`
+  its corner, which is two thirds of `--ag-ui-radius` unless you set it.
+  [Control sizes](https://artui.github.io/agents-web-components/theming/#control-sizes).
+
+  Host opt-in: none.
+
+### Changed
+
+- **The Skills, Routines and Connectors editors draw their buttons and labels by one rule.** Under every theme the
+  buttons of a row are one height (30px, up to 6px more than before), a label is 20px, and the main action of a footer
+  no longer ends alone on a second line in a narrow panel. In the default theme a label is a soft wash without a line,
+  so it no longer reads as a button; *Cancel*, *Connect* and the actions of a form have a line; a skill's *Turn off*
+  and a connector's *Remove* are outlined in red; and the button that confirms a delete, a sign-out, a routine's grant
+  or a move to another scope is filled. `classic`, `code`, `soft` and `ledger` keep their looks. The words on a filled
+  red one are white or black by the red's own luminance.
+
+  Host opt-in: none. Every token, part and slot keeps its name. A themed host may notice two things: a `::part()` rule
+  that made these buttons shorter than 30px with `padding` now needs `min-height` as well, or
+  `--ag-ui-control-size-md`; and in the default theme a rule that sets only `color` now has a fill behind it, red on
+  `routine-delete-agree`, `routine-grant-agree` and `connector-sign-out-agree`, the accent on `skill-share-agree`.
+
+### Fixed
+
+- **Text on the danger colour is readable in the dark scheme.** The filled *Delete* of the conversation list was white
+  on a light red (2.77:1), and so were the count on an unread badge and the microphone while it records. All are
+  near-black there now, at 4.5:1 or more. `classic` keeps white, on its darker red.
+
+  Host opt-in: none, unless your fill is not a plain colour. A host that sets `--ag-ui-danger` or `--ag-ui-badge-bg` to
+  a colour, or sets `--ag-ui-on-danger` or `--ag-ui-badge-fg`, keeps the colours it had there. One that sets
+  `--ag-ui-danger` or `--ag-ui-badge-bg` to a gradient loses the white, and needs `--ag-ui-on-danger` or
+  `--ag-ui-badge-fg` set too.
+
+- **The words on a routine's buttons stay inside the list.** In a narrow panel, long translations of *Pause*, *Run now*
+  and *Delete* made the list scroll sideways; the buttons now wrap. The two that answer *Delete* are dimmed while the
+  delete is being sent.
+
+  Host opt-in: none.
+
+- **Text on a host's accent is readable in the editor elements.** In `<ag-ui-routines>`, `<ag-ui-skills>` and
+  `<ag-ui-connectors>` the words on *Save* and on a chosen day followed the scheme and not the accent, so a dark
+  `--ag-ui-accent` had near-black text in the dark scheme. They are white or black by the accent now, as in the chat.
+
+  Host opt-in: none for a plain colour. A host that sets `--ag-ui-on-accent` keeps its colour. A host whose
+  `--ag-ui-accent` is a gradient sets `--ag-ui-on-accent` too, because no text colour can be worked out from one.
+
+- **The checkboxes of the three editors take the accent** in the default theme, a host's own `--ag-ui-accent` included,
+  in place of the browser's blue.
+
+  Host opt-in: none.
+
 ## [0.75.0] — 2026-12-26
 
 ### Fixed
@@ -3899,7 +4107,10 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.75.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.78.0...HEAD
+[0.78.0]: https://github.com/Artui/agents-web-components/compare/v0.77.0...v0.78.0
+[0.77.0]: https://github.com/Artui/agents-web-components/compare/v0.76.0...v0.77.0
+[0.76.0]: https://github.com/Artui/agents-web-components/compare/v0.75.0...v0.76.0
 [0.75.0]: https://github.com/Artui/agents-web-components/compare/v0.74.0...v0.75.0
 [0.74.0]: https://github.com/Artui/agents-web-components/compare/v0.73.0...v0.74.0
 [0.73.0]: https://github.com/Artui/agents-web-components/compare/v0.72.0...v0.73.0

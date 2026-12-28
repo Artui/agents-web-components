@@ -86,7 +86,7 @@ describe("<ag-ui-answer> Stop and the action row in a browser", () => {
     expect(stop.hidden).toBe(false);
     expect(style.display).not.toBe("none");
     expect(style.borderTopWidth).toBe("1px");
-    expect(style.paddingLeft).toBe("8px");
+    expect(style.paddingLeft).toBe("12px");
     const box = stop.getBoundingClientRect();
     const frame = column.getBoundingClientRect();
     expect(box.width).toBeGreaterThan(0);

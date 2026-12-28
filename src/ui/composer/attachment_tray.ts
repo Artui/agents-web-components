@@ -1,5 +1,5 @@
 import { randomUUID } from "@ag-ui/client";
-import { ATTACHMENT_STATUS } from "../../constants.js";
+import { ATTACHMENT_STATUS, ICON_CLOSE, ICON_RETRY } from "../../constants.js";
 import type { AttachmentRef } from "../../core/attachment.js";
 import type { UploadHandler } from "../../core/upload_attachment.js";
 import { commaTokens } from "../../core/utils.js";
@@ -255,7 +255,7 @@ export class AttachmentTray {
       retry.setAttribute("part", "attachment-chip-retry");
       retry.title = this.#strings.retry;
       retry.setAttribute("aria-label", this.#strings.retryUpload);
-      retry.textContent = "↻";
+      retry.innerHTML = ICON_RETRY;
       retry.addEventListener("click", () => this.#upload(item));
       chip.appendChild(retry);
     }
@@ -266,7 +266,7 @@ export class AttachmentTray {
     remove.setAttribute("part", "attachment-chip-remove");
     remove.title = this.#strings.remove;
     remove.setAttribute("aria-label", this.#strings.removeAttachment);
-    remove.textContent = "✕";
+    remove.innerHTML = ICON_CLOSE;
     remove.addEventListener("click", () => this.#remove(item));
     chip.appendChild(remove);
 

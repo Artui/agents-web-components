@@ -3,6 +3,7 @@ import { escapeUnseen } from "../ui/interrupts/escape_unseen.js";
 import type { AskedArguments } from "../ui/interrupts/fill_asked_arguments.js";
 import { fillAskedArguments } from "../ui/interrupts/fill_asked_arguments.js";
 import type { WidgetConsent, WidgetStrings } from "./types.js";
+import { asQuestion, button, part } from "./utils.js";
 
 /**
  * The question before an action that writes: the server's prompt, or a plain
@@ -21,31 +22,19 @@ export function consentCard(
   answer: (agreed: boolean) => void,
   drawn: Pick<AskedArguments, "source" | "display" | "format"> = {},
 ): HTMLElement {
-  const card = document.createElement("div");
-  card.className = "consent";
-  card.setAttribute("part", "consent");
-  card.setAttribute("role", "group");
-  card.setAttribute("aria-labelledby", "consent-prompt");
-  card.setAttribute("aria-describedby", "consent-tool consent-arguments");
-  card.tabIndex = -1;
-
-  const prompt = document.createElement("p");
-  prompt.id = "consent-prompt";
-  prompt.className = "consent-prompt";
-  prompt.setAttribute("part", "consent-prompt");
+  const card = part("div", "consent");
+  const [prompt, tool, args] = [
+    part("p", "consent-prompt"),
+    part("p", "consent-tool"),
+    part("div", "consent-arguments"),
+  ];
+  for (const each of [prompt, tool, args]) {
+    each.id = each.className;
+  }
+  asQuestion(card, prompt.id, `${tool.id} ${args.id}`);
   prompt.textContent =
     consent.prompt === null ? strings.consentPrompt : escapeUnseen(consent.prompt);
-
-  const tool = document.createElement("p");
-  tool.id = "consent-tool";
-  tool.className = "consent-tool";
-  tool.setAttribute("part", "consent-tool");
   tool.textContent = fillUiString(strings.consentTool, { tool: escapeUnseen(consent.tool) });
-
-  const args = document.createElement("div");
-  args.id = "consent-arguments";
-  args.className = "consent-arguments";
-  args.setAttribute("part", "consent-arguments");
   const raw = fillAskedArguments(args, strings, {
     ...drawn,
     toolName: consent.tool,
@@ -55,16 +44,10 @@ export function consentCard(
 
   const buttons = document.createElement("div");
   buttons.className = "consent-buttons";
-  const decline = document.createElement("button");
-  decline.type = "button";
-  decline.className = "frame-button";
-  decline.setAttribute("part", "consent-decline");
+  const decline = button("consent-decline");
   decline.textContent = strings.consentDecline;
   decline.addEventListener("click", () => answer(false));
-  const agree = document.createElement("button");
-  agree.type = "button";
-  agree.className = "frame-button agree";
-  agree.setAttribute("part", "consent-agree");
+  const agree = button("consent-agree");
   agree.textContent = strings.consentAgree;
   agree.addEventListener("click", () => answer(true));
   buttons.append(decline, agree);

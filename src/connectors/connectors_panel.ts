@@ -1,3 +1,4 @@
+import { CONTROL_STYLES } from "../ui/shell/control_styles.js";
 import { SKILL_EDITOR_STYLES } from "../ui/skill_editor/skill_editor_styles.js";
 import type { LazyStyles } from "../ui/styles.js";
 import { CONNECTORS_STYLES } from "./connectors_styles.js";
@@ -18,6 +19,10 @@ export function connectorsPanel(host: ConnectorsViewHost): ConnectorsPanel {
   return {
     view: new ConnectorsView(host),
     // Its rows, fields and switches are the skill editor's, so its rules come too.
-    styles: { skillEditor: SKILL_EDITOR_STYLES, connectors: CONNECTORS_STYLES },
+    styles: {
+      controls: CONTROL_STYLES,
+      skillEditor: SKILL_EDITOR_STYLES,
+      connectors: CONNECTORS_STYLES,
+    },
   };
 }

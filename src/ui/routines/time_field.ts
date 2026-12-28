@@ -1,4 +1,6 @@
 import type { UiStrings } from "../ui_strings.js";
+import { partElement } from "./part_element.js";
+import { option } from "./utils.js";
 
 /** The minute step when the host names none (or one out of range). */
 const DEFAULT_STEP = 5;
@@ -25,9 +27,7 @@ export function buildTimeField(
   strings: Pick<UiStrings, "routineHour" | "routineMinute">,
 ): TimeField {
   const [hh = "", mm = ""] = at.split(":");
-  const group = document.createElement("div");
-  group.className = "routine-time";
-  group.setAttribute("part", "routine-time");
+  const group = partElement("div", "routine-time", "routine-time");
   group.setAttribute("role", "group");
   group.setAttribute("aria-labelledby", labelledBy);
   const hour = select("hour", strings.routineHour);
@@ -72,11 +72,4 @@ function fill(control: HTMLSelectElement, step: number, end: number, held: strin
   }
   control.replaceChildren(...values.map((value) => option(value)));
   control.value = held;
-}
-
-function option(value: string): HTMLOptionElement {
-  const choice = document.createElement("option");
-  choice.value = value;
-  choice.textContent = value;
-  return choice;
 }

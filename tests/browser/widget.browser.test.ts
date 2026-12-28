@@ -809,9 +809,8 @@ describe("<ag-ui-widgets> in a browser", () => {
       inside("delete");
       await userEvent.click(part(one, "delete"));
       inside("delete-question", "delete-prompt", "delete-shared", "delete-cancel", "delete-agree");
-      const { color, borderColor } = getComputedStyle(part(one, "delete-agree"));
-      expect(borderColor).toBe(color);
-      expect(color).not.toBe(getComputedStyle(part(one, "delete-cancel")).color);
+      const { color, backgroundColor } = getComputedStyle(part(one, "delete-agree"));
+      expect(color).toBe(theme === "light" ? "rgb(255, 255, 255)" : "rgb(17, 17, 17)");
       await userEvent.click(part(one, "delete-cancel"));
       // With nothing to ask or say, it takes no room.
       expect(part(one, "widget").offsetHeight).toBe(height);
@@ -819,7 +818,7 @@ describe("<ag-ui-widgets> in a browser", () => {
       await userEvent.click(part(one, "delete"));
       await userEvent.click(part(one, "delete-agree"));
       await vi.waitFor(() => inside("delete-status"));
-      expect(getComputedStyle(part(one, "delete-status")).color).toBe(color);
+      expect(getComputedStyle(part(one, "delete-status")).color).toBe(backgroundColor);
     },
   );
 

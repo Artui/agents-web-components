@@ -1,3 +1,4 @@
+import { textButton } from "../shell/text_button.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { focusWhenFree } from "./focus_when_free.js";
 
@@ -142,11 +143,11 @@ export function requestQuestion(
     const actions = document.createElement("div");
     actions.className = "question-actions";
     actions.setAttribute("part", "question-actions");
-    const submit = document.createElement("button");
-    submit.type = "button";
-    submit.className = "question-btn";
-    submit.setAttribute("part", "question-button");
-    submit.textContent = strings.submit;
+    const submit = textButton(
+      "question-btn skill-editor-btn--primary",
+      "question-button",
+      strings.submit,
+    );
     actions.appendChild(submit);
 
     let settled = false;

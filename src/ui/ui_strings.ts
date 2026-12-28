@@ -22,7 +22,7 @@ export interface UiStrings extends ConnectorsStrings {
   closeHistory: string;
   /** Placeholder in the conversation-list filter. */
   searchConversations: string;
-  /** Names the row of messages waiting for the run to finish. */
+  /** Names the row of messages waiting for the run to finish, and is announced when one starts to wait. */
   queued: string;
   /** Drops one waiting message. `{text}` is the message. */
   removeQueued: string;

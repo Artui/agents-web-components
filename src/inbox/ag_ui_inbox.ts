@@ -112,44 +112,29 @@ export class AgUiInbox extends HTMLElement {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(INBOX_STYLES);
     root.adoptedStyleSheets = [sheet];
-    this.#badge = document.createElement("button");
-    this.#badge.type = "button";
-    this.#badge.className = "badge";
-    this.#badge.setAttribute("part", "badge");
+    this.#badge = made("button", "badge", "badge");
     this.#badge.setAttribute("aria-haspopup", "dialog");
     this.#badge.setAttribute("aria-expanded", "false");
     const icon = document.createElement("slot");
     icon.name = "icon";
     icon.append(inboxIcon());
     this.#badge.append(icon);
-    this.#count = document.createElement("span");
-    this.#count.className = "count";
-    this.#count.setAttribute("part", "count");
+    this.#count = made("span", "count", "count");
     this.#count.setAttribute("aria-hidden", "true");
     this.#badge.append(this.#count);
     this.#badge.addEventListener("click", () => this.#toggle(!this.#open));
     this.#badge.addEventListener("keydown", this.#closeOnEscape);
-    this.#panel = document.createElement("div");
-    this.#panel.className = "panel";
-    this.#panel.setAttribute("part", "panel");
+    this.#panel = made("div", "panel", "panel");
     this.#panel.id = "panel";
     this.#badge.setAttribute("aria-controls", "panel");
-    this.#heading = document.createElement("p");
-    this.#heading.className = "heading";
-    this.#heading.setAttribute("part", "heading");
+    this.#heading = made("p", "heading", "heading");
     this.#heading.id = "heading";
-    this.#list = document.createElement("ul");
-    this.#list.className = "list";
-    this.#list.setAttribute("part", "list");
-    this.#empty = document.createElement("p");
-    this.#empty.className = "empty";
-    this.#empty.setAttribute("part", "empty");
+    this.#list = made("ul", "list", "list");
+    this.#empty = made("p", "empty", "empty");
     this.#emptyText = document.createElement("slot");
     this.#emptyText.name = "empty";
     this.#empty.append(this.#emptyText);
-    const footer = document.createElement("div");
-    footer.className = "footer";
-    footer.setAttribute("part", "footer");
+    const footer = made("div", "footer", "footer");
     const footerSlot = document.createElement("slot");
     footerSlot.name = "footer";
     footer.append(footerSlot);
@@ -493,15 +478,10 @@ export class AgUiInbox extends HTMLElement {
   }
 
   #row(item: InboxItem): HTMLLIElement {
-    const row = document.createElement("li");
-    row.className = "row";
-    row.setAttribute("part", "row");
+    const row = made("li", "row", "row");
     row.dataset["threadId"] = item.threadId;
     row.dataset["agentId"] = item.agentId;
-    const main = document.createElement("button");
-    main.type = "button";
-    main.className = "row-main";
-    main.setAttribute("part", "row-button");
+    const main = made("button", "row-main", "row-button");
     const agent = this.#provider?.agents.find((entry) => entry.id === item.agentId);
     const custom = this.#renderRow?.(item) ?? null;
     if (custom !== null) {
@@ -521,9 +501,7 @@ export class AgUiInbox extends HTMLElement {
   /** The built-in content: mark, title and agent, under detail the time, then the summary. */
   #drawContent(main: HTMLButtonElement, item: InboxItem, agentName: string): void {
     const strings = this.#strings;
-    const mark = document.createElement("span");
-    mark.className = "mark";
-    mark.setAttribute("part", "mark");
+    const mark = made("span", "mark", "mark");
     mark.setAttribute("aria-hidden", "true");
     const title = document.createElement("span");
     title.className = "title";
@@ -532,9 +510,7 @@ export class AgUiInbox extends HTMLElement {
     const name = approval ? escapeUnseen(item.title) : item.title;
     title.textContent = name === "" ? strings.untitled : name;
     if (agentName !== "") {
-      const agent = document.createElement("span");
-      agent.className = "agent";
-      agent.setAttribute("part", "agent");
+      const agent = made("span", "agent", "agent");
       agent.textContent = ` · ${agentName}`;
       title.append(agent);
     }
@@ -549,21 +525,15 @@ export class AgUiInbox extends HTMLElement {
   /** Approve and Deny, and the line saying the last answer failed. */
   #actions(item: InboxItem & { runId: string }): HTMLDivElement {
     const strings = this.#strings;
-    const actions = document.createElement("div");
-    actions.className = "actions";
-    actions.setAttribute("part", "actions");
+    const actions = made("div", "actions", "actions");
     const busy = this.#answering.has(item.threadId);
     const approve = this.#action("approve", strings.approve, busy);
-    approve.setAttribute("part", "approve-button");
     approve.addEventListener("click", () => void this.#answer(item, true));
     const deny = this.#action("deny", strings.deny, busy);
-    deny.setAttribute("part", "deny-button");
     deny.addEventListener("click", () => void this.#answer(item, false));
     actions.append(approve, deny);
     if (this.#failed.has(item.threadId)) {
-      const error = document.createElement("p");
-      error.className = "answer-error";
-      error.setAttribute("part", "answer-error");
+      const error = made("p", "answer-error", "answer-error");
       error.setAttribute("role", "status");
       error.textContent = strings.answerFailed;
       actions.append(error);
@@ -572,9 +542,7 @@ export class AgUiInbox extends HTMLElement {
   }
 
   #action(name: "approve" | "deny", label: string, busy: boolean): HTMLButtonElement {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `action ${name}`;
+    const button = made("button", `action ${name}`, `${name}-button`);
     button.textContent = label;
     button.disabled = busy;
     return button;
@@ -674,18 +642,14 @@ export class AgUiInbox extends HTMLElement {
     const strings = this.#strings;
     const first = interrupts[0] as Interrupt;
     const kind = kindOf(first);
-    const summary = document.createElement("span");
-    summary.className = "summary";
-    summary.setAttribute("part", "summary");
+    const summary = made("span", "summary", "summary");
     const label = document.createElement("span");
     label.className = "kind";
     label.dataset["kind"] = kind;
     label.textContent = strings[kind];
     summary.append(label);
     if (kind === "approval" && isDestructive(first)) {
-      const destructive = document.createElement("span");
-      destructive.className = "destructive";
-      destructive.setAttribute("part", "destructive");
+      const destructive = made("span", "destructive", "destructive");
       destructive.textContent = ` · ${strings.destructive}`;
       summary.append(destructive);
     }
@@ -748,6 +712,21 @@ function kindOf(interrupt: Interrupt): InboxKind {
 /** Destructive unless the server says otherwise: a missing flag is not a safe one. */
 function isDestructive(interrupt: Interrupt): boolean {
   return metadataOf(interrupt)["destructive"] !== false;
+}
+
+/** An element with its class and its part; a button never submits. */
+function made<K extends "button" | "div" | "li" | "p" | "span" | "ul">(
+  tag: K,
+  className: string,
+  part: string,
+): HTMLElementTagNameMap[K] {
+  const element = document.createElement(tag);
+  if (tag === "button") {
+    element.setAttribute("type", "button");
+  }
+  element.className = className;
+  element.setAttribute("part", part);
+  return element;
 }
 
 /** An inbox tray, drawn rather than a glyph so it follows `currentColor` and the font size. */

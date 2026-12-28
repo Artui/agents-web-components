@@ -48,6 +48,7 @@ import { RUN_NOTICE_STYLES } from "./progress/run_notice_styles.js";
 import { THOUGHTS_STYLES } from "./progress/thoughts_styles.js";
 import { TOOL_GROUP_STYLES } from "./progress/tool_group_styles.js";
 import { TOOL_STEP_STYLES } from "./progress/tool_step_styles.js";
+import { BUTTON_STYLES } from "./shell/button_styles.js";
 import { FRAME_STYLES } from "./shell/frame_styles.js";
 import { HEADER_MENU_STYLES } from "./shell/header_menu_styles.js";
 import { PANEL_VIEW_STYLES } from "./shell/panel_view_styles.js";
@@ -74,7 +75,9 @@ import { TRANSCRIPT_STYLES } from "./transcript/transcript_styles.js";
 
 /** The rules of the features loaded on first use, each once its chunk has arrived. */
 export interface LazyStyles {
+  readonly controls?: string;
   readonly skillEditor?: string;
+  readonly skillOnly?: string;
   readonly routines?: string;
   readonly connectors?: string;
   readonly subagents?: string;
@@ -106,6 +109,8 @@ export function composeStyles(lazy: LazyStyles = {}): string {
     EMBEDDED_STYLES,
     FRAME_STYLES,
     COLLAPSE_STYLES,
+    // The shared button, ahead of every card, row and view that places one.
+    BUTTON_STYLES,
     TRANSCRIPT_STYLES,
     GREETING_STYLES,
     MESSAGE_STYLES,
@@ -130,7 +135,10 @@ export function composeStyles(lazy: LazyStyles = {}): string {
     // New modules with no rule restated elsewhere; ahead of the themes like the rest.
     PANEL_VIEW_STYLES,
     SELECT_STYLES,
+    // What only the editors draw of the shared controls, ahead of the editors themselves.
+    lazy.controls ?? "",
     lazy.skillEditor ?? "",
+    lazy.skillOnly ?? "",
     lazy.routines ?? "",
     DRAWER_ROUTINE_STYLES,
     ANSWERED_BY_MODEL_STYLES,

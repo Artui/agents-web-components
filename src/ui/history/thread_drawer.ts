@@ -1,7 +1,9 @@
+import { ICON_CLOSE, ICON_DELETE, ICON_RENAME } from "../../constants.js";
 import type { ThreadMeta } from "../../core/conversation_store.js";
 import { RowTimes } from "../../core/row_times.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { FocusTrap } from "../shell/focus_trap.js";
+import { textButton } from "../shell/text_button.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { markdownToText } from "./markdown_to_text.js";
 import { nestThreads, type ThreadNode } from "./nest_threads.js";
@@ -106,11 +108,7 @@ export class ThreadDrawer {
     this.#heading.className = "drawer-title";
     this.#heading.setAttribute("part", "drawer-title");
     this.#heading.textContent = strings.chats;
-    this.#newButton = document.createElement("button");
-    this.#newButton.type = "button";
-    this.#newButton.className = "drawer-new";
-    this.#newButton.setAttribute("part", "drawer-new");
-    this.#newButton.textContent = strings.newChat;
+    this.#newButton = textButton("drawer-new", "drawer-new", strings.newChat);
     this.#newButton.addEventListener("click", () => {
       this.close();
       this.#callbacks.onNew();
@@ -121,13 +119,7 @@ export class ThreadDrawer {
     // left to hit and the only exits were Escape, picking a row, or starting a
     // new conversation. The first is invisible and the last is destructive of
     // the thing you were looking at.
-    this.#closeButton = document.createElement("button");
-    this.#closeButton.type = "button";
-    this.#closeButton.className = "drawer-close";
-    this.#closeButton.setAttribute("part", "drawer-close");
-    this.#closeButton.title = strings.closeHistory;
-    this.#closeButton.setAttribute("aria-label", strings.closeHistory);
-    this.#closeButton.append(document.createTextNode("\u00d7"));
+    this.#closeButton = iconButton("drawer-close", ICON_CLOSE, strings.closeHistory);
     this.#closeButton.addEventListener("click", () => this.close());
     header.append(this.#heading, this.#newButton, this.#closeButton);
 
@@ -408,22 +400,20 @@ export class ThreadDrawer {
       this.#callbacks.onSelect(meta.threadId);
     });
 
-    const rename = document.createElement("button");
-    rename.type = "button";
-    rename.className = "drawer-row-rename";
-    rename.setAttribute("part", "drawer-row-rename");
-    rename.title = this.#strings.rename;
-    rename.setAttribute("aria-label", this.#strings.renameConversation);
-    rename.textContent = "✎";
+    const rename = iconButton(
+      "drawer-row-rename",
+      ICON_RENAME,
+      this.#strings.renameConversation,
+      this.#strings.rename,
+    );
     rename.addEventListener("click", () => this.#startRename(row, meta));
 
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "drawer-row-delete";
-    remove.setAttribute("part", "drawer-row-delete");
-    remove.title = this.#strings.delete;
-    remove.setAttribute("aria-label", this.#strings.deleteConversation);
-    remove.textContent = "🗑";
+    const remove = iconButton(
+      "drawer-row-delete",
+      ICON_DELETE,
+      this.#strings.deleteConversation,
+      this.#strings.delete,
+    );
     remove.addEventListener("click", () => this.#confirmDelete(row, meta));
 
     const actions = document.createElement("div");
@@ -491,19 +481,26 @@ export class ThreadDrawer {
     label.className = "drawer-confirm-label";
     label.setAttribute("part", "drawer-confirm-label");
     label.textContent = this.#strings.deletePrompt;
-    const yes = document.createElement("button");
-    yes.type = "button";
-    yes.className = "drawer-confirm-yes";
-    yes.setAttribute("part", "drawer-confirm-yes");
-    yes.textContent = this.#strings.delete;
+    const yes = textButton("drawer-confirm-yes", "drawer-confirm-yes", this.#strings.delete);
     yes.addEventListener("click", () => this.#callbacks.onDelete(meta.threadId));
-    const no = document.createElement("button");
-    no.type = "button";
-    no.className = "drawer-confirm-no";
-    no.setAttribute("part", "drawer-confirm-no");
-    no.textContent = this.#strings.cancel;
+    const no = textButton("drawer-confirm-no", "drawer-confirm-no", this.#strings.cancel);
     no.addEventListener("click", () => this.#renderList());
     confirm.append(label, yes, no);
     row.replaceChildren(confirm);
   }
+}
+
+/**
+ * A button that reads `glyph` alone, `label` its name and `title` its tooltip.
+ * The glyph is an author-written constant, so it is assigned as it is.
+ */
+function iconButton(name: string, glyph: string, label: string, title = label): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = name;
+  button.setAttribute("part", name);
+  button.title = title;
+  button.setAttribute("aria-label", label);
+  button.innerHTML = glyph;
+  return button;
 }

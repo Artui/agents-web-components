@@ -2,7 +2,7 @@ import { WIDGET_ERROR_EVENT } from "../constants.js";
 import type { AgUiWidget } from "./ag_ui_widget.js";
 import { placeButtons } from "./place_buttons.js";
 import type { CardQuestionText, WidgetErrorDetail, WidgetStrings } from "./types.js";
-import { button, markFailed, part, write } from "./utils.js";
+import { asQuestion, button, markFailed, part, write } from "./utils.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
 
 /** What the line under a question says, in whatever words the list has by then. */
@@ -54,11 +54,8 @@ export class CardQuestion {
       each.id = each.className;
     }
     this.#button.classList.add("of-list");
-    this.#question.classList.add("of-list", "consent");
-    this.#question.setAttribute("role", "group");
-    this.#question.setAttribute("aria-labelledby", this.#prompt.id);
-    this.#question.setAttribute("aria-describedby", this.#lines.map(({ id }) => id).join(" "));
-    this.#question.tabIndex = -1;
+    this.#question.classList.add("of-list");
+    asQuestion(this.#question, this.#prompt.id, this.#lines.map(({ id }) => id).join(" "));
     this.#question.hidden = true;
     this.#prompt.classList.add("question-prompt");
     this.#status.classList.add("question-status");

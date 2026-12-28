@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG, THREAD_EVENT } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { DetachedHttpAgent } from "../src/core/detached_http_agent.js";
+import { RunAnnouncer } from "../src/ui/progress/run_announcer.js";
 import recorded from "./fixtures/detached_runs.json";
 import queued from "./fixtures/queued_start.json";
 import {
@@ -414,11 +415,15 @@ describe("a start refused because a run holds the thread", () => {
       throw new Error("no composer");
     }
     input.value = "And another thing";
+    const said = vi.spyOn(RunAnnouncer.prototype, "announce");
     shadow(el).querySelector<HTMLButtonElement>(".send")?.click();
     await settle();
 
     expect(el.running).toBe(true);
     expect(shadow(el).querySelector(".queued-chip")?.textContent).toContain("And another thing");
+    // Sent at once, so nothing was said of it until the server's refusal parked it.
+    expect(said.mock.calls.filter(([text]) => text === "Waiting to send")).toHaveLength(1);
+    said.mockRestore();
     expect(server.starts_().length).toBe(2);
     replay?.push(rest);
     replay?.end();

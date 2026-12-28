@@ -19,6 +19,7 @@ export const ATTACHMENT_CHIP_STYLES: string = `
      the name. */
   box-sizing: border-box;
   max-width: 100%;
+  min-height: var(--_control-size-md);
   padding: 4px 8px;
   border: 1px solid var(--_border);
   border-radius: 999px;
@@ -44,7 +45,7 @@ export const ATTACHMENT_CHIP_STYLES: string = `
   opacity: 0.75;
 }
 
-.attachment-chip-icon .glyph {
+:is(.attachment-chip-icon, .attachment-chip-remove, .attachment-chip-retry) .glyph {
   width: 1.25em;
   height: 1.25em;
 }
@@ -84,14 +85,22 @@ export const ATTACHMENT_CHIP_STYLES: string = `
   transition: width 0.15s ease;
 }
 
+/* As tall as the chip's inside, which its least height keeps. */
 .attachment-chip-remove,
 .attachment-chip-retry {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
   border: none;
+  border-radius: 6px;
   background: none;
   color: inherit;
+  font: inherit;
   cursor: pointer;
   padding: 0;
-  line-height: 1;
   opacity: 0.7;
 }
 
