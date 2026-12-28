@@ -2,7 +2,7 @@ import { V8CoverageProvider } from "@vitest/coverage-v8/dist/provider.js";
 
 /** Give each range in a report read from JSON the end it had: a column of `null` was `Infinity`. */
 function restoreLineEnds(node) {
-  if (node === null || typeof node !== "object") {
+  if (typeof node !== "object") {
     return;
   }
   if (node.column === null) {

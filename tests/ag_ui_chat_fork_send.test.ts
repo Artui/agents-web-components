@@ -356,9 +356,13 @@ describe("a turn sent in a fork still on its first page", () => {
     expect(chat.waiting()).toEqual([]);
 
     open();
+    const turns = ["one", "ok", "instead", "go on", "ok"];
     await vi.waitFor(() => {
-      expect(chat.drawn()).toEqual(["one", "ok", "instead", "go on", "ok"]);
+      expect(chat.drawn()).toEqual(turns);
     });
+    // None is drawn twice after that.
+    await settle();
+    expect(chat.drawn()).toEqual(turns);
   });
 
   it("reads them once for a Retry", async () => {
