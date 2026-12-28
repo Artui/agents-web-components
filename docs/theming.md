@@ -79,7 +79,7 @@ On a delegated task the filled button is the next one to press: *Answer*, then *
 open. Above the composer a starter is an outlined choice, and a queued message has a dashed line in
 the colour of its muted text (`--ag-ui-muted`) and the corner of a bubble (`--ag-ui-msg-radius`),
 which `density="compact"` leaves as the theme has it. The marked row of the `/` and `@` menus has a
-bar in the accent on its left edge.
+bar in the accent on the edge its text starts at: the left one, or the right one under `dir="rtl"`.
 
 The default theme draws an attached file as a label, and *New chat* in the accent. `classic`, `code`,
 `soft` and `ledger` draw *New chat* in the text colour, fill an open *Steer* with grey and a pressed
@@ -123,7 +123,7 @@ The built-in themes:
 | `soft` | Rounded and tinted: surfaces and cards mixed from the accent, pill buttons and chips, a deep frame shadow. Violet by default. |
 | `ledger` | Dense and editorial: paper and ink, square corners, serif for what the agent says and monospace for the chrome. |
 | `classic` | The look before themes: the indigo header, the accent user bubble, the status pill and the round launcher. Its buttons, days, tool permissions, choice chips and files have one corner, `8px` (`6px` on a delegated task), and `--ag-ui-control-radius` sets it for all of them. A card that asks has a grey line with the accent along its top edge, and a label a `5px` corner. |
-| `code` | A dark terminal, in one scheme: monospace, a green accent, small corners, question cards with a green left edge, and labels written in brackets, `[Company]`, which a screen reader does not read out. |
+| `code` | A dark terminal, in one scheme: monospace, a green accent, small corners, question cards with a green edge where their text starts, and labels written in brackets, `[Company]`, which a screen reader does not read out. |
 
 **The default scheme is `light`, not `auto`**, because the widget sits on your page and only you
 know that page's scheme. A light admin screen on a machine in dark mode would otherwise get a dark

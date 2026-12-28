@@ -64,6 +64,12 @@ export const SKILLS_MENU_STYLES: string = `
   box-shadow: inset 3px 0 0 var(--_accent-text);
 }
 
+/* A shadow has no side that follows the text, so a right-to-left page turns it round. The
+   :where() leaves the weight of the rule as it was. */
+.skill-item[aria-selected="true"]:where(:dir(rtl)) {
+  box-shadow: inset -3px 0 0 var(--_accent-text);
+}
+
 .skill-item-title {
   font-weight: 600;
 }

@@ -71,12 +71,12 @@ export const CODE_STYLES: string = `
    grey with the rest once the card is answered. */
 :host([theme~="code"]) :is(.approval, .question, .confirm) {
   border-color: var(--_border);
-  border-left: 3px solid var(--_accent);
+  border-inline-start: 3px solid var(--_accent);
   border-radius: 3px;
 }
 
 :host([theme~="code"]) :is(.approval, .question)[data-resolved] {
-  border-left-color: var(--_border);
+  border-inline-start-color: var(--_border);
 }
 
 /* The clear line stays, for a page that colours it and for forced colours. */

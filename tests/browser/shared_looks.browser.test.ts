@@ -45,6 +45,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  document.documentElement.removeAttribute("dir");
   document.body.replaceChildren();
   document.head.querySelector("style[data-test]")?.remove();
 });
@@ -302,14 +303,20 @@ describe.each(DEFAULT_THEMES)("the default theme, as '%s'", (theme) => {
 });
 
 describe.each(EVERY)("the marked row of a menu, under theme '%s'", (theme) => {
-  it.each(["skills", "mentions"] as const)(
-    "has an accent bar on its left edge and its text where the others have it, in the %s",
-    async (kind) => {
+  it.each([
+    ["skills", "ltr", "3px"],
+    ["skills", "rtl", "-3px"],
+    ["mentions", "ltr", "3px"],
+    ["mentions", "rtl", "-3px"],
+  ] as const)(
+    "has an accent bar where its text starts and its text where the others have it, in the %s, %s",
+    async (kind, dir, offset) => {
+      document.documentElement.dir = dir;
       const el = await menu(kind, { theme });
       const marked = one(el, '.skill-item[aria-selected="true"]');
       const other = one(el, '.skill-item[aria-selected="false"]');
       const { backgroundColor, boxShadow, color } = getComputedStyle(marked);
-      expect(boxShadow).toBe(`${colour(el, "--_accent-text")} 3px 0px 0px 0px inset`);
+      expect(boxShadow).toBe(`${colour(el, "--_accent-text")} ${offset} 0px 0px 0px inset`);
       expect(getComputedStyle(other).boxShadow).toBe("none");
       expect([backgroundColor, color]).toEqual([colour(el, "--_hover"), colour(el, "--_fg")]);
       const text = document.createRange();
@@ -322,6 +329,8 @@ describe.each(EVERY)("the marked row of a menu, under theme '%s'", (theme) => {
       marked.setAttribute("aria-selected", "true");
       marked.style.color = "var(--_accent-text)";
       expect(inkContrast(marked)).toBeGreaterThanOrEqual(3);
+      pageSheet("ag-ui-chat::part(skill-item) { box-shadow: none; }");
+      expect(getComputedStyle(marked).boxShadow).toBe("none");
     },
   );
 });

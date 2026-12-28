@@ -54,6 +54,7 @@ beforeEach(() => {
 afterEach(async () => {
   await forceColours();
   vi.unstubAllGlobals();
+  document.documentElement.removeAttribute("dir");
   document.body.replaceChildren();
   document.head.querySelector("style[data-test]")?.remove();
 });
@@ -181,17 +182,26 @@ describe("the corners of theme 'code'", () => {
   });
 });
 
-describe("a question card under theme 'code'", () => {
+describe.each(["ltr", "rtl"] as const)("a question card under theme 'code', %s", (dir) => {
+  const [start, end] =
+    dir === "ltr"
+      ? (["borderLeft", "borderRight"] as const)
+      : (["borderRight", "borderLeft"] as const);
+
+  beforeEach(() => {
+    document.documentElement.dir = dir;
+  });
+
   it.each(["approval", "confirm", "question", "consent"] as const)(
-    "has a grey line and a 3px accent left edge: %s",
+    "has a grey line and a 3px accent edge where its text starts: %s",
     (kind) => {
       const el = asking(kind, code());
       const grey = `1px solid ${colour(el, "--_border")}`;
       expect(edges(one(el, ".approval, .confirm, .question"))).toEqual({
         borderTop: grey,
-        borderRight: grey,
+        [end]: grey,
         borderBottom: grey,
-        borderLeft: `3px solid ${colour(el, "--_accent")}`,
+        [start]: `3px solid ${colour(el, "--_accent")}`,
       });
     },
   );
@@ -200,9 +210,20 @@ describe("a question card under theme 'code'", () => {
     const el = asking(kind, code());
     const card = one(el, `.${kind}`);
     card.setAttribute("data-resolved", "");
-    expect(edges(card)["borderLeft"]).toBe(`3px solid ${colour(el, "--_border")}`);
+    expect(edges(card)[start]).toBe(`3px solid ${colour(el, "--_border")}`);
   });
 
+  it("gives way to a page's own border on the card's part", () => {
+    const sheet = document.createElement("style");
+    sheet.dataset["test"] = "";
+    sheet.textContent = "ag-ui-chat::part(approval) { border: 5px solid rgb(1, 2, 3); }";
+    document.head.append(sheet);
+    const card = one(asking("approval", code()), ".approval");
+    expect(new Set(Object.values(edges(card)))).toEqual(new Set(["5px solid rgb(1, 2, 3)"]));
+  });
+});
+
+describe("a question card under theme 'code'", () => {
   it("wraps a long German label inside a chat 280px wide", () => {
     const el = chat(code({}, 280));
     const long = "Aufenthaltsgenehmigung und Krankenversicherung gemeinsam verlängern";

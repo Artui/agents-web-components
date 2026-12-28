@@ -40,7 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   In every theme, the default one included:
 
   - A day, a tool permission and a choice chip get that wash under the pointer.
-  - The marked row of the `/` and `@` menus has a 3px accent bar on its left edge. Its text does not move.
+  - The marked row of the `/` and `@` menus has a 3px accent bar on the edge its text starts at: the left one, or the
+    right one under `dir="rtl"`. Its text does not move.
   - `density="compact"` no longer changes the corner of a queued message, only the bubbles'.
 
   `--ag-ui-control-radius` now sets the corner of the buttons in these four themes too, where it had no effect:
@@ -72,8 +73,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `classic`, and its question cards looked as if they had the focus. A host of `code` will notice:
 
   - The corners are 3px on every button, icon buttons and *Send* included, and on days, tool permissions, chips, fields,
-    tool cards and the message box. The panel, the message bubbles and the launcher keep theirs.
-  - An approval, a confirmation and a question have a grey line and a 3px left edge in the accent, where the whole line
+  tool cards and the message box. The panel, the message bubbles and the launcher keep theirs.
+  - An approval, a confirmation and a question have a grey line and a 3px edge in the accent where their text starts, where the whole line
     was the accent. The edge turns grey once the card is answered.
   - A label is written in brackets, `[Company]`, with no fill. The brackets are drawn by the stylesheet, so its text and
     what a screen reader says have not changed.
