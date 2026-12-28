@@ -54,14 +54,14 @@ export const CLASSIC_STYLES: string = `
 
 /* One corner for what is pressed or picked, a file and the title being renamed:
    the buttons read the same alias. */
-:host([theme~="classic"]) :is(.routine-day, .connector-seg, .attachment-chip, .drawer-rename-input),
+:host([theme~="classic"]) :is(.routine-day, .connector-seg, .attachment-chip, .drawer-rename-input, .mcp-app-view-exit),
 :host([theme~="classic"]) [data-display="chips"] [part~="a2ui-choice-picker-option"] {
   border-radius: var(--_control-radius);
 }
 
 /* These three took the panel's radius, so a host's own still rounds them. */
 :host([theme~="classic"]) :is(.drawer-new, .connect-row-button, .mcp-app-view-exit) {
-  border-radius: var(--ag-ui-control-radius, var(--ag-ui-radius, 8px));
+  --_control-radius: var(--ag-ui-control-radius, var(--ag-ui-radius, 8px));
 }
 
 /* A task's buttons are smaller, and so is their corner. */
