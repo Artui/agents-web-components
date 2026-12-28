@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -919,6 +919,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="What needs the user, across agents">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#answering-in-the-inbox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Answering in the inbox
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2155,6 +2172,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="What needs the user, across agents">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#answering-in-the-inbox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Answering in the inbox
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -2460,7 +2494,7 @@ polling or by SSE as <code>data-inbox-transport</code> says, and redraws on each
 <ul>
 <li><strong>What it counts.</strong> One row per conversation whose <code>status</code> is <code>waiting</code> with at least one
   interrupt. The badge's number is the number of rows, not of interrupts; a row parked on several
-  calls says how many more after its first. <strong><code>items</code></strong> <em>(read-only)</em> is the rows, in the
+  calls says how many more after its first, or words each when it is answered in place. <strong><code>items</code></strong> <em>(read-only)</em> is the rows, in the
   provider's order (newest first). The host carries <code>data-count</code>, and <code>data-empty</code> when nothing
   waits.</li>
 <li><strong>Binding.</strong> <code>agents</code> names the provider's <code>id</code>, looked up in the inbox's own root, so a badge
@@ -2473,7 +2507,8 @@ polling or by SSE as <code>data-inbox-transport</code> says, and redraws on each
   whether the popover is open. <code>list</code> draws the list alone, with its empty text and no badge.</li>
 <li><strong>Each row</strong> names the conversation (<code>untitled</code> when it has none) and its agent, then what it
   waits on: <code>approval</code> (marked <code>destructive</code> unless the server says <code>destructive: false</code>),
-  <code>question</code>, or <code>external</code> for any other kind, followed by the interrupt's message.</li>
+  <code>question</code>, or <code>external</code> for any other kind, followed by the interrupt's message on one line,
+  cut where the row ends. A row <a href="#answering-in-the-inbox">answered in place</a> shows its text whole.</li>
 <li><strong>Row detail.</strong> Under <strong><code>data-row-detail</code></strong> (<code>rowDetail</code>) each row also shows the time it last
   changed (part <code>row-time</code>) beside its title, in the popover and in the list alike, in the
   inbox's own <code>justNow</code> ... <code>weeksAgo</code> strings (<code>{n}</code> is the count), cut as <code>&lt;ag-ui-threads&gt;</code>
@@ -2496,7 +2531,8 @@ polling or by SSE as <code>data-inbox-transport</code> says, and redraws on each
   <code>InboxItem</code> (its <code>threadId</code>, <code>agentId</code>, <code>title</code>, <code>updatedAt</code>, <code>interrupts</code>) and the node it
   returns goes inside the row's button in place of the mark, title, agent, time and summary, so
   the row still opens its conversation on a click and keeps its Approve and Deny. Return <code>null</code> to
-  draw the built-in row; set the property to <code>null</code> to stop. Since the node sits inside a button,
+  draw the built-in row; set the property to <code>null</code> to stop. A row of yours that has Approve and
+  Deny shows only what you draw, so word every interrupt in it. Since the node sits inside a button,
   give it no controls of its own, and a time in it is yours to keep current.
 - <strong>Slots.</strong> A child with <strong><code>slot="icon"</code></strong> replaces the badge's tray (an <code>&lt;svg&gt;</code> or <code>&lt;img&gt;</code> there
   is drawn at the tray's 20px; the tray is the fallback, so your navbar's own icon set can supply
@@ -2534,7 +2570,7 @@ polling or by SSE as <code>data-inbox-transport</code> says, and redraws on each
   <code>approve</code>, <code>deny</code>, <code>answerFailed</code>, and the times' <code>justNow</code>, <code>minutesAgo</code>, <code>hoursAgo</code>,
   <code>daysAgo</code>, <code>weeksAgo</code> with <code>{n}</code>), merged over the English.
 - <strong>Styling.</strong> Parts <code>badge</code>, <code>icon</code> (the built-in tray only), <code>count</code>, <code>panel</code>, <code>heading</code>,
-  <code>list</code>, <code>row</code>, <code>row-button</code>, <code>mark</code>, <code>agent</code>, <code>row-time</code>, <code>summary</code>, <code>destructive</code>, <code>actions</code>,
+  <code>list</code>, <code>row</code>, <code>row-button</code>, <code>mark</code>, <code>agent</code>, <code>row-time</code>, <code>summary</code>, <code>destructive</code>, <code>wording</code>, <code>actions</code>,
   <code>approve-button</code>, <code>deny-button</code>, <code>answer-error</code>, <code>empty</code>, <code>footer</code>; slots <code>icon</code>, <code>empty</code>,
   <code>footer</code>. The chat's colour tokens apply, plus
   <code>--ag-ui-waiting</code> (the count and the marks), <code>--ag-ui-danger</code> (a destructive approval) and the
@@ -2546,6 +2582,13 @@ polling or by SSE as <code>data-inbox-transport</code> says, and redraws on each
   <code>z-index</code> above the chat's, or place the badge outside it.</p>
 <p>The main <code>/bundle</code> does not carry the element. Without a build step, load <code>/inbox/bundle</code> beside
 it; it inlines neither the chat nor the provider, which come from <code>/bundle</code>.</p>
+<h3 id="answering-in-the-inbox">Answering in the inbox<a class="headerlink" href="#answering-in-the-inbox" title="Permanent link">&para;</a></h3>
+<p>What is answered is shown whole. A row with Approve and Deny has the full text of every call they
+answer above them (part <code>wording</code>): its <code>x-confirm</code>, else its message, with its line breaks, and
+numbered when there are several. One longer than nine lines scrolls in a box of its own, so the
+other rows stay in reach. Tab stops on that box and the arrow keys scroll it, and a redraw keeps the
+place. The text is beside the row's button, so it can be selected, and a click on it does not open
+the conversation.</p>
 
 
 

@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1868,6 +1868,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-accent-and-the-status-colours-as-text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The accent and the status colours as text
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#keeping-a-brand-accent-on-the-header" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2522,6 +2533,17 @@
     <span class="md-ellipsis">
       
         Text on the danger colour
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-accent-and-the-status-colours-as-text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The accent and the status colours as text
       
     </span>
   </a>
@@ -3207,6 +3229,40 @@ white in light and near-black in dark, so set <code>--ag-ui-on-danger</code> you
 <code>--ag-ui-badge-bg</code> is a gradient, no text colour can be worked out from it and the text takes the
 colour of what is around it, so set <code>--ag-ui-on-accent</code>, <code>--ag-ui-on-danger</code> or <code>--ag-ui-badge-fg</code> as
 well.</p>
+<h3 id="the-accent-and-the-status-colours-as-text">The accent and the status colours as text<a class="headerlink" href="#the-accent-and-the-status-colours-as-text" title="Permanent link">&para;</a></h3>
+<p>The component also writes in the accent, the danger and the success colour: a link, <em>New chat</em>, <em>View raw</em>,
+<em>Delete</em>, a failed file, a status word or its mark. A brand's colour is often too pale for that on a light
+panel, or too deep on a dark one. So when you set <code>--ag-ui-accent</code>, <code>--ag-ui-danger</code> or
+<code>--ag-ui-success</code>, the text takes a shade made from your colour, darker on a light panel and lighter on a
+dark one, that holds 4.5:1 on the panel and on a row under the pointer.</p>
+<ul>
+<li><strong>It covers</strong> <code>&lt;ag-ui-chat&gt;</code>, <code>&lt;ag-ui-answer&gt;</code> and the standalone skills, routines and connectors editors.
+  <code>&lt;ag-ui-threads&gt;</code> (a conversation's mark, <em>Delete</em> under the pointer), <code>&lt;ag-ui-inbox&gt;</code> (<em>destructive</em>, a
+  failed answer), <code>&lt;ag-ui-widget&gt;</code> and the error messages of an A2UI surface draw your colour as you gave it, so
+  pick one that reads on their panel, or style the part.</li>
+<li><strong>A colour at or below a WCAG relative luminance of 0.135 on a light panel, or at or above 0.33 on a dark
+  one, is drawn exactly as you gave it.</strong> Any other takes a shade. The limits leave room for a row under the
+  pointer, so that takes in some colours that already read, which are drawn slightly darker or lighter:
+  <code>#2563eb</code> and <code>#6b6b6b</code> on white, <code>#6c8cff</code> on a dark panel.</li>
+<li><strong>It is made for a panel that is nearly white or nearly black, and for sRGB colours.</strong> On a mid-tone panel
+  (<code>#444444</code>, <code>#d0d0d0</code>) it reads better than your colour but can stay under 4.5:1, and a wide-gamut colour
+  can fall just short of it.</li>
+<li><strong>A fill keeps the colour itself</strong>, and <code>--ag-ui-on-accent</code> and <code>--ag-ui-on-danger</code> the text on it.</li>
+<li><strong>The panel is told from its text</strong>, <code>--ag-ui-fg</code>, not from the scheme word, so a dark panel made of your
+  own colours gets the lighter shade. Its text has to be light for that: under a mid-grey such as <code>#808080</code>
+  the panel is taken for a light one.</li>
+<li><strong><code>--ag-ui-accent-ink</code>, <code>--ag-ui-tool-fg</code> and <code>--ag-ui-muted</code> are drawn as you give them.</strong> Unset, the
+  first two follow the shade: the ink is 82% of it, and in <code>classic</code> and <code>code</code> a tool's name is the shade.</li>
+<li>To give one place another colour, style its <a href="#parts-and-slots">part</a>, which outranks all of this.</li>
+</ul>
+<p>It is computed with relative colour syntax, so the browsers without it (see <a href="#text-on-the-accent">the fallback</a>)
+draw your colour as text the way you gave it.</p>
+<p><code>classic</code> and <code>code</code> fill with one red, too dark for text on their dark panels, so they write in a lighter
+one: <code>#f87171</code> in <code>classic dark</code> and <code>#ff7b72</code> in <code>code</code>. <code>classic dark</code> writes its indigo as <code>#a5a0ff</code>.</p>
+<p><code>classic</code> draws the light header and the launcher in the accent, so their text is picked from it, white or
+black, as on a filled button. If you set <code>--ag-ui-header-bg</code> or <code>--ag-ui-launcher-bg</code>, the text on it stays
+white until you set <code>--ag-ui-header-fg</code> or <code>--ag-ui-launcher-fg</code>. This needs a style query as well (Chrome
+111, Safari 18, Firefox 151); without one the text is white.</p>
 <h3 id="keeping-a-brand-accent-on-the-header">Keeping a brand accent on the header<a class="headerlink" href="#keeping-a-brand-accent-on-the-header" title="Permanent link">&para;</a></h3>
 <p>Quiet draws the header, the launcher and the tool names in the panel's own colours, so a host that
 sets only <code>--ag-ui-accent</code> gets a neutral header. To put the accent back without leaving Quiet, set
