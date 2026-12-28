@@ -187,9 +187,8 @@ describe("connectors (real browser)", () => {
       readOnly.find((one) => one.textContent?.startsWith(name)) as HTMLElement;
     const muted = getComputedStyle(q(el, ".skill-row-meta")).color;
     const off = status("Calendar");
-    expect(getComputedStyle(off.querySelector(".skill-row-name") as HTMLElement).opacity).toBe(
-      "0.6",
-    );
+    const name = getComputedStyle(off.querySelector(".skill-row-name") as HTMLElement);
+    expect([name.color, name.opacity]).toEqual([muted, "1"]);
     const asks = off.querySelector(".connector-status") as HTMLElement;
     expect(getComputedStyle(asks).color).not.toBe(muted);
     const missing = status("Team chat").querySelector(".connector-status") as HTMLElement;
