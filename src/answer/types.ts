@@ -48,13 +48,7 @@ export type AnswerStringsInput = Partial<AnswerStrings>;
  * answer stopped while written, its partial text kept.
  */
 export type AnswerState =
-  | "idle"
-  | "loading"
-  | "generating"
-  | "done"
-  | "failed"
-  | "empty"
-  | "stopped";
+  "idle" | "loading" | "generating" | "done" | "failed" | "empty" | "stopped";
 
 /** What every answer lifecycle event carries: the element's state and the latest body's fields. */
 export interface AnswerEventDetail {

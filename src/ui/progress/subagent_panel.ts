@@ -11,8 +11,7 @@ const TASK_TEXT_LIMIT = 8000;
 
 /** What the reply field sends: a steer, or an answer to the question open when it opened. */
 type ReplyMode =
-  | { readonly kind: "steer" }
-  | { readonly kind: "answer"; readonly questionId: string };
+  { readonly kind: "steer" } | { readonly kind: "answer"; readonly questionId: string };
 
 /** Refusal reasons that mean the task is no longer there to control. */
 const GONE: ReadonlySet<string> = new Set(["not_running", "no_task", "no_run", "no_delegation"]);

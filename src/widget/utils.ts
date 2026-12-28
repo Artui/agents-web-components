@@ -44,7 +44,7 @@ export const UNANSWERED = { body: null, status: null, retryAfter: null } as cons
 export async function inTime<T>(
   signal: AbortSignal,
   ask: (signal: AbortSignal) => Promise<T>,
-  none: T,
+  none: NoInfer<T>,
   ms: number = ANSWER_TIMEOUT_MS,
 ): Promise<T> {
   const own = new AbortController();
