@@ -2,8 +2,8 @@ import { readableOn } from "../shell/readable_on.js";
 
 const ON_ACCENT = readableOn("var(--_accent)");
 
-// The classic theme's contrast fixes. Classic's structure is the base
-// stylesheet, so this holds only what it took to bring the old look to AA.
+// The classic theme's own look over the base stylesheet, which is its structure:
+// its corners, its question cards, its labels, and what brings its text to AA.
 export const CLASSIC_STYLES: string = `
 /* ── Classic ──────────────────────────────────────────────────────────────
    The status pill draws its state's colour on a grey wash, which measured
@@ -50,5 +50,46 @@ export const CLASSIC_STYLES: string = `
 :host([theme~="classic"]) .input::placeholder {
   color: var(--_muted);
   opacity: 1;
+}
+
+/* One corner for what is pressed or picked, a file and the title being renamed:
+   the buttons read the same alias. */
+:host([theme~="classic"]) :is(.routine-day, .connector-seg, .attachment-chip, .drawer-rename-input),
+:host([theme~="classic"]) [data-display="chips"] [part~="a2ui-choice-picker-option"] {
+  border-radius: var(--_control-radius);
+}
+
+/* These three took the panel's radius, so a host's own still rounds them. */
+:host([theme~="classic"]) :is(.drawer-new, .connect-row-button, .mcp-app-view-exit) {
+  border-radius: var(--ag-ui-control-radius, var(--ag-ui-radius, 8px));
+}
+
+/* A task's buttons are smaller, and so is their corner. */
+:host([theme~="classic"]) :is(.subagent-actions, .subagent-reply) {
+  --_control-radius: var(--ag-ui-control-radius, 6px);
+}
+
+/* A card that asks: an accent line all round read as focus, so only the top edge
+   has the accent, until it is answered. */
+:host([theme~="classic"]) :is(.approval, .confirm, .question) {
+  border-color: var(--_border);
+  border-top-width: 3px;
+  border-radius: 12px;
+}
+
+:host([theme~="classic"]) :is(.approval, .confirm, .question):not([data-resolved]) {
+  border-top-color: var(--_accent-text);
+}
+
+/* Squarer than a button, so that a label is not taken for one. The scope's indigo
+   is pulled to the text colour: on its tint, on a row under the pointer, the plain
+   one is at 4.5:1 and a host's own accent below it. */
+:host([theme~="classic"]) :is(.skill-row-scope, .connector-tag, .routine-destructive) {
+  padding-inline: 7px;
+  border-radius: 5px;
+}
+
+:host([theme~="classic"]) .skill-row-scope {
+  color: color-mix(in oklch, var(--_accent-text) 80%, var(--_fg));
 }
 `;

@@ -121,7 +121,7 @@ The built-in themes:
 | `quiet` | The default. Neutral graphite on white, no bubble for the agent's turn, hairlines, status as an icon. Set one brand accent and the user's turn, the send button and the links follow it. |
 | `soft` | Rounded and tinted: surfaces mixed from the accent, pill chips, a deep frame shadow. Violet by default. |
 | `ledger` | Dense and editorial: paper and ink, square corners, serif for what the agent says and monospace for the chrome. |
-| `classic` | The look before themes: the indigo header, the accent user bubble, the status pill and the round launcher. Pin it to keep that look. |
+| `classic` | The look before themes: the indigo header, the accent user bubble, the status pill and the round launcher. Its buttons, days, tool permissions, choice chips and files have one corner, `8px` (`6px` on a delegated task), and `--ag-ui-control-radius` sets it for all of them. A card that asks has a grey line with the accent along its top edge, and a label a `5px` corner. |
 
 **The default scheme is `light`, not `auto`**, because the widget sits on your page and only you
 know that page's scheme. A light admin screen on a machine in dark mode would otherwise get a dark
@@ -188,7 +188,7 @@ and set a mid-tone accent, set `--ag-ui-on-accent` yourself. There is no script 
 
 `--ag-ui-on-danger` is the text on a filled danger button, such as the *Delete* that confirms. Unset,
 it is white in the light scheme and near-black (`#111111`) in the dark one, whose danger colour is a
-light red; `classic` has one danger colour and keeps white. Once you set `--ag-ui-danger` it is
+light red. Once you set `--ag-ui-danger` it is
 white in both schemes, so set `--ag-ui-on-danger` too when your danger colour is a light one. The
 count on an unread badge (`--ag-ui-badge-fg`) follows the same rule, and is white once you set
 `--ag-ui-badge-bg`. The filled button that confirms in the Skills, Routines and Connectors editors is
@@ -231,8 +231,8 @@ dark one, that holds 4.5:1 on the panel and on a row under the pointer.
 It is computed with relative colour syntax, so the browsers without it (see [the fallback](#text-on-the-accent))
 draw your colour as text the way you gave it.
 
-`classic` and `code` fill with one red, too dark for text on their dark panels, so they write in a lighter
-one: `#f87171` in `classic dark` and `#ff7b72` in `code`. `classic dark` writes its indigo as `#a5a0ff`.
+`code` fills with a red too dark for text on its dark panel, so it writes in a lighter one, `#ff7b72`.
+`classic dark` writes in one light red and fills with it, `#f87171`, and writes its indigo as `#a5a0ff`.
 
 `classic` draws the light header and the launcher in the accent, so their text is picked from it, white or
 black, as on a filled button. If you set `--ag-ui-header-bg` or `--ag-ui-launcher-bg`, the text on it stays

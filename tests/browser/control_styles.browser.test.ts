@@ -652,7 +652,8 @@ describe.each(["chat", "standalone"] as const)("the editors' checkboxes, in the 
 describe.each(OTHER_THEMES)("the corner theme '%s' keeps", (theme) => {
   it("is 6px on an editor's button, where the theme sets none", async () => {
     const el = await sharedSkill("chat", theme);
-    expect(looks(one(el, "[part~='skill-save']")).radius).toBe("6px");
+    const corner = theme.startsWith("classic") ? "8px" : "6px";
+    expect(looks(one(el, "[part~='skill-save']")).radius).toBe(corner);
   });
 });
 
