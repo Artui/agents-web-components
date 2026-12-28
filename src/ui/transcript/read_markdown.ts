@@ -66,7 +66,7 @@ const REST_COPIED = 1 / 128;
  * What going back over the marks before one that may open emphasis costs, for each. The parser does so at
  * each such mark, to find where the run it is in starts.
  */
-const RUN_BEHIND = 1 / 16;
+const RUN_BEHIND = 1 / 4;
 
 /**
  * A run of spaces that is slow to read whole, and the length of the pieces it is cut into. The parser's
