@@ -122,6 +122,14 @@ export async function connectorTools(options: Options = {}, where?: Where): Prom
   return el;
 }
 
+/** A connector's screen, with the question its Remove asks open. */
+export async function connectorRemove(options: Options = {}, where?: Where): Promise<HTMLElement> {
+  const el = await connectorTools(options, where);
+  one(el, "[part~='connector-remove']").click();
+  await expect.poll(() => all(el, "[part~='connector-remove-question']").length).toBe(1);
+  return el;
+}
+
 /** A chat with one answer under which the first thumb is pressed. */
 export async function thumbs(options: Options = {}): Promise<AgUiChat> {
   const el = chat(options, { endpoint: "/agent/", "data-message-actions": "copy,feedback" });
@@ -175,11 +183,16 @@ export async function menu(kind: "skills" | "mentions", options: Options = {}): 
     "data-mentions-url": "/agent/mentions/",
   });
   const input = one(el, ".input") as HTMLTextAreaElement;
+  const rows = () => all(el, ".skill-item").length;
+  // Typed again while the triggers are on their way, and not once the rows are there: that searches anew.
   const type = () => {
+    if (rows() === 3) {
+      return 3;
+    }
     input.value = kind === "skills" ? "/" : "@";
     input.setSelectionRange(1, 1);
     input.dispatchEvent(new Event("input", { bubbles: true }));
-    return all(el, ".skill-item").length;
+    return rows();
   };
   await expect.poll(type, { interval: 400, timeout: 5000 }).toBe(3);
   return el;

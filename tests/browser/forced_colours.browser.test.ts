@@ -6,10 +6,14 @@ import { CONNECTORS_STYLES } from "../../src/connectors/connectors_styles.js";
 import { defineChat } from "../../src/core/define_chat.js";
 import { INBOX_STYLES } from "../../src/inbox/inbox_styles.js";
 import { THREADS_STYLES } from "../../src/threads/threads_styles.js";
+import { SKILLS_MENU_STYLES } from "../../src/ui/composer/skills_menu_styles.js";
 import { HISTORY_STYLES } from "../../src/ui/history/history_styles.js";
+import { TOOL_GROUP_STYLES } from "../../src/ui/progress/tool_group_styles.js";
+import { TOOL_STEP_STYLES } from "../../src/ui/progress/tool_step_styles.js";
 import { ROUTINES_STYLES } from "../../src/ui/routines/routines_styles.js";
 import { BUTTON_STYLES } from "../../src/ui/shell/button_styles.js";
 import { CONTROL_STYLES } from "../../src/ui/shell/control_styles.js";
+import { MODERN_STYLES } from "../../src/ui/themes/modern_styles.js";
 import { QUIET_STYLES } from "../../src/ui/themes/quiet_styles.js";
 import { MESSAGE_ACTION_STYLES } from "../../src/ui/transcript/message_action_styles.js";
 import { WIDGET_STYLES } from "../../src/widget/widget_styles.js";
@@ -28,11 +32,15 @@ import {
 } from "../helpers/forced_colours.js";
 import {
   badge,
+  connectorRemove,
   connectorTools,
   editor,
+  menu,
   placesFetch,
   routineForm,
+  steps,
   thumbs,
+  unread,
 } from "../helpers/forced_places.js";
 import {
   answer,
@@ -70,6 +78,22 @@ afterEach(async () => {
   document.head.querySelector("style[data-test]")?.remove();
   vi.unstubAllGlobals();
 });
+
+/** What `row` holds is drawn on the row's fill, in its ink. */
+function expectWithin(row: HTMLElement): void {
+  const held = [...row.querySelectorAll<HTMLElement>("*")];
+  expect(held.length).toBeGreaterThan(1);
+  for (const each of held) {
+    const { fill, ink } = looks(each);
+    expect([isClear(fill), ink]).toEqual([true, looks(row).ink]);
+  }
+}
+
+/** The fill of an icon's `pseudo`, or of the icon itself, that its mask cuts the mark out of. */
+const markOf = (icon: HTMLElement, pseudo?: string) => {
+  const { backgroundColor, maskImage } = getComputedStyle(icon, pseudo);
+  return { fill: backgroundColor, masked: maskImage !== "none" };
+};
 
 /** A rule of the page's own. */
 function pageSheet(css: string): void {
@@ -110,6 +134,120 @@ describe.each(THEMES)("a chosen item, under theme '%s'", (theme) => {
     for (const el of [await thumbs({ theme }), answered]) {
       expectToldApart(one(el, `.message-action${PRESSED}`), one(el, `.message-action${UNPRESSED}`));
     }
+  });
+});
+
+describe.each(THEMES)("a row of a list, under theme '%s'", (theme) => {
+  it("is told apart as the open conversation of the history drawer", async () => {
+    const el = await drawer({ theme });
+    const open = one(el, ".drawer-row--active .drawer-row-select");
+    // As a conversation that a routine started has it, on a fill of its own.
+    const badged = document.createElement("span");
+    badged.className = "drawer-row-routine";
+    open.append(badged);
+    expectToldApart(open, one(el, ".drawer-row:not(.drawer-row--active) .drawer-row-select"));
+    expectWithin(open);
+  });
+
+  it.each(["skills", "mentions"] as const)(
+    "is told apart as the active one of the %s",
+    async (kind) => {
+      const el = await menu(kind, { theme });
+      const active = one(el, '.skill-item[aria-selected="true"]');
+      expectToldApart(active, one(el, '.skill-item[aria-selected="false"]'));
+      expectWithin(active);
+    },
+  );
+});
+
+describe.each(THEMES)("the marks of a run's calls, under theme '%s'", (theme) => {
+  it("are drawn on the folded row, with its chevron", async () => {
+    const el = await steps({ theme });
+    const [group, icon] = [one(el, ".tool-group"), one(el, ".tool-group-icon")];
+    const drawn = ["done", "error", "waiting"].map((state) => {
+      group.dataset["state"] = state;
+      return markOf(icon);
+    });
+    const fill = system("CanvasText");
+    expect(drawn).toEqual([true, true, false].map((masked) => ({ fill, masked })));
+    expect(markOf(one(el, ".tool-group-chevron"))).toEqual({ fill, masked: true });
+    group.dataset["state"] = "running";
+    expect(isClear(markOf(icon).fill)).toBe(true);
+    expect(getComputedStyle(icon).borderTopColor).toBe(system("Canvas"));
+    expect(getComputedStyle(icon).borderLeftColor).not.toBe(system("Canvas"));
+  });
+
+  it("are drawn on each call's card", async () => {
+    const el = await steps({ theme });
+    const icon = (status: string) => one(el, `[data-status="${status}"] .tool-call-icon`);
+    for (const status of ["done", "error", "declined", "interrupted"]) {
+      const { fill, masked } = markOf(icon(status), "::before");
+      const glyph = getComputedStyle(icon(status), "::before").content;
+      // A mask over a fill, or a glyph in the text's colour with nothing behind it.
+      expect(masked ? fill : isClear(fill)).toBe(masked ? system("CanvasText") : true);
+      expect(glyph === '""').toBe(masked);
+    }
+    expect(markOf(icon("deferred")).fill).toBe(system("CanvasText"));
+    expect(getComputedStyle(icon("pending")).borderTopColor).toBe(system("Canvas"));
+    expect(getComputedStyle(icon("pending")).borderLeftColor).not.toBe(system("Canvas"));
+  });
+
+  it("tell a sub-agent that works from one that waits for an answer", async () => {
+    const el = await steps({ theme });
+    const panel = document.createElement("div");
+    panel.className = "subagent";
+    panel.dataset["phase"] = "running";
+    const icon = document.createElement("span");
+    icon.className = "subagent-icon";
+    panel.append(icon);
+    one(el, ".messages").append(panel);
+    expect(getComputedStyle(icon).borderTopColor).toBe(system("Canvas"));
+    panel.toggleAttribute("data-awaiting-answer", true);
+    expectLine(icon);
+  });
+});
+
+describe.each(THEMES)("a question and a failure of an editor, under theme '%s'", (theme) => {
+  it.each(["chat", "standalone"] as const)(
+    "keep the box of what Remove asks, in the %s",
+    async (where) => {
+      const el = await connectorRemove({ theme }, where);
+      const box = one(el, "[part~='connector-remove-question']");
+      const agree = one(el, "[part~='connector-remove-agree']");
+      const cancel = one(el, ".connector-question .skill-editor-btn--ghost");
+      const edge = () => {
+        const { outlineColor, outlineStyle, outlineWidth } = getComputedStyle(box);
+        expect(isClear(outlineColor)).toBe(false);
+        expect(outlineColor).not.toBe(system("Canvas"));
+        return `${outlineWidth} ${outlineStyle}`;
+      };
+      // Opened with a key, the box itself has the focus, and a wider ring.
+      await userEvent.keyboard("{Tab}");
+      box.focus();
+      expect(edge()).toBe("2px solid");
+      agree.focus();
+      expect(edge()).toBe("1px solid");
+      for (const each of [agree, cancel]) {
+        expectLine(each);
+        await expectHover(each);
+        const { opacity } = getComputedStyle(each);
+        each.setAttribute("aria-disabled", "true");
+        expect([opacity, getComputedStyle(each).opacity]).toEqual(["1", "0.5"]);
+      }
+    },
+  );
+
+  it("keep Try again a button, which looks different while it waits", async () => {
+    const el = await unread("connectors", { theme });
+    const retry = one(el, "[part~='editor-retry']");
+    expectReadable(one(el, "[part~='editor-unavailable']"));
+    expectLine(retry);
+    await expectHover(retry);
+    const { ink } = looks(retry);
+    retry.setAttribute("aria-disabled", "true");
+    expect(getComputedStyle(retry).opacity).toBe("0.5");
+    await userEvent.hover(retry);
+    expect(looks(retry).ink).toBe(ink);
   });
 });
 
@@ -269,6 +407,17 @@ describe.each(PALETTES)("in the %s palette", (palette) => {
     await expectHover(one(list, ".confirm .yes"));
   });
 
+  it("the focus shows on the open conversation of the history drawer", async () => {
+    const open = one(await drawer(), ".drawer-row--active .drawer-row-select");
+    await userEvent.keyboard("{Tab}");
+    open.focus();
+    expect(getComputedStyle(open)).toMatchObject({
+      outlineColor: system("HighlightText"),
+      outlineOffset: "-3px",
+    });
+    expect(getComputedStyle(open).outlineStyle).not.toBe("none");
+  });
+
   it("the focus shows on a chosen segment and a pressed thumb", async () => {
     const segment = one(await connectorTools(), `.connector-seg-btn${PRESSED}`);
     const thumb = one(await thumbs(), `.message-action${PRESSED}`);
@@ -303,6 +452,10 @@ describe("the sheets", () => {
     QUIET_STYLES,
     MESSAGE_ACTION_STYLES,
     WIDGET_STYLES,
+    SKILLS_MENU_STYLES,
+    TOOL_GROUP_STYLES,
+    TOOL_STEP_STYLES,
+    MODERN_STYLES,
   };
 
   it.each(Object.entries(SHEETS))(
@@ -322,8 +475,7 @@ describe("the sheets", () => {
       );
       const SYSTEM =
         /\b(?:Highlight|HighlightText|Canvas|CanvasText|ButtonText)\b|forced-color-adjust/i;
-      // The drawer's Delete takes a width back, and the colour is the browser's.
-      expect(forced).toMatch(css === HISTORY_STYLES ? /border-width: 1px/ : SYSTEM);
+      expect(forced).toMatch(SYSTEM);
       expect(rest).not.toMatch(SYSTEM);
     },
   );
@@ -348,6 +500,17 @@ describe("a page's own tokens and parts", () => {
     expect(looks(one(el, MAIN)).radius).toBe("3px");
     await forceColours();
     expect(looks(one(el, MAIN))).toMatchObject({ fill: "rgb(238, 238, 238)", radius: "3px" });
+  });
+
+  it("give way inside an active row, and hold there without forced colours", async () => {
+    pageSheet("ag-ui-chat::part(skill-item-desc) { background: #eeeeee; color: #111111; }");
+    const el = await menu("skills");
+    expectWithin(one(el, '.skill-item[aria-selected="true"]'));
+    await forceColours();
+    expect(looks(one(el, ".skill-item-desc"))).toMatchObject({
+      fill: "rgb(238, 238, 238)",
+      ink: "rgb(17, 17, 17)",
+    });
   });
 
   it("keep a page's system colours on a mark, a label and the badge", async () => {

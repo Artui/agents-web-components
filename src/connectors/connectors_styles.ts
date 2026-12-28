@@ -255,7 +255,7 @@ ${THEME_HOST.quiet} .skill-row:is([data-status="auth"], [data-status="sign-in"],
   }
 }
 
-/* The question an editor's Sign out asks, last in the body, over the footer. */
+/* The question an editor's Sign out or Remove asks, last in the body, over the footer. */
 .connector-question {
   margin-top: 12px;
 }
