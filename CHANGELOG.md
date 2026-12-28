@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Remove asks before it deletes a connector.** One press on a connector's screen deleted it and its sign-in,
+  everyone's where the credential is shared. *Remove* now opens a question over the footer, as *Sign out* of a shared
+  credential does, and sends nothing until the person agrees; *Cancel* and *Escape* return the focus to *Remove*. Where
+  the credential is everyone's, the question says that everyone loses the connector. Only one of the two questions is
+  open at a time. Until the server answers, the screen's other writes wait for the removal, as they do for a sign-out,
+  and an answer that comes after the person went back to the list is said there:
+  [What it shows](https://artui.github.io/agents-web-components/connectors/#what-it-shows).
+
+  Host opt-in: none for the question. A host that sets its own strings owes `connectorRemovePrompt`,
+  `connectorRemoveBody`, `connectorRemoveSharedPrompt` and `connectorRemoveSharedBody`; without them the question is in
+  English. The new parts are `connector-remove-question`, `connector-remove-prompt`, `connector-remove-note` and
+  `connector-remove-agree`. A page's own test that presses *Remove* has to agree as well.
+
 - **An open widget card follows an update of its widget.** The widgets contract has an optional `version`, on the
   fetch and on both legs of a refresh. Where a refresh answers another one than the card was drawn from,
   `<ag-ui-widget>` takes none of it and loads the widget again, so new data is no longer written into the old
