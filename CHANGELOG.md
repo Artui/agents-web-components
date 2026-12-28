@@ -18,6 +18,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A page tool runs once when the server is slow to let go of the run that called it.** With `data-detach-runs`, the
+  request that carries the tool's result could be refused with a `409` naming the run just finished. The chat joined that
+  run, and its replay ran the tool again, or asked again for an approval. It now makes the same request once more, a
+  quarter second later, and shows the error if that is refused too. A `409` that names another run still joins it:
+  [Runs that outlive their connection](https://artui.github.io/agents-web-components/concepts/#runs-that-outlive-their-connection).
+
+  Host opt-in: none.
+- **Host code that acts while a refused question joins a run leaves the right thread behind.** Three cases, all with
+  `data-detach-runs`. An activity renderer that calls `newChat()` no longer has the rest of the old thread, and a waiting
+  row that stayed, drawn into the new chat. A new question is kept at the end of its thread when a renderer stops the run
+  or removes the chat, where it was lost. A question stopped by the conversation store's save no longer goes back to the
+  queue and out again.
+
+  Host opt-in: none.
 - **A label on a row under the pointer holds 4.5:1 in Chrome 161.** A skill's scope, a connector's tag and a routine's
   destructive mark stood at 4.48:1 there in the default theme. The wash behind them is now 9% of their ink (it was 10%).
 
