@@ -1861,6 +1861,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-editor-elements-own-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The editor elements' own keys
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2051,6 +2062,17 @@
     <span class="md-ellipsis">
       
         Every key
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-editor-elements-own-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The editor elements' own keys
       
     </span>
   </a>
@@ -3754,7 +3776,7 @@ badge.</p>
 <tr>
 <td><code>approvalToolAsks</code></td>
 <td><code>Every call to this tool asks you first.</code></td>
-<td>In the approval card of a connector's tool the user may not always allow, where the box would be.</td>
+<td>In a connector's approval card, where the box would be: the tool may not always be allowed.</td>
 </tr>
 <tr>
 <td><code>approvalAlwaysAllow</code></td>
@@ -4119,7 +4141,12 @@ badge.</p>
 <tr>
 <td><code>connectorAlwaysForbidden</code></td>
 <td><code>Every call to a connector tool asks you first: always allow is turned off here.</code></td>
-<td>The host's rule, shown where its policy forbids always allow.</td>
+<td>The host's rule, shown where its policy forbids always allow for every tool.</td>
+</tr>
+<tr>
+<td><code>connectorAlwaysSomeForbidden</code></td>
+<td><code>Each call asks you first. Always allow skips the question for that tool only, and is turned off here for some of these tools.</code></td>
+<td>The host's rule where its policy forbids always allow for only some of the listed tools.</td>
 </tr>
 <tr>
 <td><code>connectorChangedNotice</code></td>
@@ -4180,6 +4207,26 @@ badge.</p>
 <td><code>connectorIsOff</code></td>
 <td><code>{name} is off; its sign-in and tools are kept</code></td>
 <td>The connectors panel.</td>
+</tr>
+<tr>
+<td><code>connectorRemovePrompt</code></td>
+<td><code>Remove {name}?</code></td>
+<td>The question an editor's Remove asks where each person signs in on their own: <code>{name}</code>.</td>
+</tr>
+<tr>
+<td><code>connectorRemoveBody</code></td>
+<td><code>Its sign-in and tool choices are deleted with it.</code></td>
+<td>Under that question: what is deleted with the connector.</td>
+</tr>
+<tr>
+<td><code>connectorRemoveSharedPrompt</code></td>
+<td><code>Remove {name} for everyone?</code></td>
+<td>The question Remove asks where the credential is everyone's: <code>{name}</code>.</td>
+</tr>
+<tr>
+<td><code>connectorRemoveSharedBody</code></td>
+<td><code>Everyone loses the connector, and its sign-in and tool choices are deleted with it.</code></td>
+<td>Under that question: that everyone loses the connector, and what is deleted with it.</td>
 </tr>
 <tr>
 <td><code>connectorRemoved</code></td>
@@ -4259,6 +4306,31 @@ badge.</p>
 </tbody>
 </table>
 <!-- strings-table:end -->
+
+<h2 id="the-editor-elements-own-keys">The editor elements' own keys<a class="headerlink" href="#the-editor-elements-own-keys" title="Permanent link">&para;</a></h2>
+<p><code>&lt;ag-ui-routines&gt;</code>, <code>&lt;ag-ui-skills&gt;</code> and <code>&lt;ag-ui-connectors&gt;</code> take the keys above that their view
+draws, through their own <code>strings</code>, and two more:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Where it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>back</code></td>
+<td><code>Back to the routines</code>, <code>Back to the skills</code> or <code>Back to the connectors</code></td>
+<td>The arrow from a form to the list.</td>
+</tr>
+<tr>
+<td><code>tryAgain</code></td>
+<td><code>Try again</code></td>
+<td>The button under <code>routinesUnavailable</code>, <code>skillsUnavailable</code> or <code>connectorsUnavailable</code> when the chat could not read <a href="../editors/">what its server offers</a>.</td>
+</tr>
+</tbody>
+</table>
 
 
 

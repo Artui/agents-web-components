@@ -230,6 +230,11 @@ document.getElementById("anew").addEventListener("click", () => {
   list.removeAttribute("data-widgets-url");
   list.setAttribute("data-widgets-url", url);
 });
+// As another page would: the card here learns of it at its next refresh.
+document.getElementById("update").addEventListener("click", async () => {
+  await send("/agents-web-components/demo/widgets/months/", { headers: { "X-Demo-Update": "1" } });
+  note("the server saved the widget months again");
+});
 const blockImages = document.getElementById("block-images");
 const setBlocking = () => {
   for (const element of [list, document.getElementById("images")]) {

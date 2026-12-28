@@ -2171,14 +2171,21 @@ a dialog. Each works alone with only its URL, beside a chat, or under an
   and draws nothing, and requests nothing, unless it declares the element's surface (<code>routines</code>
   for <code>&lt;ag-ui-routines&gt;</code>, <code>skill-editor</code> for <code>&lt;ag-ui-skills&gt;</code>, <code>connectors</code> for
   <code>&lt;ag-ui-connectors&gt;</code>): a chat that hides its Routines button has no bound Routines element
-  either. An unreadable document, and a <code>surfaces</code> that is not an array, declare nothing, as they
-  do for the chat. While the document holds it shut, the element leaves the chat's
-  <code>ag-ui-open-editor</code> event unanswered. When the chat reads its document again (<code>chat.reload()</code>
-  after a failed read), the element asks again and opens if the surface is now declared. An
+  either. A <code>surfaces</code> that is missing or not an array declares nothing, as for the chat. While the
+  document holds it shut, the element leaves the chat's <code>ag-ui-open-editor</code> event unanswered. An
   element with its own URL and no chat, a chat whose <code>data-capabilities-url</code> is absent or empty,
   and an element under a provider behave as before.</li>
+<li><strong>A failed read.</strong> When the chat could not read that document (no answer, an error status, or a
+  body that is not a JSON object), the element says so under its title, "Routines could not be
+  loaded." (or Skills, or Connectors), in an alert a screen reader reads out, with <strong>Try again</strong>
+  below it (parts <code>editor-unavailable</code> and <code>editor-retry</code>). The button has the chat read the
+  document again, as <code>chat.getCapabilities({ retry: true })</code> does, and the element opens if its
+  surface is now declared. The chat's draft and a run in flight are kept. The chat then takes up
+  the surfaces it was missing, once a run in flight settles, and the other elements bound to it
+  ask again as it does. <code>chat.reload()</code> reads the document again too, but stops the run.</li>
 <li><strong>Strings.</strong> <code>strings</code> translates the view's text, merged over the English, with the same
-  keys as the chat's <code>strings</code> for that view, plus <code>back</code> (the arrow's label).</li>
+  keys as the chat's <code>strings</code> for that view, plus <code>back</code> (the arrow's label) and <code>tryAgain</code>
+  (<a href="../i18n/#the-editor-elements-own-keys">their defaults</a>).</li>
 </ul>
 <p>Neither element is in the main <code>/bundle</code>. Without a build step, load <code>/routines/bundle</code> or
 <code>/skills/bundle</code>; each carries the element and its view, and none of the chat or the provider.</p>
@@ -2199,7 +2206,7 @@ list, Pause or Resume, Run now and the form are the chat's <a href="../skills/#r
   <code>canOpenThread: false</code> shows its last result as plain text, which fires nothing.</li>
 <li><strong>Strings</strong> are <code>AgUiRoutinesStrings</code>, the chat's routines keys (<code>routines</code>, <code>newRoutine</code>,
   <code>makeRoutine</code>, <code>pause</code>, <code>resume</code>, <code>runNow</code> and the form's) plus <code>back</code>, "Back to the routines"
-  by default.</li>
+  by default, and <code>tryAgain</code>.</li>
 </ul>
 <h2 id="the-skills-element">The skills element<a class="headerlink" href="#the-skills-element" title="Permanent link">&para;</a></h2>
 <p><code>&lt;ag-ui-skills&gt;</code> reads <strong><code>data-skill-editor-url</code></strong> (the server's <code>skills/editor/</code> route, from
@@ -2213,7 +2220,7 @@ sharing</a>, are the chat's <a href="../skills/#the-skill-editor">skill editor</
   CUSTOM event, the list reloads.</li>
 <li><strong>Strings</strong> are <code>AgUiSkillsStrings</code>, the chat's skill editor keys (<code>skills</code>, <code>newSkill</code>,
   <code>noSkills</code>, <code>draftSkill</code>, <code>writeSkill</code>, <code>turnOn</code>, <code>turnOff</code> and the form's) plus <code>back</code>,
-  "Back to the skills" by default.</li>
+  "Back to the skills" by default, and <code>tryAgain</code>.</li>
 </ul>
 
 

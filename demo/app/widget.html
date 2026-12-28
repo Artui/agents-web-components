@@ -116,6 +116,10 @@
             them stays. Clear "Only the pinned ones" and it shows both, pinned or not.
           </li>
           <li>
+            <strong>An update.</strong> Under Charts, press Save it again on the server: the card still shows the
+            old one. Press its Refresh, and it is loaded again, under a new title and without its first chart.
+          </li>
+          <li>
             <strong>Delete.</strong> A card in the list has a Delete button, and the cards below it do
             not. It asks first, and Cancel or Escape sends nothing. Delete Open invoices and its card goes; the
             live one below says it could not be found at its next refresh. Invoices at the end of November has
@@ -367,6 +371,9 @@
       </section>
       <section>
         <h2>Charts</h2>
+        <div class="controls">
+          <button type="button" id="update">Save it again on the server</button>
+        </div>
         <ag-ui-widget data-widgets-url="/agents-web-components/demo/widgets/" widget-id="months" chat-about></ag-ui-widget>
       </section>
       <section>

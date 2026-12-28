@@ -2,7 +2,7 @@
 (() => {
   // demo:demo:published
   var BASE = "/agents-web-components/demo";
-  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget-changes/index.html", "/scenarios/widget-changes/", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/subagent-stop/index.html", "/scenarios/subagent-stop/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/nested-arguments/index.html", "/scenarios/nested-arguments/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/approval-elsewhere/index.html", "/scenarios/approval-elsewhere/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/page-lang.js", "/app/scenarios.js", "/app/state-styles.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-IUXTTBNP.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-5CDMPMZS.js", "/agents-web-components.chunks/chunk-6ZPULFMK.js", "/agents-web-components.chunks/chunk-CSQ6YAKU.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-ETVEGWGY.js", "/agents-web-components.chunks/chunk-FEQJXQSE.js", "/agents-web-components.chunks/chunk-GUIRY6TA.js", "/agents-web-components.chunks/chunk-HIGFN6EO.js", "/agents-web-components.chunks/chunk-JTKD7UXF.js", "/agents-web-components.chunks/chunk-KRTD3MAA.js", "/agents-web-components.chunks/chunk-M3PT6CL2.js", "/agents-web-components.chunks/chunk-N56AOA6C.js", "/agents-web-components.chunks/chunk-PM67SLFD.js", "/agents-web-components.chunks/chunk-PTGI56RA.js", "/agents-web-components.chunks/chunk-RJUR73ZQ.js", "/agents-web-components.chunks/chunk-RJYDJXV5.js", "/agents-web-components.chunks/chunk-T7ICLZVJ.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-WTI3HE3K.js", "/agents-web-components.chunks/chunk-Y7A7FPVT.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-B3MJMLZV.js", "/agents-web-components.chunks/mentions_menu_view-IST2GEPB.js", "/agents-web-components.chunks/routines_panel-SQYMXCXO.js", "/agents-web-components.chunks/skill_editor_panel-KB35PNND.js", "/agents-web-components.chunks/skills_menu_view-QXVEEJ2L.js", "/agents-web-components.chunks/subagent_feed-MAIPMHZH.js", "/agents-web-components.chunks/upload_tray-62LYHGL4.js", "/agents-web-components.chunks/voice_mic-4KF2FNAP.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
+  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget-changes/index.html", "/scenarios/widget-changes/", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/subagent-stop/index.html", "/scenarios/subagent-stop/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/nested-arguments/index.html", "/scenarios/nested-arguments/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/approval-elsewhere/index.html", "/scenarios/approval-elsewhere/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/page-lang.js", "/app/scenarios.js", "/app/state-styles.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-IUXTTBNP.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-5CDMPMZS.js", "/agents-web-components.chunks/chunk-ACNPGJK4.js", "/agents-web-components.chunks/chunk-CSQ6YAKU.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-ETVEGWGY.js", "/agents-web-components.chunks/chunk-FEQJXQSE.js", "/agents-web-components.chunks/chunk-GUIRY6TA.js", "/agents-web-components.chunks/chunk-HIGFN6EO.js", "/agents-web-components.chunks/chunk-JTKD7UXF.js", "/agents-web-components.chunks/chunk-KRTD3MAA.js", "/agents-web-components.chunks/chunk-L2GOZAFP.js", "/agents-web-components.chunks/chunk-LC3AYXWL.js", "/agents-web-components.chunks/chunk-M3PT6CL2.js", "/agents-web-components.chunks/chunk-N56AOA6C.js", "/agents-web-components.chunks/chunk-PM67SLFD.js", "/agents-web-components.chunks/chunk-PTGI56RA.js", "/agents-web-components.chunks/chunk-RJUR73ZQ.js", "/agents-web-components.chunks/chunk-RSAZYEZW.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-WTI3HE3K.js", "/agents-web-components.chunks/chunk-YBQYN4LJ.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/connectors_panel-4K7Q2D2S.js", "/agents-web-components.chunks/mentions_menu_view-LSR4PC7S.js", "/agents-web-components.chunks/routines_panel-NZ7Y6PLW.js", "/agents-web-components.chunks/skill_editor_panel-T6A2HJHJ.js", "/agents-web-components.chunks/skills_menu_view-4GTJNBXD.js", "/agents-web-components.chunks/subagent_feed-I2HYA55C.js", "/agents-web-components.chunks/upload_tray-WL76QYSH.js", "/agents-web-components.chunks/voice_mic-BBXZMBIO.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
 
   // demo/remote-images.mjs
   var REMOTE_ORIGIN = "https://images.example";
@@ -2237,6 +2237,7 @@ data: ${body3}
   var CHANNELS = ["stable", "beta"];
   var savedCount = 0;
   var monthReads = 0;
+  var monthsVersion = 1;
   var saveKeys = /* @__PURE__ */ new Map();
   var LOST_SAVE_MS = 8e3;
   var kept = {};
@@ -2349,10 +2350,13 @@ data: ${body3}
     const { catalogId } = HOST_CATALOG;
     const read = widgetOutcomes(monthReads).filter(({ status }) => status === "ok");
     const dataModel = Object.fromEntries(read.map(({ path, value }) => [path.slice(1), value]));
-    const createSurface = { surfaceId: "widget-months", catalogId, components: WIDGET_COMPONENTS, dataModel };
+    const [root, ...rest] = WIDGET_COMPONENTS;
+    const shorter = { ...root, children: root.children.filter((id2) => id2 !== "months") };
+    const components = [monthsVersion % 2 === 0 ? shorter : root, ...rest];
+    const createSurface = { surfaceId: "widget-months", catalogId, components, dataModel };
     return {
       id: "months",
-      title: "The year in charts",
+      title: monthsVersion === 1 ? "The year in charts" : `The year in charts, edition ${monthsVersion}`,
       scope: moved.get("months") ?? "personal",
       mode: "live",
       pinned: pinned.has("months"),
@@ -2360,7 +2364,8 @@ data: ${body3}
       operations: [{ version: "1.0", createSurface }],
       paths: widgetOutcomes(0).map(({ path }) => ({ path, binding: "bound" })),
       actions: [],
-      minRefreshSeconds: 0
+      minRefreshSeconds: 0,
+      version: monthsVersion
     };
   }
   function waitingOutcomes() {
@@ -2655,6 +2660,7 @@ data: ${body3}
         }
         deleted.clear();
         moved.clear();
+        monthsVersion = 1;
       }
       const only = new URLSearchParams(req.url.split("?")[1]).get("pinned") === "1";
       json3(res, 200, {
@@ -2680,6 +2686,9 @@ data: ${body3}
     } else if (!visible(id2)) {
       json3(res, 404, { error: "no such widget" });
     } else if (req.method === "GET" && route === void 0) {
+      if (id2 === "months" && req.headers["x-demo-update"] !== void 0) {
+        monthsVersion += 1;
+      }
       json3(res, 200, widget(id2, req.headers.host));
     } else if (req.method === "DELETE" && route === void 0) {
       remove(res, id2);
@@ -2696,7 +2705,7 @@ data: ${body3}
           answerSaved(res, id2, route);
         } else if (id2 === "months" && route === "refresh") {
           monthReads += 1;
-          json3(res, 200, { paths: widgetOutcomes(monthReads) });
+          json3(res, 200, { paths: widgetOutcomes(monthReads), version: monthsVersion });
         } else if (id2 === "reminders" && route === "refresh") {
           json3(res, 200, { paths: waitingOutcomes() });
         } else {
@@ -2783,6 +2792,7 @@ data: ${body3}
     const to = skill.scope === "shared" ? "personal" : "shared";
     return { ...skill, scopes: to === "shared" && moves === "may-not-share" ? [] : [to] };
   }
+  var editorsCapabilitiesDown = false;
   function colleaguesSkills() {
     const flags = { userInvocable: true, modelInvocable: true };
     for (const [name, by] of [["weekly-report", "colleague"], ["house-style", null]]) {
@@ -5166,6 +5176,21 @@ data: ${body3}
     const connectors = /^\/(connectors|connectors-coop)\/(?:([^/]+)\/(?:(test|authorize|consent|callback)\/)?)?$/.exec(path);
     if (connectors !== null) {
       connectorsRoute(req, res, connectors);
+      return;
+    }
+    if (req.method === "POST" && (path === "/capabilities/down/" || path === "/capabilities/up/")) {
+      editorsCapabilitiesDown = path === "/capabilities/down/";
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+    if (req.method === "GET" && path === "/capabilities/editors/") {
+      res.writeHead(editorsCapabilitiesDown ? 503 : 200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify(
+          editorsCapabilitiesDown ? { error: "down" } : { contractVersion: 1, surfaces: ["threads", "skills", "skill-editor", "routines", "connectors"] }
+        )
+      );
       return;
     }
     if (req.method === "GET" && ["/capabilities/", "/capabilities/?routines=1", "/capabilities/?cap=12000"].includes(req.url)) {

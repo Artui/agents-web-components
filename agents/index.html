@@ -2384,11 +2384,15 @@ object a directory entry carries as <code>capabilities</code> plus three keys of
   element's headers and credentials. Surface requests wait for it; the run POST never does. Its
   answer is applied as connect-time attributes are, by taking the chat out and putting it back,
   and only when it changes what the chat uses. A run in flight is never cut short: the document
-  is applied once it settles. It is read once per URL and kept across remounts; <code>reload()</code> reads
-  it again only after a failed read.</li>
+  is applied once it settles. It is read once per URL and kept across remounts; <code>reload()</code> and
+  <code>getCapabilities({ retry: true })</code> read it again only after a failed read.</li>
 <li><strong><code>getCapabilities()</code></strong> resolves the document (a <code>CapabilitiesDocument</code>, every key as served),
   or <code>undefined</code> without the attribute or after a failed read, as the provider's
-  <code>getCapabilities()</code> answers for a directory entry. Hide on a declaration, never on <code>undefined</code>.</li>
+  <code>getCapabilities()</code> answers for a directory entry. Hide on a declaration, never on <code>undefined</code>.
+  <strong><code>getCapabilities({ retry: true })</code></strong> first makes a failed read again, and keeps the draft, the
+  run in flight and the conversation, which <code>reload()</code> restarts. While the attribute is set, only a
+  failed read answers <code>undefined</code>, so a control of your own can offer the same Try again as the
+  <a href="../editors/">editor elements</a>.</li>
 <li><strong>Under a provider</strong> the entry's <code>capabilities_url</code> fills <code>data-capabilities-url</code>, so a mounted
   chat reads its agent's document the same way; an entry without one leaves the chat as it was.
   The entry's <code>connectors_url</code>, <code>widgets_url</code> and <code>mentions_url</code> fill <code>data-connectors-url</code>,

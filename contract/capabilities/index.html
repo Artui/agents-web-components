@@ -2203,8 +2203,8 @@ naming <a href="../mentions/#the-promise"><code>mentions</code></a> that it read
 <code>for</code> (or its <code>chat</code> property) reads the same document through that chat's <code>getCapabilities()</code> and
 makes no request to a surface it omits: it draws nothing, as the chat hides its button, and leaves
 the chat's <code>ag-ui-open-editor</code> event unanswered. A <code>surfaces</code> that is not an array declares nothing
-for it, as for the chat. A document the chat reads again (<code>reload()</code> after a failed read) is asked
-again. Bound to no chat, to a chat without <code>data-capabilities-url</code>, or through an <code>&lt;ag-ui-agents&gt;</code>
+for it, as for the chat. A document that could not be read is not one that omits the surface: the
+element <a href="../../editors/">says so, with Try again</a>, which has the chat read it again. Bound to no chat, to a chat without <code>data-capabilities-url</code>, or through an <code>&lt;ag-ui-agents&gt;</code>
 provider, it behaves as before.</p>
 <h2 id="levels">Levels<a class="headerlink" href="#levels" title="Permanent link">&para;</a></h2>
 <p>The document declares surfaces, not a level. Level 0 is the AG-UI run POST alone: what a chat with

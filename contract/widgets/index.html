@@ -1671,6 +1671,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#when-the-widget-was-updated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When the widget was updated
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-floor" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2409,6 +2420,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#when-the-widget-was-updated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When the widget was updated
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-floor" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2835,8 +2857,9 @@ offers <code>live</code> in both scopes and no snapshot. It is a hint for drawin
 <a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/currency"</span><span class="p">,</span><span class="w"> </span><span class="nt">"binding"</span><span class="p">:</span><span class="w"> </span><span class="s2">"frozen"</span><span class="w"> </span><span class="p">}</span>
 <a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a><span class="w">  </span><span class="p">],</span>
 <a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a><span class="w">  </span><span class="nt">"actions"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mark_paid"</span><span class="p">,</span><span class="w"> </span><span class="nt">"binding"</span><span class="p">:</span><span class="w"> </span><span class="s2">"bound"</span><span class="w"> </span><span class="p">}],</span>
-<a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a><span class="w">  </span><span class="nt">"minRefreshSeconds"</span><span class="p">:</span><span class="w"> </span><span class="mi">60</span>
-<a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a><span class="p">}</span>
+<a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a><span class="w">  </span><span class="nt">"minRefreshSeconds"</span><span class="p">:</span><span class="w"> </span><span class="mi">60</span><span class="p">,</span>
+<a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a><span class="w">  </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span>
+<a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a><span class="p">}</span>
 </code></pre></div>
 <ul>
 <li><code>operations</code> are A2UI 1.0 agent-to-renderer messages, in order, for the renderer to apply as it
@@ -2849,6 +2872,8 @@ offers <code>live</code> in both scopes and no snapshot. It is a hint for drawin
 <li><code>actions</code> lists each action's <code>binding</code>, as <a href="#saving">the save's answer</a> does.</li>
 <li><code>minRefreshSeconds</code> is the shortest time the server allows between two refreshes of this widget
   by this viewer. An element asks no more often, and never for a snapshot.</li>
+<li><code>version</code> is optional: an integer of 1 or more that goes up each time the widget's content is
+  <a href="#when-the-widget-was-updated">saved again</a>. Sharing it, or taking it back, does not change it.</li>
 </ul>
 <h2 id="refreshing">Refreshing<a class="headerlink" href="#refreshing" title="Permanent link">&para;</a></h2>
 <p>Only a <code>live</code> widget refreshes: a snapshot's refresh is a <code>409</code>, however often it is asked.
@@ -2861,8 +2886,9 @@ one entry per <strong>bound</strong> path, in the order <code>paths</code> lists
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/invoices"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ok"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"number"</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="nt">"total"</span><span class="p">:</span><span class="w"> </span><span class="mi">120</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">},</span>
 <a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/rate"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"client"</span><span class="w"> </span><span class="p">}</span>
 <a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">  </span><span class="p">],</span>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">  </span><span class="nt">"clientCalls"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"c1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"tool"</span><span class="p">:</span><span class="w"> </span><span class="s2">"read_selection"</span><span class="p">,</span><span class="w"> </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"scope"</span><span class="p">:</span><span class="w"> </span><span class="s2">"page"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}]</span>
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="p">}</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">  </span><span class="nt">"clientCalls"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"c1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"tool"</span><span class="p">:</span><span class="w"> </span><span class="s2">"read_selection"</span><span class="p">,</span><span class="w"> </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"scope"</span><span class="p">:</span><span class="w"> </span><span class="s2">"page"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}],</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">  </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="p">}</span>
 </code></pre></div>
 <h3 id="what-each-status-means">What each status means<a class="headerlink" href="#what-each-status-means" title="Permanent link">&para;</a></h3>
 <table>
@@ -2927,6 +2953,19 @@ finishes a refresh already counted. A server keeps what the first leg read for a
 for one second leg. With nothing kept (no first leg, too late, already finished, or the widget was
 saved again in between) the second leg is a <code>409</code>, and an element starts over with a first leg
 once the floor allows it. A result under an id that was not in <code>clientCalls</code> is ignored.</p>
+<h3 id="when-the-widget-was-updated">When the widget was updated<a class="headerlink" href="#when-the-widget-was-updated" title="Permanent link">&para;</a></h3>
+<p>A page may hold a widget open while its content is saved again. The next refresh then reads the new
+widget's paths, which need not be the ones the page has drawn. A server that lets a widget be updated
+says so with <code>version</code>, on the fetch and on <strong>both legs</strong> of a refresh: the version of the widget the
+answer was made from. It is optional on each, and neither a row of the list nor the save's answer has it.</p>
+<p>An element compares the two for equality only, never for which is higher. Where a refresh answers another
+<code>version</code> than the fetch did, the element takes nothing from it, sends no second leg, and fetches the
+widget again. The refresh was counted against <a href="#the-floor">the floor</a> as any other, so that fetch should
+carry the values it just read. Where the refresh after that fetch differs once more, as from a replica
+that lags, the element treats it as failed and does not fetch again for it. A later refresh that differs may
+fetch once more, so a server that never agrees gets at most one fetch for every two refreshes, and no more
+than the first where nothing asks for another refresh. With no <code>version</code> on either answer, it draws the
+refresh as it is.</p>
 <h3 id="the-floor">The floor<a class="headerlink" href="#the-floor" title="Permanent link">&para;</a></h3>
 <p>A refresh asked again for the same widget and viewer sooner than <code>minRefreshSeconds</code> after the
 last one is a <code>429</code> with a <code>Retry-After</code> header (whole seconds) and <code>{"error": "..."}</code>. A server
