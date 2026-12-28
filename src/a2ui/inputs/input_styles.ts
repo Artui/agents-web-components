@@ -1,4 +1,5 @@
 import { BUTTON_BOX, HOVER_LOOK, PRIMARY_LOOK } from "../../ui/shell/button_parts.js";
+import { FORCED_CHOSEN, FORCED_HOVER } from "../../ui/shell/forced_styles.js";
 import { THEME_HOST } from "../../ui/themes/theme_hosts.js";
 
 /** The input components' shadow styles; only the --_* aliases, never a public token. */
@@ -185,6 +186,13 @@ textarea[part~="a2ui-text-field-input"] {
   [part~="a2ui-button-control"],
   [data-display="chips"] [part~="a2ui-choice-picker-option"] {
     min-height: 44px;
+  }
+}
+@media (forced-colors: active) {
+  [data-variant="primary"] > [part~="a2ui-button-control"]:not(:disabled),
+  [data-display="chips"] [part~="a2ui-choice-picker-option"][data-selected] {${FORCED_CHOSEN}
+  }
+  [part~="a2ui-button"] > [part~="a2ui-button-control"]:hover:not(:disabled) {${FORCED_HOVER}
   }
 }
 `;

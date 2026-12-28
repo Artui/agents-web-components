@@ -1,8 +1,11 @@
+import { FORCED_CHOSEN } from "../shell/forced_styles.js";
+
 // The action row under a message: copy, retry, feedback and the rest, and the
 // new-conversation offer a failed run can put beneath it.
 // Guest: the whole coarse-pointer block near the end (the resize handle hidden,
 // the 44px touch-target tokens on :host, the 16px composer font floor).
 export const MESSAGE_ACTION_STYLES: string = `
+/* Message action row. Sits under a finished assistant bubble.
    The wrap is insurance rather than a fix: these buttons are glyph-only, so at
    every width tested they fit on one line and removing the wrap changes
    nothing. It is here because the confirmation row one release earlier did
@@ -159,5 +162,15 @@ export const MESSAGE_ACTION_STYLES: string = `
 .message-action--confirmed {
   opacity: 1;
   color: var(--_accent-text);
+}
+/* The focus ring stands off the fill, whose colour it has; the tooltip stays the reader's. */
+@media (forced-colors: active) {
+  .message-action[aria-pressed="true"] {${FORCED_CHOSEN}
+    outline-offset: 2px;
+  }
+
+  .message-action::after {
+    forced-color-adjust: auto;
+  }
 }
 `;

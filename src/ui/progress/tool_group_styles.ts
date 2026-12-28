@@ -349,4 +349,16 @@ ${CARDS} .tool-call-repeat {
 :host .tool-group-list[hidden] {
   display: none;
 }
+/* The marks are a mask over a fill, and forced colours take the fill. A spinner is told from a
+   ring by the gap in it, which they close. */
+@media (forced-colors: active) {
+  ${GROUPED} .tool-group:not([data-state="running"]) .tool-group-icon,
+  ${GROUPED} .tool-group-chevron {
+    background: CanvasText;
+  }
+
+  ${GROUPED} .tool-group[data-state="running"] .tool-group-icon {
+    border-top-color: Canvas;
+  }
+}
 `;

@@ -3,6 +3,7 @@
 // ancestor reaches the list too. It sets no color-scheme: it sits in the host's
 // own chrome, so it inherits the page's, and light-dark picks that half.
 import { BUTTON_BOX, HOVER_LOOK } from "../ui/shell/button_parts.js";
+import { FORCED_HOVER } from "../ui/shell/forced_styles.js";
 
 export const THREADS_STYLES: string = `
 :host {
@@ -275,5 +276,25 @@ button:focus-visible {
 }
 [hidden] {
   display: none;
+}
+/* The marks keep their shapes, filled or a ring, and two colours in place of three: the
+   highlight for a run that goes on or an answer not read yet, the text's for the others. */
+@media (forced-colors: active) {
+  .confirm button:hover {${FORCED_HOVER}
+  }
+  .mark,
+  .unread {
+    border: 2px solid Highlight;
+  }
+  .mark[part~="mark-unread"],
+  .unread {
+    background: Highlight;
+  }
+  .mark:is([part~="mark-waiting"], [part~="mark-failed"]) {
+    border-color: CanvasText;
+  }
+  .mark[part~="mark-failed"] {
+    background: CanvasText;
+  }
 }
 `;

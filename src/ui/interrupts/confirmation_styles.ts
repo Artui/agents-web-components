@@ -129,6 +129,4 @@ export const CONFIRMATION_STYLES: string = `
   font-size: 0.85em;
   color: var(--_danger-text);
 }
-
-/* Message action row. Sits under a finished assistant bubble.
 `;

@@ -684,4 +684,16 @@ ${THEME_HOST.quiet} .child-session-link:not([data-status="waiting"]) {
 .tool-call-toggle[aria-expanded="true"]::before {
   content: var(--_disclosure-expanded) " ";
 }
+/* Forced colours take the waiting dot's fill, and close the gap that tells a spinner from the
+   ring of an open question. The id, which nothing has, is there for weight. */
+@media (forced-colors: active) {
+  .tool-call[data-status="deferred"] .tool-call-icon {
+    background: CanvasText;
+  }
+
+  .tool-call[data-status="pending"] .tool-call-icon,
+  .subagent:not([data-awaiting-answer], #_) .subagent-icon {
+    border-top-color: Canvas;
+  }
+}
 `;

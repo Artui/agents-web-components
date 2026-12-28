@@ -1,3 +1,5 @@
+import { FORCED_CHOSEN, FORCED_WITHIN } from "../shell/forced_styles.js";
+
 // The menus over the composer: the skills' chips row and / palette, and the mentions
 // menu, which is drawn with the palette's classes. Loaded with whichever comes first,
 // into the slot just ahead of the suggestions and the skill hint.
@@ -85,5 +87,11 @@ export const SKILLS_MENU_STYLES: string = `
   padding: 8px 12px;
   font-size: 0.9em;
   color: var(--_muted);
+}
+@media (forced-colors: active) {
+  .skill-item[aria-selected="true"] {${FORCED_CHOSEN}
+  }
+  .skill-item[aria-selected="true"] * {${FORCED_WITHIN}
+  }
 }
 `;

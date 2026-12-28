@@ -64,4 +64,17 @@ ${THEME_HOST.quiet} .panel-view :is(.skill-row-scope, .connector-tag, .routine-d
 ${THEME_HOST.quiet} .panel-view {
   accent-color: var(--_accent);
 }
+/* Forced colours give a clear line a colour, so a label would read as a button. The id, which
+   nothing has, is there for weight: a tag sets its line later in the sheet. */
+@media (forced-colors: active) {
+  :is(.skill-row-scope, .connector-tag, .routine-destructive, #_) {
+    border-color: Canvas;
+  }
+
+  /* A question's box keeps an edge once the focus is on one of its buttons. */
+  .routine-confirm {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}
 `;
