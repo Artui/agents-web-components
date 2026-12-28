@@ -1080,7 +1080,12 @@ export class ConnectorsView {
     const choices = new Map<string, Choice>();
     for (const tool of test.tools) {
       const on = tool.status !== "new" && entry.allowedTools.includes(tool.name);
-      const always = on && entry.alwaysAllowedTools.includes(tool.name) && tool.canAlwaysAllow;
+      // A yes to the old version of a tool does not stand for the changed one.
+      const always =
+        on &&
+        tool.status !== "changed" &&
+        entry.alwaysAllowedTools.includes(tool.name) &&
+        tool.canAlwaysAllow;
       choices.set(tool.name, { on, always });
     }
     const [head, count] = toolsHead(strings.connectorNoTools);
@@ -1096,8 +1101,15 @@ export class ConnectorsView {
     if (isViewChanged) {
       body.push(notice(strings.connectorViewChangedNotice));
     }
-    const forbidden = test.tools.some((tool) => !tool.canAlwaysAllow);
-    body.push(notice(forbidden ? strings.connectorAlwaysForbidden : strings.connectorAskNotice));
+    const locked = test.tools.filter((tool) => !tool.canAlwaysAllow).length;
+    let rule = strings.connectorAskNotice;
+    if (locked > 0) {
+      rule =
+        locked === test.tools.length
+          ? strings.connectorAlwaysForbidden
+          : strings.connectorAlwaysSomeForbidden;
+    }
+    body.push(notice(rule));
     const list = element("div", "connector-tools");
     list.setAttribute("part", "connector-tools");
     const switches: (() => void)[] = [];

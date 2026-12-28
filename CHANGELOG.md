@@ -19,6 +19,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none on the page. The server has to send `version`; with one that does not, nothing changes. A page
   that counts `ag-ui-widget-loaded` hears it again after an update.
 
+### Fixed
+
+- **A changed connector tool starts on Ask.** Where a connector's tools changed since they were approved, a tool set to
+  *Always allow* kept that choice for its new version, so *Approve changes* renewed it unseen. It now starts on *Ask*,
+  still on or off as it was, and *Always allow* is saved only if it is chosen again.
+
+  Host opt-in: none.
+
+- **The note on *Always allow* is right for a mixed list.** Where the host's policy refused it for only some of a
+  connector's tools, the screen said it was turned off for every one. It now says it is off for some of them, with the
+  new string `connectorAlwaysSomeForbidden`. `connectorAlwaysForbidden` is shown only where no listed tool may be
+  always allowed.
+
+  Host opt-in: a host that sets its own strings owes `connectorAlwaysSomeForbidden`; without it, this line is in
+  English.
+
 ## [0.79.0] — 2026-12-28
 
 ### Changed
