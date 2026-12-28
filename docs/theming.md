@@ -66,18 +66,25 @@ alone on a page. These tokens move it, under every theme:
 | `--ag-ui-control-size-sm` | `24px` | The least height of a small control: a day of the week, a connector tool's choice, *Steer*, *Answer*, *Cancel* and *Stop* on a delegated task, and the buttons of a pill in `<ag-ui-threads>` |
 | `--ag-ui-control-size-md` | `30px` | The least height of a button in a row, a question or a footer, of *Connect* in the transcript, of *Resume* and *Fork*, of a starter, a file and a queued message above the composer, of the buttons of a saved widget, an answer and a conversation's row, and of a button and a choice chip on an A2UI surface |
 | `--ag-ui-control-size-lg` | `36px` | The least height of a button that answers a question: on an approval, a confirmation or a question in the chat, in the inbox, and in what a saved widget asks |
-| `--ag-ui-control-radius` | two thirds of `--ag-ui-radius` (`8px`) | The corner of those buttons, in the default theme and a theme word of your own |
+| `--ag-ui-control-radius` | two thirds of `--ag-ui-radius` (`8px`) | The corner of those buttons, under every theme. Unset, `classic`, `code`, `soft` and `ledger` each keep a corner of their own |
 
-In the default theme a filled button is the main action, a hairline the other ones, a red outline
-one that takes something away, and a red fill the button that confirms it. An action repeated on
-every row has no line, and gets a soft wash under the pointer. A label (a skill's scope, a
-connector's tag) is a soft wash with no line, and is fully round, as is a day you can pick. A chosen
-day or tool permission is filled with `--ag-ui-accent`, and the editors' checkboxes take it too.
+Under every theme a filled button is the main action, a hairline the other ones, a red outline one
+that takes something away, and a red fill the button that confirms it. An action repeated on every
+row has no line. A label (a skill's scope, a connector's tag) is a soft wash with no line, and is
+fully round, as is a day you can pick. A chosen day or tool permission is filled with
+`--ag-ui-accent`, and the editors' checkboxes take it too. Under the pointer a button, a day, a tool
+permission and a choice chip get a soft wash in their own text colour.
 On a delegated task the filled button is the next one to press: *Answer*, then *Send* once a reply is
-open. Above the composer a starter is an outlined choice, an attached file a label, and a queued
-message has a dashed line in the colour of its muted text (`--ag-ui-muted`).
-`classic`, `code`, `soft` and `ledger` share the sizes and keep their own looks. The inbox, the thread
-list, a widget and an answer have no themes: they take the looks of the default one.
+open. Above the composer a starter is an outlined choice, and a queued message has a dashed line in
+the colour of its muted text (`--ag-ui-muted`) and the corner of a bubble (`--ag-ui-msg-radius`),
+which `density="compact"` leaves as the theme has it. The marked row of the `/` and `@` menus has a
+bar in the accent on its left edge.
+
+The default theme draws an attached file as a label, and *New chat* in the accent. `classic`, `code`,
+`soft` and `ledger` draw *New chat* in the text colour, fill an open *Steer* with grey and a pressed
+thumb with a tint of the accent, and give the accent to the checkboxes and radios of the transcript
+as well. The inbox, the thread list, a widget and an answer have no themes: they take the looks of
+the default one.
 
 A button's line is `--ag-ui-border`, else `--ag-ui-line`. With neither set it is, in the default
 theme, a hairline, and a darker one where the button lies on a wash: in the questions of a widget and

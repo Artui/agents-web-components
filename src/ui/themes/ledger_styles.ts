@@ -150,7 +150,7 @@ export const LEDGER_STYLES: string = `
 }
 
 :host([theme~="ledger"]) .confirm-btn {
-  border-radius: 2px;
+  border-radius: var(--_control-radius, 2px);
   padding: 5px 12px;
   font-family: var(--_code-font);
   font-size: var(--_text-xs);

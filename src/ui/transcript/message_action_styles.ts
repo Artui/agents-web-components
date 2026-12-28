@@ -1,4 +1,5 @@
 import { FORCED_CHOSEN } from "../shell/forced_styles.js";
+import { THEME_HOST } from "../themes/theme_hosts.js";
 
 // The action row under a message: copy, retry, feedback and the rest, and the
 // new-conversation offer a failed run can put beneath it.
@@ -157,6 +158,11 @@ export const MESSAGE_ACTION_STYLES: string = `
 .message-action[aria-pressed="true"] {
   opacity: 1;
   color: var(--_accent-text);
+}
+
+/* The default theme tells a pressed thumb by its icon alone. */
+${THEME_HOST.named} .message-action[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--_accent) 18%, transparent);
 }
 
 .message-action--confirmed {

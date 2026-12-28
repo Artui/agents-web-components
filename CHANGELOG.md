@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The `classic`, `code`, `soft` and `ledger` themes draw labels, buttons and chosen states by the default theme's
+  rules.** A label could be taken for a button there, *Delete* had four looks, and an open *Steer* or a pressed thumb
+  was hard to tell. Each theme keeps its colours, corners and lettering. In these four themes a host will notice:
+
+  - A label (a skill's scope, a connector's tag, *Destructive*) is a tint with no line. A scope's text is a little
+    darker, so that it can be read on a row under the pointer.
+  - A button that takes something away is a red outline, and is filled red only in the question that confirms it.
+    *Cancel* and the other second buttons of a footer or a question have a hairline; the actions repeated on every row
+    still have none.
+  - An open *Steer* has a grey fill with a plain *Answer* beside it, and *Send* is filled. A pressed thumb has a tinted
+    fill behind its icon. The button that agrees to share or move a skill is filled.
+  - Checkboxes and radios take the accent. *Connect* and *New chat* are in the text colour, no longer in the accent. The
+    dashes of a queued message are in the colour of its muted text.
+  - A button under the pointer gets a soft wash, where it got an accent outline or did not change.
+
+  In every theme, the default one included:
+
+  - A day, a tool permission and a choice chip get that wash under the pointer.
+  - The marked row of the `/` and `@` menus has a 3px accent bar on its left edge. Its text does not move.
+  - `density="compact"` no longer changes the corner of a queued message, only the bubbles'.
+
+  `--ag-ui-control-radius` now sets the corner of the buttons in these four themes too, where it had no effect:
+  [Control sizes](https://artui.github.io/agents-web-components/theming/#control-sizes).
+
+  Host opt-in: none. Every token, part, slot and string keeps its name, and a page's own token or `::part()` rule still
+  wins. A page that set `--ag-ui-control-radius` under one of the four themes will see it take effect. A page that
+  coloured *New chat* or *Connect* there through `--ag-ui-accent` sets `color` on `::part(drawer-new)` and
+  `::part(connector-connect-button)` instead. A page can set `accent-color` on `ag-ui-chat` for the transcript's
+  checkboxes.
+
 ## [0.80.0] — 2026-12-28
 
 ### Added

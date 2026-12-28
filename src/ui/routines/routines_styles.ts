@@ -1,3 +1,4 @@
+import { HOVER_LOOK } from "../shell/button_parts.js";
 import { FORCED_CHOSEN } from "../shell/forced_styles.js";
 
 // The routines view inside the full-panel view (it borrows the skill editor's
@@ -107,6 +108,9 @@ button.routine-last {
   color: var(--_on-accent);
 }
 
+.routine-day:hover {${HOVER_LOOK}
+}
+
 .routine-day:has(:focus-visible) {
   outline: 2px solid var(--_ring);
   outline-offset: 1px;
@@ -150,7 +154,6 @@ button.routine-last {
 }
 
 .routine-destructive {
-  border-color: currentColor;
   color: var(--_danger-text);
 }
 
