@@ -94,13 +94,16 @@ token preset the token is posted to `authorize/` as `{"token": "..."}`; the serv
 
 **The tools.** After the first test no tool is on, and Turn all on switches them all. Each tool
 that is on asks before every call, or, where the server's policy allows it, can be set to Always
-allow; where it does not, the choice is locked at Asks every time with the host's rule line.
+allow; where it does not, the choice is locked at Asks every time. The line above the tools says
+whether that is so for none, some or all of them (`connectorAskNotice`,
+`connectorAlwaysSomeForbidden`, `connectorAlwaysForbidden`).
 Saving writes `PUT connectors/<id>/`, and the next run uses the new choice without a reload: the
 server resolves the caller's connectors when each run starts.
 
 **Tools changed.** When a test finds new, changed or removed tools, only those leave the run until
-approved: a new tool comes in off, a changed one keeps its choice, and a removed one is listed.
-Approve changes saves.
+approved: a new tool comes in off, a changed one stays on or off as it was, and a removed one is
+listed. A changed tool starts on Ask even where the old version was set to Always allow, so
+Approve changes renews that only if it is chosen again. Approve changes saves.
 
 **View changed.** A server that serves views lists each tool's `viewUri`, its MCP App view. When an
 approved tool names another view than the approved one (`viewChanged`), the tool keeps working

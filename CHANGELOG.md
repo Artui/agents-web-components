@@ -7,7 +7,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **An open widget card follows an update of its widget.** The widgets contract has an optional `version`, on the
+  fetch and on both legs of a refresh. Where a refresh answers another one than the card was drawn from,
+  `<ag-ui-widget>` takes none of it and loads the widget again, so new data is no longer written into the old
+  drawing. It waits for an action, a consent or a pin that is on its way, and it loads once and not in a loop when
+  the server keeps answering another version:
+  [When the widget was updated](https://artui.github.io/agents-web-components/widget/#when-the-widget-was-updated).
+
+  Host opt-in: none on the page. The server has to send `version`; with one that does not, nothing changes. A page
+  that counts `ag-ui-widget-loaded` hears it again after an update.
+
+- **`getCapabilities({ retry: true })` on `<ag-ui-chat>` reads a capabilities document that failed again.** It leaves
+  the draft, a run in flight and the conversation as they are, which `reload()` does not. A document that answered is
+  not read twice, and what the method answers has not changed:
+  [A lone chat's capabilities document](https://artui.github.io/agents-web-components/agents/#a-lone-chats-capabilities-document).
+
+  Host opt-in: none for the editor elements, which use it. A page with a control of its own calls it to offer a retry.
+
 ### Fixed
+
+- **A changed connector tool starts on Ask.** Where a connector's tools changed since they were approved, a tool set to
+  *Always allow* kept that choice for its new version, so *Approve changes* renewed it unseen. It now starts on *Ask*,
+  still on or off as it was, and *Always allow* is saved only if it is chosen again.
+
+  Host opt-in: none.
+
+- **The note on *Always allow* is right for a mixed list.** Where the host's policy refused it for only some of a
+  connector's tools, the screen said it was turned off for every one. It now says it is off for some of them, with the
+  new string `connectorAlwaysSomeForbidden`. `connectorAlwaysForbidden` is shown only where no listed tool may be
+  always allowed.
+
+  Host opt-in: a host that sets its own strings owes `connectorAlwaysSomeForbidden`; without it, this line is in
+  English.
+
+- **An editor element says so when its chat could not read what the server offers.** `<ag-ui-routines>`,
+  `<ag-ui-skills>` and `<ag-ui-connectors>` bound to a chat with `data-capabilities-url` stayed blank after that one
+  request failed. They now show their title and "Routines could not be loaded." (or Skills, or Connectors), read out by
+  a screen reader, with *Try again*, which has the chat read the document again. A document that leaves the surface
+  out still draws nothing: [the editors on a page of their own](https://artui.github.io/agents-web-components/editors/).
+
+  Host opt-in: none. A page in another language adds the new `tryAgain` to each element's `strings`; the line is the
+  view's own key. TypeScript that builds a whole strings object of one of the three elements needs the key too. A page
+  that hid the blank element, or called `reload()` to recover it, can stop. The new parts are `editor-unavailable` and
+  `editor-retry`.
 
 - **In a high-contrast mode, what is chosen, the main button and the status marks can be told apart.** With the
   reader's colours forced over the page's (Windows contrast themes), a chosen day, segment, chip or thumb looked like

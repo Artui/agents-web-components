@@ -69,14 +69,21 @@ Both elements share these rules:
   and draws nothing, and requests nothing, unless it declares the element's surface (`routines`
   for `<ag-ui-routines>`, `skill-editor` for `<ag-ui-skills>`, `connectors` for
   `<ag-ui-connectors>`): a chat that hides its Routines button has no bound Routines element
-  either. An unreadable document, and a `surfaces` that is not an array, declare nothing, as they
-  do for the chat. While the document holds it shut, the element leaves the chat's
-  `ag-ui-open-editor` event unanswered. When the chat reads its document again (`chat.reload()`
-  after a failed read), the element asks again and opens if the surface is now declared. An
+  either. A `surfaces` that is missing or not an array declares nothing, as for the chat. While the
+  document holds it shut, the element leaves the chat's `ag-ui-open-editor` event unanswered. An
   element with its own URL and no chat, a chat whose `data-capabilities-url` is absent or empty,
   and an element under a provider behave as before.
+- **A failed read.** When the chat could not read that document (no answer, an error status, or a
+  body that is not a JSON object), the element says so under its title, "Routines could not be
+  loaded." (or Skills, or Connectors), in an alert a screen reader reads out, with **Try again**
+  below it (parts `editor-unavailable` and `editor-retry`). The button has the chat read the
+  document again, as `chat.getCapabilities({ retry: true })` does, and the element opens if its
+  surface is now declared. The chat's draft and a run in flight are kept. The chat then takes up
+  the surfaces it was missing, once a run in flight settles, and the other elements bound to it
+  ask again as it does. `chat.reload()` reads the document again too, but stops the run.
 - **Strings.** `strings` translates the view's text, merged over the English, with the same
-  keys as the chat's `strings` for that view, plus `back` (the arrow's label).
+  keys as the chat's `strings` for that view, plus `back` (the arrow's label) and `tryAgain`
+  ([their defaults](i18n.md#the-editor-elements-own-keys)).
 
 Neither element is in the main `/bundle`. Without a build step, load `/routines/bundle` or
 `/skills/bundle`; each carries the element and its view, and none of the chat or the provider.
@@ -99,7 +106,7 @@ list, Pause or Resume, Run now and the form are the chat's [routines](skills.md#
   `canOpenThread: false` shows its last result as plain text, which fires nothing.
 - **Strings** are `AgUiRoutinesStrings`, the chat's routines keys (`routines`, `newRoutine`,
   `makeRoutine`, `pause`, `resume`, `runNow` and the form's) plus `back`, "Back to the routines"
-  by default.
+  by default, and `tryAgain`.
 
 ## The skills element
 
@@ -114,4 +121,4 @@ sharing](skills.md#sharing-a-skill-and-taking-it-back), are the chat's [skill ed
   CUSTOM event, the list reloads.
 - **Strings** are `AgUiSkillsStrings`, the chat's skill editor keys (`skills`, `newSkill`,
   `noSkills`, `draftSkill`, `writeSkill`, `turnOn`, `turnOff` and the form's) plus `back`,
-  "Back to the skills" by default.
+  "Back to the skills" by default, and `tryAgain`.

@@ -9,6 +9,7 @@ import {
 import type { AgUiChat } from "../../core/ag_ui_chat.js";
 import type { OpenEditorDetail } from "../../core/events/open_editor_detail.js";
 import { PanelView } from "../shell/panel_view.js";
+import { textButton } from "../shell/text_button.js";
 import { csrfHeaders } from "./csrf_headers.js";
 import { EDITOR_STYLES } from "./editor_styles.js";
 
@@ -24,7 +25,12 @@ export type EditorProvider = HTMLElement &
 export interface EditorStrings {
   /** The bar's back arrow, from a form to the list. */
   readonly back: string;
+  /** The button under the line that says the view could not be loaded, for a capabilities document that could not be read. */
+  readonly tryAgain: string;
 }
+
+/** The English a subclass brings: every key but the ones all the editor elements share. */
+export type EditorDefaults<S extends EditorStrings> = Omit<S, "tryAgain">;
 
 /** `detail` shape of an editor element's open-thread event. */
 export interface EditorOpenThreadDetail {
@@ -69,8 +75,12 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
   #opened: string | null = null;
   /** The chat or provider the view was opened through, so a request is never left on a route since replaced. */
   #through: EditorChat | EditorProvider | null = null;
-  /** Whether the bound chat's capabilities document holds the opened URL shut, its answer pending or refused. */
+  /** Whether the bound chat's capabilities document holds the opened URL shut: pending, unread or without the surface. */
   #gated = false;
+  /** The last time the chat was asked for its document, so an earlier answer is dropped. */
+  #asking: symbol | null = null;
+  /** The failed read on screen: its line, and the button that reads again. */
+  #failure: { readonly line: HTMLElement; readonly retry: HTMLButtonElement } | null = null;
   /** Elements found before their class was defined, each waited on once. */
   readonly #awaited = new WeakSet<Element>();
 
@@ -80,21 +90,29 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
   protected abstract readonly entryKey: EditorEntryKey;
   /** The surface name a chat's capabilities document declares this editor's route under. */
   protected abstract readonly surface: string;
-  /** The name a chat's {@link OPEN_EDITOR_EVENT} asks for this editor by. */
+  /**
+   * The name a chat's {@link OPEN_EDITOR_EVENT} asks for this editor by. Its view's title and
+   * could-not-be-loaded line are the {@link strings} keys `<name>` and `<name>Unavailable`.
+   */
   protected abstract readonly editorName: string;
 
-  constructor(defaults: S) {
+  constructor(defaults: EditorDefaults<S>) {
     super();
-    this.#defaults = defaults;
-    this.#strings = defaults;
+    this.#defaults = { tryAgain: "Try again", ...defaults } as unknown as S;
+    this.#strings = this.#defaults;
     const root = this.attachShadow({ mode: "open" });
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(EDITOR_STYLES);
     root.adoptedStyleSheets = [sheet];
     this.view = new PanelView(
       () => this.#strings.back,
-      () => this.back(),
-      { atRoot: () => this.atRoot },
+      () => {
+        // The failed read is the base's own screen, with nothing to step back to.
+        if (!this.#gated) {
+          this.back();
+        }
+      },
+      { atRoot: () => this.#gated || this.atRoot },
     );
     root.append(this.view.element);
   }
@@ -266,27 +284,78 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
     if (url === null) {
       return;
     }
-    const chat = this.#direct ? this.#chat : null;
-    // An empty URL is unset, as the chat reads it.
-    const capabilities = chat?.getAttribute("data-capabilities-url") ?? "";
-    if (capabilities === "") {
-      this.open(url);
-      return;
-    }
-    this.#gate(chat as EditorChat, url, route);
+    this.#ask();
   }
 
-  /** Open `url` once `chat`'s capabilities document declares the surface, if nothing replaced it meanwhile. */
-  #gate(chat: EditorChat, url: string, route: EditorChat | EditorProvider | null): void {
+  /**
+   * Open the URL held once the bound chat's capabilities document declares the surface;
+   * with no such document, at once. `retry` has the chat read a failed document again.
+   */
+  #ask(retry = false): void {
+    const url = this.#opened as string;
+    const chat = this.#direct ? this.#chat : null;
+    // An empty URL is unset, as the chat reads it.
+    if (chat === null || (chat.getAttribute("data-capabilities-url") ?? "") === "") {
+      this.#admit(url);
+      return;
+    }
     this.#gated = true;
-    void chat.getCapabilities().then((document) => {
-      const surfaces: unknown = document?.surfaces;
-      const declared = Array.isArray(surfaces) && surfaces.includes(this.surface);
-      if (declared && this.#gated && this.#opened === url && this.#through === route) {
-        this.#gated = false;
-        this.open(url);
+    const asking = Symbol(url);
+    this.#asking = asking;
+    void chat.getCapabilities({ retry }).then((document) => {
+      if (this.#asking !== asking) {
+        return;
+      }
+      // The chat names a document, so no answer is a read that failed, not a surface left out.
+      if (document === undefined) {
+        this.#showFailure();
+        return;
+      }
+      const surfaces: unknown = document.surfaces;
+      if (Array.isArray(surfaces) && surfaces.includes(this.surface)) {
+        this.#admit(url);
+        return;
+      }
+      this.#failure = null;
+      this.view.close();
+    });
+  }
+
+  /** Open `url`. A failure stays on screen, and keeps focus, until the view draws over it. */
+  #admit(url: string): void {
+    this.#gated = false;
+    this.#asking = null;
+    this.#failure = null;
+    this.open(url);
+  }
+
+  /** Say that the document could not be read, with a button that reads it again. */
+  #showFailure(): void {
+    const strings = this.#strings as unknown as Readonly<Record<string, string>>;
+    const line = document.createElement("p");
+    line.className = "skill-editor-unavailable";
+    line.setAttribute("part", "editor-unavailable");
+    line.setAttribute("role", "alert");
+    line.textContent = strings[`${this.editorName}Unavailable`] as string;
+    const shown = this.#failure;
+    if (shown !== null) {
+      // Failed again: a new line is read out again, and the button keeps focus.
+      if (shown.retry.hasAttribute("aria-disabled")) {
+        shown.line.replaceWith(line);
+        shown.retry.removeAttribute("aria-disabled");
+        this.#failure = { line, retry: shown.retry };
+      }
+      return;
+    }
+    const retry = textButton("editor-retry", "editor-retry", this.#strings.tryAgain);
+    retry.addEventListener("click", () => {
+      if (!retry.hasAttribute("aria-disabled")) {
+        retry.setAttribute("aria-disabled", "true");
+        this.#ask(true);
       }
     });
+    this.#failure = { line, retry };
+    this.view.show({ title: strings[this.editorName] as string, body: [line, retry] });
   }
 
   #close(): void {
@@ -295,6 +364,8 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
     this.#opened = null;
     this.#through = null;
     this.#gated = false;
+    this.#asking = null;
+    this.#failure = null;
   }
 
   /** `found` once defined; before that, nothing, and a bind when it is (never, for a plain tag). */
@@ -378,7 +449,7 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
   /** The chat (re)drew its conversation, as after `reload()` reads a failed document again: ask it afresh. */
   readonly #onChatThread = (): void => {
     if (this.#gated) {
-      this.#gate(this.#chat as EditorChat, this.#opened as string, this.#through);
+      this.#ask();
     }
   };
 

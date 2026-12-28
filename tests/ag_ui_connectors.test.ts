@@ -443,7 +443,7 @@ describe("<ag-ui-connectors>", () => {
       expect(remove?.querySelector(".connector-locked")?.textContent).toBe("Asks every time");
       expect(remove?.querySelector(".connector-seg")).toBeNull();
       expect(all(el, ".connector-notice").at(-1)?.textContent).toBe(
-        DEFAULT_CONNECTORS_STRINGS.connectorAlwaysForbidden,
+        DEFAULT_CONNECTORS_STRINGS.connectorAlwaysSomeForbidden,
       );
       const always = search?.querySelectorAll<HTMLButtonElement>(".connector-seg-btn")[1];
       always?.click();
@@ -866,7 +866,7 @@ describe("<ag-ui-connectors>", () => {
   });
 
   describe("a connector's screen", () => {
-    it("reviews changed tools: new ones off, changed ones as they were, removed ones listed and left out", async () => {
+    it("reviews changed tools: new ones off, changed ones on Ask, removed ones listed and left out", async () => {
       rows = [{ ...REVIEWED, id: "6", name: "Moved" }];
       tests.set("6", A.changedTest);
       const el = await mounted();
@@ -891,12 +891,97 @@ describe("<ag-ui-connectors>", () => {
         "New",
         "Removed",
       ]);
-      const pressed = tools[0]?.querySelectorAll(".connector-seg-btn")[1];
-      expect(pressed?.getAttribute("aria-pressed")).toBe("true");
+      const ask = tools[0]?.querySelectorAll(".connector-seg-btn")[0];
+      expect(ask?.getAttribute("aria-pressed")).toBe("true");
       byText(el, "Approve changes").click();
       await flush();
       const put = seen.find((one) => one.method === "PUT")?.body as { tools: { name: string }[] };
       expect(put.tools.map((tool) => tool.name)).toEqual(["search", "create_issue"]);
+    });
+
+    /** A changed tool beside an unchanged one, both on and always allowed. */
+    async function reviewAlwaysAllowed(): Promise<AgUiConnectors> {
+      const [search] = A.changedTest.body.tools;
+      rows = [entry({ ...REVIEWED, alwaysAllowedTools: ["search", "delete_issue"] })];
+      tests.set("1", {
+        status: 200,
+        body: {
+          tools: [search, { ...search, name: "delete_issue", status: "approved" }],
+          removed: [],
+        },
+      });
+      const el = await mounted();
+      byText(el, "Review").click();
+      await flush();
+      return el;
+    }
+
+    /** Each row's switch, then whether Ask and Always allow are pressed. */
+    function choicesDrawn(el: Element): unknown[] {
+      return all(el, ".connector-tool").map((tool) => [
+        tool.querySelector("input")?.checked,
+        ...[...tool.querySelectorAll(".connector-seg-btn")].map((one) =>
+          one.getAttribute("aria-pressed"),
+        ),
+      ]);
+    }
+
+    async function choicesSent(el: Element): Promise<unknown[]> {
+      byText(el, "Approve changes").click();
+      await flush();
+      const put = seen.find((one) => one.method === "PUT")?.body as {
+        tools: { name: string; allowed: boolean; alwaysAllowed: boolean }[];
+      };
+      return put.tools.map((tool) => [tool.name, tool.allowed, tool.alwaysAllowed]);
+    }
+
+    it("starts a changed tool on Ask, on as it was, and an unchanged one as it was", async () => {
+      const el = await reviewAlwaysAllowed();
+      expect.soft(choicesDrawn(el)).toEqual([
+        [true, "true", "false"],
+        [true, "false", "true"],
+      ]);
+      expect(await choicesSent(el)).toEqual([
+        ["search", true, false],
+        ["delete_issue", true, true],
+      ]);
+    });
+
+    it("sends Always allow chosen again on a changed tool", async () => {
+      const el = await reviewAlwaysAllowed();
+      all(el, ".connector-tool")[0]
+        ?.querySelectorAll<HTMLButtonElement>(".connector-seg-btn")[1]
+        ?.click();
+      expect(choicesDrawn(el)[0]).toEqual([true, "false", "true"]);
+      expect((await choicesSent(el))[0]).toEqual(["search", true, true]);
+    });
+
+    it.each([
+      ["every tool may be always allowed", [true, true], "connectorAskNotice"],
+      ["no tool may be", [false, false], "connectorAlwaysForbidden"],
+      ["only some may be", [true, false], "connectorAlwaysSomeForbidden"],
+      ["the server lists no tools", [], "connectorAskNotice"],
+    ] as const)("states the rule on Always allow where %s", async (_, may, key) => {
+      const [search] = A.firstTest.body.tools;
+      rows = [entry({ ...REVIEWED })];
+      tests.set("1", {
+        status: 200,
+        body: {
+          tools: may.map((canAlwaysAllow, at) => ({
+            ...search,
+            name: `tool_${at}`,
+            status: "approved",
+            canAlwaysAllow,
+          })),
+          removed: [],
+        },
+      });
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      await flush();
+      expect(all(el, ".connector-notice").map((one) => one.textContent)).toEqual([
+        DEFAULT_CONNECTORS_STRINGS[key],
+      ]);
     });
 
     it("seeds the choices from the listed entry, not a test cached before another view saved", async () => {

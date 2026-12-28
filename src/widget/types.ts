@@ -323,12 +323,16 @@ export interface WidgetDetail {
   /** The actions the widget binds to nothing. */
   readonly unbound: readonly string[];
   readonly minRefreshSeconds: number;
+  /** Goes up when the widget is saved again; `null` from a server that does not say. */
+  readonly version: number | null;
 }
 
 /** One leg's answer, read. */
 export interface WidgetRefresh {
   readonly outcomes: readonly PathOutcome[];
   readonly calls: readonly ClientCall[];
+  /** The version of the widget the values were read for, as {@link WidgetDetail.version}. */
+  readonly version: number | null;
 }
 
 /** What became of an action, read. */

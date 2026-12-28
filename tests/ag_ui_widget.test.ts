@@ -1380,6 +1380,323 @@ describe("pinning", () => {
   });
 });
 
+describe("a widget that was updated since it was drawn", () => {
+  const FLOOR = recorded.detail.body.minRefreshSeconds;
+  /** The same answer, for one version of the widget. */
+  const of = (version: unknown, answer: Recorded): Recorded => ({
+    ...answer,
+    body: { ...(answer.body as Body), version },
+  });
+  const drawn = (version: unknown, title: string, change: Body = {}): Recorded =>
+    of(version, live({ title, ...change }, [BUDGET], { budget: 100 }));
+  const fetches = () => count("GET 1/");
+  const title = (element: AgUiWidget) => find(element, "title").textContent;
+  const pay = (element: AgUiWidget) =>
+    find(element, "surface").querySelector("button") as HTMLButtonElement;
+  const pass = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1000);
+
+  it("fetches it again, and writes none of the new data into the old drawing", async () => {
+    serve({
+      "GET 1/": [drawn(1, "Old"), drawn(2, "New")],
+      "POST 1/refresh/": [of(2, ALL_READ)],
+    });
+    const load = hold("GET 1/");
+    const element = mount("1");
+    const loaded = heard(element, "ag-ui-widget-loaded");
+    const refreshed = heard(element, "ag-ui-widget-refreshed");
+    await settle();
+    const fetchedAgain = hold("GET 1/");
+    load();
+    await settle();
+    expect(surface(element)).toBe("");
+    expect(refreshed).toEqual([]);
+
+    fetchedAgain();
+    await settle();
+    expect([title(element), component(element, "budget")]).toEqual(["New", "100"]);
+    expect(loaded).toHaveLength(2);
+    // The refresh of the new drawing waits for the server's floor by itself.
+    expect([fetches(), refreshes()]).toEqual([2, 1]);
+    await pass(FLOOR);
+    expect(component(element, "budget")).toBe("901");
+    expect([fetches(), refreshes()]).toEqual([2, 2]);
+    expect(refreshed).toHaveLength(1);
+  });
+
+  it("does the same where only the second leg is of another version", async () => {
+    const calls = [{ id: "c1", tool: "read_rate", args: {} }];
+    const first = read(
+      [
+        { path: "/budget", status: "ok", value: 200 },
+        { path: "/rate", status: "client" },
+      ],
+      calls,
+    );
+    serve({
+      "GET 1/": [drawn(1, "Old"), drawn(2, "New")],
+      "POST 1/refresh/": [of(1, first), of(2, ALL_READ)],
+    });
+    const load = hold("GET 1/");
+    const element = mount("1");
+    element.registerTool(tool("read_rate"));
+    await settle();
+    const fetchedAgain = hold("GET 1/");
+    load();
+    await settle();
+    expect(refreshes()).toBe(2);
+    expect(surface(element)).toBe("");
+    fetchedAgain();
+    await settle();
+    expect([title(element), component(element, "budget")]).toEqual(["New", "100"]);
+  });
+
+  it("sends no second leg for a first leg of another version, and runs no tool for it", async () => {
+    const handler = vi.fn(() => 1);
+    const calls = [{ id: "c1", tool: "read_rate", args: {} }];
+    serve({
+      "GET 1/": [drawn(1, "Old"), drawn(2, "New")],
+      "POST 1/refresh/": [of(2, read([{ path: "/rate", status: "client" }], calls))],
+    });
+    const element = mount("1");
+    element.registerTool(tool("read_rate", { handler }));
+    await settle();
+    expect(handler).not.toHaveBeenCalled();
+    expect([fetches(), refreshes()]).toEqual([2, 1]);
+  });
+
+  it.each([
+    ["neither answer", undefined, undefined],
+    ["the fetch", undefined, 2],
+    ["the refresh", 1, undefined],
+    ["a fetch that is no integer", "1", 2],
+    ["a refresh that is no integer", 1, 1.5],
+  ])("refreshes as ever where the version is missing from %s", async (_, fetched, answered) => {
+    serve({
+      "GET 1/": [drawn(fetched, "Old")],
+      "POST 1/refresh/": [of(answered, ALL_READ)],
+    });
+    const element = mount("1");
+    await settle();
+    expect(component(element, "budget")).toBe("901");
+    expect([fetches(), refreshes()]).toEqual([1, 1]);
+  });
+
+  it("fetches once, not in a loop, from a server whose refresh never agrees", async () => {
+    serve({
+      "GET 1/": [drawn(1, "Old", { minRefreshSeconds: 0 })],
+      "POST 1/refresh/": [2, 3, 4, 5, 6, 7].map((version) => of(version, ALL_READ)),
+    });
+    const element = mount("1", { "refresh-seconds": "10" });
+    const failed = heard(element, "ag-ui-widget-error");
+    await settle();
+    expect([fetches(), refreshes()]).toEqual([2, 2]);
+    expect(failed).toEqual([{ id: "1", during: "refresh", status: 200 }]);
+    expect(said(element)).toBe(element.strings.refreshFailed);
+    expect(component(element, "budget")).toBe("100");
+    // The interval goes on, and still fetches nothing.
+    await pass(20);
+    expect([fetches(), refreshes()]).toEqual([2, 4]);
+
+    // Someone who presses Refresh may have it fetched once more.
+    find(element, "refresh").click();
+    await settle();
+    expect([fetches(), refreshes()]).toEqual([3, 6]);
+  });
+
+  it("does not loop either where only the second legs disagree", async () => {
+    const first = of(
+      1,
+      read([{ path: "/rate", status: "client" }], [{ id: "c", tool: "t", args: {} }]),
+    );
+    serve({
+      "GET 1/": [drawn(1, "Old", { minRefreshSeconds: 0 })],
+      "POST 1/refresh/": [first, of(2, ALL_READ), first, of(2, ALL_READ), first, of(2, ALL_READ)],
+    });
+    const element = mount("1");
+    element.registerTool(tool("t"));
+    await settle();
+    expect([fetches(), refreshes()]).toEqual([2, 4]);
+    expect(said(element)).toBe(element.strings.refreshFailed);
+  });
+
+  it("fetches again for the next update, once a refresh agreed", async () => {
+    serve({
+      "GET 1/": [drawn(1, "One"), drawn(2, "Two"), drawn(3, "Three")],
+      "POST 1/refresh/": [of(2, ALL_READ), of(2, ALL_READ), of(3, ALL_READ)],
+    });
+    const element = mount("1", { "refresh-seconds": String(FLOOR) });
+    await settle();
+    await pass(FLOOR);
+    expect(title(element)).toBe("Two");
+    await pass(FLOOR);
+    expect(title(element)).toBe("Three");
+    expect(fetches()).toBe(3);
+  });
+
+  it("ends the promise of refresh() once the new drawing is there", async () => {
+    serve({
+      "GET 1/": [drawn(1, "Old"), drawn(2, "New")],
+      "POST 1/refresh/": [of(1, ALL_READ), of(2, ALL_READ)],
+    });
+    const element = mount("1");
+    await settle();
+    await pass(FLOOR);
+    const done = vi.fn();
+    void element.refresh().then(done);
+    await settle();
+    expect(title(element)).toBe("New");
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets an action on its way be answered first, and keeps what it came to", async () => {
+    serve({
+      "GET 1/": [drawn(1, "Old", { minRefreshSeconds: 0 }), drawn(2, "New")],
+      "POST 1/refresh/": [of(1, ALL_READ), of(2, ALL_READ)],
+      "POST 1/actions/": [failure(500)],
+    });
+    const element = mount("1");
+    await settle();
+    const answered = hold("POST 1/actions/");
+    pay(element).click();
+    await settle();
+    void element.refresh();
+    await pass(30);
+    // Put off, and not asked again and again meanwhile.
+    expect([fetches(), refreshes()]).toEqual([1, 2]);
+    expect([title(element), component(element, "budget")]).toEqual(["Old", "901"]);
+    expect(said(element)).toBe(element.strings.acting);
+
+    answered();
+    await settle();
+    expect(said(element)).toBe(element.strings.actionFailed);
+    await pass(1);
+    expect(title(element)).toBe("New");
+    expect(said(element)).toBe(element.strings.actionFailed);
+  });
+
+  it.each([
+    // The new drawing's own refresh is let through at once.
+    [0, 4],
+    [FLOOR, 3],
+  ])("asks once after an action that ended ok, with a floor of %i", async (floor, asked) => {
+    serve({
+      "GET 1/": [drawn(1, "Old", { minRefreshSeconds: floor }), drawn(2, "New")],
+      "POST 1/refresh/": [of(1, ALL_READ), of(2, ALL_READ)],
+      "POST 1/actions/": [recorded.actionOk],
+    });
+    const element = mount("1");
+    const acted = heard(element, "ag-ui-widget-acted");
+    await settle();
+    await pass(FLOOR);
+    const answered = hold("POST 1/actions/");
+    pay(element).click();
+    await settle();
+    void element.refresh();
+    await settle();
+    answered();
+    await settle();
+    expect(acted).toHaveLength(1);
+    expect(title(element)).toBe("New");
+    expect([fetches(), refreshes()]).toEqual([2, asked]);
+    await pass(5);
+    expect([fetches(), refreshes()]).toEqual([2, asked]);
+  });
+
+  it("keeps an open consent card, and fetches once it is answered", async () => {
+    serve({
+      "GET 1/": [drawn(1, "Old", { minRefreshSeconds: 0 }), drawn(2, "New")],
+      "POST 1/refresh/": [of(1, ALL_READ), of(2, ALL_READ)],
+      "POST 1/actions/": [recorded.consent, failure(500)],
+    });
+    const element = mount("1");
+    await settle();
+    pay(element).click();
+    await settle();
+    void element.refresh();
+    await pass(30);
+    expect([fetches(), refreshes()]).toEqual([1, 2]);
+    expect(find(element, "consent")).not.toBeNull();
+
+    find(element, "consent-decline").click();
+    await pass(1);
+    expect(title(element)).toBe("New");
+
+    // What was put off is done, so the next action that ends asks for nothing more.
+    const before = refreshes();
+    pay(element).click();
+    await settle();
+    await pass(FLOOR);
+    expect(refreshes()).toBe(before);
+  });
+
+  it("says nothing of the refresh that found it, nor of the one before", async () => {
+    serve({
+      "GET 1/": [drawn(1, "Old"), drawn(2, "New"), drawn(3, "Newer")],
+      "POST 1/refresh/": [1, 2, 2, 3].map((version) => of(version, ALL_READ)),
+    });
+    const element = mount("1");
+    await settle();
+    await pass(FLOOR);
+    find(element, "refresh").click();
+    await settle();
+    expect([title(element), said(element)]).toEqual(["New", ""]);
+
+    find(element, "refresh").click();
+    await pass(FLOOR);
+    expect(said(element)).toBe(element.strings.refreshed);
+    await pass(FLOOR);
+    await element.refresh();
+    expect([title(element), said(element)]).toEqual(["Newer", ""]);
+  });
+
+  it("starts over with another widget", async () => {
+    serve({
+      "GET 1/": [drawn(1, "Old", { minRefreshSeconds: 0 }), drawn(2, "New")],
+      "POST 1/refresh/": [of(1, ALL_READ), of(3, ALL_READ)],
+      "POST 1/actions/": [failure(500)],
+      "GET 2/": [drawn(1, "Other"), drawn(2, "Other, updated")],
+      "POST 2/refresh/": [of(2, ALL_READ)],
+    });
+    const element = mount("1");
+    await settle();
+    pay(element).click();
+    await settle();
+    await element.refresh();
+    expect([title(element), fetches()]).toEqual(["New", 2]);
+    const load = hold("GET 2/");
+    element.setAttribute("widget-id", "2");
+    await settle();
+    // Neither the fetch that was made for the other nor its action's line is this one's.
+    const again = hold("POST 2/refresh/");
+    load();
+    await settle();
+    expect([title(element), said(element)]).toEqual(["Other", ""]);
+    again();
+    await settle();
+    expect(title(element)).toBe("Other, updated");
+  });
+
+  it("lets a pin on its way be answered first", async () => {
+    serve({
+      "GET 1/": [drawn(1, "Old", { minRefreshSeconds: 0, pinned: false }), drawn(2, "New")],
+      "POST 1/refresh/": [of(1, ALL_READ), of(2, ALL_READ)],
+      "PUT 1/pin/": [{ status: 204, retryAfter: null, body: null }],
+    });
+    const element = mount("1");
+    const pinned = heard(element, "ag-ui-widget-pinned");
+    await settle();
+    const answered = hold("PUT 1/pin/");
+    find(element, "pin").click();
+    void element.refresh();
+    await pass(30);
+    expect([title(element), refreshes()]).toEqual(["Old", 2]);
+    answered();
+    await pass(1);
+    expect(pinned).toEqual([{ id: "1", pinned: true }]);
+    expect(title(element)).toBe("New");
+  });
+});
+
 describe("a pin of the same widget elsewhere on the page", () => {
   const pressed = (element: AgUiWidget) => find(element, "pin").getAttribute("aria-pressed");
   const done = { status: 204, retryAfter: null, body: null };
@@ -1839,6 +2156,7 @@ describe("WidgetClient", () => {
       frozen: [],
       unbound: [],
       minRefreshSeconds: 60,
+      version: null,
     });
   });
 
@@ -1859,6 +2177,7 @@ describe("WidgetClient", () => {
         { path: "/c", status: "ok", value: null },
       ],
       calls: [{ id: "c2", tool: "t", args: {} }],
+      version: null,
     });
   });
 

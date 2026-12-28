@@ -272,6 +272,12 @@ export class AgUiWidget extends HTMLElement {
   #owed: readonly string[] = [];
   /** Set while a second leg the server had nothing kept for is started over, which is done once. */
   #restarted = false;
+  /** Set by a fetch that a refresh of another version caused, until a refresh is of the version drawn. */
+  #refetched = false;
+  /** Set where such a refresh found an action or a pin on its way, which the fetch would drop. */
+  #putOff = false;
+  /** What an action or a pin came to before such a fetch, to be said again once the widget is drawn. */
+  #outcome: keyof WidgetStrings | null = null;
   /** When the data on the card was read; `null` when none of it was read here. */
   #readAt: Date | null = null;
   /** Why the last refresh failed, kept until one succeeds, whatever the line has come to say since. */
@@ -590,6 +596,9 @@ export class AgUiWidget extends HTMLElement {
     this.#pinning = false;
     this.#owed = [];
     this.#restarted = false;
+    this.#refetched = false;
+    this.#putOff = false;
+    this.#outcome = null;
     this.#readAt = null;
     this.#stale = null;
     this.#message = null;
@@ -672,7 +681,7 @@ export class AgUiWidget extends HTMLElement {
       this.#frame.focus();
     }
     this.#retry.hidden = true;
-    this.#say(null);
+    this.#say(this.#outcome);
     this.#drawFrame();
     this.#emit<WidgetLoadedDetail>(WIDGET_LOADED_EVENT, {
       id,
@@ -711,6 +720,8 @@ export class AgUiWidget extends HTMLElement {
   /** The refresh button: say what comes of it, since a floor may hold it back. */
   #askRefresh(): void {
     const wait = this.#clock.wait;
+    // Asked by hand, so it may fetch the widget once more.
+    this.#refetched = false;
     if (this.#message?.key === "acting") {
       // Its line says why the controls are off, until the action is answered.
     } else if (this.#run === null && wait > 0) {
@@ -741,6 +752,9 @@ export class AgUiWidget extends HTMLElement {
     this.#clock.hold(floor);
     let second = false;
     const first = answer.body;
+    if (isOfAnother(shown, first)) {
+      return this.#updated(shown, false);
+    }
     if (first !== null && (first.calls.length > 0 || first.outcomes.some(isClient))) {
       this.#take(shown, first.outcomes);
       const results = await runClientCalls(first.calls, this.#tools, this.#told);
@@ -754,6 +768,9 @@ export class AgUiWidget extends HTMLElement {
       if (this.#run !== run) {
         return;
       }
+      if (isOfAnother(shown, answer.body)) {
+        return this.#updated(shown, true);
+      }
     }
     this.#run = null;
     if (answer.body === null) {
@@ -762,6 +779,7 @@ export class AgUiWidget extends HTMLElement {
     }
     const ended = this.#take(shown, answer.body.outcomes.map(settled));
     this.#restarted = false;
+    this.#refetched = false;
     this.#tries.startOver();
     this.#readAt = ended.ok > 0 ? new Date() : null;
     this.#stale = null;
@@ -774,6 +792,39 @@ export class AgUiWidget extends HTMLElement {
     }
     this.#planNext();
     this.#emit<WidgetRefreshedDetail>(WIDGET_REFRESHED_EVENT, { id: this.#id, ...ended });
+  }
+
+  /**
+   * The widget was saved again since it was drawn, so none of the answer is taken: its
+   * paths need not be the drawing's. The widget is fetched again, once: where the
+   * refresh after that differs too, as from a server that lags, it counts as failed.
+   */
+  async #updated(shown: Shown, second: boolean): Promise<void> {
+    this.#run = null;
+    if (shown.gate.held || this.#pinning) {
+      this.#putOff = true;
+      return;
+    }
+    if (this.#refetched) {
+      this.#notRefreshed(shown, { body: null, status: 200, retryAfter: null }, second);
+      return;
+    }
+    const key = this.#message?.key;
+    this.#empty();
+    // The load may answer with what is set here, which until now is this refresh, waiting for the load.
+    this.#reading = Promise.resolve();
+    const loading = this.#load();
+    // Set here, since the load starts with a clear.
+    this.#refetched = true;
+    this.#outcome = key === undefined || key === "refreshed" || UNSETTLED.has(key) ? null : key;
+    await loading;
+  }
+
+  /** Ask for the refresh that waited for an action or a pin to end. */
+  #resume(): void {
+    if (this.#putOff) {
+      this.#clock.plan(0);
+    }
   }
 
   /**
@@ -979,6 +1030,7 @@ export class AgUiWidget extends HTMLElement {
   #release(shown: Shown): void {
     shown.gate.hold(false);
     this.#refocus(this.#clicked);
+    this.#resume();
   }
 
   /** Apply the messages an action's answer carried; a data model update needs no redraw. */
@@ -1068,6 +1120,7 @@ export class AgUiWidget extends HTMLElement {
       return;
     }
     this.#pinning = false;
+    this.#resume();
     const heard = this.#heardPin;
     this.#heardPin = null;
     if (answer.body === null) {
@@ -1344,6 +1397,12 @@ function modelOf(shown: Shown) {
 /** What reads the data each of the widget's components offers. */
 function offersOf({ surfaces }: Shown) {
   return [...surfaces.values()].flatMap(({ surface }) => surface?.offers ?? []);
+}
+
+/** Whether a refresh read its values for another version of the widget than the one drawn. */
+function isOfAnother({ detail }: Shown, read: WidgetRefresh | null): boolean {
+  const version = read?.version ?? null;
+  return version !== null && detail.version !== null && version !== detail.version;
 }
 
 function isClient({ status }: PathOutcome): boolean {

@@ -119,6 +119,16 @@ const HOST_STYLES = `
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* Under the line that says the capabilities document could not be read. */
+.editor-retry {
+  margin-top: 12px;
+}
+
+.editor-retry[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
 `;
 
 export const EDITOR_STYLES: string = [

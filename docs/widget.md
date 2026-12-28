@@ -117,6 +117,25 @@ a refresh that came due meanwhile is sent when the page is shown again.
 Every request a widget or a list sends is given up after 60 seconds, as if no answer came: a
 refresh, an action, a pin, a share, a delete, and the loading of either, which then offers Try again.
 
+### When the widget was updated
+
+A widget may be saved again while a page has it open. The refresh that finds it changed writes nothing into
+the old drawing: the card empties and the widget is loaded again, in its new form and with the data just
+read. Focus that was in the card goes to the card itself, and `ag-ui-widget-loaded` is sent again. While an
+action or a pin is on its way, or the card asks for a consent, this waits until that is answered, and the
+line that says what came of it stays.
+
+If the refresh after that still reads another version than the one loaded, as from a server whose copies lag
+behind, the card keeps what it shows and says "Could not refresh. This is the data read before.". It does
+not load the widget again by itself then, until someone presses Refresh.
+
+This needs a server that sends [`version`](contract/widgets.md#when-the-widget-was-updated). From one that
+does not, a refresh is drawn as it always was. Two things do not follow an update by themselves:
+
+- A snapshot is never refreshed, so its open card shows the new form when the page loads it again.
+- `reload()` on a [list](#a-list-of-widgets) keeps the card of a widget that is still listed. The card
+  follows at its own next refresh.
+
 ### When the server does not answer
 
 A page opened while the server restarts recovers without a click. When loading a widget or refreshing
@@ -950,7 +969,7 @@ carries the widget's data.
 
 | Event | When | `detail` |
 | --- | --- | --- |
-| `ag-ui-widget-loaded` | The widget is drawn. | `{id, mode, pinned}`; `mode` is `live` or `snapshot` |
+| `ag-ui-widget-loaded` | The widget is drawn, and again after [an update](#when-the-widget-was-updated). | `{id, mode, pinned}`; `mode` is `live` or `snapshot` |
 | `ag-ui-widget-refreshed` | A refresh was answered and drawn. | `{id, ok, refused, unread}`, how many parts ended each way |
 | `ag-ui-widget-acted` | An action was answered. | `{id, name, status}`; `status` is `ok`, `refused`, `unavailable` or `failed` |
 | `ag-ui-widget-pinned` | A pin or unpin was saved. | `{id, pinned}` |

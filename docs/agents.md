@@ -161,11 +161,15 @@ object a directory entry carries as `capabilities` plus three keys of the server
   element's headers and credentials. Surface requests wait for it; the run POST never does. Its
   answer is applied as connect-time attributes are, by taking the chat out and putting it back,
   and only when it changes what the chat uses. A run in flight is never cut short: the document
-  is applied once it settles. It is read once per URL and kept across remounts; `reload()` reads
-  it again only after a failed read.
+  is applied once it settles. It is read once per URL and kept across remounts; `reload()` and
+  `getCapabilities({ retry: true })` read it again only after a failed read.
 - **`getCapabilities()`** resolves the document (a `CapabilitiesDocument`, every key as served),
   or `undefined` without the attribute or after a failed read, as the provider's
   `getCapabilities()` answers for a directory entry. Hide on a declaration, never on `undefined`.
+  **`getCapabilities({ retry: true })`** first makes a failed read again, and keeps the draft, the
+  run in flight and the conversation, which `reload()` restarts. While the attribute is set, only a
+  failed read answers `undefined`, so a control of your own can offer the same Try again as the
+  [editor elements](editors.md).
 - **Under a provider** the entry's `capabilities_url` fills `data-capabilities-url`, so a mounted
   chat reads its agent's document the same way; an entry without one leaves the chat as it was.
   The entry's `connectors_url`, `widgets_url` and `mentions_url` fill `data-connectors-url`,
