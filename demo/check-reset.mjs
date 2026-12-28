@@ -8,12 +8,14 @@
 //
 // Serves the demo itself on port 5199, or PORT, and refuses one that is taken; run it after `pnpm build`
 // (`make demo-check` does both). BROWSER=webkit runs it in WebKit, and HOSTED=1 runs it
-// on the demo as it is published, built by `make demo-pages`. Exits non-zero
-// naming each scenario that fails.
+// on the demo as it is published, built by `make demo-pages`. SHARD=1/3 walks the first of three
+// parts of the scenarios. Exits non-zero naming each scenario that fails.
 import { chromium, webkit } from "playwright";
 import { SCENARIOS } from "./app/scenarios.js";
+import { scenarioShard } from "./scenario-shard.mjs";
 import { startDemoServer } from "./start-demo-server.mjs";
 
+const WALKED = scenarioShard(SCENARIOS, process.env.SHARD);
 const PORT = Number(process.env.PORT ?? 5199);
 const HOSTED = process.env.HOSTED === "1";
 const ROOT = HOSTED ? "/agents-web-components/demo/" : "/";
@@ -87,12 +89,13 @@ const shows = async (step, slug) => {
   if (at[0] !== `${ROOT}scenarios/${slug}/` || at[1] !== `chat-${slug}`) failures.push(`${step}: showed ${at.join(" ")}`);
 };
 
-await page.goto(`${BASE}scenarios/${SCENARIOS[0].slug}/`);
+await page.goto(`${BASE}scenarios/${WALKED[0].slug}/`);
 await page.waitForSelector("#nav-groups a");
 await page.evaluate(() => {
   window.demoCheckMarker = true;
 });
-for (const scenario of SCENARIOS) {
+for (const scenario of WALKED) {
+  const started = Date.now();
   // A DOM click on the sidebar's link, which the page follows in place.
   await page.evaluate((path) => document.querySelector(`#nav-groups a[href="${path}"]`).click(), `${ROOT}scenarios/${scenario.slug}/`);
   await settle();
@@ -142,17 +145,20 @@ for (const scenario of SCENARIOS) {
       failures.push(`${scenario.slug}: Reset left "${text}" in the conversation`);
     }
   }
+  console.log(`${scenario.slug}: ${((Date.now() - started) / 1000).toFixed(1)} s`);
 }
 
 // Back and Forward walk the scenarios the sidebar visited, still in place.
-const [last, previous] = SCENARIOS.slice(-2).reverse();
-await page.evaluate(() => history.back());
-await settle();
-await shows("Back", previous.slug);
-await page.evaluate(() => history.forward());
-await settle();
-await shows("Forward", last.slug);
-await stayed("Back and Forward");
+const [last, previous] = WALKED.slice(-2).reverse();
+if (previous !== undefined) {
+  await page.evaluate(() => history.back());
+  await settle();
+  await shows("Back", previous.slug);
+  await page.evaluate(() => history.forward());
+  await settle();
+  await shows("Forward", last.slug);
+  await stayed("Back and Forward");
+}
 
 await browser.close();
 stopServer();
@@ -160,4 +166,4 @@ if (failures.length > 0) {
   console.error(failures.join("\n"));
   process.exit(1);
 }
-console.log(`Try and Reset start over in place in all ${SCENARIOS.length} scenarios.`);
+console.log(`Try and Reset start over in place in ${WALKED.length} of ${SCENARIOS.length} scenarios.`);

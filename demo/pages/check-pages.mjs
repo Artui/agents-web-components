@@ -44,15 +44,21 @@ const visit = async (path) => {
   return page;
 };
 const check = async (name, run) => {
+  let late;
   try {
     await Promise.race([
       run(),
-      new Promise((_, reject) => setTimeout(reject, 60_000, new Error("nothing after a minute"))),
+      new Promise((_, reject) => {
+        late = setTimeout(reject, 60_000, new Error("nothing after a minute"));
+      }),
     ]);
     console.log(`ok   ${name}`);
   } catch (error) {
     failures.push(`${name}: ${error.message.split("\n")[0]}`);
     console.log(`FAIL ${name}`);
+  } finally {
+    // Left running, it keeps this process up for the rest of the minute.
+    clearTimeout(late);
   }
 };
 const expect = (holds, message) => {

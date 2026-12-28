@@ -45,7 +45,7 @@ Other workflow targets (all identical in name to the sibling Python packages):
 | `make format` | `biome format --write .`. |
 | `make demo` | Install, build, then serve the demo (`demo/app/`, one page per feature) on port 5173 via `demo/mock-server.mjs`. |
 | `make demo-pages` | Build the demo as static files in `build/pages-demo`, as it is hosted. |
-| `make demo-pages-check` | Build it, then run its checks and every scenario in headless Chromium. |
+| `make demo-pages-check` | Build it, then run its checks and every scenario in headless Chromium. `SHARD=1/3` runs the first of three parts of the scenarios. |
 
 ### The hosted demo
 
