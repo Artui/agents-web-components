@@ -1481,26 +1481,83 @@ describe("a widget that was updated since it was drawn", () => {
     expect([fetches(), refreshes()]).toEqual([1, 1]);
   });
 
-  it("fetches once, not in a loop, from a server whose refresh never agrees", async () => {
+  /**
+   * A widget whose refreshes answer versions that no fetch did. The last one agrees, past
+   * what a test asks for, so that a loop ends in a failed count and not in a hung run.
+   */
+  const neverAgrees = (): void =>
     serve({
       "GET 1/": [drawn(1, "Old", { minRefreshSeconds: 0 })],
-      "POST 1/refresh/": [2, 3, 4, 5, 6, 7].map((version) => of(version, ALL_READ)),
+      "POST 1/refresh/": [2, 3, 4, 5, 6, 7, 8, 9, 1].map((version) => of(version, ALL_READ)),
     });
-    const element = mount("1", { "refresh-seconds": "10" });
+
+  it("fetches again exactly once without refresh-seconds, from a server that never agrees", async () => {
+    neverAgrees();
+    const element = mount("1");
     const failed = heard(element, "ag-ui-widget-error");
     await settle();
     expect([fetches(), refreshes()]).toEqual([2, 2]);
     expect(failed).toEqual([{ id: "1", during: "refresh", status: 200 }]);
     expect(said(element)).toBe(element.strings.refreshFailed);
     expect(component(element, "budget")).toBe("100");
-    // The interval goes on, and still fetches nothing.
-    await pass(20);
-    expect([fetches(), refreshes()]).toEqual([2, 4]);
 
-    // Someone who presses Refresh may have it fetched once more.
+    await pass(24 * 60 * 60);
+    expect([fetches(), refreshes()]).toEqual([2, 2]);
+  });
+
+  it("fetches once per two refreshes at the pace of refresh-seconds, from a server that never agrees", async () => {
+    neverAgrees();
+    const element = mount("1", { "refresh-seconds": "10" });
+    await settle();
+    expect([fetches(), refreshes()]).toEqual([2, 2]);
+    // Nothing is fetched until a planned refresh, which waits for the interval after a failure.
+    await pass(9.999);
+    expect([fetches(), refreshes()]).toEqual([2, 2]);
+    await pass(0.001);
+    expect([fetches(), refreshes()]).toEqual([3, 4]);
+    await pass(9.999);
+    expect([fetches(), refreshes()]).toEqual([3, 4]);
+    await pass(0.001);
+    expect([fetches(), refreshes()]).toEqual([4, 6]);
+
+    // Nor until a pressed one.
     find(element, "refresh").click();
     await settle();
-    expect([fetches(), refreshes()]).toEqual([3, 6]);
+    expect([fetches(), refreshes()]).toEqual([5, 8]);
+  });
+
+  it("recovers by itself from two saves before the next allowed refresh", async () => {
+    serve({
+      "GET 1/": [drawn(1, "One"), drawn(2, "Two"), drawn(3, "Three")],
+      "POST 1/refresh/": [2, 3, 3, 3].map((version) => of(version, ALL_READ)),
+    });
+    const element = mount("1", { "refresh-seconds": String(FLOOR) });
+    await settle();
+    // Saved again before the refresh of the second version's drawing was let through.
+    await pass(FLOOR);
+    expect([title(element), said(element)]).toEqual(["Two", element.strings.refreshFailed]);
+    await pass(FLOOR);
+    expect(title(element)).toBe("Three");
+    await pass(FLOOR);
+    expect([component(element, "budget"), said(element)]).toEqual(["901", ""]);
+    expect(fetches()).toBe(3);
+  });
+
+  it("fetches again for Refresh where the new drawing's first refresh failed", async () => {
+    serve({
+      "GET 1/": [
+        drawn(1, "One", { minRefreshSeconds: 0 }),
+        drawn(2, "Two", { minRefreshSeconds: 0 }),
+        drawn(3, "Three", { minRefreshSeconds: 0 }),
+      ],
+      "POST 1/refresh/": [of(2, ALL_READ), failure(500), of(3, ALL_READ)],
+    });
+    const element = mount("1");
+    await settle();
+    expect(said(element)).toBe(element.strings.refreshFailed);
+    find(element, "refresh").click();
+    await settle();
+    expect([title(element), fetches()]).toEqual(["Three", 3]);
   });
 
   it("does not loop either where only the second legs disagree", async () => {
@@ -1510,7 +1567,8 @@ describe("a widget that was updated since it was drawn", () => {
     );
     serve({
       "GET 1/": [drawn(1, "Old", { minRefreshSeconds: 0 })],
-      "POST 1/refresh/": [first, of(2, ALL_READ), first, of(2, ALL_READ), first, of(2, ALL_READ)],
+      // The last one agrees, so that a loop ends in a failed count and not in a hung run.
+      "POST 1/refresh/": [first, of(2, ALL_READ), first, of(2, ALL_READ), first, of(1, ALL_READ)],
     });
     const element = mount("1");
     element.registerTool(tool("t"));
@@ -1600,6 +1658,26 @@ describe("a widget that was updated since it was drawn", () => {
     expect([fetches(), refreshes()]).toEqual([2, asked]);
     await pass(5);
     expect([fetches(), refreshes()]).toEqual([2, asked]);
+  });
+
+  it("keeps an action's outcome through the new drawing's first refresh, floor 0", async () => {
+    serve({
+      "GET 1/": [
+        drawn(1, "Old", { minRefreshSeconds: 0 }),
+        drawn(2, "New", { minRefreshSeconds: 0 }),
+      ],
+      "POST 1/refresh/": [of(1, ALL_READ), of(2, ALL_READ)],
+      "POST 1/actions/": [recorded.actionOk],
+    });
+    const element = mount("1");
+    await settle();
+    pay(element).click();
+    await settle();
+    expect([title(element), fetches(), refreshes()]).toEqual(["New", 2, 3]);
+    expect(said(element)).toBe(element.strings.actionOk);
+    // The one after takes it down, as after an action that found no update.
+    await element.refresh();
+    expect(said(element)).toBe("");
   });
 
   it("keeps an open consent card, and fetches once it is answered", async () => {
@@ -1694,6 +1772,30 @@ describe("a widget that was updated since it was drawn", () => {
     await pass(1);
     expect(pinned).toEqual([{ id: "1", pinned: true }]);
     expect(title(element)).toBe("New");
+  });
+
+  it("forgets a refresh a pin put off once it was asked for", async () => {
+    serve({
+      "GET 1/": [drawn(1, "Old", { minRefreshSeconds: 0, pinned: false })],
+      // A server that lags: the refresh asked for after the pin agrees again.
+      "POST 1/refresh/": [of(1, ALL_READ), of(2, ALL_READ), of(1, ALL_READ)],
+      "PUT 1/pin/": [{ status: 204, retryAfter: null, body: null }],
+      "DELETE 1/pin/": [{ status: 204, retryAfter: null, body: null }],
+    });
+    const element = mount("1");
+    await settle();
+    const answered = hold("PUT 1/pin/");
+    find(element, "pin").click();
+    void element.refresh();
+    await settle();
+    answered();
+    await pass(1);
+    expect([fetches(), refreshes()]).toEqual([1, 3]);
+
+    find(element, "pin").click();
+    await pass(1);
+    expect(count("DELETE 1/pin/")).toBe(1);
+    expect(refreshes()).toBe(3);
   });
 });
 

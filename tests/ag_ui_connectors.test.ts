@@ -2549,6 +2549,25 @@ describe("<ag-ui-connectors>", () => {
       },
     );
 
+    it("draws the next connector's tools after the person left the question open", async () => {
+      rows = [entry(PERSONAL), entry({ ...PERSONAL, id: "2", name: "Other" })];
+      // Its test is still unanswered when its screen opens, so the screen waits for it.
+      const answered = hold("POST /c/2/test/");
+      const el = await mounted();
+      all(el, ".skill-row-open")[0]?.click();
+      await flush();
+      q<HTMLButtonElement>(el, REMOVE).click();
+      q<HTMLButtonElement>(el, ".header-btn--back").click();
+      await flush();
+      all(el, ".skill-row-open")[1]?.click();
+      await flush();
+      expect(title(el)).toBe("Other");
+      expect(all(el, ".connector-tool")).toHaveLength(0);
+      answered();
+      await flush();
+      expect(all(el, ".connector-tools > .connector-tool")).not.toHaveLength(0);
+    });
+
     it("keeps the screen, and what was chosen on it, when the server refuses", async () => {
       const el = await screen({ ...PERSONAL, allowedTools: [] });
       const tool = q<HTMLInputElement>(el, "[part~='connector-tool-input']");

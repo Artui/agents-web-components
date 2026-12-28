@@ -19,14 +19,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Host opt-in: none for the question. A host that sets its own strings owes `connectorRemovePrompt`,
   `connectorRemoveBody`, `connectorRemoveSharedPrompt` and `connectorRemoveSharedBody`; without them the question is in
-  English. The new parts are `connector-remove-question`, `connector-remove-prompt`, `connector-remove-note` and
-  `connector-remove-agree`. A page's own test that presses *Remove* has to agree as well.
+  English. TypeScript that builds a whole strings object (`ConnectorsStrings`) needs the new keys too. The new parts are
+  `connector-remove-question`, `connector-remove-prompt`, `connector-remove-note` and `connector-remove-agree`. A page's
+  own test that presses *Remove* has to agree as well.
 
 - **An open widget card follows an update of its widget.** The widgets contract has an optional `version`, on the
   fetch and on both legs of a refresh. Where a refresh answers another one than the card was drawn from,
   `<ag-ui-widget>` takes none of it and loads the widget again, so new data is no longer written into the old
-  drawing. It waits for an action, a consent or a pin that is on its way, and it loads once and not in a loop when
-  the server keeps answering another version:
+  drawing. It waits for an action, a consent or a pin that is on its way. Where the refresh after that load differs
+  too, it counts as failed and a later one may load again, so a server that keeps answering another version does
+  not make the card load in a loop:
   [When the widget was updated](https://artui.github.io/agents-web-components/widget/#when-the-widget-was-updated).
 
   Host opt-in: none on the page. The server has to send `version`; with one that does not, nothing changes. A page
@@ -53,7 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   always allowed.
 
   Host opt-in: a host that sets its own strings owes `connectorAlwaysSomeForbidden`; without it, this line is in
-  English.
+  English. TypeScript that builds a whole strings object (`ConnectorsStrings`) needs the new key too.
 
 - **An editor element says so when its chat could not read what the server offers.** `<ag-ui-routines>`,
   `<ag-ui-skills>` and `<ag-ui-connectors>` bound to a chat with `data-capabilities-url` stayed blank after that one
