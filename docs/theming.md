@@ -285,11 +285,16 @@ in every theme, says with the reader's system colours what it otherwise says wit
 
 - **What is chosen, and the main button**, is `HighlightText` on `Highlight`: a day of a routine, *Ask* or
   *Always allow*, a chip of an A2UI surface, a pressed thumb, a pinned widget's *Pin*, *Approve*, *Save*,
-  *Resume*, the inbox's count, the open conversation in the history drawer, the active row of the `/` and
-  mentions menus. A main button that is disabled keeps the reader's own grey.
+  *Resume*, an unread count (the inbox's, and the launcher's, the collapsed bar's and the sheet strip's badge),
+  the open conversation in the history drawer, the active row of the `/` and mentions menus. A main button that is disabled keeps the reader's own grey.
 - **A button under the pointer** is that pair turned round.
-- **The inbox's badge and the *Delete* that confirms in the history drawer** have a line. A label, such as a
+- **The inbox's badge button and the *Delete* that confirms in the history drawer** have a line. A label, such as a
   skill's scope or a tool's *New*, has none, and neither has a file's chip in the default theme.
+- **The dots of an awaited answer** are in `CanvasText`. An upload's progress is in `Highlight`, on a track
+  with a line in `CanvasText`.
+- **The running mark** of the collapsed bar and the sheet's strip is in `CanvasText`.
+- **A chart's legend** is the one exception: each swatch keeps its series' colour, your
+  `--ag-ui-chart-*` tokens included, as its line, bar or point does.
 - **A question an editor asks**, such as the one before a connector is removed, has a line around it.
 - **The mark of a tool call, and of a folded group of them**, is in `CanvasText`: its icon, the dot of one that
   waits for you, the chevron. A spinner keeps the gap that tells it from a ring.
@@ -299,8 +304,8 @@ in every theme, says with the reader's system colours what it otherwise says wit
 There is nothing to set. Your tokens and your `::part()` rules still give these places their sizes, corners
 and spacing, but not their colours: the pair is `!important`, since a fill of yours under the reader's text
 could not be read. What the open conversation and an active row hold takes the row's colours too. That is so
-with `forced-color-adjust: none` on the element too. A mark, a label, the badge and every other place take a
-system colour from a `::part()` rule of yours:
+with `forced-color-adjust: none` on the element too. A mark, a label, the inbox's badge button and every other
+place take a system colour from a `::part()` rule of yours:
 
 ```css
 @media (forced-colors: active) {

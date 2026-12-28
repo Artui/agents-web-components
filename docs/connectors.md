@@ -180,7 +180,8 @@ Approving with the box ticked approves the call at once; the write runs beside t
 run and never holds it. The write reads the list, finds the connector by id and puts its entry
 back whole, every approved tool as it was and this one always allowed, as the tools screen's
 Save does. A policy that refuses (a `403` whose JSON body has an `error` string, such as "You
-may not always allow delete_issue.") shows the server's rule in the box's place; any other
+may not always allow delete_issue.") shows the server's rule in the box's place, or
+`approvalToolAsks` where the refusal names none; any other
 failure, a `403` that is not that JSON (a CSRF failure page, say: the write goes through
 the chat's `request()`, so it needs the CSRF header the chat's `headers` or `getHeaders` set,
 as [the editors do](editors.md)), or a tool the entry has not approved and
@@ -304,7 +305,7 @@ may not edit, and `connectorViewWithheld` the line in place of its view; a drawn
 `connectorViewSignIn`, `connectorViewConfirmLink` and `connectorViewConfirmTool` are in
 [MCP Apps views](server-pushed-ui.md#a-view-from-one-of-the-users-connectors); `approvalSharedAsks`
 is the line in a read-only connector's approval card, and `approvalToolAsks` the line for a tool
-the user may not always allow;
+the user may not always allow, or whose refused save names no rule;
 `approvalAlwaysAllow` (`{tool}`) labels the approval card's box and `approvalAlwaysAllowFailed`
 (`{tool}`) is the line when its write failed. `connectorNeedsConnect` (`{name}`, `{host}`) is the
 transcript row for a connector a run left out, with `connectorConnect` on its button, and

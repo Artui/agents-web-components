@@ -465,4 +465,12 @@ export const COLLAPSE_STYLES: string = `
   border-radius: inherit;
   box-shadow: none;
 }
+
+/* The running mark is a fill alone, in the text's colour beside the badge's highlight. */
+@media (forced-colors: active) {
+  :host([data-collapsed-to="bar"][data-running]) .launcher::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
 `;

@@ -773,7 +773,7 @@ export interface UiStrings extends ConnectorsStrings {
   connectorProvenanceShared: string;
   /** In a read-only connector's approval card, where the Always allow box would be. */
   approvalSharedAsks: string;
-  /** In the approval card of a connector's tool the user may not always allow, where the box would be. */
+  /** In a connector's approval card, where the box would be: the tool may not always be allowed. */
   approvalToolAsks: string;
   /** The box on a connector call's approval card that stops its tool asking. Token: `{tool}`. */
   approvalAlwaysAllow: string;

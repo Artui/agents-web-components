@@ -416,4 +416,11 @@ export const MESSAGE_STYLES: string = `
   font-weight: 400;
   opacity: 0.8;
 }
+
+/* The dots are fills alone, which forced colours paint in the ground's colour. */
+@media (forced-colors: active) {
+  .pending-dot {
+    background: CanvasText;
+  }
+}
 `;

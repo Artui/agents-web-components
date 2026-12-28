@@ -52,7 +52,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The note on *Always allow* is right for a mixed list.** Where the host's policy refused it for only some of a
   connector's tools, the screen said it was turned off for every one. It now says it is off for some of them, with the
   new string `connectorAlwaysSomeForbidden`. `connectorAlwaysForbidden` is shown only where no listed tool may be
-  always allowed.
+  always allowed. On an approval card, a refused *Always allow* whose refusal names no rule said the same for one
+  tool; it now says that every call to this tool asks you first (`approvalToolAsks`).
 
   Host opt-in: a host that sets its own strings owes `connectorAlwaysSomeForbidden`; without it, this line is in
   English. TypeScript that builds a whole strings object (`ConnectorsStrings`) needs the new key too.
@@ -74,16 +75,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the inbox's badge and the history drawer's confirming *Delete* read as plain text, a label looked like a button, and
   a button barely changed under the pointer. The history drawer's open conversation and the active row of the `/` and
   mentions menus looked like the others, a tool call's icon and the chevron of a folded group were not drawn, a
-  spinner looked like a still ring, and the question an editor asks lost its box. Each now uses the reader's own
-  system colours, in every theme. Nothing changes without forced colours. The caps of the vendored routines, skills
-  and connectors files are raised for it and for the entries above:
+  spinner looked like a still ring, and the question an editor asks lost its box. The dots of an awaited answer, an
+  upload's progress and the running mark of the collapsed bar and the sheet's strip were not drawn, the unread badge of
+  the launcher, the bar and the strip lost its fill, and a chart's legend lost the colours its lines kept. Each now uses
+  the reader's own system colours, in every theme; a legend's swatch keeps its series' colour. Nothing changes without
+  forced colours. The caps of the vendored routines, skills and connectors files are raised for it and for the entries
+  above:
   [Forced colours](https://artui.github.io/agents-web-components/theming/#forced-colours).
 
-  Host opt-in: none. With forced colours on, a chosen item or row, a main button and a button under the pointer now take
-  `Highlight` and `HighlightText` whatever a page sets: `--ag-ui-accent` and `--ag-ui-on-accent`, a `::part()` rule's
-  colours, or `forced-color-adjust: none` on the element. A page that gave these system colours of its own choice
-  loses that choice. Its sizes, corners and spacing hold, and so do its system colours on a mark, a label, the badge
-  and every other part.
+  Host opt-in: none. With forced colours on, a chosen item or row, a main button, a button under the pointer and an
+  unread count (the inbox's, the launcher's, the bar's and the strip's) now take `Highlight` and `HighlightText`
+  whatever a page sets: `--ag-ui-accent` and `--ag-ui-on-accent`, a `::part()` rule's colours, or
+  `forced-color-adjust: none` on the element. A page that gave these system colours of its own choice
+  loses that choice. Its sizes, corners and spacing hold, and so do its system colours on a mark, a label, the
+  inbox's badge button and every other part.
 
 ## [0.79.0] — 2026-12-28
 

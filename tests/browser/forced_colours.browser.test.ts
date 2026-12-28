@@ -1,13 +1,17 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { INPUT_STYLES } from "../../src/a2ui/inputs/input_styles.js";
 import { ANSWER_STYLES } from "../../src/answer/answer_styles.js";
 import { CONNECTORS_STYLES } from "../../src/connectors/connectors_styles.js";
 import { defineChat } from "../../src/core/define_chat.js";
 import { INBOX_STYLES } from "../../src/inbox/inbox_styles.js";
 import { THREADS_STYLES } from "../../src/threads/threads_styles.js";
+import { CHART_STYLES } from "../../src/ui/charts/chart_styles.js";
 import { SKILLS_MENU_STYLES } from "../../src/ui/composer/skills_menu_styles.js";
 import { HISTORY_STYLES } from "../../src/ui/history/history_styles.js";
+import { COLLAPSE_STYLES } from "../../src/ui/placement/collapse_styles.js";
+import { LAUNCHER_STYLES } from "../../src/ui/placement/launcher_styles.js";
+import { SHEET_STYLES } from "../../src/ui/placement/sheet_styles.js";
 import { TOOL_GROUP_STYLES } from "../../src/ui/progress/tool_group_styles.js";
 import { TOOL_STEP_STYLES } from "../../src/ui/progress/tool_step_styles.js";
 import { ROUTINES_STYLES } from "../../src/ui/routines/routines_styles.js";
@@ -15,7 +19,9 @@ import { BUTTON_STYLES } from "../../src/ui/shell/button_styles.js";
 import { CONTROL_STYLES } from "../../src/ui/shell/control_styles.js";
 import { MODERN_STYLES } from "../../src/ui/themes/modern_styles.js";
 import { QUIET_STYLES } from "../../src/ui/themes/quiet_styles.js";
+import { ATTACHMENT_CHIP_STYLES } from "../../src/ui/transcript/attachment_chip_styles.js";
 import { MESSAGE_ACTION_STYLES } from "../../src/ui/transcript/message_action_styles.js";
+import { MESSAGE_STYLES } from "../../src/ui/transcript/message_styles.js";
 import { WIDGET_STYLES } from "../../src/widget/widget_styles.js";
 import { asking, composing, drawer } from "../helpers/chat_controls.js";
 import { all, looks, one, THEMES } from "../helpers/control_looks.js";
@@ -31,7 +37,10 @@ import {
   system,
 } from "../helpers/forced_colours.js";
 import {
+  awaiting,
   badge,
+  charted,
+  collapsedUnread,
   connectorRemove,
   connectorTools,
   editor,
@@ -41,6 +50,7 @@ import {
   steps,
   thumbs,
   unread,
+  uploading,
 } from "../helpers/forced_places.js";
 import {
   answer,
@@ -298,6 +308,88 @@ describe.each(THEMES)("the main button and the second one, under theme '%s'", (t
   });
 });
 
+describe.each(THEMES)("a fill with no line around it, under theme '%s'", (theme) => {
+  it("is each dot of an awaited answer, in the text's colour", async () => {
+    const el = await awaiting({ theme });
+    for (const dot of all(el, ".pending-dot")) {
+      expect(looks(dot).fill).toBe(system("CanvasText"));
+    }
+  });
+
+  it("is an upload's progress, in the highlight on a track with a line", async () => {
+    const el = await uploading({ theme });
+    const track = one(el, ".attachment-chip-bar");
+    const fill = one(el, ".attachment-chip-bar-fill");
+    expect(looks(fill).fill).toBe(system("Highlight"));
+    expect(looks(track).fill).not.toBe(system("Highlight"));
+    const { outlineColor, outlineStyle, outlineWidth } = getComputedStyle(track);
+    expect([outlineStyle, outlineWidth, outlineColor]).toEqual([
+      "solid",
+      "1px",
+      system("CanvasText"),
+    ]);
+    expect(fill.offsetWidth / track.offsetWidth).toBeCloseTo(0.6, 1);
+  });
+
+  it.each([
+    ["launcher", "launcher-badge"],
+    ["bar", "launcher-badge"],
+    ["peek", "sheet-strip-badge"],
+  ] as const)("is the unread badge of a chat collapsed to its %s", async (to, part) => {
+    const { innerWidth, innerHeight } = window;
+    await page.viewport(to === "peek" ? 390 : innerWidth, innerHeight);
+    try {
+      const badge = one(await collapsedUnread(to, theme), `[part~="${part}"]`);
+      expect(badge.offsetWidth).toBeGreaterThan(0);
+      expect(looks(badge)).toMatchObject({
+        fill: system("Highlight"),
+        ink: system("HighlightText"),
+      });
+      expectReadable(badge);
+      // A ring in the ground's colour holds it off what it sits on.
+      const { outlineColor, outlineStyle, outlineWidth } = getComputedStyle(badge);
+      expect([outlineStyle, outlineWidth, outlineColor]).toEqual([
+        "solid",
+        "2px",
+        system("Canvas"),
+      ]);
+    } finally {
+      await page.viewport(innerWidth, innerHeight);
+    }
+  });
+});
+
+describe.each(THEMES)("a mark that shows what its fill says, under theme '%s'", (theme) => {
+  it.each([
+    ["bar", ".launcher", ".launcher-badge"],
+    ["peek", ".sheet-strip-title", ".sheet-strip-badge"],
+  ] as const)("is the running mark of a chat collapsed to its %s", async (to, host, beside) => {
+    const { innerWidth, innerHeight } = window;
+    await page.viewport(to === "peek" ? 390 : innerWidth, innerHeight);
+    try {
+      const el = await collapsedUnread(to, theme, true);
+      const mark = getComputedStyle(one(el, host), "::after");
+      expect([mark.backgroundColor, mark.getPropertyValue("forced-color-adjust")]).toEqual([
+        system("CanvasText"),
+        "none",
+      ]);
+      expect(looks(one(el, beside)).fill).toBe(system("Highlight"));
+    } finally {
+      await page.viewport(innerWidth, innerHeight);
+    }
+  });
+
+  it("is each swatch of a chart's legend, in its line's colour", async () => {
+    const el = await charted({ theme });
+    const swatches = all(el, ".chart-legend-swatch").map((each) => looks(each).fill);
+    const lines = [...(el.shadowRoot as ShadowRoot).querySelectorAll("polyline")].map(
+      (line) => getComputedStyle(line).stroke,
+    );
+    expect(swatches).toEqual(lines);
+    expect(new Set(swatches).size).toBe(2);
+  });
+});
+
 describe.each(THEMES)("lines, under theme '%s'", (theme) => {
   it("are around the Delete that confirms in the history drawer", async () => {
     const el = await drawer({ theme });
@@ -456,6 +548,12 @@ describe("the sheets", () => {
     TOOL_GROUP_STYLES,
     TOOL_STEP_STYLES,
     MODERN_STYLES,
+    ATTACHMENT_CHIP_STYLES,
+    MESSAGE_STYLES,
+    LAUNCHER_STYLES,
+    SHEET_STYLES,
+    COLLAPSE_STYLES,
+    CHART_STYLES,
   };
 
   it.each(Object.entries(SHEETS))(
@@ -527,5 +625,33 @@ describe("a page's own tokens and parts", () => {
     for (const each of drawn) {
       expect(getComputedStyle(each).borderTopColor).toBe(system("LinkText"));
     }
+  });
+
+  it.each([
+    ["launcher", "launcher-badge"],
+    ["bar", "launcher-badge"],
+    ["peek", "sheet-strip-badge"],
+  ] as const)(
+    "never leave a badge's number on a page's own colours, collapsed to its %s",
+    async (to, part) => {
+      pageSheet(`ag-ui-chat::part(${part}) { background: #eeeeee; color: white; }`);
+      const { innerWidth, innerHeight } = window;
+      await page.viewport(to === "peek" ? 390 : innerWidth, innerHeight);
+      try {
+        const badge = one(await collapsedUnread(to), `[part~="${part}"]`);
+        expect(looks(badge)).toMatchObject({
+          fill: system("Highlight"),
+          ink: system("HighlightText"),
+        });
+      } finally {
+        await page.viewport(innerWidth, innerHeight);
+      }
+    },
+  );
+
+  it("keep a page's system colours on the upload bar", async () => {
+    pageSheet("ag-ui-chat::part(attachment-chip-bar-fill) { background: LinkText; }");
+    const bar = one(await uploading(), ".attachment-chip-bar-fill");
+    expect(looks(bar).fill).toBe(system("LinkText"));
   });
 });

@@ -128,4 +128,16 @@ export const ATTACHMENT_CHIP_STYLES: string = `
   font-size: 12px;
   padding: 2px 4px;
 }
+
+/* Forced colours leave neither fill: the track takes a line, which adds nothing to
+   the chip's height, and what has uploaded is filled in the highlight. */
+@media (forced-colors: active) {
+  .attachment-chip-bar {
+    outline: 1px solid CanvasText;
+  }
+
+  .attachment-chip-bar-fill {
+    background: Highlight;
+  }
+}
 `;

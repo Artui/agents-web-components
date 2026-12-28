@@ -1,3 +1,5 @@
+import { FORCED_CHOSEN } from "../shell/forced_styles.js";
+
 // The launcher a collapsed widget shrinks to: the round button, its unread
 // badge, and the sidebar's edge rail, which is the same element styled again.
 export const LAUNCHER_STYLES: string = `
@@ -184,6 +186,14 @@ export const LAUNCHER_STYLES: string = `
 @media (prefers-reduced-motion: reduce) {
   :host {
     --_motion: var(--ag-ui-motion, 0.001s);
+  }
+}
+
+/* A count, drawn as the inbox draws its own. The ring holds it off what it sits on, and is
+   important because the pair colours the outline too. */
+@media (forced-colors: active) {
+  .launcher-badge {${FORCED_CHOSEN}
+    outline: 2px solid Canvas !important;
   }
 }
 `;
