@@ -122,6 +122,7 @@ The built-in themes:
 | `soft` | Rounded and tinted: surfaces mixed from the accent, pill chips, a deep frame shadow. Violet by default. |
 | `ledger` | Dense and editorial: paper and ink, square corners, serif for what the agent says and monospace for the chrome. |
 | `classic` | The look before themes: the indigo header, the accent user bubble, the status pill and the round launcher. Pin it to keep that look. |
+| `code` | A dark terminal, in one scheme: monospace, a green accent, small corners, question cards with a green left edge, and labels written in brackets, `[Company]`, which a screen reader does not read out. |
 
 **The default scheme is `light`, not `auto`**, because the widget sits on your page and only you
 know that page's scheme. A light admin screen on a machine in dark mode would otherwise get a dark
@@ -231,8 +232,8 @@ dark one, that holds 4.5:1 on the panel and on a row under the pointer.
 It is computed with relative colour syntax, so the browsers without it (see [the fallback](#text-on-the-accent))
 draw your colour as text the way you gave it.
 
-`classic` and `code` fill with one red, too dark for text on their dark panels, so they write in a lighter
-one: `#f87171` in `classic dark` and `#ff7b72` in `code`. `classic dark` writes its indigo as `#a5a0ff`.
+`classic` fills with one red, too dark for text on its dark panel, so `classic dark` writes in a lighter
+one, `#f87171`. `code` writes and fills with `#ff7b72`. `classic dark` writes its indigo as `#a5a0ff`.
 
 `classic` draws the light header and the launcher in the accent, so their text is picked from it, white or
 black, as on a filled button. If you set `--ag-ui-header-bg` or `--ag-ui-launcher-bg`, the text on it stays

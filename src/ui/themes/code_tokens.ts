@@ -1,5 +1,5 @@
-// The code theme: classic's structure in a dark terminal palette. Kept for
-// hosts that already wear it; Ledger is where a monospace look goes next.
+// The code theme: a dark terminal palette and small corners, over classic's
+// structure. What it draws its own way is in code_styles.ts.
 export const CODE_TOKENS: string = `
 /* ── Code ─────────────────────────────────────────────────────────────────
    Dark only, monospace, green accent. Restates the colours classic sets,
@@ -15,9 +15,14 @@ export const CODE_TOKENS: string = `
   --_header-fg: var(--ag-ui-header-fg, #c9d1d9);
   --_border: var(--ag-ui-border, #30363d);
   --_muted: var(--ag-ui-muted, #8b949e);
-  /* As text only: a red fill is classic's. */
-  --_danger-text: var(--_danger-made, var(--ag-ui-danger, #ff7b72));
+  /* One red, as text and as a fill, so the text on it is dark. It stays white
+     on a red the host sets, as it is under every theme. */
+  --_danger: var(--ag-ui-danger, #ff7b72);
+  --_on-danger: var(--ag-ui-on-danger, var(--_on-danger-auto, #0d1117));
+  --_badge-fg: var(--ag-ui-badge-fg, var(--_badge-fg-auto, #0d1117));
   --_success: var(--_success-made, var(--ag-ui-success, #7ee787));
+  --_control-radius: var(--ag-ui-control-radius, 3px);
+  --_composer-radius: var(--ag-ui-composer-radius, 3px);
   --_font: var(--ag-ui-font, var(--_code-font));
   --_frame-shadow: var(--ag-ui-frame-shadow, 0 12px 32px rgba(0, 0, 0, 0.6));
 }

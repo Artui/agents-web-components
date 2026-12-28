@@ -50,6 +50,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `::part(connector-connect-button)` instead. A page can set `accent-color` on `ag-ui-chat` for the transcript's
   checkboxes.
 
+- **The `code` theme has a look of its own, with small corners and labels in brackets.** It had the round corners of
+  `classic`, and its question cards looked as if they had the focus. A host of `code` will notice:
+
+  - The corners are 3px on every button, icon buttons and *Send* included, and on days, tool permissions, chips, fields,
+    tool cards and the message box. The panel, the message bubbles and the launcher keep theirs.
+  - An approval, a confirmation and a question have a grey line and a 3px left edge in the accent, where the whole line
+    was the accent. The edge turns grey once the card is answered.
+  - A label is written in brackets, `[Company]`, with no fill. The brackets are drawn by the stylesheet, so its text and
+    what a screen reader says have not changed.
+  - A red fill, as on the *Delete* that confirms and the launcher's badge, is `#ff7b72` with dark text, the red the theme
+    already wrote in. It was `#b91c1c` with white text.
+
+  Host opt-in: none. Every token, part, slot and string keeps its name. `--ag-ui-control-radius`,
+  `--ag-ui-composer-radius`, `--ag-ui-msg-radius`, `--ag-ui-radius`, `--ag-ui-danger` and `--ag-ui-accent` still set what
+  they set, the text on a host's own `--ag-ui-danger` is the colour it was, and a `::part()` rule still wins. A page that wants a
+  round *Send* back sets `border-radius` on `::part(send)`. A page that gives a label a fill through its part sees the
+  brackets inside it, with no space at the sides unless it sets `padding` too:
+  [Themes](https://artui.github.io/agents-web-components/theming/#themes).
+
 ### Fixed
 
 - **An answer is rated good or poor, never both, and a rating taken back says so.** Both buttons could be pressed at
