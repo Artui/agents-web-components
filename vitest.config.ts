@@ -1,5 +1,8 @@
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
+import { mergeLineEnds } from "./scripts/merge-line-ends.mjs";
+
+mergeLineEnds();
 
 /**
  * The happy-dom workers run in a negative-offset zone, set here before Vitest
