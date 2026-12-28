@@ -1,5 +1,8 @@
 import { THEME_HOST } from "./theme_hosts.js";
 
+/** The mark of a call that ended, but not of an interrupted one, whose mark is a glyph. */
+const SETTLED_MARK = `${THEME_HOST.modern} .tool-call:is([data-status="done"], [data-status="error"], [data-status="declined"]) .tool-call-icon::before`;
+
 // The structure every theme but classic and code shares: status as an icon,
 // one chip row, one action row per answer, and a readable placeholder.
 export const MODERN_STYLES: string = `
@@ -15,7 +18,7 @@ ${THEME_HOST.modern} .tool-call-status {
   white-space: nowrap;
 }
 
-${THEME_HOST.modern} .tool-call:is([data-status="done"], [data-status="error"], [data-status="declined"]) .tool-call-icon::before {
+${SETTLED_MARK} {
   content: "";
   width: 14px;
   height: 14px;
@@ -76,5 +79,11 @@ ${THEME_HOST.modern} .chart-block {
 ${THEME_HOST.modern} .input::placeholder {
   color: var(--_ink-3);
   opacity: 1;
+}
+/* The settled marks are masks over a fill, which forced colours take. */
+@media (forced-colors: active) {
+  ${SETTLED_MARK} {
+    background: CanvasText;
+  }
 }
 `;

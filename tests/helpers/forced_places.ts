@@ -11,6 +11,7 @@ import skills from "../fixtures/skill_editor.json";
 import { chat, type Options } from "./chat_controls.js";
 import { all, one } from "./control_looks.js";
 import { makeFakeAgent } from "./fake_agent.js";
+import { MentionsServer } from "./mentions_server.js";
 import { standaloneFetch } from "./standalone_controls.js";
 
 /**
@@ -26,6 +27,12 @@ const EDITORS = {
 export type Editor = keyof typeof EDITORS;
 export type Where = "chat" | "standalone";
 
+/** The capabilities document that cannot be read. */
+const UNREAD = "/unread/";
+
+/** The states a call's card can be in. */
+const STEPS = ["done", "error", "declined", "interrupted", "deferred", "pending"] as const;
+
 const [LINEAR] = connectors.answers.list.body.connectors;
 
 const json = (body: unknown): Response =>
@@ -37,6 +44,9 @@ export async function placesFetch(
   init: RequestInit = {},
 ): Promise<Response> {
   const url = String(input);
+  if (url === UNREAD) {
+    return new Response("down", { status: 503 });
+  }
   if (url.startsWith("/skills/")) {
     return json(skills.answers.placingList.body);
   }
@@ -50,7 +60,9 @@ export async function placesFetch(
       ? json(connectors.answers.changedTest.body)
       : json({ connectors: [LINEAR, { ...LINEAR, id: "2", name: "Off", enabled: false }] });
   }
-  return standaloneFetch(input, init);
+  return url.startsWith("/agent/mentions/")
+    ? new MentionsServer().fetch(input, init)
+    : standaloneFetch(input, init);
 }
 
 /** An editor's list, drawn by the chat or by its own element. */
@@ -126,6 +138,66 @@ export async function thumbs(options: Options = {}): Promise<AgUiChat> {
   await expect.poll(() => all(el, ".message-action[aria-pressed]").length).toBe(2);
   one(el, ".message-action[aria-pressed]").click();
   await expect.poll(() => all(el, '.message-action[aria-pressed="true"]').length).toBe(1);
+  return el;
+}
+
+/** A run's folded calls, opened: one card in each state a call can be in. */
+export async function steps(options: Options = {}): Promise<AgUiChat> {
+  const el = chat(options, { endpoint: "/agent/" });
+  el.agentFactory = () =>
+    makeFakeAgent({
+      script: (emit) => {
+        emit.runStart();
+        for (const status of STEPS) {
+          emit.toolCall(status, `read_${status}`, { status });
+          emit.toolResult(status, "ok");
+        }
+        emit.runEnd();
+      },
+    }).agent;
+  void el.sendMessage("Read them all");
+  const root = el.shadowRoot as ShadowRoot;
+  await expect.poll(() => root.querySelectorAll('[data-status="done"]').length).toBe(STEPS.length);
+  one(el, ".tool-group-head").click();
+  for (const [index, card] of [...root.querySelectorAll(".tool-call")].entries()) {
+    card.setAttribute("data-status", STEPS[index] as string);
+  }
+  return el;
+}
+
+/** The menu over the composer, open on three rows with the first one active. */
+export async function menu(kind: "skills" | "mentions", options: Options = {}): Promise<AgUiChat> {
+  const row = (name: string) => ({ name, title: name, description: "About it", prompt: name });
+  const el = chat(options, {
+    endpoint: "/agent/",
+    "data-slash-commands": "",
+    "data-skills": JSON.stringify(["report", "summary", "review"].map(row)),
+    "data-mentions-url": "/agent/mentions/",
+  });
+  const input = one(el, ".input") as HTMLTextAreaElement;
+  const type = () => {
+    input.value = kind === "skills" ? "/" : "@";
+    input.setSelectionRange(1, 1);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    return all(el, ".skill-item").length;
+  };
+  await expect.poll(type, { interval: 400, timeout: 5000 }).toBe(3);
+  return el;
+}
+
+/** An editor whose chat could not read what the server offers, with its Try again. */
+export async function unread(name: Editor, options: Options = {}): Promise<HTMLElement> {
+  const { tag, attribute, define } = EDITORS[name];
+  define();
+  const owner = chat(options, { [attribute]: `/${name}/`, "data-capabilities-url": UNREAD });
+  owner.id = "unread";
+  owner.style.display = "none";
+  const el = document.createElement(tag);
+  el.setAttribute("for", owner.id);
+  el.setAttribute("theme", options.theme ?? "");
+  el.style.width = `${options.width ?? 420}px`;
+  document.body.append(el);
+  await expect.poll(() => all(el, ".editor-retry").length).toBe(1);
   return el;
 }
 

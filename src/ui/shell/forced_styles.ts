@@ -21,3 +21,8 @@ export const FORCED_HOVER: string = `
     border-color: Highlight !important;
     background: HighlightText !important;
     color: Highlight !important;`;
+
+/** What a chosen row holds, which takes the row's colours and has no fill of its own. */
+export const FORCED_WITHIN: string = `
+    background: none !important;
+    color: inherit !important;`;
