@@ -119,6 +119,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A long word no longer runs out of a question or an approval.** A word or a link wider than the card breaks, in the
   question's text and on the buttons of every card. Host opt-in: none.
 
+- **Forced colours show an open *Steer* on a delegated task.** It looked like a closed one, and *Answer* stayed filled
+  beside a plain *Send*. An open *Steer* and *Send* are now highlighted, and *Answer* is plain while a reply is open.
+  Host opt-in: none.
+
 ## [0.80.0] — 2026-12-28
 
 ### Added

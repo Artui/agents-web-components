@@ -5,6 +5,7 @@
 // with the hidden attribute.
 
 import { PRIMARY_LOOK } from "../shell/button_parts.js";
+import { FORCED_CHOSEN } from "../shell/forced_styles.js";
 import { THEME_HOST } from "../themes/theme_hosts.js";
 
 export const SUBAGENT_CONTROL_STYLES: string = `
@@ -64,6 +65,14 @@ ${THEME_HOST.named} .subagent-steer[aria-expanded="true"] {
   border-color: var(--_border);
   background: var(--_bg);
   color: var(--_fg);
+}
+
+/* Forced colours drop the looks above, so an open Steer is drawn as the chosen one and Send as
+   the main button. The control styles leave Answer plain beside an open reply. */
+@media (forced-colors: active) {
+  .subagent-steer[aria-expanded="true"],
+  .subagent-reply-send:not(:disabled) {${FORCED_CHOSEN}
+  }
 }
 
 /* A mark alone, in a full target for a finger; its name and tooltip say what it

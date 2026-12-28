@@ -29,9 +29,14 @@ ${THEME_HOST.named} {
 
 .skill-editor-btn:hover:not(:disabled, [aria-disabled="true"]) {${HOVER_LOOK}
 }
-/* The id, which nothing has, is there for weight: a theme's own rule for a button comes later. */
+/* The id, which nothing has, is there for weight: a theme's own rule for a button comes later.
+   A delegated task's Answer is left plain while a reply is open, when Send is the main button;
+   :where() keeps that exception from outweighing the look under the pointer. */
 @media (forced-colors: active) {
-  :is(.skill-editor-btn--primary, .skill-editor-btn--agree, #_):not(:disabled) {${FORCED_CHOSEN}
+  :is(.skill-editor-btn--primary, .skill-editor-btn--agree, #_):not(
+      :disabled,
+      :where(.subagent-actions:has([aria-expanded="true"]) .subagent-answer)
+    ) {${FORCED_CHOSEN}
   }
 
   :is(.skill-editor-btn, #_):hover:not(:disabled, [aria-disabled="true"]) {${FORCED_HOVER}
