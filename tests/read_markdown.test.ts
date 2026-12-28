@@ -208,6 +208,11 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ["quoted bullets, each before a line", "> - a\nb\n".repeat(5000)],
     ["64 KB of letters before an @ that makes no address", `${long("a")}!@`],
     ["64 KB of http", long("http")],
+    [
+      "6,000 tags in items, before a line of dashes",
+      `- x\n${"  - <span>x\n".repeat(6000)}\n  b\n|-|\n`,
+    ],
+    ["40,000 blocks of HTML, one after another", "<div>\n\n".repeat(40_000)],
     // Each was once slow enough to be given up on. marked now reads it in under 0.1 s.
     ["64 KB of emphasis in one word", long("_ab_")],
     ["a long domain that makes no address", `${"_a".repeat(4000)}@b.${"a".repeat(56_000)}-`],
@@ -318,6 +323,10 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ["unclosed strikes, prose and a closing mark", `${"~~a ".repeat(1200)}${LONG_PROSE}a~~`],
     ["unclosed strikes, a closing mark and prose", `${"~~a ".repeat(1200)}a~~ ${LONG_PROSE}`],
     ["HTML in items, before a line of dashes", `- x\n${"  - <div>\n".repeat(26_000)}\n  b\n|-|\n`],
+    [
+      "tags in items, each with text, before one",
+      `- x\n${"  - <span>x\n".repeat(90_000)}\n  b\n|-|\n`,
+    ],
     ["comments in items, before one", `- x\n${"  - <!-- a\n".repeat(24_000)}\n  b\n|-|\n`],
     ["a run of marks before a shorter one", `a${"_".repeat(250_000)}b!${"_".repeat(12_000)}`],
     ["1 MB of spaces in one line", `a${" ".repeat(1024 * 1024)}b`],

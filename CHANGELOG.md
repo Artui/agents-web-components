@@ -25,9 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   64 KB in under 0.1 seconds.
 
   Host opt-in: none.
-- **Two messages that marked 18.4.4 is slow to read no longer hold the page.** One is a list with thousands of items that
-  open an HTML tag, before a line of dashes for a table; the other is a run of hundreds of thousands of `_` before a
-  shorter one. Each took seconds from about 256 KB in a project that installed 18.4.4, and is now drawn as typed.
+- **Two messages that marked 18.4.4 is slow to read no longer hold the page.** One is a list with tens of thousands of
+  items that open an HTML tag or a comment, before a line of dashes for a table; the other is a run of hundreds of
+  thousands of `_` before a shorter one. Each took seconds, the slowest from about 256 KB, in a project that installed
+  18.4.4, and is now drawn as typed.
 
   Host opt-in: none.
 

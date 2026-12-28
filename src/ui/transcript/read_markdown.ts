@@ -57,6 +57,12 @@ const CLOSER_TILDE = 1 / 2;
 const OPENER_MARK = 1 / 3;
 
 /**
+ * What trying the rule for HTML on a line of an item costs, for each character left in the item: the
+ * parser copies them first. Measured in Node, one takes about 0.1 nanoseconds.
+ */
+const REST_COPIED = 1 / 128;
+
+/**
  * What going back over the marks before one that may open emphasis costs, for each. The parser does so at
  * each such mark, to find where the run it is in starts.
  */
@@ -81,9 +87,8 @@ const CUT = 1 / 20;
  * 6.8 million, for one of 911 KB.
  *
  * Measured in Chromium, nested blocks, lines under a bullet and emphasis are read, or given up on,
- * within about half a second, strikes beside emoji
- * within a second and a half, a run of spaces within half a second, and a table is drawn within about a
- * second. Nothing else is bounded.
+ * within about half a second, strikes beside emoji within a second and a half, a run of spaces within
+ * half a second, and a table is drawn within about a second. Nothing else is bounded.
  */
 const MAX_WORK = 30_000_000;
 
@@ -187,6 +192,8 @@ class MeteredTokenizer extends Tokenizer {
   /** The text now read for its emphasis, links and code, and the last run of marks looked at in it. */
   source = "";
   run = NO_RUN;
+  /** Whether the rule for HTML is tried where a block starts, and not on an item's line. */
+  #inHtml = false;
   /** What each text now taken for its emphasis, links and code costs beside its characters. */
   cell = 0;
 
@@ -226,7 +233,9 @@ class MeteredTokenizer extends Tokenizer {
           this.quote = overLines(found);
           this.spend(this.quote / 16);
         }),
-        html: watched(block.html, (_src, found) => this.spend(found.length / 16)),
+        html: watched(block.html, (src, found) => {
+          this.spend(found.length / 16 + (this.#inHtml ? 0 : src.length * REST_COPIED));
+        }),
       },
       inline: {
         ...inline,
@@ -308,6 +317,13 @@ class MeteredTokenizer extends Tokenizer {
       this.spend((bullets * rule.length) / 4);
     }
     return super.list(src);
+  }
+
+  override html(src: string): Tokens.HTML | undefined {
+    this.#inHtml = true;
+    const read = super.html(src);
+    this.#inHtml = false;
+    return read;
   }
 
   /** The parser has each cell read by {@link MeteredLexer.inline}, which charges for it there. */
