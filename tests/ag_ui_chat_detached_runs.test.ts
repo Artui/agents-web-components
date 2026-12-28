@@ -1,9 +1,11 @@
 /** A run that outlives its connection (`data-detach-runs`): left, joined, stopped and refused. */
 
 import { HttpAgent } from "@ag-ui/client";
+import type { Message } from "@ag-ui/core";
 import { describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG, THREAD_EVENT } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
+import type { ClientConversationStore } from "../src/core/conversation_store.js";
 import { DetachedHttpAgent } from "../src/core/detached_http_agent.js";
 import { RunAnnouncer } from "../src/ui/progress/run_announcer.js";
 import recorded from "./fixtures/detached_runs.json";
@@ -662,6 +664,116 @@ describe("a start refused because a run holds the thread", () => {
   });
 });
 
+describe("a host that acts while the run a refused question joins is drawn", () => {
+  const drawing = { id: "a-1", role: "activity", activityType: "host-card", content: {} };
+  const before = [
+    { id: "u-0", role: "user", content: "the old thread" },
+    drawing,
+    { id: "m-0", role: "assistant", content: "an old answer" },
+  ];
+  /** The joined run as far as its snapshot. */
+  const opening = [
+    { type: "RUN_STARTED", threadId: "t1", runId: "r1" },
+    { type: "MESSAGES_SNAPSHOT", messages: before },
+  ]
+    .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+    .join("");
+
+  /** "first" sent on `t1`, refused for `r1`, whose snapshot draws a card that runs `act`. */
+  async function refusedWhile(act: (el: AgUiChat) => void, store?: ClientConversationStore) {
+    quietAgentErrors();
+    const { el, server } = mount(undefined, store);
+    await el.switchThread("t1");
+    el.registerActivityRenderer({
+      type: "host-card",
+      render: () => {
+        act(el);
+        const card = document.createElement("p");
+        card.textContent = "a host card";
+        return card;
+      },
+    });
+    server.starts.push(() => json(409, recorded.busyStart.body));
+    server.replays.push((init) => live(init, opening).response);
+    const sent = el.sendMessage("first");
+    await settle();
+    await sent;
+    await settle();
+    return { el, server };
+  }
+
+  it("draws nothing of the thread left in the new chat it starts", async () => {
+    let started = false;
+    const { el } = await refusedWhile((chat) => {
+      if (!started) {
+        started = true;
+        chat.newChat();
+      }
+    });
+
+    expect(started).toBe(true);
+    expect(transcriptText(el)).not.toContain("the old thread");
+    expect(transcriptText(el)).not.toContain("an old answer");
+    expect(shadow(el).querySelector(".pending")).toBeNull();
+    expect(el.running).toBe(false);
+  });
+
+  it("keeps the question at the end of the thread when it stops the run", async () => {
+    const { el, server } = await refusedWhile((chat) => void chat.stop());
+
+    expect(server.starts_()).toHaveLength(1);
+    expect(shadow(el).querySelector(".queued-chip")).toBeNull();
+    expect(transcriptText(el)).toContain("first");
+    expect(shadow(el).querySelector(".pending")).toBeNull();
+  });
+
+  it("keeps the question in the thread when it takes the chat out of the page", async () => {
+    let saved: readonly Message[] = [];
+    const { el } = await refusedWhile((chat) => chat.remove(), {
+      threadId: () => "t1",
+      loadMessages: () => Promise.resolve([]),
+      saveMessages: (_threadId, messages) => {
+        saved = [...messages];
+      },
+      loadCheckpoint: () => null,
+      saveCheckpoint: () => {},
+      clear: () => {},
+      listThreads: () => Promise.resolve([]),
+      setActiveThread: () => {},
+      renameThread: () => {},
+    });
+
+    expect(el.isConnected).toBe(false);
+    expect(saved.at(-1)).toMatchObject({ role: "user", content: "first" });
+  });
+
+  it("puts no question on the waiting row when the store's save of the refusal stops the run", async () => {
+    quietAgentErrors();
+    const { el, server } = mount();
+    await el.switchThread("t1");
+    const save = el.conversationStore.saveMessages.bind(el.conversationStore);
+    let saves = 0;
+    el.conversationStore.saveMessages = (...saved) => {
+      save(...saved);
+      saves += 1;
+      if (saves === 2) {
+        void el.stop();
+      }
+    };
+    server.starts.push(
+      () => json(409, recorded.busyStart.body),
+      () => sse(finishedRun("r9", "answered")),
+    );
+    server.replays.push(() => sse(recorded.replayFromStart));
+    void el.sendMessage("first");
+    await settle();
+
+    expect(shadow(el).querySelector(".queued-chip")).toBeNull();
+    expect(server.starts_()).toHaveLength(1);
+    expect(el.running).toBe(false);
+  });
+});
+
 /** Open `t1` while its run goes on, holding the server's answer to the probe until `answer()`. */
 async function openWhileRunning(
   server: Server,
@@ -857,7 +969,7 @@ describe("without data-detach-runs", () => {
   it("joins the run on a 409 when detachRuns is set after the first turn", async () => {
     const { el, server } = mount({});
     await el.switchThread("t1");
-    server.starts.push(() => sse(finishedRun("r1", "first answer")));
+    server.starts.push(() => sse(finishedRun("r0", "first answer")));
     await el.sendMessage("first");
     await settle();
     el.detachRuns = true;

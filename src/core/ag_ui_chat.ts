@@ -1448,7 +1448,9 @@ export class AgUiChat extends HTMLElement {
         // The transcript only: the client, the handlers and the run stay, since
         // the run being drawn is the one in flight.
         this.#clearTranscript();
-        this.#replayAll(messages);
+        if (!this.#replayAll(messages)) {
+          return;
+        }
         // The run's start opened its group and dots, which the clear let go of.
         this.#transcript.ensureGroup();
         this.#transcript.showPending();
@@ -6328,10 +6330,19 @@ export class AgUiChat extends HTMLElement {
     }
   }
 
-  #replayAll(messages: readonly Message[]): void {
+  /**
+   * Draw `messages`, and return whether they are still the conversation on screen. A host's
+   * renderer can start another, which then gets none of the rest.
+   */
+  #replayAll(messages: readonly Message[]): boolean {
+    const conversation = this.#conversation;
     for (const message of messages) {
       this.#history.replay(message);
+      if (conversation !== this.#conversation) {
+        return false;
+      }
     }
+    return true;
   }
 
   /**

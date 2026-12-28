@@ -26,9 +26,9 @@ import { type UserTurn, userTurn } from "./user_turn.js";
 import { answerUnansweredCalls, toolCallIds } from "./utils.js";
 
 /**
- * How long a turn refused by the run it just joined waits before it is sent
- * once more: the server releases the claim right after it logs the run's end,
- * so this covers that gap and the replay's poll, not a run still going.
+ * How long a round refused by a run this client followed to its end waits before
+ * it is sent once more: the server releases the claim right after it logs the
+ * run's end, so this covers that gap and a replay's poll, not a run still going.
  */
 const RELEASE_RETRY_MS = 250;
 
@@ -222,7 +222,8 @@ export interface AgUiClientHandlers {
    *
    * Also for a question asked again through {@link AgUiClient.resume}, or refused
    * in a later round, once the joined run's snapshot shows that the server does
-   * not hold it.
+   * not hold it. When drawing that snapshot stops the run, the question goes back
+   * to the end of the history instead, one already handed back included.
    */
   onTurnRefused?(
     content: string,
@@ -488,6 +489,8 @@ export class AgUiClient {
    * replay it in a loop.
    */
   #rejoined: string | null = null;
+  /** The last run whose `RUN_FINISHED` this client read, in a stream of its own or a replay. */
+  #finished: string | null = null;
   // Set by cancel() or a server-cancelled `RUN_FINISHED`; reset as send() or
   // resume() begins, before either runs any host code. Checked by the loop so
   // a cancel between frontend-tool rounds doesn't start another round, and
@@ -614,7 +617,7 @@ export class AgUiClient {
     };
     this.#agent.addMessage(message);
     this.#persist();
-    const turn = { id: message.id, content, attachments, mentions, taken: false };
+    const turn = { message, content, attachments, mentions, taken: false };
     const onStarted = (): void => {
       turn.taken = true;
     };
@@ -803,19 +806,10 @@ export class AgUiClient {
       try {
         await this.#runLoop(action, connect);
       } catch (error) {
-        if (!connect && this.#stillHeld(error)) {
-          // The run this client just replayed to its end, which the server
-          // logs before it lets go of the thread: asked once more, a moment
-          // later, and a second refusal is the error it always was.
-          await new Promise((resolve) => setTimeout(resolve, RELEASE_RETRY_MS));
-          if (!this.#cancelled) {
-            await this.#runLoop(action, false);
-          }
-        } else if (connect || !this.#rejoin(error, turn)) {
+        if (connect || !this.#rejoin(error, turn)) {
           throw error;
-        } else {
-          await this.#runLoop(undefined, true, turn?.taken === true ? turn : null);
         }
+        await this.#runLoop(undefined, true, turn);
       }
       // `@ag-ui/client` filters abort errors inside `runAgent` (it resolves
       // rather than rejects on a cancelled fetch), so a cancelled run usually
@@ -864,26 +858,32 @@ export class AgUiClient {
    */
   #rejoin(error: unknown, turn: Turn | null): boolean {
     const holder = this.#holder(error);
-    if (holder === null || holder === this.#rejoined || !this.#detach()) {
+    if (holder === null || this.#stillHeld(error) || !this.#detach()) {
       return false;
     }
     this.#rejoined = holder;
     if (turn !== null && !turn.taken) {
-      this.#agent.setMessages(this.#agent.messages.filter((message) => message.id !== turn.id));
-      this.#persist();
+      this.#agent.setMessages(this.#agent.messages.filter(({ id }) => id !== turn.message.id));
+      // Ahead of the save, which is the host's store: a Stop it makes takes the turn off the queue.
       this.#handlers.onTurnRefused?.(turn.content, turn.attachments, turn.mentions);
+      this.#persist();
     }
     return true;
   }
 
   /**
-   * Whether a refused start names the run this client last joined, whose
-   * replay it followed to the end: django-ag-ui logs a run's `RUN_FINISHED`
-   * before it releases the thread's claim, so a turn sent the moment the
-   * replay ends can still find it held.
+   * Whether a refused round names a run this client is done with: the one it last
+   * joined, or the one it last read the end of. django-ag-ui logs a run's
+   * `RUN_FINISHED` before it releases the thread's claim, so a round sent the
+   * moment the stream ends can still find it held. Joining that run would replay
+   * it, and run its page tools a second time.
    */
   #stillHeld(error: unknown): boolean {
-    return this.#rejoined !== null && this.#holder(error) === this.#rejoined;
+    const holder = this.#holder(error);
+    return (
+      holder !== null &&
+      (holder === this.#rejoined || (holder === this.#finished && this.#detach()))
+    );
   }
 
   /**
@@ -1132,10 +1132,26 @@ export class AgUiClient {
         onStarted?.();
       };
       this.#asked = true;
-      const subscriber = this.#buildSubscriber(pending, runState, turn, started, replay, refused);
-      await (replay
-        ? this.#agent.connectAgent(params, subscriber)
-        : this.#agent.runAgent(params, subscriber));
+      const ask = (): Promise<unknown> => {
+        const subscriber = this.#buildSubscriber(pending, runState, turn, started, replay, refused);
+        return replay
+          ? this.#agent.connectAgent(params, subscriber)
+          : this.#agent.runAgent(params, subscriber);
+      };
+      try {
+        await ask();
+      } catch (error) {
+        if (!this.#stillHeld(error)) {
+          throw error;
+        }
+        // The run has ended and the server is about to let go of the thread: the same round
+        // is asked once more, a moment later, and a second refusal goes to the caller.
+        await new Promise((resolve) => setTimeout(resolve, RELEASE_RETRY_MS));
+        if (this.#cancelled) {
+          return;
+        }
+        await ask();
+      }
       resume = undefined;
       resuming = new Set();
       this.#persist();
@@ -1239,6 +1255,9 @@ export class AgUiClient {
     // Read at event time, not captured now: the flag flips mid-run, and the
     // subscriber is built before the run that a later `cancel()` stops.
     const cancelled = (): boolean => this.#cancelled;
+    const finished = (id: string): void => {
+      this.#finished = id;
+    };
     // Charts whose patch has been dispatched but not yet applied. Scoped to the
     // subscriber, so it cannot outlive the run that created it.
     const pendingDeltas = new Set<string>();
@@ -1393,7 +1412,7 @@ export class AgUiClient {
       onSubagentErrorEvent({ event }) {
         h.onSubAgentError(event.subagentRunId, event.message, event.code ?? null);
       },
-      onMessagesSnapshotEvent({ event, messages }) {
+      onMessagesSnapshotEvent({ event }) {
         // A queued start's stream is its run log's replay, which opens on the
         // stored conversation. A server may leave out the turn this round just
         // posted, and the client's own history has it, so that snapshot is not applied.
@@ -1413,12 +1432,13 @@ export class AgUiClient {
         h.onMessagesSnapshot(event.messages as readonly Message[], !opened);
         opened = true;
         // A question the server holds is in the snapshot, and would go out twice.
-        if (turn !== null && !event.messages.some(({ id }) => id === turn.id)) {
+        if (turn !== null && !event.messages.some(({ id }) => id === turn.message.id)) {
           if (cancelled()) {
-            // Drawing it stopped the run, so nothing sends the question again: the thread keeps it.
-            event.messages.push(...messages.filter(({ id }) => id === turn.id));
+            // Drawing it stopped the run, so nothing sends the question again, one handed back
+            // before the join included: the thread keeps it.
+            event.messages.push(turn.message);
             h.onMessagesSnapshot(event.messages as readonly Message[], true);
-          } else {
+          } else if (turn.taken) {
             h.onTurnRefused?.(turn.content, turn.attachments, turn.mentions);
           }
         }
@@ -1466,6 +1486,7 @@ export class AgUiClient {
         // `pendingInterrupts` afterwards, to stay independent of that field's
         // cross-run clearing semantics.
         runState.terminal = true;
+        finished(params.event.runId);
         const usage = params.event.usage;
         if (usage !== undefined) {
           h.onUsage?.(usage);
@@ -1501,7 +1522,7 @@ export class AgUiClient {
 
 /** The user's turn a run asks, which a refused start hands back to the host. */
 interface Turn extends UserTurn {
-  readonly id: string;
+  readonly message: Message;
   /** Whether the server may hold it already: a round of it was taken, or it was asked before. */
   readonly taken: boolean;
 }
@@ -1536,7 +1557,7 @@ function retriedTurn(last: Message | undefined): Turn | null {
     return null;
   }
   return {
-    id: last.id,
+    message: last,
     content: contentToText(last.content),
     attachments: messageAttachments(last),
     mentions: messageMentions(last),
