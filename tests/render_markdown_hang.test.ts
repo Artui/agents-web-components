@@ -151,10 +151,9 @@ const MANY_BULLETS = [
 /** Read to its end within the limit. */
 const LONG_WORD = ["a long word before an @", `${long("a")} + "!@"`] as const;
 
-// The parser reads a nested block again at every level, the marks after each unclosed emphasis, and a
-// long word at each place an address may start, and an address for each mark it takes off its end, and
-// fills in the cells a row leaves out. Read to the end and drawn, each takes over 5 s, but for 64 KB of
-// emphasis in one word, which takes over 1 s.
+// The parser reads a nested block again at every level, the marks after each unclosed emphasis and
+// before each that may open some, and the HTML in a list's items at a line of dashes. It also fills in
+// the cells a row leaves out. Read to the end and drawn, most take over 5 s.
 const SLOW = [
   ["30 lines, each quoted one level less", lines(30, `">".repeat(30 - index) + " a"`)],
   ["a list 1,500 levels deep", lines(1_500, `"  ".repeat(index) + "- a"`)],
@@ -181,14 +180,22 @@ const SLOW = [
   ["unclosed emphasis", long("**a *b* ")],
   ["unclosed emphasis in underscores", long("__a _b_ ")],
   ["unclosed strikes", `${long("~~a ~b~ ")}.repeat(2)`],
-  ["a run of marks", `${long("*")} + "a*"`],
   LONG_WORD,
-  ["emphasis in one long word", long("_ab_")],
-  ["twice as much of it", `${long("_ab_")}.repeat(2)`],
-  ["an address before underscores", `"https://example.com/a" + ${long("_")}.repeat(2)`],
-  ["an address before stars", `"https://example.com/a" + ${long("*")}.repeat(2)`],
-  ["an address before brackets", `"https://example.com/a" + ${long(")")}.repeat(2)`],
-  ["an address before entities", `"www.example.com/a" + ${long("&a;")}.repeat(2)`],
+  [
+    "HTML in items, before a line of dashes",
+    `"- x\\n" + "  - <div>\\n".repeat(52000) + "\\n  b\\n|-|\\n"`,
+  ],
+  ["a run of marks before a shorter one", `"a" + "_".repeat(1000000) + "b!" + "_".repeat(12000)`],
+] as const;
+
+/** Once given up on, and now read at once: each text, and how many tags formatting it draws. */
+const AT_ONCE = [
+  ["a run of marks", `${long("*")} + "a*"`, "em", 1],
+  ["emphasis in one long word", long("_ab_"), "em", 1],
+  ["an address before underscores", `"https://example.com/a" + ${long("_")}.repeat(2)`, "a", 1],
+  ["an address before stars", `"https://example.com/a" + ${long("*")}.repeat(2)`, "a", 1],
+  ["an address before brackets", `"https://example.com/a" + ${long(")")}.repeat(2)`, "a", 1],
+  ["an address before entities", `"www.example.com/a" + ${long("&a;")}.repeat(2)`, "a", 1],
 ] as const;
 
 describe("a message the parser is slow to read", () => {
@@ -207,6 +214,20 @@ describe("a message the parser is slow to read", () => {
         };
       })()`;
       expect(await answer(kept)).toEqual({ asTyped: true, paragraphs: 1, height: true });
+    },
+    20_000,
+  );
+
+  it.each(AT_ONCE)(
+    "formats %s, and the page still answers",
+    async (_name, text, tag, count) => {
+      const formatted = `(() => {
+        const bubble = document.createElement("div");
+        bubble.innerHTML = lib.renderMarkdown(${text});
+        document.body.append(bubble);
+        return { tags: bubble.querySelectorAll("${tag}").length, height: bubble.offsetHeight > 0 };
+      })()`;
+      expect(await answer(formatted)).toEqual({ tags: count, height: true });
     },
     20_000,
   );
