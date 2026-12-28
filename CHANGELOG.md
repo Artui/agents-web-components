@@ -18,6 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A list whose later items start with thousands of bullets no longer holds the page.** A message of 100 KB
+  could take several seconds before it was drawn as typed; it now takes under a second. The parser went over the
+  bullets of each item, and of each line in one, before their cost was counted. Lists as people write them are
+  formatted as before; several hundred levels of bullets on one line are drawn as typed somewhat sooner.
+
+  Host opt-in: none.
+
 - **A label on a row under the pointer holds 4.5:1 in Chrome 161.** A skill's scope, a connector's tag and a routine's
   destructive mark stood at 4.48:1 there in the default theme. The wash behind them is now 9% of their ink (it was 10%).
 
