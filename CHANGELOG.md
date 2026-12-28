@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`getCapabilities({ retry: true })` on `<ag-ui-chat>` reads a capabilities document that failed again.** It leaves
+  the draft, a run in flight and the conversation as they are, which `reload()` does not. A document that answered is
+  not read twice, and what the method answers has not changed:
+  [A lone chat's capabilities document](https://artui.github.io/agents-web-components/agents/#a-lone-chats-capabilities-document).
+
+  Host opt-in: none for the editor elements, which use it. A page with a control of its own calls it to offer a retry.
+
+### Fixed
+
+- **An editor element says so when its chat could not read what the server offers.** `<ag-ui-routines>`,
+  `<ag-ui-skills>` and `<ag-ui-connectors>` bound to a chat with `data-capabilities-url` stayed blank after that one
+  request failed. They now show their title and "Routines could not be loaded." (or Skills, or Connectors), read out by
+  a screen reader, with *Try again*, which has the chat read the document again. A document that leaves the surface
+  out still draws nothing: [the editors on a page of their own](https://artui.github.io/agents-web-components/editors/).
+
+  Host opt-in: none. A page in another language adds the new `tryAgain` to each element's `strings`; the line is the
+  view's own key. A page that hid the blank element, or called `reload()` to recover it, can stop. The new parts are
+  `editor-unavailable` and `editor-retry`.
+
 ## [0.79.0] — 2026-12-28
 
 ### Changed

@@ -2,6 +2,8 @@
 // mounted away from the chat. /editors/ binds both to a chat that hands its editors to the page
 // (data-editors="external"); /editors/?alone mounts them with only their URL
 // and their own CSRF token, no chat on the page, and &narrow gives each a column of 240px.
+// /editors/?down binds them to a chat whose capabilities document cannot be read until
+// Let the server answer is pressed.
 import { defineChat } from "/bundle.js";
 import { defineConnectors } from "/connectors.bundle.js";
 import { defineRoutines } from "/routines.bundle.js";
@@ -10,8 +12,9 @@ import { defineSkills } from "/skills.bundle.js";
 const params = new URLSearchParams(location.search);
 const alone = params.has("alone");
 const narrow = params.has("narrow");
+const down = params.has("down");
 const main = document.getElementById("main");
-document.getElementById(narrow ? "nav-narrow" : alone ? "nav-alone" : "nav-bound").setAttribute("aria-current", "page");
+document.getElementById(narrow ? "nav-narrow" : alone ? "nav-alone" : down ? "nav-down" : "nav-bound").setAttribute("aria-current", "page");
 
 const routines = document.createElement("ag-ui-routines");
 const skills = document.createElement("ag-ui-skills");
@@ -48,13 +51,23 @@ if (alone) {
   })) {
     chat.setAttribute(name, value);
   }
+  if (down) {
+    chat.setAttribute("data-capabilities-url", "/capabilities/editors/");
+    await fetch("/capabilities/down/", { method: "POST" });
+    const up = document.getElementById("up");
+    up.hidden = false;
+    up.addEventListener("click", () => fetch("/capabilities/up/", { method: "POST" }));
+  }
   chat.getHeaders = () => ({ "X-CSRFToken": "demo-token" });
   main.append(chat);
   routines.setAttribute("for", "chat");
   skills.setAttribute("for", "chat");
   connectors.setAttribute("for", "chat");
-  document.getElementById("hint").textContent =
-    "All three are bound by for=\"chat\", and the chat carries data-editors=\"external\": its " +
+  document.getElementById("hint").textContent = down
+    ? "The chat's capabilities document answers 503, so each element says it could not be loaded. " +
+      "Try again fails until Let the server answer is pressed, then one press opens all three. " +
+      "Write a draft or start a run first: both are kept."
+    : "All three are bound by for=\"chat\", and the chat carries data-editors=\"external\": its " +
     "Routines and Skills buttons, More's Connectors row, Make this a routine and the palette's " +
     "Manage skills land here " +
     "instead of in its panel. Send a turn, and Make this a routine appears at the foot of the list.";
