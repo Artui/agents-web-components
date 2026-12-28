@@ -53,8 +53,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none.
 
 - **Links, icons and status words read in every theme, with a host's own colours too.** Text holds 4.5:1 and an icon
-  3:1. Where a host's `--ag-ui-accent`, `--ag-ui-danger` or `--ag-ui-success` is drawn as text or as a mark, it is now a
-  shade made from that colour, darker on a light panel and lighter on a dark one:
+  3:1. Where the chat, the standalone answer or a standalone editor (skills, routines, connectors) draws a host's
+  `--ag-ui-accent`, `--ag-ui-danger` or `--ag-ui-success` as text or as a mark, it is now a shade made from that colour,
+  darker on a light panel and lighter on a dark one. `<ag-ui-threads>`, `<ag-ui-inbox>`, `<ag-ui-widget>` and the
+  messages of an A2UI surface still draw the colour as given:
   [The accent and the status colours as text](https://artui.github.io/agents-web-components/theming/#the-accent-and-the-status-colours-as-text).
   With the built-in colours:
 

@@ -202,6 +202,10 @@ panel, or too deep on a dark one. So when you set `--ag-ui-accent`, `--ag-ui-dan
 `--ag-ui-success`, the text takes a shade made from your colour, darker on a light panel and lighter on a
 dark one, that holds 4.5:1 on the panel and on a row under the pointer.
 
+- **It covers** `<ag-ui-chat>`, `<ag-ui-answer>` and the standalone skills, routines and connectors editors.
+  `<ag-ui-threads>` (a conversation's mark, *Delete* under the pointer), `<ag-ui-inbox>` (*destructive*, a
+  failed answer), `<ag-ui-widget>` and the error messages of an A2UI surface draw your colour as you gave it, so
+  pick one that reads on their panel, or style the part.
 - **A colour that already reads is drawn exactly as you gave it.** The shade starts at a WCAG relative
   luminance of 0.135 on a light panel and of 0.33 on a dark one.
 - **A fill keeps the colour itself**, and `--ag-ui-on-accent` and `--ag-ui-on-danger` the text on it.
