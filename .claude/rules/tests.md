@@ -27,5 +27,5 @@ Two Vitest projects share one coverage report: `happy-dom` runs most of the suit
 - Restructure the code instead of excluding a line from coverage.
 - **CI runs the tests in three shards** and judges them on the merged report: `vitest --merge-reports
   <dir> --coverage` over each shard's `--reporter=blob` file. `scripts/merge-line-ends.mjs` is what
-  makes that verdict the full run's. A blob holds absolute paths, so it merges only in a checkout at
-  the same path.
+  makes that verdict the full run's. A blob holds absolute paths, so merge only
+  blobs made at one path.

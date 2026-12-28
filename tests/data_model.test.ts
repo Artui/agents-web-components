@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { DataModel } from "../src/a2ui/core/data_model.js";
 
-describe.skip("DataModel", () => {
+describe("DataModel", () => {
   it("reads by JSON Pointer, escapes included", () => {
     const model = new DataModel({ a: { "b/c": [1, { "d~e": 2 }] } });
     expect(model.get("/a/b~1c/1/d~0e")).toBe(2);

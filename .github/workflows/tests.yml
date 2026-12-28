@@ -9,6 +9,10 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 
+# How many shards the tests run in: as many as `test` lists in its matrix, which `coverage` checks.
+env:
+  SHARDS: "3"
+
 # Actions are pinned to a commit SHA rather than a tag: a tag is mutable, and an
 # action owner (or anyone who takes over the account) can silently repoint one at
 # new code that then runs with this workflow's token. The trailing version comment
@@ -82,7 +86,7 @@ jobs:
   # Each shard runs a third of the test files. It covers only part of the source, so its own
   # thresholds are off, and `coverage` below holds the 100% gate on the three together.
   test:
-    name: node ${{ matrix.node-version }}, shard ${{ matrix.shard }} of 3
+    name: node ${{ matrix.node-version }}, shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -109,8 +113,9 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
         run: >-
-          pnpm test --shard="$SHARD/3"
-          --reporter=default --reporter=blob --outputFile.blob="blobs/shard-$SHARD.json"
+          pnpm test --shard="$SHARD/$SHARDS"
+          --reporter=default --reporter=github-actions
+          --reporter=blob --outputFile.blob="blobs/shard-$SHARD.json"
           --coverage.thresholds.lines=0 --coverage.thresholds.functions=0
           --coverage.thresholds.statements=0 --coverage.thresholds.branches=0
       - name: Upload the shard's report
@@ -121,8 +126,8 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
-  # The merge cannot tell that a shard is missing. `needs` can: this job runs only when every shard
-  # passed, and `tests-passed` fails when it is skipped.
+  # This job runs only when every shard passed, and `tests-passed` fails when it is skipped. The merge
+  # itself cannot tell that a shard is missing, so a step before it does.
   coverage:
     name: coverage, node ${{ matrix.node-version }}
     needs: [test]
@@ -146,6 +151,14 @@ jobs:
           pattern: blob-node${{ matrix.node-version }}-*
           path: blobs/
           merge-multiple: true
+      - name: Every shard has a report
+        run: |
+          for shard in $(seq "$SHARDS"); do
+            if [ ! -f "blobs/shard-$shard.json" ]; then
+              echo "::error::no report from shard $shard of $SHARDS"
+              exit 1
+            fi
+          done
       - name: Merge them, at 100% coverage
         run: pnpm test --merge-reports=blobs
       - name: Upload coverage artifact
