@@ -165,8 +165,12 @@ describe("joining a run", () => {
     const { el, server } = mount();
     await el.switchThread(THREAD);
     // Asked here with the turn before it never loaded, so this page holds only the thread's end.
-    const answered = secondTurn.replay.replace(/^data: .*"MESSAGES_SNAPSHOT".*\n\n/m, "");
-    expect(answered).not.toBe(secondTurn.replay);
+    // Under a run id of its own: a refusal that names a run this page saw end is not joined.
+    const answered = secondTurn.replay
+      .replace(/^data: .*"MESSAGES_SNAPSHOT".*\n\n/m, "")
+      .replaceAll('"runId":"t-second-2"', '"runId":"t-own"');
+    expect(answered).toContain("t-own");
+    expect(answered).not.toContain("MESSAGES_SNAPSHOT");
     server.starts.push(
       () => sse(answered),
       () => json(409, { error: "busy", thread_id: THREAD, run_id: "t-second-2" }),

@@ -168,6 +168,8 @@ const SLOW = [
     `"- ".repeat(1000) + "-".repeat(20000) + "+ - a\\nb"`,
   ],
   ["lines after 500 stars each", `("* ".repeat(500) + "a\\nb\\n\\n").repeat(100)`],
+  // The parser steps over these as it collects the first list's items, before it reads any of them.
+  ["later items of many bullets", `"- a\\n" + ("- ".repeat(10001) + "a\\nb\\n").repeat(5)`],
   ["a line after bullets behind pluses", behind(`"+ ".repeat(150)`)],
   ["a line after bullets behind numbers", behind(`"1. 1) ".repeat(75)`)],
   ["a line after bullets behind dashes and pluses", behind(`"- + ".repeat(75)`)],

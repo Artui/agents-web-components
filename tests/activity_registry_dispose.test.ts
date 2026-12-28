@@ -64,6 +64,46 @@ describe("an activity registration's dispose", () => {
     expect(mounted.size).toBe(1);
   });
 
+  it("is called with a node whose renderer cleared the transcript, which is not drawn", () => {
+    const page = host();
+    const clearing = new ActivityRegistry(page);
+    const node = document.createElement("div");
+    clearing.register({
+      type: "clear",
+      render: () => {
+        clearing.clearBlocks();
+        return node;
+      },
+      dispose: (gone) => disposed.push(gone),
+    });
+    clearing.draw("m1", "clear", {}, false);
+
+    expect(page.group.childElementCount).toBe(0);
+    expect(disposed).toEqual([node]);
+    clearing.clearBlocks();
+    expect(disposed).toEqual([node]);
+  });
+
+  it("is called once when a renderer clears the transcript and returns the node it had", () => {
+    let clear = false;
+    const node = document.createElement("div");
+    registry.register({
+      type: "clear",
+      render: () => {
+        if (clear) {
+          registry.clearBlocks();
+        }
+        return node;
+      },
+      dispose: (gone) => disposed.push(gone),
+    });
+    registry.draw("m1", "clear", {}, true);
+    clear = true;
+    registry.draw("m1", "clear", {}, true);
+
+    expect(disposed).toEqual([node]);
+  });
+
   it("is called when the renderer returns null", () => {
     registry.draw("m1", "mount", { mode: "draw" }, true);
     const [first] = mounted;

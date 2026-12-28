@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { seriesColor } from "../src/ui/charts/series_color.js";
+import { inkOf } from "../src/ui/shell/ink_of.js";
+import { readableOn } from "../src/ui/shell/readable_on.js";
 import { STYLES } from "./helpers/full_styles.js";
 
 /**
@@ -70,9 +72,11 @@ describe("STYLES", () => {
   });
 
   it("themes the tool-call card status accents", () => {
-    for (const name of ["--ag-ui-tool-fg", "--ag-ui-success", "--ag-ui-danger", "--ag-ui-muted"]) {
+    for (const name of ["--ag-ui-tool-fg", "--ag-ui-danger", "--ag-ui-muted"]) {
       expect(STYLES).toContain(aliasDeclaration(name));
     }
+    // Only ever drawn as text or as a mark, so the shade made of a host's comes first.
+    expect(STYLES).toContain("--_success: var(--_success-made, var(--ag-ui-success,");
     // Status pill colour keys off the card's data-status attribute.
     expect(STYLES).toContain('.tool-call[data-status="done"] .tool-call-status');
     expect(STYLES).toContain('.tool-call[data-status="error"] .tool-call-status');
@@ -329,6 +333,25 @@ describe("STYLES token indirection", () => {
   /** The base defaults block: everything up to the end of the first :host rule. */
   const defaults = code.slice(code.indexOf(":host {"), code.indexOf("}", code.indexOf(":host {")));
 
+  /**
+   * The aliases of a colour drawn as text: the shade made of a host's token, unset with it, and the
+   * text itself, which takes that shade before the token or the fill's alias.
+   */
+  const isInk = (line: string): boolean => {
+    const [, name = "", value = ""] = /^--_([a-z]+(?:-[a-z]+)?): (.*);$/.exec(line) ?? [];
+    const token = name.replace(/-(?:made|text)$/, "");
+    if (!["accent", "danger", "success"].includes(token)) {
+      return false;
+    }
+    if (name.endsWith("-made")) {
+      return value === "initial" || value === inkOf(`var(--ag-ui-${token})`);
+    }
+    return (
+      value === `var(--_${token}-made, var(--_${token}))` ||
+      value.startsWith(`var(--_${token}-made, var(--ag-ui-${token}, `)
+    );
+  };
+
   it("never declares a public token, which is what broke ancestor theming", () => {
     // A :host declaration sets the property on the host element, and an
     // element's own value always beats one inherited from an ancestor. Every
@@ -355,8 +378,11 @@ describe("STYLES token indirection", () => {
       // the token; it carries the token's name and -set, so it cannot read
       // another token.
       .filter((line) => !/^\s*--_([a-z0-9-]+)-set: var\(--ag-ui-\1\);$/.test(line))
-      // The second text on danger, an editor's own fill, reads the token of the first.
-      .filter((line) => !/^\s*--_on-danger-fill: var\(--ag-ui-on-danger, /.test(line));
+      // The second text on danger, an editor's own fill, reads the token of the first, and the
+      // text on the muted fill that of the one on the accent.
+      .filter((line) => !/^\s*--_on-danger-fill: var\(--ag-ui-on-danger, /.test(line))
+      .filter((line) => !/^\s*--_on-muted: var\(--ag-ui-on-accent, /.test(line))
+      .filter((line) => !isInk(line.trim()));
     expect(stray).toEqual([]);
   });
 
@@ -412,6 +438,13 @@ describe("STYLES token indirection", () => {
         if (/^--_on-danger-fill: var\(--ag-ui-on-danger, /.test(declaration)) {
           return false;
         }
+        // The text on the muted fill reads the token of the text on the accent.
+        if (
+          /^--_on-muted: var\(--ag-ui-on-accent, /.test(declaration) ||
+          isInk(`${declaration};`)
+        ) {
+          return false;
+        }
         // A switch reads its own token with no fallback, which is the point:
         // unset, it is unset too. An alias derived from a switch is unset with it:
         // the header buttons' default hover square, in both its forms (the second
@@ -426,6 +459,8 @@ describe("STYLES token indirection", () => {
             "--_header-btn-hover-auto: color-mix(in srgb, rgb(from var(--_header-fg-set) calc(255 - r) calc(255 - g) calc(255 - b)) 18%, transparent)",
             "--_on-danger-auto: color-mix(in srgb, #ffffff, var(--_danger-set) 0%)",
             "--_badge-fg-auto: color-mix(in srgb, #ffffff, var(--_badge-bg-set, var(--_danger-set)) 0%)",
+            `--_header-fg: var(--_header-fg-set, light-dark(${readableOn("var(--_accent)")}, #e8e8f2))`,
+            "--_launcher-fg: var(--_launcher-fg-set, var(--_header-fg))",
           ].includes(declaration)
         ) {
           return false;

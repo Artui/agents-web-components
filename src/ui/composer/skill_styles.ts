@@ -38,6 +38,6 @@ export const SKILL_STYLES: string = `
   margin: 8px 12px;
   font-size: 0.85em;
   line-height: 1.4;
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 `;

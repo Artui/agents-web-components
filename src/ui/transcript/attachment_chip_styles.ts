@@ -30,8 +30,8 @@ export const ATTACHMENT_CHIP_STYLES: string = `
 }
 
 .attachment-chip--error {
-  border-color: var(--_danger);
-  color: var(--_danger);
+  border-color: var(--_danger-text);
+  color: var(--_danger-text);
 }
 
 /* The type mark. Painted from currentColor, so it carries the chip's state
@@ -67,7 +67,7 @@ export const ATTACHMENT_CHIP_STYLES: string = `
 }
 
 .attachment-chip--error .attachment-chip-size {
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 
 /* The progress bar fills as the file uploads. */
@@ -102,6 +102,11 @@ export const ATTACHMENT_CHIP_STYLES: string = `
   cursor: pointer;
   padding: 0;
   opacity: 0.7;
+}
+
+/* Red has less to spare than the text's ink, so it is faded less. */
+.attachment-chip--error :is(.attachment-chip-icon, .attachment-chip-remove, .attachment-chip-retry) {
+  opacity: 0.85;
 }
 
 .attachment-chip-remove:hover,

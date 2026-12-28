@@ -2,6 +2,8 @@
 // aliases on :host only, as the inbox does, so a theme set on an ancestor
 // reaches it too. It sets no color-scheme: it sits in the host's own page.
 import { BUTTON_BOX, HOVER_LOOK } from "../ui/shell/button_parts.js";
+import { inkOf } from "../ui/shell/ink_of.js";
+import { readableOn } from "../ui/shell/readable_on.js";
 
 export const ANSWER_STYLES: string = `
 :host {
@@ -13,6 +15,8 @@ export const ANSWER_STYLES: string = `
   --_hover: var(--ag-ui-hover, color-mix(in oklch, var(--_fg) 6%, var(--_bg)));
   --_ring: var(--ag-ui-ring, color-mix(in oklch, var(--_accent) 40%, var(--_fg)));
   --_danger: var(--ag-ui-danger, light-dark(#b91c1c, #f87171));
+  --_accent-text: var(--_accent);
+  --_danger-text: var(--_danger);
   --_radius: var(--ag-ui-radius, 8px);
   --_font: var(--ag-ui-font, inherit);
   --_border: var(--ag-ui-border, var(--_line));
@@ -32,6 +36,13 @@ export const ANSWER_STYLES: string = `
   font-family: var(--_font);
   font-size: 14px;
   line-height: 1.45;
+}
+/* The shades that read on the panel, as the chat makes them. */
+@supports (color: ${readableOn("red")}) {
+  :host {
+    --_accent-text: ${inkOf("var(--_accent)")};
+    --_danger-text: ${inkOf("var(--_danger)")};
+  }
 }
 :host([hidden]) {
   display: none;
@@ -77,7 +88,7 @@ button:focus-visible {
   color: var(--_ink-3);
 }
 .panel[data-state="failed"] .status {
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 .regenerate,
 .generate,
@@ -179,7 +190,7 @@ button:focus-visible {
 }
 .message-action[aria-pressed="true"],
 .message-action--confirmed {
-  color: var(--_accent);
+  color: var(--_accent-text);
 }
 .message-action::after {
   content: attr(data-tooltip);

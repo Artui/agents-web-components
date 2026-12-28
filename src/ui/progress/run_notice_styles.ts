@@ -30,7 +30,7 @@ export const RUN_NOTICE_STYLES: string = `
   border: 1px solid var(--_border);
   border-radius: var(--_radius);
   background: var(--_bg);
-  color: var(--_accent);
+  color: var(--_accent-text);
   font: inherit;
   font-size: 0.9em;
   cursor: pointer;

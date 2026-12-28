@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.79.0] — 2026-12-28
+
 ### Changed
 
 - **The files built for vendoring carry marked 18.4.2.** Some markdown, lists and emphasis among it, is drawn
@@ -17,6 +19,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none.
 
 ### Fixed
+
+- **An approval answered in the inbox shows its whole text, and every call it approves.** A row with *Approve* and
+  *Deny* cut its text to one line, and showed only the first of several calls that one press answered. It now shows
+  each call's text above the buttons, with its line breaks, and numbers them when there are several. A text longer
+  than nine lines scrolls in a box of its own, by mouse and by keyboard. A row without the two buttons keeps its
+  one-line summary: [Answering in place](https://artui.github.io/agents-web-components/agents/#answering-in-the-inbox).
+
+  Host opt-in: none for the built-in rows. A `renderRow` that draws a row with *Approve* and *Deny* has to word every
+  interrupt itself, as before. The text is in a new part, `wording`, no longer in `summary`: a page that styles
+  `::part(summary)` to change it styles `::part(wording)` too. A click on the text no longer opens the conversation;
+  the title above it does.
+
+- **A page tool runs once when the server is slow to let go of the run that called it.** With `data-detach-runs`, the
+  request that carries the tool's result could be refused with a `409` naming the run just finished. The chat joined that
+  run, and its replay ran the tool again, or asked again for an approval. It now makes the same request once more, a
+  quarter second later, and shows the error if that is refused too. A `409` that names another run still joins it:
+  [Runs that outlive their connection](https://artui.github.io/agents-web-components/concepts/#runs-that-outlive-their-connection).
+
+  Host opt-in: none.
+
+- **Host code that acts while a refused question joins a run leaves the right thread behind.** Three cases, all with
+  `data-detach-runs`. An activity renderer that calls `newChat()` no longer has its own card, the rest of the old
+  thread and a waiting row that stayed drawn into the new chat. A new question is kept at the end of its thread when a
+  renderer stops the run or removes the chat, where it was lost. A question stopped by the conversation store's save no
+  longer goes back to the queue and out again.
+
+  Host opt-in: none.
+
+- **A list whose later items start with thousands of bullets no longer holds the page.** A message of 100 KB
+  could take several seconds before it was drawn as typed; it now takes under a second. The parser went over the
+  bullets of each item, and of each line in one, before their cost was counted. Lists as people write them are
+  formatted as before; several hundred levels of bullets on one line are drawn as typed somewhat sooner.
+
+  Host opt-in: none.
+
+- **Links, icons and status words read in every theme, with a host's own colours too.** Text holds 4.5:1 and an icon
+  3:1. Where the chat, the standalone answer or a standalone editor (skills, routines, connectors) draws a host's
+  `--ag-ui-accent`, `--ag-ui-danger` or `--ag-ui-success` as text or as a mark, it is now a shade made from that colour,
+  darker on a light panel and lighter on a dark one. `<ag-ui-threads>`, `<ag-ui-inbox>`, `<ag-ui-widget>` and the
+  messages of an A2UI surface still draw the colour as given:
+  [The accent and the status colours as text](https://artui.github.io/agents-web-components/theming/#the-accent-and-the-status-colours-as-text).
+  With the built-in colours:
+
+  - `classic dark` writes its indigo as `#a5a0ff` and its red as `#f87171`: links, *New chat*, *Connect*, *Steer*,
+    *View raw*, a pressed thumb, *Delete*, a task's *Cancel*, a failed file. They were at 1.67 to 2.88:1.
+  - `code` writes its red as `#ff7b72` and *done* as `#7ee787` (1.84 to 2.92:1 before).
+  - `classic` in light has a darker muted text, `#5f6675` (3.93 and 4.29:1 before on grey).
+  - The Stop icon of the composer is white or black by the grey it is on (2.61:1 before in `classic dark`).
+  - A skill, a routine or a connector that is switched off is written in the muted text and no longer faded, in every
+    theme (its description was at 2.32 to 3.3:1).
+
+  Host opt-in: none. Every token, part and slot keeps its name, and a rule on a part still wins. A themed host may
+  notice:
+
+  - An accent, danger or success colour is drawn in a shade as text when its relative luminance is above 0.135 on a
+    light panel or below 0.33 on a dark one. That takes in some that already read, drawn slightly darker or lighter:
+    `#2563eb` on white, `#6c8cff` on a dark panel. Any other is drawn as before, and a fill keeps the colour itself. `--ag-ui-accent-ink`, `--ag-ui-tool-fg` and `--ag-ui-muted` are
+    drawn as given.
+  - In `classic` in light, the text on the header and the launcher is black on a pale accent, where it was white, until
+    the host sets `--ag-ui-header-bg`, `--ag-ui-launcher-bg` or the text itself. A host that paints the header with
+    `::part(header)` over a pale accent sets the text's colour there too.
+  - The computed `color` of such text can read `color(srgb-linear ...)` instead of `rgb(...)`.
 
 - **A label on a row under the pointer holds 4.5:1 in Chrome 161.** A skill's scope, a connector's tag and a routine's
   destructive mark stood at 4.48:1 there in the default theme. The wash behind them is now 9% of their ink (it was 10%).
@@ -4107,7 +4171,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.78.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.79.0...HEAD
+[0.79.0]: https://github.com/Artui/agents-web-components/compare/v0.78.0...v0.79.0
 [0.78.0]: https://github.com/Artui/agents-web-components/compare/v0.77.0...v0.78.0
 [0.77.0]: https://github.com/Artui/agents-web-components/compare/v0.76.0...v0.77.0
 [0.76.0]: https://github.com/Artui/agents-web-components/compare/v0.75.0...v0.76.0

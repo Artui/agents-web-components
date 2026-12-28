@@ -193,6 +193,7 @@ button {
   font-size: 13px;
 }
 button:focus-visible,
+.wording:focus-visible,
 .panel:focus-visible {
   outline: 2px solid var(--_ring);
   outline-offset: -2px;
@@ -225,6 +226,39 @@ button:focus-visible,
   grid-column: 2 / -1;
   color: var(--_ink-3);
   font-size: 13px;
+}
+/* What Approve and Deny answer, whole: its lines kept, a long word broken. The half
+   line at the limit is a first sign that a long one goes on. */
+.wording {
+  max-height: 9.5lh;
+  margin: 0 10px 8px 28px;
+  overflow-y: auto;
+  color: var(--_fg);
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* A platform may hide the scrollbar until it moves, so a box and a shade at the edge
+   with more past it say that this one scrolls. The first two layers move with the text
+   and cover the shade at the end they reach. */
+.wording[data-scrolls] {
+  max-height: calc(9.5lh + 8px);
+  padding: 6px 8px;
+  border: 1px solid var(--_line);
+  border-radius: calc(var(--_radius) - 2px);
+  background:
+    linear-gradient(var(--_bg) 40%, transparent) top / 100% 28px no-repeat local,
+    linear-gradient(transparent, var(--_bg) 60%) bottom / 100% 28px no-repeat local,
+    linear-gradient(color-mix(in oklch, var(--_fg) 16%, transparent), transparent) top / 100% 10px no-repeat scroll,
+    linear-gradient(transparent, color-mix(in oklch, var(--_fg) 16%, transparent)) bottom / 100% 10px no-repeat scroll,
+    var(--_bg);
+}
+.wording ol {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+.wording li + li {
+  margin-block-start: 6px;
 }
 .kind {
   color: var(--_waiting);

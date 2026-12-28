@@ -199,6 +199,12 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ["200 bullets four spaces apart, and a line", `${"-    ".repeat(200)}a\nb`],
     ["a bullet before 64 KB of dashes", `- ${long("-")}a`],
     ["bullets behind other marks", "1. - one\n+ - two\n> - * three\n".repeat(1500)],
+    ["items of three bullets, each before a line", "- - - a\nb\n".repeat(2000)],
+    [
+      "items with a nested list, each before a line",
+      `- ${WORDS}\n  - - ${WORDS}\n${WORDS}\n`.repeat(1000),
+    ],
+    ["20 bullets on a later item, and a line", `- a\n${"- ".repeat(20)}a\nb`],
     ["a bullet behind other marks before 64 KB of spaces", `+ 1. > - ${long(" ")}a`],
     // Slow enough under marked 18.4.0 to be given up on. 18.4.2 reads each in under 0.1 s.
     ["quoted bullets, each before a line", "> - a\nb\n".repeat(5000)],
@@ -207,6 +213,20 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
   ])("reads %s as marked does", (_name, text) => {
     expect(Parser.parse(readMarkdown(text))).toBe(plain.parse(text));
   });
+
+  // Only the whole text is read as blocks, so it is given up on before any item is.
+  it.each([
+    ["first line", "- "],
+    ["second line", "- c\n  - "],
+  ])(
+    "gives up on many bullets on a later item's %s as the parser steps over them",
+    (_name, start) => {
+      const reading = vi.spyOn(Lexer.prototype, "blockTokens");
+      const text = `- a\n${`${start}${"- ".repeat(10_000)}a\nb\n`.repeat(5)}`;
+      expect(() => readMarkdown(text)).toThrow(new RangeError("The text takes too long to read"));
+      expect(reading).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it.each([
     ["a short one", "https://example.com/a_b?c=d&e"],

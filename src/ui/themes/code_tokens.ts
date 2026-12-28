@@ -15,6 +15,9 @@ export const CODE_TOKENS: string = `
   --_header-fg: var(--ag-ui-header-fg, #c9d1d9);
   --_border: var(--ag-ui-border, #30363d);
   --_muted: var(--ag-ui-muted, #8b949e);
+  /* As text only: a red fill is classic's. */
+  --_danger-text: var(--_danger-made, var(--ag-ui-danger, #ff7b72));
+  --_success: var(--_success-made, var(--ag-ui-success, #7ee787));
   --_font: var(--ag-ui-font, var(--_code-font));
   --_frame-shadow: var(--ag-ui-frame-shadow, 0 12px 32px rgba(0, 0, 0, 0.6));
 }

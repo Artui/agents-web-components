@@ -28,7 +28,7 @@ ${THEME_HOST.modern} .tool-call[data-status="done"] .tool-call-icon {
 }
 
 ${THEME_HOST.modern} .tool-call[data-status="error"] .tool-call-icon {
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 
 ${THEME_HOST.modern} .tool-call[data-status="error"] .tool-call-icon::before {

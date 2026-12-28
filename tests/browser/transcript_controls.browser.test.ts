@@ -26,6 +26,7 @@ import {
   THEMES,
 } from "../helpers/control_looks.js";
 import { makeFakeAgent } from "../helpers/fake_agent.js";
+import { bytes } from "../helpers/ink_contrast.js";
 import { taskStep } from "../helpers/task_control_fixture.js";
 
 /**
@@ -267,13 +268,15 @@ describe.each(OTHER_THEMES)("theme '%s'", (theme) => {
     expect([deny.radius, deny.text.split(" ")[0]]).toEqual(["8px", "600"]);
     expect(looks(one(approval, ".approval-mode")).text.split(" ")[0]).toBe("400");
     const connecting = await unconnected({ theme });
-    expect(looks(one(connecting, ".connect-row-button")).ink).toBe(colour(connecting, "--_accent"));
+    expect(looks(one(connecting, ".connect-row-button")).ink).toBe(
+      colour(connecting, "--_accent-text"),
+    );
     const el = await delegated({ theme });
     one(el, ".subagent-answer").click();
     const accent = colour(el, "--_accent");
     expect(looks(one(el, ".subagent-answer")).fill).toBe(accent);
     const send = looks(one(el, ".subagent-reply-send"));
-    expect([send.fill, send.ink]).toEqual([colour(el, "--_bg"), accent]);
+    expect([send.fill, send.ink]).toEqual([colour(el, "--_bg"), colour(el, "--_accent-text")]);
     expect(looks(one(el, ".subagent-cancel")).line).toBe(`1px solid ${colour(el, "--_border")}`);
     const above = await composing({ theme });
     const queued = looks(one(above, ".queued-chip"));
@@ -430,11 +433,8 @@ describe("a host's own tokens and parts", () => {
       "--ag-ui-radius": "0px",
     };
     const drawn = looks(one(await drawer({ tokens }), ".drawer-new"));
-    expect([drawn.ink, drawn.line, drawn.radius]).toEqual([
-      "rgb(10, 20, 200)",
-      "1px solid rgb(1, 1, 1)",
-      "0px",
-    ]);
+    expect([drawn.line, drawn.radius]).toEqual(["1px solid rgb(1, 1, 1)", "0px"]);
+    expect(bytes(drawn.ink)).toEqual([10, 20, 200, 255]);
     const approve = looks(one(asking("approval", { tokens }), ".approval-btn--approve"));
     expect([approve.fill, approve.radius]).toEqual(["rgb(10, 20, 200)", "0px"]);
     const el = await composing({ tokens });

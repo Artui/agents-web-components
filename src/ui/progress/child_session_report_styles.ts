@@ -65,7 +65,7 @@ export const CHILD_SESSION_REPORT_STYLES: string = `
 }
 
 .child-report-body a {
-  color: var(--_accent);
+  color: var(--_accent-text);
 }
 
 .child-report-body code {
@@ -132,7 +132,7 @@ export const CHILD_SESSION_REPORT_STYLES: string = `
   background: none;
   font: inherit;
   text-align: start;
-  color: var(--_accent);
+  color: var(--_accent-text);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;

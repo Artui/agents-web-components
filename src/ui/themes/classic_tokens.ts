@@ -15,13 +15,11 @@ export const CLASSIC_TOKENS: string = `
   --_assistant-bg: var(--ag-ui-assistant-bg, light-dark(#f1f1f6, #25253a));
   --_hover: var(--ag-ui-hover, light-dark(#e7e7ee, #303049));
   --_tool-bg: var(--ag-ui-tool-bg, var(--_assistant-bg));
-  --_tool-fg: var(--ag-ui-tool-fg, var(--_accent));
+  --_tool-fg: var(--ag-ui-tool-fg, var(--_accent-text));
   --_header-bg: var(--ag-ui-header-bg, light-dark(var(--_accent), #1f1f30));
   --_header-fg: var(--ag-ui-header-fg, light-dark(#ffffff, #e8e8f2));
   --_header-btn-hover: var(--ag-ui-header-btn-hover, var(--_header-btn-hover-auto, rgba(255, 255, 255, 0.18)));
   --_border: var(--ag-ui-border, light-dark(#e2e2ec, #33334a));
-  --_muted: var(--ag-ui-muted, light-dark(#6b7280, #9aa0b4));
-  --_success: var(--ag-ui-success, #15803d);
   --_danger: var(--ag-ui-danger, #b91c1c);
   --_on-danger: var(--ag-ui-on-danger, #ffffff);
   --_badge-fg: var(--ag-ui-badge-fg, #ffffff);
@@ -41,13 +39,12 @@ export const CLASSIC_TOKENS: string = `
   --_chart-2: var(--ag-ui-chart-2, #21b573);
 }
 
-/* Classic's contrast fixes, which code does not share. The indigo accent
-   measured 2.38:1 as tool-name text on the dark card, and the old success
-   green 2.38:1 as the done mark there; in the dark scheme the tool name
-   takes the accent mixed halfway to the text colour, and success the
-   lighter green the other themes use. The light half is unchanged. */
+/* Classic's own colours as text, which code does not share. The indigo and the
+   red it fills with are 2.4:1 and 2.3:1 as text on the dark card, so the dark
+   scheme writes in a lighter one of each. */
 :host([theme~="classic"]) {
-  --_tool-fg: var(--ag-ui-tool-fg, light-dark(var(--_accent), color-mix(in oklch, var(--_accent) 50%, var(--_fg))));
-  --_success: var(--ag-ui-success, light-dark(#15803d, #4ade80));
+  --_accent-text: var(--_accent-made, var(--ag-ui-accent, light-dark(#4f46e5, #a5a0ff)));
+  --_danger-text: var(--_danger-made, var(--ag-ui-danger, light-dark(#b91c1c, #f87171)));
+  --_muted: var(--ag-ui-muted, light-dark(#5f6675, #9aa0b4));
 }
 `;

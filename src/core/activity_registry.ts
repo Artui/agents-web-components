@@ -48,6 +48,8 @@ export class ActivityRegistry {
    * with the registration that drew it, whose `dispose` it is handed to.
    */
   readonly #activityBlocks = new Map<string, DrawnBlock>();
+  /** How many times the blocks were cleared: a renderer can clear them, by starting a new chat. */
+  #clears = 0;
   /**
    * What a connector's MCP App view is drawn as instead, unless the type's
    * renderer takes connector views and the view carries the server's stamp: the
@@ -85,6 +87,7 @@ export class ActivityRegistry {
    * disconnects, since a reconnect redraws the transcript from history.
    */
   clearBlocks(): void {
+    this.#clears += 1;
     const blocks = [...this.#activityBlocks.values()];
     this.#activityBlocks.clear();
     for (const block of blocks) {
@@ -122,6 +125,7 @@ export class ActivityRegistry {
     }
     const drawn = this.#activityBlocks.get(messageId);
     const previous = drawn?.node ?? null;
+    const clears = this.#clears;
     const rendered = renderOrWarn(
       () => registration.render(content, { messageId, previous, live }),
       `activity ${activityType}`,
@@ -137,6 +141,14 @@ export class ActivityRegistry {
       return;
     }
     const node = rendered.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? wrap(rendered) : rendered;
+    if (clears !== this.#clears) {
+      // The renderer cleared the transcript this belonged to, and the block it had with it:
+      // drawn now, it would open the next conversation.
+      if (node !== previous) {
+        disposeBlock({ node: node as HTMLElement, registration });
+      }
+      return;
+    }
     if (node === previous) {
       // Updated in place by the renderer, so it stays where it is: moving it,
       // even to its own position, would take the focus out of a field in it.

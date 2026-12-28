@@ -205,18 +205,23 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
   another run holds the thread (a Stop's cancel has not landed yet, or a second tab) joins that run
   instead, and the turn waits at the front of the composer's queue, ahead of any typed since,
   attachments included, sent once that run has ended (a turn that is only files is shown by their
-  names); a refused `run()` action is not sent again. The server logs a run's end a moment before it
-  lets go of the thread, so a turn refused by the very run it just waited out is asked once more, a
-  quarter second later, and a second refusal is shown as the error.
+  names); a refused `run()` action is not sent again.
+- **A run this chat has seen finish is waited for, not joined.** The server logs a run's end a
+  moment before it lets go of the thread, so a request made at once, such as the round that carries a
+  page tool's result, can be refused with a `409` that names the run just finished. Joining it would
+  replay it and run the tool a second time. The same request is made once more instead, a quarter
+  second later. A second refusal is shown as the error, with its Retry, and nothing more is sent by
+  itself; Retry asks the question from its start, page tools included.
 - **A question the server may already have waits for the snapshot.** That is one asked again with
   Retry, or one whose first round the server took and whose next, after a page tool, was refused. It
   goes to the front of the queue once the joined run's snapshot has arrived, and only when that lacks
   it. One the server holds is in the thread, answered or not, and is not sent a second time; when the
   join fails before a snapshot, the question stays on screen with its Retry. When the joined run's
   replay ends without one, the question stays in the thread with any tool result it has, is not sent
-  again by itself, and can be asked again. When drawing the snapshot stops the run, as an activity
-  renderer that removes the chat does, nothing more is sent and the question stays at the end of the
-  thread.
+  again by itself, and can be asked again.
+- **A question is kept when drawing the snapshot stops the run**, as an activity renderer that removes
+  the chat does. Nothing more is sent, and the question stays at the end of the thread, one that
+  already waited in the queue included.
 - **A page tool's result outlives the refusal.** The server never got it, so the snapshot has its call
   open, or answered as not finished by another tab. The result this page has takes that place, on
   screen and in the history, and goes with the next question; the refused round itself is not sent

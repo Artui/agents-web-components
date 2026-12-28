@@ -5,7 +5,7 @@
  */
 
 import type { Message } from "@ag-ui/core";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AgUiClient,
   type AgUiClientConfig,
@@ -102,12 +102,15 @@ function configuredClient(
   const handedBack: unknown[] = [];
   const drawn: unknown[][] = [];
   const settled: string[] = [];
+  const asked: { url: string; body: Record<string, unknown> | null }[] = [];
   const agent = new DetachedHttpAgent({
     url: "/agent/",
     threadId: "t-second",
     initialMessages: [...messages],
     eventsUrl: "/agent/threads/t-second/events/",
-    fetch: async (_url, init) => {
+    fetch: async (url, init) => {
+      const body = init?.body;
+      asked.push({ url: String(url), body: body ? JSON.parse(String(body)) : null });
       const answer = answers.shift();
       if (answer === undefined) {
         throw new Error("no answer queued");
@@ -146,7 +149,7 @@ function configuredClient(
     ...config,
     onPersist: (saved) => saves.push(ids(saved)),
   });
-  return { agent, client, handlers, saves, reported, snapshots, handedBack, drawn, settled };
+  return { agent, client, handlers, saves, reported, snapshots, handedBack, drawn, settled, asked };
 }
 
 /** A page that streamed the first turn, then left the second mid-answer, about to join it. */
@@ -688,4 +691,216 @@ describe("the result of a page tool whose request is refused because a run holds
 
     expect(resultsIn(client.messages)).toMatchObject([RESULT]);
   });
+});
+
+describe("a round refused by the very run this page has streamed to its end", () => {
+  const POST = "/agent/";
+  const JOIN = "/agent/threads/t-second/events/?after=0";
+  const refusedBy = (runId: string) => () =>
+    json(409, { error: "the thread is busy", thread_id: "t-second", run_id: runId });
+  const run = (runId: string, ...events: Record<string, unknown>[]) => {
+    const ends = events.some(({ type }) => type === "RUN_FINISHED");
+    return streamOf([
+      { type: "RUN_STARTED", threadId: "t-second", runId },
+      ...events,
+      ...(ends ? [] : [{ type: "RUN_FINISHED", threadId: "t-second", runId }]),
+    ]);
+  };
+  const call = [
+    { type: "TOOL_CALL_START", toolCallId: "call-1", toolCallName: "pick", parentMessageId: "m-1" },
+    { type: "TOOL_CALL_END", toolCallId: "call-1" },
+  ];
+  const picked = { role: "tool", toolCallId: "call-1", content: "picked" };
+  /** The run that calls the page's tool: streamed to a start, replayed to a join. */
+  const calls: Answer = () => sse(run("r1", ...call));
+  const callsOrGoesOn: Answer = (init) =>
+    init?.method === "POST" ? sse(run("r2")) : sse(run("r1", ...call));
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function paging(config: Partial<AgUiClientConfig>, ...answers: Answer[]) {
+    const executeTool = vi.fn(() => Promise.resolve({ content: "picked" }));
+    const page = configuredClient(
+      { detach: () => true, executeTool, ...config },
+      [user("u-1", "Pick one")],
+      ...answers,
+    );
+    return { ...page, executeTool };
+  }
+
+  /** `sending` to its end, past any wait for the server to let go of the thread. */
+  async function through(sending: Promise<void>): Promise<void> {
+    await vi.advanceTimersByTimeAsync(2000);
+    await sending;
+  }
+
+  it("is posted again with the tool's result, the tool run once and nothing joined", async () => {
+    const { client, asked, executeTool, reported, snapshots } = paging(
+      {},
+      calls,
+      refusedBy("r1"),
+      callsOrGoesOn,
+      callsOrGoesOn,
+    );
+    await through(client.resume());
+
+    expect(executeTool).toHaveBeenCalledTimes(1);
+    expect(asked.map(({ url }) => url)).toEqual([POST, POST, POST]);
+    expect(asked[2]?.body?.["messages"]).toMatchObject([{ id: "u-1" }, { id: "m-1" }, picked]);
+    expect(asked[2]?.body?.["messages"]).toEqual(asked[1]?.body?.["messages"]);
+    expect(snapshots).toEqual([]);
+    expect(reported).toEqual([]);
+  });
+
+  it("is an error once the server refuses it a second time, and is not posted again", async () => {
+    const { client, asked, executeTool, reported } = paging(
+      {},
+      calls,
+      ...Array.from({ length: 6 }, () => refusedBy("r1")),
+    );
+    await through(client.resume());
+
+    expect(asked.map(({ url }) => url)).toEqual([POST, POST, POST]);
+    expect(executeTool).toHaveBeenCalledTimes(1);
+    expect(reported).toEqual([expect.stringContaining("the thread is busy")]);
+    expect(client.messages).toMatchObject([{ id: "u-1" }, { id: "m-1" }, picked]);
+  });
+
+  it("joins the run at once when the refusal names another", async () => {
+    const { client, asked, executeTool, reported } = paging({}, calls, refusedBy("r9"), () =>
+      sse(run("r9")),
+    );
+    await client.resume();
+
+    expect(asked.map(({ url }) => url)).toEqual([POST, POST, JOIN]);
+    expect(executeTool).toHaveBeenCalledTimes(1);
+    expect(reported).toEqual([]);
+  });
+
+  it("joins the other run that took the thread while it waited", async () => {
+    const { client, asked, reported } = paging({}, calls, refusedBy("r1"), refusedBy("r9"), () =>
+      sse(run("r9")),
+    );
+    await through(client.resume());
+
+    expect(asked.map(({ url }) => url)).toEqual([POST, POST, POST, JOIN]);
+    expect(reported).toEqual([]);
+  });
+
+  it("is not posted again when a Stop comes while it waits", async () => {
+    const { client, asked, reported } = paging({}, calls, refusedBy("r1"), callsOrGoesOn);
+    const resumed = client.resume();
+    await vi.advanceTimersByTimeAsync(100);
+    client.cancel();
+    // At once, not at the end of the wait: the page may already be starting something else.
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reported).toEqual(["cancelled"]);
+    await through(resumed);
+
+    expect(asked.map(({ url }) => url)).toEqual([POST, POST]);
+    expect(reported).toEqual(["cancelled"]);
+  });
+
+  it("is posted again after a joined run called the tool", async () => {
+    const { client, asked, executeTool, reported } = paging(
+      {},
+      calls,
+      refusedBy("r1"),
+      callsOrGoesOn,
+    );
+    await through(client.reattach());
+
+    expect(executeTool).toHaveBeenCalledTimes(1);
+    expect(asked.map(({ url }) => url)).toEqual([JOIN, POST, POST]);
+    expect(asked[2]?.body?.["messages"]).toEqual(asked[1]?.body?.["messages"]);
+    expect(reported).toEqual([]);
+  });
+
+  it("carries the same answer to an approval", async () => {
+    const outcome = { type: "interrupt", interrupts: [{ id: "int-1", reason: "approval" }] };
+    const asks = { type: "RUN_FINISHED", threadId: "t-second", runId: "r1", outcome };
+    const resolveInterrupts = vi.fn(() =>
+      Promise.resolve({ "int-1": { status: "resolved" as const, payload: { approved: true } } }),
+    );
+    const { client, asked, reported } = paging(
+      { resolveInterrupts },
+      () => sse(run("r1", asks)),
+      refusedBy("r1"),
+      (init) => sse(init?.method === "POST" ? run("r2") : run("r1", asks)),
+      () => sse(run("r3")),
+    );
+    await through(client.resume());
+
+    expect(resolveInterrupts).toHaveBeenCalledTimes(1);
+    expect(asked.map(({ url }) => url)).toEqual([POST, POST, POST]);
+    expect(asked[2]?.body?.["resume"]).toMatchObject([{ interruptId: "int-1" }]);
+    expect(asked[2]?.body?.["resume"]).toEqual(asked[1]?.body?.["resume"]);
+    expect(reported).toEqual([]);
+  });
+
+  it("joins that run when this page lost its stream before the end", async () => {
+    const { client, asked } = paging(
+      {},
+      () => lost(streamOf([{ type: "RUN_STARTED", threadId: "t-second", runId: "r1" }])),
+      refusedBy("r1"),
+      () => sse(run("r1")),
+    );
+    await client.resume();
+    await client.resume();
+
+    expect(asked.map(({ url }) => url)).toEqual([POST, POST, JOIN]);
+  });
+
+  it("does not join again a run whose replay was cut off", async () => {
+    const { client, asked } = paging(
+      {},
+      refusedBy("r9"),
+      () => lost(streamOf([{ type: "RUN_STARTED", threadId: "t-second", runId: "r9" }])),
+      ...Array.from({ length: 4 }, () => refusedBy("r9")),
+    );
+    await client.resume();
+    await through(client.resume());
+
+    expect(asked.map(({ url }) => url)).toEqual([POST, JOIN, POST, POST]);
+  });
+
+  it("is an error at once for a chat that does not ask to detach", async () => {
+    const { client, asked, reported } = paging(
+      { detach: () => false },
+      calls,
+      refusedBy("r1"),
+      callsOrGoesOn,
+    );
+    await client.resume();
+
+    expect(asked.map(({ url }) => url)).toEqual([POST, POST]);
+    expect(reported).toEqual([expect.stringContaining("the thread is busy")]);
+  });
+});
+
+it("a refused question stopped by the save that takes it out is handed back before that save", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const order: string[] = [];
+  const page = configuredClient({ detach: () => true }, [], () =>
+    json(409, { error: "busy", thread_id: "t-second", run_id: "t-second-2" }),
+  );
+  page.handlers.onTurnRefused = (content) => order.push(`handed back ${content}`);
+  page.saves.push = (...saved) => {
+    order.push(`saved ${saved[0]?.length}`);
+    if (order.length > 1) {
+      page.client.cancel();
+    }
+    return 0;
+  };
+  await page.client.send("Which one?");
+
+  expect(order.slice(0, 3)).toEqual(["saved 1", "handed back Which one?", "saved 0"]);
+  expect(page.reported).toEqual(["cancelled"]);
 });
