@@ -138,6 +138,14 @@ describe.each(THEMES)("a chosen item, under theme '%s'", (theme) => {
     expectToldApart(one(el, `${CHIP}[data-selected]`), one(el, `${CHIP}:not([data-selected])`));
   });
 
+  it("is a chip picked on a saved widget", async () => {
+    const el = await savedWidget({ theme });
+    expect(all(el, `${CHIP}[data-selected]`)).toEqual([]);
+    one(el, `${CHIP} input`).click();
+    await expect.poll(() => all(el, `${CHIP}[data-selected]`).length).toBe(1);
+    expectToldApart(one(el, `${CHIP}[data-selected]`), one(el, `${CHIP}:not([data-selected])`));
+  });
+
   it("is a thumb, in a chat and in an answer", async () => {
     const answered = await answer({ theme });
     one(answered, ".message-action[aria-pressed]").click();
