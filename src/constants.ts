@@ -955,6 +955,17 @@ export const ROUTINES_TAG = "ag-ui-routines";
 export const SKILLS_TAG = "ag-ui-skills";
 
 /**
+ * Draft one with the agent was pressed in `<ag-ui-skills>`. No `detail`: the
+ * element's `chat` is the chat it is bound to.
+ *
+ * Bubbles, is composed and is cancelable: unless a host calls
+ * `preventDefault()` the element starts a new conversation in that chat and
+ * sends `/create-skill` there. A host that drafts in the open conversation, or
+ * on another page, prevents it and does the step itself.
+ */
+export const SKILL_DRAFT_EVENT = "ag-ui-skill-draft";
+
+/**
  * A routine's last result was picked in `<ag-ui-routines>`, to open the thread
  * it ran in. `detail` is {@link EditorOpenThreadDetail}.
  *

@@ -9,4 +9,4 @@ export type AgUiSkillsStrings = SkillEditorStrings & EditorStrings;
 export type AgUiSkillsStringsInput = Partial<AgUiSkillsStrings>;
 
 /** The part of `<ag-ui-chat>` the skills element drives: its requests, its catalog, its composer. */
-export type SkillsChat = EditorChat & Pick<AgUiChat, "refreshSkills" | "sendMessage">;
+export type SkillsChat = EditorChat & Pick<AgUiChat, "newChat" | "refreshSkills" | "sendMessage">;

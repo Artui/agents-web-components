@@ -507,6 +507,7 @@ describe("the package entries", () => {
       "AgUiSkills",
       "OPEN_EDITOR_EVENT",
       "SKILLS_TAG",
+      "SKILL_DRAFT_EVENT",
       "defineSkills",
     ]);
     expect(Object.keys(connectors).sort()).toEqual([

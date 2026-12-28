@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`<ag-ui-skills>` drafts a skill in a new conversation.** *Draft one with the agent* sent `/create-skill` into
+  whatever conversation the bound chat had open, which a reader on the skills page may not see. It now starts a new
+  one first, as *New chat* does: a run in flight stops, unless `data-detach-runs` leaves it to the server, and text
+  typed in the composer stays. The chat's own skill editor still drafts in the open conversation:
+  [The skills element](https://artui.github.io/agents-web-components/editors/#the-skills-element).
+
+  Host opt-in: none for the new conversation. The new cancelable event `ag-ui-skill-draft` (`SKILL_DRAFT_EVENT`)
+  fires before it; a host that wants the draft in the open conversation, or on another page, calls `preventDefault()`
+  and does the step itself. TypeScript that sets `chat` to an object of its own rather than an `<ag-ui-chat>` needs
+  `newChat` on it.
+
 ### Fixed
 
 - **An answer is rated good or poor, never both, and a rating taken back says so.** Both buttons could be pressed at

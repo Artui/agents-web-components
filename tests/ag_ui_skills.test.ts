@@ -7,8 +7,10 @@ import {
   CUSTOM_AGENT_EVENT,
   ELEMENT_TAG,
   OPEN_EDITOR_EVENT,
+  SKILL_DRAFT_EVENT,
   SKILLS_CHANGED_CUSTOM_NAME,
   SKILLS_TAG,
+  SUBMIT_EVENT,
 } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
@@ -191,16 +193,12 @@ describe("<ag-ui-skills>", () => {
     expect(q(el, ".panel-view").hidden).toBe(false);
   });
 
-  it("bound to a chat, drafts there, refreshes its palette after a write, and reloads on a saved skill", async () => {
+  it("bound to a chat, refreshes its palette after a write, and reloads on a saved skill", async () => {
     skills = [{ ...REPORT, enabled: false }];
     const host = chat({ "data-skill-editor-url": EDITOR, "data-skills-url": CATALOG });
     const el = editor({ for: "chat" });
     document.body.append(host, el);
     await flush();
-    const sent = vi.spyOn(host, "sendMessage").mockResolvedValue(true);
-    byText(el, "Draft one with the agent").click();
-    expect(sent).toHaveBeenCalledWith("/create-skill");
-
     const catalogs = seen.filter((s) => s.url === CATALOG).length;
     byText(el, "Turn on").click();
     await flush();
@@ -217,6 +215,105 @@ describe("<ag-ui-skills>", () => {
     );
     await flush();
     expect(editorGets()).toBe(before + 1);
+  });
+
+  describe("Draft one with the agent", () => {
+    type Bind = (el: AgUiSkills, host: AgUiChat) => void;
+    const BINDINGS: readonly (readonly [string, Bind])[] = [
+      ["for", (el) => el.setAttribute("for", "chat")],
+      [
+        "the property",
+        (el, host) => {
+          el.chat = host;
+        },
+      ],
+    ];
+
+    /** A chat with one stored conversation open, and the editor bound to it. */
+    async function drafting(bind: Bind = (el) => el.setAttribute("for", "chat")) {
+      const host = chat({ "data-skill-editor-url": EDITOR });
+      const el = editor();
+      document.body.append(host, el);
+      bind(el, host);
+      await flush();
+      const store = host.conversationStore;
+      const open = host.threadId as string;
+      store.saveMessages(open, [
+        { id: "u-1", role: "user", content: "hi" },
+        { id: "a-1", role: "assistant", content: "hello" },
+      ] as never);
+      await host.reload();
+      await flush();
+      const threads: string[] = [];
+      host.addEventListener(SUBMIT_EVENT, () => threads.push(host.threadId as string));
+      expect(host.threadId).toBe(open);
+      expect(root(host).querySelector(".message--assistant")?.textContent).toBe("hello");
+      return { store, open, host, el, threads };
+    }
+
+    it.each(BINDINGS)(
+      "sends in a new conversation of the chat bound by %s",
+      async (_name, bind) => {
+        const { store, open, host, el, threads } = await drafting(bind);
+        const sent = vi.spyOn(host, "sendMessage");
+
+        byText(el, "Draft one with the agent").click();
+        await flush();
+
+        expect(sent.mock.calls).toEqual([["/create-skill"]]);
+        expect(threads).toHaveLength(1);
+        expect(threads[0]).not.toBe(open);
+        expect(root(host).querySelector(".message--user")?.textContent).toBe("/create-skill");
+        const kept = (await store.loadMessages(open)) ?? [];
+        expect(kept.map((message) => message.id)).toEqual(["u-1", "a-1"]);
+      },
+    );
+
+    it("leaves the step to a host that prevents the event", async () => {
+      const { open, host, el, threads } = await drafting();
+      const sent = vi.spyOn(host, "sendMessage");
+      const heard: EventTarget[] = [];
+      const take = (event: Event) => {
+        heard.push(event.target as EventTarget);
+        event.preventDefault();
+      };
+      document.addEventListener(SKILL_DRAFT_EVENT, take);
+
+      byText(el, "Draft one with the agent").click();
+      await flush();
+      document.removeEventListener(SKILL_DRAFT_EVENT, take);
+
+      expect(heard).toEqual([el]);
+      expect(sent).not.toHaveBeenCalled();
+      expect(threads).toEqual([]);
+      expect(host.threadId).toBe(open);
+    });
+
+    it("keeps what was typed in the composer", async () => {
+      const { host, el } = await drafting();
+      const input = q<HTMLTextAreaElement>(host, "textarea");
+      input.value = "half a question";
+
+      byText(el, "Draft one with the agent").click();
+      await flush();
+
+      expect(input.value).toBe("half a question");
+    });
+
+    it("leaves no empty conversation behind when the open one had no message", async () => {
+      const { store, open, host, el, threads } = await drafting();
+      host.newChat();
+      const empty = host.threadId;
+      expect(empty).not.toBe(open);
+
+      byText(el, "Draft one with the agent").click();
+      await flush();
+
+      const ids = (await store.listThreads()).map((thread) => thread.threadId);
+      expect(ids).not.toContain(empty);
+      expect(ids).toContain(open);
+      expect(threads[0]).not.toBe(empty);
+    });
   });
 
   it("sends a list it loaded before its chat appeared through that chat, so the chat's headers go with it", async () => {
