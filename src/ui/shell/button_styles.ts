@@ -3,31 +3,31 @@ import { BUTTON_BOX, HOVER_LOOK, PRIMARY_LOOK } from "./button_parts.js";
 import { FORCED_CHOSEN, FORCED_HOVER } from "./forced_styles.js";
 
 // The one rule for a text button, in the chat's own sheet and in that of each
-// editor element: the size every theme takes, then the looks of the default
-// theme. textButton() draws one. What only an editor draws is in
-// control_styles.ts, which loads with the editors. The inbox, the thread list,
+// editor element, for every theme. textButton() draws one. What only an editor
+// draws is in control_styles.ts, which loads with the editors. The inbox, the thread list,
 // the answer and the widget have no themes, so each puts the parts from
 // button_parts.ts on buttons of its own.
 export const BUTTON_STYLES: string = `
+/* The corner of the four named themes is the host's. A theme with one of its own sets this same
+   alias among its tokens, which outweigh this; while neither does, each button's fallback holds.
+   Every checkbox and radio of the chat inherits the accent. */
+${THEME_HOST.named} {
+  --_control-radius: var(--ag-ui-control-radius);
+  accent-color: var(--_accent);
+}
+
+/* Secondary: a hairline, which the pointer does not turn into an outline. */
 .skill-editor-btn {${BUTTON_BOX}
-  border-radius: 6px;
+  border-radius: var(--_control-radius, 6px);
   white-space: nowrap;
 }
 
-/* ── The default theme's looks ──────────────────────────────────────────── */
-
-/* Secondary: a hairline, which the pointer does not turn into an outline. */
-${THEME_HOST.quiet} .skill-editor-btn {
-  border-color: var(--_border);
-  border-radius: var(--_control-radius);
-}
-
-/* Primary, in every theme; the button that agrees to a move joins it here. */
+/* Primary, and the button that agrees to a move. */
 .skill-editor-btn--primary,
-${THEME_HOST.quiet} :is(.skill-editor-btn--primary, .skill-editor-btn--agree) {${PRIMARY_LOOK}
+.skill-editor-btn--agree {${PRIMARY_LOOK}
 }
 
-${THEME_HOST.quiet} .skill-editor-btn:hover:not(:disabled, [aria-disabled="true"]) {${HOVER_LOOK}
+.skill-editor-btn:hover:not(:disabled, [aria-disabled="true"]) {${HOVER_LOOK}
 }
 /* The id, which nothing has, is there for weight: a theme's own rule for a button comes later. */
 @media (forced-colors: active) {

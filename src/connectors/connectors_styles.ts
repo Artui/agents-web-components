@@ -1,5 +1,5 @@
+import { HOVER_LOOK } from "../ui/shell/button_parts.js";
 import { FORCED_CHOSEN } from "../ui/shell/forced_styles.js";
-import { THEME_HOST } from "../ui/themes/theme_hosts.js";
 
 // The connectors panel's own rules, adopted after the chat's stylesheet and after
 // an editor element's, never inside them. The panel draws its rows, fields,
@@ -8,7 +8,7 @@ import { THEME_HOST } from "../ui/themes/theme_hosts.js";
 // waiting screen. The panel view hides what is hidden, whatever its display.
 export const CONNECTORS_STYLES: string = `
 /* The action a row waits for has the secondary button's hairline. */
-${THEME_HOST.quiet} .skill-row:is([data-status="auth"], [data-status="sign-in"], [data-status="changed"], [data-status="view-changed"]) > .skill-editor-btn {
+.skill-row:is([data-status="auth"], [data-status="sign-in"], [data-status="changed"], [data-status="view-changed"]) > .skill-editor-btn {
   border-color: var(--_border);
 }
 
@@ -194,12 +194,10 @@ ${THEME_HOST.quiet} .skill-row:is([data-status="auth"], [data-status="sign-in"],
 
 .connector-tag {
   align-self: flex-start;
-  border-color: var(--_line);
 }
 
 .connector-tool[data-status="changed"] .connector-tag,
 .connector-tool--removed .connector-tag {
-  border-color: var(--_danger-text);
   color: var(--_danger-text);
 }
 
@@ -235,6 +233,9 @@ ${THEME_HOST.quiet} .skill-row:is([data-status="auth"], [data-status="sign-in"],
 .connector-seg-btn[aria-pressed="true"] {
   background: var(--_accent);
   color: var(--_on-accent);
+}
+
+.connector-seg-btn:hover:enabled {${HOVER_LOOK}
 }
 
 .connector-locked {

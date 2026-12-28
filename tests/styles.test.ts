@@ -453,6 +453,11 @@ describe("STYLES token indirection", () => {
         if (name?.endsWith("-set") && value === `var(--ag-ui-${name.slice(3, -4)})`) {
           return false;
         }
+        // The corner of a named theme's buttons is unset with its token as well, and each button
+        // then draws the fallback it gives the alias.
+        if (declaration === "--_control-radius: var(--ag-ui-control-radius)") {
+          return false;
+        }
         if (
           [
             "--_header-btn-hover-auto: color-mix(in srgb, var(--_header-fg-set) 18%, transparent)",

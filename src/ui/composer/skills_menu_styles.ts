@@ -58,8 +58,10 @@ export const SKILLS_MENU_STYLES: string = `
   color: var(--_fg);
 }
 
+/* The bar is a shadow, which takes no room, so the text of the marked row does not move. */
 .skill-item[aria-selected="true"] {
   background: var(--_hover);
+  box-shadow: inset 3px 0 0 var(--_accent-text);
 }
 
 .skill-item-title {

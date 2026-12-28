@@ -3,7 +3,6 @@ import { randomRunId } from "../core/random_run_id.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
 import { prettifyToolName } from "../ui/progress/prettify_tool_name.js";
 import { BUTTON_BOX, HOVER_LOOK, PRIMARY_LOOK } from "../ui/shell/button_parts.js";
-import { THEME_HOST } from "../ui/themes/theme_hosts.js";
 import { inTime, pointerTokens } from "../widget/utils.js";
 import type { A2uiStrings } from "./a2ui_options.js";
 import { canonicalJson } from "./canonical_json.js";
@@ -789,7 +788,7 @@ const SAVE_STYLES: string = `
 [part~="a2ui-save-close"],
 [part~="a2ui-save-offer"] {${BUTTON_BOX}
   max-width: 100%;
-  border-radius: 6px;
+  border-radius: var(--_control-radius, 6px);
 }
 [part~="a2ui-save-submit"] {${PRIMARY_LOOK}
 }
@@ -798,10 +797,7 @@ const SAVE_STYLES: string = `
   min-height: var(--_control-size-sm);
   padding-block: 1px;
 }
-${THEME_HOST.quiet} [part~="a2ui-save"] button {
-  border-radius: var(--_control-radius);
-}
-${THEME_HOST.quiet} [part~="a2ui-save"] button:hover:not([aria-disabled="true"]) {${HOVER_LOOK}
+[part~="a2ui-save"] button:hover:not(:disabled, [aria-disabled="true"]) {${HOVER_LOOK}
 }
 [part~="a2ui-save-submit"][aria-disabled="true"] {
   cursor: default;
