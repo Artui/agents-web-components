@@ -1,4 +1,4 @@
-import { FORCED_BADGE } from "../shell/forced_styles.js";
+import { FORCED_CHOSEN } from "../shell/forced_styles.js";
 
 // The bottom-sheet phone shape: data-small-viewport="sheet" on a narrow host.
 export const SHEET_STYLES: string = `
@@ -301,8 +301,11 @@ export const SHEET_STYLES: string = `
   outline-offset: -2px;
 }
 
+/* A count, drawn as the inbox draws its own. The ring holds it off what it sits on, and is
+   important because the pair colours the outline too. */
 @media (forced-colors: active) {
-  .sheet-strip-badge {${FORCED_BADGE}
+  .sheet-strip-badge {${FORCED_CHOSEN}
+    outline: 2px solid Canvas !important;
   }
 
   :host([data-running]) .sheet-strip-title::after {

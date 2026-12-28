@@ -627,25 +627,31 @@ describe("a page's own tokens and parts", () => {
     }
   });
 
-  it("keep a page's system colours on the upload bar and the badges", async () => {
-    pageSheet(`
-      ag-ui-chat::part(attachment-chip-bar-fill) { background: LinkText; }
-      ag-ui-chat::part(launcher-badge) { background: LinkText; }
-      ag-ui-chat::part(sheet-strip-badge) { background: LinkText; }
-    `);
-    const { innerWidth, innerHeight } = window;
-    await page.viewport(390, innerHeight);
-    try {
-      const drawn = [
-        one(await uploading(), ".attachment-chip-bar-fill"),
-        one(await collapsedUnread("launcher"), ".launcher-badge"),
-        one(await collapsedUnread("peek"), ".sheet-strip-badge"),
-      ];
-      for (const each of drawn) {
-        expect(looks(each).fill).toBe(system("LinkText"));
+  it.each([
+    ["launcher", "launcher-badge"],
+    ["bar", "launcher-badge"],
+    ["peek", "sheet-strip-badge"],
+  ] as const)(
+    "never leave a badge's number on a page's own colours, collapsed to its %s",
+    async (to, part) => {
+      pageSheet(`ag-ui-chat::part(${part}) { background: #eeeeee; color: white; }`);
+      const { innerWidth, innerHeight } = window;
+      await page.viewport(to === "peek" ? 390 : innerWidth, innerHeight);
+      try {
+        const badge = one(await collapsedUnread(to), `[part~="${part}"]`);
+        expect(looks(badge)).toMatchObject({
+          fill: system("Highlight"),
+          ink: system("HighlightText"),
+        });
+      } finally {
+        await page.viewport(innerWidth, innerHeight);
       }
-    } finally {
-      await page.viewport(innerWidth, innerHeight);
-    }
+    },
+  );
+
+  it("keep a page's system colours on the upload bar", async () => {
+    pageSheet("ag-ui-chat::part(attachment-chip-bar-fill) { background: LinkText; }");
+    const bar = one(await uploading(), ".attachment-chip-bar-fill");
+    expect(looks(bar).fill).toBe(system("LinkText"));
   });
 });

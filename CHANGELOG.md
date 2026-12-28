@@ -81,12 +81,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   above:
   [Forced colours](https://artui.github.io/agents-web-components/theming/#forced-colours).
 
-  Host opt-in: none. With forced colours on, a chosen item or row, a main button and a button under the pointer now take
-  `Highlight` and `HighlightText` whatever a page sets: `--ag-ui-accent` and `--ag-ui-on-accent`, a `::part()` rule's
-  colours, or `forced-color-adjust: none` on the element. A page that gave these system colours of its own choice
-  loses that choice. Its sizes, corners and spacing hold, and so do its system colours on a mark, a label, a badge
-  and every other part. A colour of the page's own on `::part(launcher-badge)` or `::part(sheet-strip-badge)` now
-  shows with forced colours on too: set it under `@media not (forced-colors: active)` to leave the reader's.
+  Host opt-in: none. With forced colours on, a chosen item or row, a main button, a button under the pointer and an
+  unread count (the inbox's, the launcher's, the bar's and the strip's) now take `Highlight` and `HighlightText`
+  whatever a page sets: `--ag-ui-accent` and `--ag-ui-on-accent`, a `::part()` rule's colours, or
+  `forced-color-adjust: none` on the element. A page that gave these system colours of its own choice
+  loses that choice. Its sizes, corners and spacing hold, and so do its system colours on a mark, a label, the
+  inbox's badge button and every other part.
 
 ## [0.79.0] — 2026-12-28
 

@@ -26,13 +26,3 @@ export const FORCED_HOVER: string = `
 export const FORCED_WITHIN: string = `
     background: none !important;
     color: inherit !important;`;
-
-/**
- * A count on a control, ringed to stand off it. Not important: a page's system colours hold on a
- * badge.
- */
-export const FORCED_BADGE: string = `
-    forced-color-adjust: none;
-    outline: 2px solid Canvas;
-    background: Highlight;
-    color: HighlightText;`;
