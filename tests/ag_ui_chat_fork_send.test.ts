@@ -356,8 +356,9 @@ describe("a turn sent in a fork still on its first page", () => {
     expect(chat.waiting()).toEqual([]);
 
     open();
-    await settle();
-    expect(chat.drawn()).toEqual(["one", "ok", "instead", "go on", "ok"]);
+    await vi.waitFor(() => {
+      expect(chat.drawn()).toEqual(["one", "ok", "instead", "go on", "ok"]);
+    });
   });
 
   it("reads them once for a Retry", async () => {
