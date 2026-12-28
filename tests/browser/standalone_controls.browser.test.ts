@@ -795,11 +795,12 @@ describe("the looks of Resume and Fork, and of a surface's buttons", () => {
     expect(looks(one(menu, ".checkpoint-fork")).line).toBe(
       `1px solid ${colour(menu, "--_border")}`,
     );
-    expect(looks(one(menu, ".checkpoint-fork")).radius).toBe("6px");
+    const own = theme.startsWith("soft") ? "22px" : null;
+    expect(looks(one(menu, ".checkpoint-fork")).radius).toBe(own ?? "6px");
     const drawn = all(await surfaced({ theme }), A2UI_BUTTONS).map(looks);
     expect(drawn.map(({ radius, text }) => [radius, text.split(" ")[0]])).toEqual([
-      ["8px", "600"],
-      ["8px", "600"],
+      [own ?? "8px", "600"],
+      [own ?? "8px", "600"],
     ]);
   });
 });

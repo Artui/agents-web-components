@@ -50,6 +50,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `::part(connector-connect-button)` instead. A page can set `accent-color` on `ag-ui-chat` for the transcript's
   checkboxes.
 
+- **The `soft` theme is round and tinted throughout.** Its confirm card was tinted with pill buttons, while its approval
+  and question cards had an accent outline and square ones. A `soft` host will notice:
+
+  - Every text button is a full pill, those of a generated card and *Save as a widget* included, and *Ask* and *Always
+    allow* form one pill. A label that wraps to several lines keeps a 22px corner, which does not cut its words.
+  - The approval and question cards look as the confirm card did: a tinted fill, a light line, 18px corners and 16px
+    padding, with no accent outline. The question an editor asks before a write is tinted, with 14px corners.
+  - Text fields have 12px corners, the drawer's rename field and filter included. The filter still follows an
+    `--ag-ui-radius` below that.
+  - A label is a tag with 7px corners, no longer a pill, and a skill's scope is in the accent's ink. A file is tinted.
+
+  Host opt-in: none. Every token, part, slot and string keeps its name, and a page's own token or `::part()` rule still
+  wins. `--ag-ui-control-radius` under `soft` now also sets the corner of the confirm card's buttons and of *Ask* and
+  *Always allow*, where it had no effect: `8px` brings back square buttons. The fill of the approval and question cards
+  is `--ag-ui-tint`, no longer `--ag-ui-bg`, and their line `--ag-ui-border`, no longer `--ag-ui-accent`.
+
 ### Fixed
 
 - **An answer is rated good or poor, never both, and a rating taken back says so.** Both buttons could be pressed at

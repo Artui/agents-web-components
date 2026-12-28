@@ -119,7 +119,7 @@ The built-in themes:
 | Theme | Look |
 | --- | --- |
 | `quiet` | The default. Neutral graphite on white, no bubble for the agent's turn, hairlines, status as an icon. Set one brand accent and the user's turn, the send button and the links follow it. |
-| `soft` | Rounded and tinted: surfaces mixed from the accent, pill chips, a deep frame shadow. Violet by default. |
+| `soft` | Rounded and tinted: surfaces and cards mixed from the accent, pill buttons and chips, a deep frame shadow. Violet by default. |
 | `ledger` | Dense and editorial: paper and ink, square corners, serif for what the agent says and monospace for the chrome. |
 | `classic` | The look before themes: the indigo header, the accent user bubble, the status pill and the round launcher. Pin it to keep that look. |
 
