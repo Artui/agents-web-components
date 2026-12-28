@@ -206,7 +206,7 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
   instead, and the turn waits at the front of the composer's queue, ahead of any typed since,
   attachments included, sent once that run has ended (a turn that is only files is shown by their
   names); a refused `run()` action is not sent again.
-- **A run this chat has seen the end of is waited for, not joined.** The server logs a run's end a
+- **A run this chat has seen finish is waited for, not joined.** The server logs a run's end a
   moment before it lets go of the thread, so a request made at once, such as the round that carries a
   page tool's result, can be refused with a `409` that names the run just finished. Joining it would
   replay it and run the tool a second time. The same request is made once more instead, a quarter

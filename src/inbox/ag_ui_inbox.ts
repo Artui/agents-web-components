@@ -107,7 +107,7 @@ export class AgUiInbox extends HTMLElement {
   /** Fits each drawn wording again when its width changes: that wraps it anew. */
   readonly #fits = new ResizeObserver((entries) => {
     for (const { target } of entries) {
-      fitWording(target as HTMLElement);
+      this.#fit(target as HTMLElement);
     }
   });
   /** The built-in rows' times, which move on with no change in the provider. */
@@ -443,7 +443,7 @@ export class AgUiInbox extends HTMLElement {
     this.#fits.disconnect();
     this.#list.replaceChildren(...this.#items.map((item, index) => this.#row(item, index)));
     for (const wording of this.#wordings()) {
-      fitWording(wording);
+      this.#fit(wording);
       wording.scrollTop = read.get(placeOf(wording)) ?? 0;
       this.#fits.observe(wording);
     }
@@ -458,6 +458,24 @@ export class AgUiInbox extends HTMLElement {
 
   #wordings(): HTMLElement[] {
     return [...this.#list.querySelectorAll<HTMLElement>(".wording")];
+  }
+
+  /** Marks a wording taller than its limit, and has the keyboard reach it, by a name, to scroll. */
+  #fit(wording: HTMLElement): void {
+    const scrolls = wording.scrollHeight > wording.clientHeight;
+    if (scrolls === wording.hasAttribute("data-scrolls")) {
+      return;
+    }
+    wording.toggleAttribute("data-scrolls", scrolls);
+    if (scrolls) {
+      wording.tabIndex = 0;
+      wording.setAttribute("role", "group");
+      wording.setAttribute("aria-label", this.#strings.approval);
+    } else {
+      wording.removeAttribute("tabindex");
+      wording.removeAttribute("role");
+      wording.removeAttribute("aria-label");
+    }
   }
 
   /** How far each wording is scrolled, so that a redraw does not send its reader back to the top. */
@@ -527,9 +545,11 @@ export class AgUiInbox extends HTMLElement {
       const actions = this.#actions(item);
       const wording = custom === null ? this.#wording(item.interrupts) : null;
       if (wording !== null) {
-        wording.id = `wording-${index}`;
+        // The text and not its box, whose own name would be read out in place of it.
+        const text = wording.firstElementChild as Element;
+        text.id = `wording-${index}`;
         for (const button of actions.querySelectorAll("button")) {
-          button.setAttribute("aria-describedby", wording.id);
+          button.setAttribute("aria-describedby", text.id);
         }
         row.append(wording);
       }
@@ -678,20 +698,18 @@ export class AgUiInbox extends HTMLElement {
   }
 
   /**
-   * The whole text of every call the row answers, or `null` when none has any. It is beside the
+   * The whole text of every call the row answers, or `null` for a lone call without any. It is beside the
    * row's button, not in it: a long one scrolls, so it takes focus, and a button may hold nothing
    * that does.
    */
   #wording(interrupts: readonly Interrupt[]): HTMLDivElement | null {
     const texts = interrupts.map((interrupt) => escapeUnseen(wordingOf(interrupt)));
-    if (texts.every((text) => text === "")) {
-      return null;
-    }
     const wording = made("div", "wording", "wording");
-    wording.setAttribute("aria-label", this.#strings.approval);
     if (texts.length === 1) {
-      wording.append(...texts);
-      return wording;
+      const text = document.createElement("span");
+      text.append(...texts);
+      wording.append(text);
+      return text.textContent === "" ? null : wording;
     }
     const calls = document.createElement("ol");
     for (const text of texts) {
@@ -775,22 +793,6 @@ function wordingOf(interrupt: Interrupt): string {
 function placeOf(wording: HTMLElement): string {
   const row = wording.parentElement as HTMLElement;
   return JSON.stringify([row.dataset["threadId"], wording.textContent]);
-}
-
-/** Marks a wording taller than its limit, and has the keyboard reach it to scroll. */
-function fitWording(wording: HTMLElement): void {
-  const scrolls = wording.scrollHeight > wording.clientHeight;
-  if (scrolls === wording.hasAttribute("data-scrolls")) {
-    return;
-  }
-  wording.toggleAttribute("data-scrolls", scrolls);
-  if (scrolls) {
-    wording.tabIndex = 0;
-    wording.setAttribute("role", "group");
-  } else {
-    wording.removeAttribute("tabindex");
-    wording.removeAttribute("role");
-  }
 }
 
 /** Whether a row waits on the user: a parked run with at least one interrupt. */

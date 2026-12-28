@@ -206,11 +206,17 @@ dark one, that holds 4.5:1 on the panel and on a row under the pointer.
   `<ag-ui-threads>` (a conversation's mark, *Delete* under the pointer), `<ag-ui-inbox>` (*destructive*, a
   failed answer), `<ag-ui-widget>` and the error messages of an A2UI surface draw your colour as you gave it, so
   pick one that reads on their panel, or style the part.
-- **A colour that already reads is drawn exactly as you gave it.** The shade starts at a WCAG relative
-  luminance of 0.135 on a light panel and of 0.33 on a dark one.
+- **A colour that reads on every surface of the panel is drawn exactly as you gave it.** One that passes on
+  the panel but not on a row under the pointer takes a shade close to it: `#2563eb`, 5.17:1 on white, is drawn
+  slightly darker. The shade starts at a WCAG relative luminance above 0.135 on a light panel and below 0.33
+  on a dark one.
+- **It is made for a panel that is nearly white or nearly black, and for sRGB colours.** On a mid-tone panel
+  (`#444444`, `#d0d0d0`) it reads better than your colour but can stay under 4.5:1, and a wide-gamut colour
+  can fall just short of it.
 - **A fill keeps the colour itself**, and `--ag-ui-on-accent` and `--ag-ui-on-danger` the text on it.
 - **The panel is told from its text**, `--ag-ui-fg`, not from the scheme word, so a dark panel made of your
-  own colours gets the lighter shade.
+  own colours gets the lighter shade. Its text has to be light for that: under a mid-grey such as `#808080`
+  the panel is taken for a light one.
 - **`--ag-ui-accent-ink`, `--ag-ui-tool-fg` and `--ag-ui-muted` are drawn as you give them.** Unset, the
   first two follow the shade: the ink is 82% of it, and in `classic` and `code` a tool's name is the shade.
 - To give one place another colour, style its [part](#parts-and-slots), which outranks all of this.

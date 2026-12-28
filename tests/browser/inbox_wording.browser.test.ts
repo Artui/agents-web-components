@@ -120,6 +120,27 @@ describe("an inbox row with Approve and Deny", () => {
     expect(text).not.toContain("more");
   });
 
+  it("has its buttons say, to a screen reader, the text they answer", async () => {
+    const { inbox } = await mount([
+      waiting("a", ["Pay Northwind 1200?"]),
+      waiting("b", ["Send the reminder?", "Add the note?"]),
+      waiting("c", [LONG]),
+    ]);
+    const said = {
+      a: /^Pay Northwind 1200\?$/,
+      b: /Send the reminder\?.*Add the note\?/,
+      c: /40 of the/,
+    };
+    for (const [thread, text] of Object.entries(said)) {
+      for (const name of [".approve", ".deny"]) {
+        const button = row(inbox, thread).querySelector(name) as HTMLElement;
+        await expect.element(button).toHaveAccessibleDescription(text);
+      }
+    }
+    await expect.element(wording(inbox, "c")).toHaveAccessibleName("Approval");
+    expect(wording(inbox, "a").hasAttribute("aria-label")).toBe(false);
+  });
+
   it("holds nothing that takes focus inside its button", async () => {
     const { inbox } = await mount([waiting("a", [LONG])]);
     expect(row(inbox, "a").querySelectorAll("button [tabindex]")).toHaveLength(0);
@@ -162,6 +183,15 @@ describe("an inbox row with Approve and Deny", () => {
     provider.dispatchEvent(new CustomEvent(INBOX_CHANGE_EVENT));
     expect(wording(inbox, "a").scrollTop).toBe(90);
     expect(inbox.shadowRoot?.activeElement).toBe(wording(inbox, "a"));
+  });
+
+  it("keeps the places of two rows with the same text apart", async () => {
+    const rows = [waiting("a", [LONG]), waiting("b", [LONG])];
+    const { inbox, provider } = await mount(rows);
+    wording(inbox, "a").scrollTop = 90;
+    wording(inbox, "b").scrollTop = 30;
+    provider.dispatchEvent(new CustomEvent(INBOX_CHANGE_EVENT));
+    expect([wording(inbox, "a").scrollTop, wording(inbox, "b").scrollTop]).toEqual([90, 30]);
   });
 
   it("starts a changed text at its top, and hands focus to the row when it no longer scrolls", async () => {

@@ -1146,7 +1146,10 @@ export class AgUiClient {
         }
         // The run has ended and the server is about to let go of the thread: the same round
         // is asked once more, a moment later, and a second refusal goes to the caller.
-        await new Promise((resolve) => setTimeout(resolve, RELEASE_RETRY_MS));
+        await new Promise<void>((resolve) => {
+          this.#stopWaiting = resolve;
+          setTimeout(resolve, RELEASE_RETRY_MS);
+        });
         if (this.#cancelled) {
           return;
         }

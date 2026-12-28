@@ -484,6 +484,31 @@ describe("a start refused because a run holds the thread", () => {
     expect(errors).not.toHaveBeenCalledWith(expect.stringContaining("run in progress"));
   });
 
+  it("leaves a chat moved in the page while it waits for its own last run able to send", async () => {
+    quietAgentErrors();
+    const { el, server } = mount();
+    await el.switchThread("t1");
+    server.starts.push(
+      () => sse(finishedRun("r1", "one")),
+      () => json(409, { ...(recorded.busyStart.body as object), run_id: "r1" }),
+      () => sse(finishedRun("r3", "three")),
+    );
+    await el.sendMessage("first");
+    await settle();
+    void el.sendMessage("second");
+    await vi.advanceTimersByTimeAsync(100);
+    expect(server.starts_()).toHaveLength(2);
+    el.remove();
+    await vi.advanceTimersByTimeAsync(20);
+    document.body.append(el);
+    await releaseWait();
+
+    expect(el.running).toBe(false);
+    void el.sendMessage("third");
+    await settle();
+    expect(server.starts_().map(lastUserTurn)).toEqual(["first", "second", "third"]);
+  });
+
   it("joins the run for a host action, with no turn to send again", async () => {
     quietAgentErrors();
     const { el, server } = mount();

@@ -704,13 +704,14 @@ describe("<ag-ui-inbox> answering in place", () => {
     expect(both?.querySelector(".row-main")?.textContent).toBe("Thread a · BoardApproval");
     expect(one?.querySelector(".wording")?.textContent).toBe("Archive the board?");
     for (const item of [both, one]) {
-      const id = item?.querySelector(".wording")?.id;
+      const id = item?.querySelector(".wording > *")?.id;
       expect(id).toBeTruthy();
       for (const button of item?.querySelectorAll(".action") ?? []) {
         expect(button.getAttribute("aria-describedby")).toBe(id);
       }
     }
-    expect(both?.querySelector(".wording")?.id).not.toBe(one?.querySelector(".wording")?.id);
+    const [first, second] = [both, one].map((item) => item?.querySelector(".wording > *")?.id);
+    expect(first).not.toBe(second);
     // b holds a destructive call, so it is not answered here and says how many more it has.
     expect(rows(list)[1]?.querySelector(".wording")).toBeNull();
     expect(rows(list)[1]?.querySelector(".summary")?.textContent).toContain("+1 more");
@@ -725,12 +726,14 @@ describe("<ag-ui-inbox> answering in place", () => {
     vi.spyOn(home, "inbox", "get").mockReturnValue([
       { ...item, interrupts: [worded, silent] },
       { ...item, threadId: "s", interrupts: [silent] },
+      { ...item, threadId: "m", interrupts: [silent, silent, silent] },
     ]);
     (list.provider as unknown as HTMLElement).dispatchEvent(new CustomEvent(INBOX_CHANGE_EVENT));
     const calls = [...(rows(list)[0]?.querySelectorAll(".wording li") ?? [])];
     expect(calls.map((li) => li.textContent)).toEqual([String.raw`Pay a\u202eb?`, "Approval"]);
     expect(rows(list)[1]?.querySelector(".wording")).toBeNull();
     expect(action(list, "s", "approve").hasAttribute("aria-describedby")).toBe(false);
+    expect(rows(list)[2]?.querySelectorAll(".wording li")).toHaveLength(3);
   });
 
   it("leaves the wording of a row the host draws to the host", async () => {

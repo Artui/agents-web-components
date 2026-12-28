@@ -799,6 +799,9 @@ describe("a round refused by the very run this page has streamed to its end", ()
     const resumed = client.resume();
     await vi.advanceTimersByTimeAsync(100);
     client.cancel();
+    // At once, not at the end of the wait: the page may already be starting something else.
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reported).toEqual(["cancelled"]);
     await through(resumed);
 
     expect(asked.map(({ url }) => url)).toEqual([POST, POST]);
