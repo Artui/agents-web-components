@@ -136,10 +136,16 @@ const behind = (before: string): string =>
 /** 64 KB or more of `text` repeated. */
 const long = (text: string): string => `"${text}".repeat(${Math.ceil(65_536 / text.length)})`;
 
-/** Given up on, so the preview shows it as typed. */
+/** Given up on, and long. */
 const BULLET_LOG = [
   "a log under a bullet",
   `"- the log\\n" + "INFO the worker finished a job\\n".repeat(20000)`,
+] as const;
+
+/** Given up on, and short, so a limit on a text's size alone would let it through. */
+const MANY_BULLETS = [
+  "lines after many bullets",
+  `("- ".repeat(500) + "a\\nb\\n\\n").repeat(100)`,
 ] as const;
 
 /** Read to its end within the limit. */
@@ -154,7 +160,7 @@ const SLOW = [
   ["a list 1,500 levels deep", lines(1_500, `"  ".repeat(index) + "- a"`)],
   BULLET_LOG,
   ["100,000 lines of it", `"- the log\\n" + "INFO the worker finished a job\\n".repeat(100000)`],
-  ["lines after many bullets", `("- ".repeat(500) + "a\\nb\\n\\n").repeat(100)`],
+  MANY_BULLETS,
   ["lines after bullets four spaces apart", `("-    ".repeat(400) + "a\\nb\\n\\n").repeat(100)`],
   ["a line after bullets and dashes", `"- ".repeat(200) + ${long("-")} + "a\\nb"`],
   [
@@ -203,8 +209,8 @@ describe("a message the parser is slow to read", () => {
     20_000,
   );
 
-  // The preview reads through the same metered parser, so it needs one text of each outcome.
-  it.each([BULLET_LOG, LONG_WORD])(
+  // The preview reads through the same metered parser, so a few texts show that it keeps to the limit.
+  it.each([BULLET_LOG, MANY_BULLETS, LONG_WORD])(
     "reads %s, as typed in the thread preview",
     async (_name, text) => {
       const preview = `(() => {
