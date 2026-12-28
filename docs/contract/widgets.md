@@ -275,7 +275,8 @@ offers `live` in both scopes and no snapshot. It is a hint for drawing a form: t
     { "path": "/currency", "binding": "frozen" }
   ],
   "actions": [{ "name": "mark_paid", "binding": "bound" }],
-  "minRefreshSeconds": 60
+  "minRefreshSeconds": 60,
+  "version": 3
 }
 ```
 
@@ -289,6 +290,8 @@ offers `live` in both scopes and no snapshot. It is a hint for drawing a form: t
 - `actions` lists each action's `binding`, as [the save's answer](#saving) does.
 - `minRefreshSeconds` is the shortest time the server allows between two refreshes of this widget
   by this viewer. An element asks no more often, and never for a snapshot.
+- `version` is optional: an integer of 1 or more that goes up each time the widget's content is
+  [saved again](#when-the-widget-was-updated). Sharing it, or taking it back, does not change it.
 
 ## Refreshing
 
@@ -304,7 +307,8 @@ one entry per **bound** path, in the order `paths` lists them; a frozen path is 
     { "path": "/invoices", "status": "ok", "value": [{ "number": 7, "total": 120 }] },
     { "path": "/rate", "status": "client" }
   ],
-  "clientCalls": [{ "id": "c1", "tool": "read_selection", "args": { "scope": "page" } }]
+  "clientCalls": [{ "id": "c1", "tool": "read_selection", "args": { "scope": "page" } }],
+  "version": 3
 }
 ```
 
@@ -351,6 +355,22 @@ finishes a refresh already counted. A server keeps what the first leg read for a
 for one second leg. With nothing kept (no first leg, too late, already finished, or the widget was
 saved again in between) the second leg is a `409`, and an element starts over with a first leg
 once the floor allows it. A result under an id that was not in `clientCalls` is ignored.
+
+### When the widget was updated
+
+A page may hold a widget open while its content is saved again. The next refresh then reads the new
+widget's paths, which need not be the ones the page has drawn. A server that lets a widget be updated
+says so with `version`, on the fetch and on **both legs** of a refresh: the version of the widget the
+answer was made from. It is optional on each, and neither a row of the list nor the save's answer has it.
+
+An element compares the two for equality only, never for which is higher. Where a refresh answers another
+`version` than the fetch did, the element takes nothing from it, sends no second leg, and fetches the
+widget again. The refresh was counted against [the floor](#the-floor) as any other, so that fetch should
+carry the values it just read. Where the refresh after that fetch differs once more, as from a replica
+that lags, the element treats it as failed and does not fetch again for it. A later refresh that differs may
+fetch once more, so a server that never agrees gets at most one fetch for every two refreshes, and no more
+than the first where nothing asks for another refresh. With no `version` on either answer, it draws the
+refresh as it is.
 
 ### The floor
 

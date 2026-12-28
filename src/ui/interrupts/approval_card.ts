@@ -251,7 +251,7 @@ function buildAlwaysAllow(
     // Polite: it arrives after the approval, which a screen reader has already heard.
     note.setAttribute("role", "status");
     note.textContent =
-      outcome.kind === "forbidden" ? (outcome.rule ?? strings.connectorAlwaysForbidden) : failed;
+      outcome.kind === "forbidden" ? (outcome.rule ?? strings.approvalToolAsks) : failed;
     root.replaceWith(note);
   };
   const settle = (approved: boolean): void => {

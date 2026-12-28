@@ -1,3 +1,4 @@
+import { FORCED_CHOSEN, FORCED_WITHIN } from "../shell/forced_styles.js";
 import { THEME_HOST } from "../themes/theme_hosts.js";
 
 // The thread drawer, its list and filter, and the checkpoint menu. The
@@ -522,5 +523,20 @@ ${THEME_HOST.quiet} .checkpoint-action {
   width: 100%;
   border-right: none;
   box-shadow: none;
+}
+/* Its fill is gone, so the Delete that answers has its line back. */
+@media (forced-colors: active) {
+  .drawer-confirm-yes {
+    border-width: 1px;
+  }
+
+  /* The open conversation: its button alone, whose focus ring is drawn on the fill. */
+  .drawer-row--active .drawer-row-select {${FORCED_CHOSEN}
+    outline-color: HighlightText !important;
+    outline-offset: -3px;
+  }
+
+  .drawer-row--active .drawer-row-select * {${FORCED_WITHIN}
+  }
 }
 `;

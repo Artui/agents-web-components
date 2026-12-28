@@ -126,4 +126,10 @@ ${THEME_HOST.quiet} .launcher {
   border: 1px solid var(--_line-strong);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px -10px rgb(0 0 0 / 0.25);
 }
+/* Forced colours give the file's clear line a colour. */
+@media (forced-colors: active) {
+  ${THEME_HOST.quiet} .attachment-chip:not(.attachment-chip--error) {
+    border-color: Canvas;
+  }
+}
 `;

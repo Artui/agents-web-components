@@ -45,8 +45,11 @@ interface Waiting {
   timer: ReturnType<typeof setInterval> | undefined;
 }
 
-/** An editor's Sign out: its button, the question a shared credential asks, and the buttons that ask or send. */
-interface SignOutControls {
+/** The two ways an editor's screen ends a connection. */
+type Ending = "sign-out" | "remove";
+
+/** One of them: its button, the question it asks first where it asks, and the buttons that ask or send. */
+interface EndControls {
   readonly button: HTMLButtonElement;
   readonly question: HTMLElement | null;
   readonly waits: readonly HTMLButtonElement[];
@@ -89,14 +92,16 @@ export class ConnectorsView {
   #writes: Promise<unknown> = Promise.resolve();
   /** The connector whose editor's screen is showing. */
   #shown: string | null = null;
-  /** The connectors being signed out of; a reset starts another set, so an earlier answer is dropped. */
-  #signingOut = new Set<string>();
-  /** The connector of each other write still unanswered, which Sign out waits for. A test is none. */
+  /** The connectors being signed out of or removed; a reset starts another set, so an earlier answer is dropped. */
+  #ending = new Set<string>();
+  /** The connector of each other write still unanswered, which Sign out and Remove wait for. A test is none. */
   #writing: string[] = [];
-  /** That screen's Sign out and, for a shared credential, the question it asks first. */
-  #signOutControls: SignOutControls | null = null;
-  /** That screen's other buttons that wait while the connector is signed out of. */
-  #afterSignOut: HTMLButtonElement[] = [];
+  /** That screen's Sign out and Remove. */
+  readonly #endControls = new Map<Ending, EndControls>();
+  /** Which of the two has its question open. */
+  #asking: Ending | null = null;
+  /** That screen's other buttons that wait while the connector is signed out of or removed. */
+  #afterEnding: HTMLButtonElement[] = [];
   /** Drawing a test that answered under an open question, for when it closes. */
   #held: (() => void) | null = null;
 
@@ -148,7 +153,7 @@ export class ConnectorsView {
     this.#client = null;
     this.#tests.clear();
     this.#testing.clear();
-    this.#signingOut = new Set();
+    this.#ending = new Set();
     this.#writing = [];
   }
 
@@ -180,7 +185,8 @@ export class ConnectorsView {
     this.#generation += 1;
     this.#screen = screen;
     this.#shown = null;
-    this.#signOutControls = null;
+    this.#endControls.clear();
+    this.#asking = null;
     this.#held = null;
     if (this.#waiting !== null) {
       window.removeEventListener("message", this.#onMessage);
@@ -371,7 +377,7 @@ export class ConnectorsView {
       act.setAttribute("part", "editor-button connector-action");
       act.addEventListener("click", action[1]);
       // Turn on is a write and Connect a sign-in; Review only opens the screen.
-      if (action[0] !== strings.connectorReview && this.#signingOut.has(entry.id)) {
+      if (action[0] !== strings.connectorReview && this.#ending.has(entry.id)) {
         act.classList.add("connector-write");
         act.setAttribute("aria-disabled", "true");
       }
@@ -658,7 +664,7 @@ export class ConnectorsView {
   /** Open the authorization page now, inside the click, and wait for it. */
   #connect(entry: ListedConnector): void {
     // The sign-out still on its way would drop the new sign-in.
-    if (this.#signingOut.has(entry.id)) {
+    if (this.#ending.has(entry.id)) {
       return;
     }
     this.#wait(entry, window.open(this.#api.authorizeUrl(entry.id), POPUP_NAME, POPUP_FEATURES));
@@ -819,7 +825,7 @@ export class ConnectorsView {
           this.#host.view.announce(announce);
         };
         // Drawing replaces the question, and the focus in it with it.
-        if (this.#signOutControls?.question?.hidden === false) {
+        if (this.#asking !== null) {
           this.#held = draw;
         } else {
           draw();
@@ -832,39 +838,92 @@ export class ConnectorsView {
    * An editor's Sign out. It drops everyone's sign-in where the credential is
    * shared, so there it asks first; the caller's own needs no question.
    */
-  #signOutOf(entry: ConnectorEntry): SignOutControls {
+  #signOutOf(entry: ConnectorEntry): EndControls {
     const strings = this.#strings;
     const out = button(
       "skill-editor-btn skill-editor-btn--ghost connector-sign-out",
       strings.connectorSignOut,
     );
     out.setAttribute("part", "editor-button connector-sign-out");
+    const send = (): void =>
+      this.#end(
+        "sign-out",
+        entry,
+        () => this.#api.signOut(entry.id),
+        strings.connectorSignedOut,
+        (said) => this.#showDetail({ ...entry, authorized: false }, said),
+      );
     if (!entry.sharedCredential) {
-      out.addEventListener("click", () => this.#signOutHere(entry));
+      out.addEventListener("click", send);
       return { button: out, question: null, waits: [out] };
     }
+    return this.#asksFirst("sign-out", entry, out, send, [
+      strings.connectorSignOutPrompt,
+      strings.connectorSignOutShared,
+    ]);
+  }
+
+  /** An editor's Remove, which deletes the connector: it always asks, and says so where everyone loses it. */
+  #removeOf(entry: ConnectorEntry): EndControls {
+    const strings = this.#strings;
+    const remove = button(
+      "skill-editor-btn skill-editor-btn--danger connector-write",
+      strings.connectorRemove,
+    );
+    remove.setAttribute("part", "editor-button connector-remove");
+    const send = (): void =>
+      this.#end(
+        "remove",
+        entry,
+        () => this.#api.remove(entry.id),
+        strings.connectorRemoved,
+        (said) => this.#showList(said),
+      );
+    return this.#asksFirst(
+      "remove",
+      entry,
+      remove,
+      send,
+      entry.sharedCredential
+        ? [strings.connectorRemoveSharedPrompt, strings.connectorRemoveSharedBody]
+        : [strings.connectorRemovePrompt, strings.connectorRemoveBody],
+    );
+  }
+
+  /** Have `opener` ask `prompt`, with `note` under it, and `send` only once the person agrees. */
+  #asksFirst(
+    kind: Ending,
+    entry: ConnectorEntry,
+    opener: HTMLButtonElement,
+    send: () => void,
+    [prompt, note]: readonly [string, string],
+  ): EndControls {
+    const name = `connector-${kind}`;
     const question = element("div", "routine-confirm connector-question");
-    question.setAttribute("part", "connector-sign-out-question");
+    question.setAttribute("part", `${name}-question`);
     question.setAttribute("role", "group");
-    question.setAttribute("aria-labelledby", "connector-sign-out-prompt");
-    question.setAttribute("aria-describedby", "connector-sign-out-note");
+    question.setAttribute("aria-labelledby", `${name}-prompt`);
+    question.setAttribute("aria-describedby", `${name}-note`);
     question.tabIndex = -1;
     question.hidden = true;
-    const prompt = element("p", "", fill(strings.connectorSignOutPrompt, entry));
-    prompt.id = "connector-sign-out-prompt";
-    prompt.setAttribute("part", "connector-sign-out-prompt");
-    const note = element("p", "", strings.connectorSignOutShared);
-    note.id = "connector-sign-out-note";
-    note.setAttribute("part", "connector-sign-out-note");
-    const agree = button("skill-editor-btn skill-editor-btn--danger", strings.connectorSignOut);
-    agree.setAttribute("part", "editor-button connector-sign-out-agree");
-    agree.addEventListener("click", () => this.#signOutHere(entry));
-    const cancel = button("skill-editor-btn skill-editor-btn--ghost", strings.connectorCancel);
+    const asked = element("p", "", fill(prompt, entry));
+    asked.id = `${name}-prompt`;
+    asked.setAttribute("part", `${name}-prompt`);
+    const under = element("p", "", note);
+    under.id = `${name}-note`;
+    under.setAttribute("part", `${name}-note`);
+    const agree = button("skill-editor-btn skill-editor-btn--danger", opener.textContent);
+    agree.setAttribute("part", `editor-button ${name}-agree`);
+    agree.addEventListener("click", send);
+    const cancel = button(
+      "skill-editor-btn skill-editor-btn--ghost",
+      this.#strings.connectorCancel,
+    );
     cancel.setAttribute("part", "editor-button connector-cancel");
     const leave = (): void => {
       // What was sent cannot be taken back.
-      if (!this.#signingOut.has(entry.id)) {
-        this.#closeQuestion(question);
+      if (!this.#ending.has(entry.id)) {
+        this.#closeQuestion(kind);
       }
     };
     cancel.addEventListener("click", leave);
@@ -876,50 +935,59 @@ export class ConnectorsView {
         leave();
       }
     });
-    question.append(prompt, note, agree, cancel);
-    out.setAttribute("aria-expanded", "false");
-    out.addEventListener("click", () => {
+    question.append(asked, under, agree, cancel);
+    opener.setAttribute("aria-expanded", "false");
+    opener.addEventListener("click", () => {
       if (this.#busy(entry.id)) {
         return;
       }
-      question.hidden = false;
-      out.setAttribute("aria-expanded", "true");
+      this.#ask(kind);
       // The question itself, so a key still held down cannot answer it.
       question.focus();
     });
-    this.#afterSignOut.push(cancel);
-    return { button: out, question, waits: [out, agree] };
+    this.#afterEnding.push(cancel);
+    return { button: opener, question, waits: [opener, agree] };
   }
 
-  /** Close the question, drawing the test it held back, with focus on the screen's Sign out. */
-  #closeQuestion(question: HTMLElement): void {
+  /** Open the question of `asking` and close the other, since both sit over the footer; `null` closes both. */
+  #ask(asking: Ending | null): void {
+    this.#asking = asking;
+    for (const [kind, { button: opener, question }] of this.#endControls) {
+      if (question !== null) {
+        question.hidden = kind !== asking;
+        opener.setAttribute("aria-expanded", String(kind === asking));
+      }
+    }
+  }
+
+  /** Close the open question, drawing the test it held back, with focus on the button of `kind`. */
+  #closeQuestion(kind: Ending): void {
     const held = this.#held;
     this.#held = null;
-    question.hidden = true;
-    this.#signOutControls?.button.setAttribute("aria-expanded", "false");
+    this.#ask(null);
     held?.();
-    this.#signOutControls?.button.focus();
+    this.#endControls.get(kind)?.button.focus();
   }
 
-  /** Whether any write for the connector is unanswered: its Sign out waits for each. */
+  /** Whether any write for the connector is unanswered: its Sign out and Remove wait for each. */
   #busy(id: string): boolean {
-    return this.#signingOut.has(id) || this.#writing.includes(id);
+    return this.#ending.has(id) || this.#writing.includes(id);
   }
 
   /**
-   * Mark the screen's buttons that wait, so that a connector's writes do not overlap: Sign out
-   * for every write, the others for Sign out. They stay focusable, so focus stays put.
+   * Mark the screen's buttons that wait, so that a connector's writes do not overlap: Sign out and
+   * Remove for every write, the others for those two. They stay focusable, so focus stays put.
    */
   #paintWaits(): void {
     const id = this.#shown;
     if (id === null) {
       return;
     }
-    for (const one of this.#signOutControls?.waits ?? []) {
+    for (const one of [...this.#endControls.values()].flatMap((controls) => controls.waits)) {
       one.setAttribute("aria-disabled", String(this.#busy(id)));
     }
-    for (const one of this.#afterSignOut) {
-      one.setAttribute("aria-disabled", String(this.#signingOut.has(id)));
+    for (const one of this.#afterEnding) {
+      one.setAttribute("aria-disabled", String(this.#ending.has(id)));
     }
   }
 
@@ -935,26 +1003,37 @@ export class ConnectorsView {
     });
   }
 
-  /** Send a write, unless the connector is being signed out of. */
+  /** Send a write, unless the connector is being signed out of or removed. */
   #write<T>(id: string, send: () => Promise<T>, next: (value: T) => void): void {
-    if (!this.#signingOut.has(id)) {
+    if (!this.#ending.has(id)) {
       this.#then(this.#track(id, send()), next);
     }
   }
 
   /**
-   * `DELETE authorize/` from the editor's screen. Its answer is for that connector's screen,
-   * drawn again or not, or for the list; another screen is left as it is.
+   * Sign out of a connector, or remove it, from the editor's screen: `ended` is said once it is
+   * done, by `next` on that screen. The answer is for that connector's screen, drawn again or
+   * not, or for the list; another screen is left as it is.
    */
-  #signOutHere(entry: ConnectorEntry): void {
+  #end(
+    kind: Ending,
+    entry: ConnectorEntry,
+    send: () => Promise<Answer<null>>,
+    ended: string,
+    next: (said: string) => void,
+  ): void {
     if (this.#busy(entry.id)) {
       return;
     }
-    const sending = this.#signingOut;
+    if (this.#asking !== null && this.#asking !== kind) {
+      // Sign out of the caller's own credential, pressed under Remove's question.
+      this.#closeQuestion(kind);
+    }
+    const sending = this.#ending;
     sending.add(entry.id);
     this.#paintWaits();
-    void this.#api.signOut(entry.id).then((answer) => {
-      if (sending !== this.#signingOut) {
+    void send().then((answer) => {
+      if (sending !== this.#ending) {
         return;
       }
       sending.delete(entry.id);
@@ -965,22 +1044,19 @@ export class ConnectorsView {
       if (!here && this.#screen !== "list") {
         return;
       }
-      const said = answer.ok
-        ? fill(this.#strings.connectorSignedOut, entry)
-        : this.#refused(answer);
+      const said = answer.ok ? fill(ended, entry) : this.#refused(answer);
       if (!here) {
         // Read again after a refusal too: its rows waited for the answer.
         this.#showList(said);
         return;
       }
       if (answer.ok) {
-        this.#showDetail({ ...entry, authorized: false }, said);
+        next(said);
         return;
       }
       this.#paintWaits();
-      const question = this.#signOutControls?.question;
-      if (question?.hidden === false) {
-        this.#closeQuestion(question);
+      if (this.#asking !== null) {
+        this.#closeQuestion(kind);
       }
       this.#host.view.announce(said);
     });
@@ -990,35 +1066,22 @@ export class ConnectorsView {
     const strings = this.#strings;
     const body: Node[] = [address(entry.url)];
     const footer: Node[] = [];
-    const remove = button("skill-editor-btn skill-editor-btn--danger", strings.connectorRemove);
-    remove.setAttribute("part", "editor-button connector-remove");
-    remove.addEventListener("click", () => {
-      this.#write(
-        entry.id,
-        () => this.#api.remove(entry.id),
-        (answer) => {
-          if (answer.ok) {
-            this.#forget(entry.id);
-            this.#showList(fill(strings.connectorRemoved, entry));
-          } else {
-            this.#host.view.announce(this.#refused(answer));
-          }
-        },
-      );
-    });
     const toggle = button(
       "skill-editor-btn skill-editor-btn--ghost",
       entry.enabled ? strings.connectorTurnOff : strings.connectorTurnOn,
     );
     toggle.setAttribute("part", "editor-button connector-toggle");
     toggle.addEventListener("click", () => this.#setEnabled(entry, !entry.enabled));
-    footer.push(remove, toggle);
-    this.#afterSignOut = [remove, toggle];
-    const signOut = entry.authorized ? this.#signOutOf(entry) : null;
-    this.#signOutControls = signOut;
-    if (signOut !== null) {
+    this.#afterEnding = [toggle];
+    this.#endControls.clear();
+    const remove = this.#removeOf(entry);
+    footer.push(remove.button, toggle);
+    if (entry.authorized) {
+      const signOut = this.#signOutOf(entry);
+      this.#endControls.set("sign-out", signOut);
       footer.push(signOut.button);
     }
+    this.#endControls.set("remove", remove);
     if (!entry.authorized) {
       const connect = button(
         "skill-editor-btn skill-editor-btn--primary",
@@ -1032,12 +1095,12 @@ export class ConnectorsView {
       const again = button("skill-editor-btn skill-editor-btn--ghost", strings.connectorTestAgain);
       again.setAttribute("part", "editor-button connector-test");
       again.addEventListener("click", () => {
-        if (!this.#signingOut.has(entry.id)) {
+        if (!this.#ending.has(entry.id)) {
           this.#forget(entry.id);
           this.#showDetail(entry);
         }
       });
-      this.#afterSignOut.push(again);
+      this.#afterEnding.push(again);
       const end = footerEnd(again);
       end.classList.add("connector-end");
       footer.push(end);
@@ -1057,17 +1120,19 @@ export class ConnectorsView {
         connect.setAttribute("part", "editor-button connector-action");
         connect.addEventListener("click", () => this.#connect(entry));
         body.push(notice(fill(strings.connectorSignInAgainBody, entry)));
-        this.#afterSignOut.push(connect);
+        this.#afterEnding.push(connect);
         end.append(connect);
       } else {
         end.append(this.#tools(entry, test, body));
       }
     }
-    if (signOut !== null && signOut.question !== null) {
-      // Last in the body, over the footer: it scrolls there however short the panel is.
-      body.push(signOut.question);
+    for (const { question } of this.#endControls.values()) {
+      if (question !== null) {
+        // Last in the body, over the footer: it scrolls there however short the panel is.
+        body.push(question);
+      }
     }
-    for (const one of this.#afterSignOut) {
+    for (const one of this.#afterEnding) {
       one.classList.add("connector-write");
     }
     this.#paintWaits();
@@ -1080,7 +1145,12 @@ export class ConnectorsView {
     const choices = new Map<string, Choice>();
     for (const tool of test.tools) {
       const on = tool.status !== "new" && entry.allowedTools.includes(tool.name);
-      const always = on && entry.alwaysAllowedTools.includes(tool.name) && tool.canAlwaysAllow;
+      // A yes to the old version of a tool does not stand for the changed one.
+      const always =
+        on &&
+        tool.status !== "changed" &&
+        entry.alwaysAllowedTools.includes(tool.name) &&
+        tool.canAlwaysAllow;
       choices.set(tool.name, { on, always });
     }
     const [head, count] = toolsHead(strings.connectorNoTools);
@@ -1096,8 +1166,15 @@ export class ConnectorsView {
     if (isViewChanged) {
       body.push(notice(strings.connectorViewChangedNotice));
     }
-    const forbidden = test.tools.some((tool) => !tool.canAlwaysAllow);
-    body.push(notice(forbidden ? strings.connectorAlwaysForbidden : strings.connectorAskNotice));
+    const locked = test.tools.filter((tool) => !tool.canAlwaysAllow).length;
+    let rule = strings.connectorAskNotice;
+    if (locked > 0) {
+      rule =
+        locked === test.tools.length
+          ? strings.connectorAlwaysForbidden
+          : strings.connectorAlwaysSomeForbidden;
+    }
+    body.push(notice(rule));
     const list = element("div", "connector-tools");
     list.setAttribute("part", "connector-tools");
     const switches: (() => void)[] = [];
@@ -1186,7 +1263,7 @@ export class ConnectorsView {
         },
       );
     });
-    this.#afterSignOut.push(save);
+    this.#afterEnding.push(save);
     return save;
   }
 

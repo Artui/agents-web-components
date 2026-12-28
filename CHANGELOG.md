@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.80.0] — 2026-12-28
+
+### Added
+
+- **Remove asks before it deletes a connector.** One press on a connector's screen deleted it and its sign-in,
+  everyone's where the credential is shared. *Remove* now opens a question over the footer, as *Sign out* of a shared
+  credential does, and sends nothing until the person agrees; *Cancel* and *Escape* return the focus to *Remove*. Where
+  the credential is everyone's, the question says that everyone loses the connector. Only one of the two questions is
+  open at a time. Until the server answers, the screen's other writes wait for the removal, as they do for a sign-out,
+  and an answer that comes after the person went back to the list is said there:
+  [What it shows](https://artui.github.io/agents-web-components/connectors/#what-it-shows).
+
+  Host opt-in: none for the question. A host that sets its own strings owes `connectorRemovePrompt`,
+  `connectorRemoveBody`, `connectorRemoveSharedPrompt` and `connectorRemoveSharedBody`; without them the question is in
+  English. TypeScript that builds a whole strings object (`ConnectorsStrings`) needs the new keys too. The new parts are
+  `connector-remove-question`, `connector-remove-prompt`, `connector-remove-note` and `connector-remove-agree`. A page's
+  own test that presses *Remove* has to agree as well.
+
+- **An open widget card follows an update of its widget.** The widgets contract has an optional `version`, on the
+  fetch and on both legs of a refresh. Where a refresh answers another one than the card was drawn from,
+  `<ag-ui-widget>` takes none of it and loads the widget again, so new data is no longer written into the old
+  drawing. It waits for an action, a consent or a pin that is on its way. Where the refresh after that load differs
+  too, it counts as failed and a later one may load again, so a server that keeps answering another version does
+  not make the card load in a loop:
+  [When the widget was updated](https://artui.github.io/agents-web-components/widget/#when-the-widget-was-updated).
+
+  Host opt-in: none on the page. The server has to send `version`; with one that does not, nothing changes. A page
+  that counts `ag-ui-widget-loaded` hears it again after an update.
+
+- **`getCapabilities({ retry: true })` on `<ag-ui-chat>` reads a capabilities document that failed again.** It leaves
+  the draft, a run in flight and the conversation as they are, which `reload()` does not. A document that answered is
+  not read twice, and what the method answers has not changed:
+  [A lone chat's capabilities document](https://artui.github.io/agents-web-components/agents/#a-lone-chats-capabilities-document).
+
+  Host opt-in: none for the editor elements, which use it. A page with a control of its own calls it to offer a retry.
+
 ### Changed
 
 - **marked 18.4.4 is the oldest version of the parser this package installs with**, and the files built for vendoring
@@ -19,6 +55,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none. A project whose lockfile holds an older marked 18 gets 18.4.4 with this release.
 
 ### Fixed
+
+- **A changed connector tool starts on Ask.** Where a connector's tools changed since they were approved, a tool set to
+  *Always allow* kept that choice for its new version, so *Approve changes* renewed it unseen. It now starts on *Ask*,
+  still on or off as it was, and *Always allow* is saved only if it is chosen again.
+
+  Host opt-in: none.
+
+- **The note on *Always allow* is right for a mixed list.** Where the host's policy refused it for only some of a
+  connector's tools, the screen said it was turned off for every one. It now says it is off for some of them, with the
+  new string `connectorAlwaysSomeForbidden`. `connectorAlwaysForbidden` is shown only where no listed tool may be
+  always allowed. On an approval card, a refused *Always allow* whose refusal names no rule said the same for one
+  tool; it now says that every call to this tool asks you first (`approvalToolAsks`).
+
+  Host opt-in: a host that sets its own strings owes `connectorAlwaysSomeForbidden`; without it, this line is in
+  English. TypeScript that builds a whole strings object (`ConnectorsStrings`) needs the new key too.
+
+- **An editor element says so when its chat could not read what the server offers.** `<ag-ui-routines>`,
+  `<ag-ui-skills>` and `<ag-ui-connectors>` bound to a chat with `data-capabilities-url` stayed blank after that one
+  request failed. They now show their title and "Routines could not be loaded." (or Skills, or Connectors), read out by
+  a screen reader, with *Try again*, which has the chat read the document again. A document that leaves the surface
+  out still draws nothing: [the editors on a page of their own](https://artui.github.io/agents-web-components/editors/).
+
+  Host opt-in: none. A page in another language adds the new `tryAgain` to each element's `strings`; the line is the
+  view's own key. TypeScript that builds a whole strings object of one of the three elements needs the key too. A page
+  that hid the blank element, or called `reload()` to recover it, can stop. The new parts are `editor-unavailable` and
+  `editor-retry`.
+
+- **In a high-contrast mode, what is chosen, the main button and the status marks can be told apart.** With the
+  reader's colours forced over the page's (Windows contrast themes), a chosen day, segment, chip or thumb looked like
+  one that was not, *Approve* looked like *Deny*, a conversation's mark and the fill of the inbox's count were gone,
+  the inbox's badge and the history drawer's confirming *Delete* read as plain text, a label looked like a button, and
+  a button barely changed under the pointer. The history drawer's open conversation and the active row of the `/` and
+  mentions menus looked like the others, a tool call's icon and the chevron of a folded group were not drawn, a
+  spinner looked like a still ring, and the question an editor asks lost its box. The dots of an awaited answer, an
+  upload's progress and the running mark of the collapsed bar and the sheet's strip were not drawn, the unread badge of
+  the launcher, the bar and the strip lost its fill, and a chart's legend lost the colours its lines kept. Each now uses
+  the reader's own system colours, in every theme; a legend's swatch keeps its series' colour. Nothing changes without
+  forced colours. The caps of the vendored routines, skills and connectors files are raised for it and for the entries
+  above:
+  [Forced colours](https://artui.github.io/agents-web-components/theming/#forced-colours).
+
+  Host opt-in: none. With forced colours on, a chosen item or row, a main button, a button under the pointer and an
+  unread count (the inbox's, the launcher's, the bar's and the strip's) now take `Highlight` and `HighlightText`
+  whatever a page sets: `--ag-ui-accent` and `--ag-ui-on-accent`, a `::part()` rule's colours, or
+  `forced-color-adjust: none` on the element. A page that gave these system colours of its own choice
+  loses that choice. Its sizes, corners and spacing hold, and so do its system colours on a mark, a label, the
+  inbox's badge button and every other part.
 
 - **A message with a very long run of `*`, a web address before a long run of marks, or emphasis or an `@` in a very
   long word is formatted.** It was drawn as typed, since the parser took too long to read it. marked 18.4.4 reads one of
@@ -4196,7 +4279,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.79.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.80.0...HEAD
+[0.80.0]: https://github.com/Artui/agents-web-components/compare/v0.79.0...v0.80.0
 [0.79.0]: https://github.com/Artui/agents-web-components/compare/v0.78.0...v0.79.0
 [0.78.0]: https://github.com/Artui/agents-web-components/compare/v0.77.0...v0.78.0
 [0.77.0]: https://github.com/Artui/agents-web-components/compare/v0.76.0...v0.77.0

@@ -142,7 +142,8 @@
         "operations": { "type": "array", "items": { "type": "object" } },
         "paths": { "type": "array", "items": { "$ref": "#/$defs/path" } },
         "actions": { "type": "array", "items": { "$ref": "#/$defs/action" } },
-        "minRefreshSeconds": { "type": "integer", "minimum": 0 }
+        "minRefreshSeconds": { "type": "integer", "minimum": 0 },
+        "version": { "type": "integer", "minimum": 1 }
       },
       "additionalProperties": true
     },
@@ -185,7 +186,8 @@
       "required": ["paths"],
       "properties": {
         "paths": { "type": "array", "items": { "$ref": "#/$defs/refreshPath" } },
-        "clientCalls": { "type": "array", "items": { "$ref": "#/$defs/clientCall" } }
+        "clientCalls": { "type": "array", "items": { "$ref": "#/$defs/clientCall" } },
+        "version": { "type": "integer", "minimum": 1 }
       },
       "additionalProperties": true
     },

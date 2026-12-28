@@ -19,6 +19,7 @@ import {
   ELEMENT_TAG,
   OPEN_EDITOR_EVENT,
   ROUTINES_TAG,
+  RUN_FINISHED_EVENT,
   SKILLS_TAG,
   THREAD_EVENT,
 } from "../src/constants.js";
@@ -38,6 +39,8 @@ interface Spec {
   readonly surface: string;
   readonly editor: OpenEditorDetail["editor"];
   readonly entryKey: "routines_url" | "skill_editor_url" | null;
+  readonly title: string;
+  readonly unavailable: string;
 }
 
 const SPECS: readonly Spec[] = [
@@ -47,6 +50,8 @@ const SPECS: readonly Spec[] = [
     surface: "routines",
     editor: "routines",
     entryKey: "routines_url",
+    title: "Routines",
+    unavailable: "Routines could not be loaded.",
   },
   {
     tag: SKILLS_TAG,
@@ -54,6 +59,8 @@ const SPECS: readonly Spec[] = [
     surface: "skill-editor",
     editor: "skills",
     entryKey: "skill_editor_url",
+    title: "Skills",
+    unavailable: "Skills could not be loaded.",
   },
   {
     tag: CONNECTORS_TAG,
@@ -61,6 +68,8 @@ const SPECS: readonly Spec[] = [
     surface: "connectors",
     editor: "connectors",
     entryKey: null,
+    title: "Connectors",
+    unavailable: "Connectors could not be loaded.",
   },
 ];
 
@@ -71,6 +80,8 @@ const OTHER_DOC = "/b/capabilities/";
 
 let documents: Map<string, unknown>;
 let directory: AgentEntry[];
+/** The run POST's stream, for the test that writes one. */
+let run: TransformStream<Uint8Array, Uint8Array> | null;
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -98,6 +109,24 @@ function hold(url: string, body: unknown): () => void {
     }),
   );
   return release;
+}
+
+/** The view an editor draws in, which is hidden while it draws nothing. */
+function panel(el: Editor): HTMLElement {
+  return el.shadowRoot?.querySelector(".panel-view") as HTMLElement;
+}
+
+/** The line an editor reads out, or `null` when it says nothing. */
+function said(el: Editor): string | null {
+  return panel(el).querySelector('[role="alert"]')?.textContent ?? null;
+}
+
+function retryButton(el: Editor): HTMLButtonElement {
+  return panel(el).querySelector('[part="editor-retry"]') as HTMLButtonElement;
+}
+
+function readsOf(url: string): number {
+  return vi.mocked(fetch).mock.calls.filter(([asked]) => asked === url).length;
 }
 
 function declaring(...surfaces: unknown[]): unknown {
@@ -186,14 +215,21 @@ describe.each(SPECS)("a bound <$tag> and the chat's capabilities document", (spe
     document.body.replaceChildren();
     documents = new Map([[DOC, declaring()]]);
     directory = [];
+    run = null;
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
         if (url === "/agents/") {
           return json({ agents: directory });
         }
+        if (url === "/agent/" && run !== null) {
+          return new Response(run.readable, { headers: { "Content-Type": "text/event-stream" } });
+        }
         if (documents.has(url)) {
           const body = await documents.get(url);
+          if (body instanceof Response) {
+            return body.clone();
+          }
           return body === null ? json({}, 404) : json(body);
         }
         return json({ routines: [], grantable: [], skills: [], connectors: [] });
@@ -365,5 +401,185 @@ describe.each(SPECS)("a bound <$tag> and the chat's capabilities document", (spe
     await flush();
     expect(el.provider).toBe(home);
     expect(reached(request, URL)).toBe(true);
+  });
+
+  it.each<[string, () => unknown]>([
+    ["an error status", () => null],
+    ["a body that is not JSON", () => new Response("<html>")],
+    ["JSON that is not an object", () => ["routines"]],
+  ])("says so after %s, and Try again opens it once the read works", async (_, failure) => {
+    documents.set(DOC, failure());
+    const [el, request] = mount(spec, { "data-capabilities-url": DOC });
+    await flush();
+    expect(said(el)).toBe(spec.unavailable);
+    expect(panel(el).hidden).toBe(false);
+    expect(panel(el).querySelector("h2")?.textContent).toBe(spec.title);
+    expect(panel(el).querySelector<HTMLElement>(".header-btn--back")?.hidden).toBe(true);
+    expect(retryButton(el).textContent).toBe("Try again");
+    expect(urls(request)).toEqual([]);
+    documents.set(DOC, declaring(spec.surface));
+    retryButton(el).click();
+    await flush();
+    expect(readsOf(DOC)).toBe(2);
+    expect(reached(request, URL)).toBe(true);
+    expect(urls(request)).toHaveLength(1);
+    expect(said(el)).toBeNull();
+    expect(retryButton(el)).toBeNull();
+    expect(panel(el).hidden).toBe(false);
+  });
+
+  it.each<[string, unknown]>([
+    ["leaves the surface out", { contractVersion: 1, surfaces: ["tools"] }],
+    ["has no surfaces list", { contractVersion: 1 }],
+  ])("draws nothing for a document that %s, read at first or again", async (_, body) => {
+    documents.set(DOC, body);
+    const [el] = mount(spec, { "data-capabilities-url": DOC });
+    await flush();
+    expect(panel(el).hidden).toBe(true);
+    expect(said(el)).toBeNull();
+    documents.set(OTHER_DOC, null);
+    document.body.append(chat(spec, { "data-capabilities-url": OTHER_DOC }, "other"));
+    el.setAttribute("for", "other");
+    await flush();
+    expect(said(el)).toBe(spec.unavailable);
+    documents.set(OTHER_DOC, body);
+    retryButton(el).click();
+    await flush();
+    expect(panel(el).hidden).toBe(true);
+    expect(said(el)).toBeNull();
+  });
+
+  it("reads once per press, and says it again when that fails too", async () => {
+    documents.set(DOC, null);
+    const [el] = mount(spec, { "data-capabilities-url": DOC });
+    await flush();
+    const line = panel(el).querySelector('[role="alert"]');
+    const button = retryButton(el);
+    const release = hold(DOC, null);
+    button.click();
+    button.click();
+    await flush();
+    expect(readsOf(DOC)).toBe(2);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    release();
+    await flush();
+    expect(readsOf(DOC)).toBe(2);
+    expect(said(el)).toBe(spec.unavailable);
+    // A line of its own, since a screen reader reads an alert as it is added.
+    expect(panel(el).querySelector('[role="alert"]')).not.toBe(line);
+    expect(panel(el).querySelectorAll('[role="alert"]')).toHaveLength(1);
+    expect(retryButton(el)).toBe(button);
+    expect(button.hasAttribute("aria-disabled")).toBe(false);
+    button.click();
+    await flush();
+    expect(readsOf(DOC)).toBe(3);
+  });
+
+  it("says it once while the chat moves between threads", async () => {
+    documents.set(DOC, null);
+    const [el, , host] = mount(spec, { "data-capabilities-url": DOC });
+    await flush();
+    const line = panel(el).querySelector('[role="alert"]');
+    host.dispatchEvent(new CustomEvent(THREAD_EVENT, { detail: {}, bubbles: true }));
+    await flush();
+    expect(panel(el).querySelector('[role="alert"]')).toBe(line);
+    expect(readsOf(DOC)).toBe(1);
+  });
+
+  it("opens every element on the chat from one Try again", async () => {
+    documents.set(DOC, null);
+    const [el] = mount(spec, { "data-capabilities-url": DOC });
+    const [beside, request] = editor(spec, { for: "chat" });
+    document.body.append(beside);
+    await flush();
+    expect(said(beside)).toBe(spec.unavailable);
+    documents.set(DOC, declaring(spec.surface));
+    retryButton(el).click();
+    await flush();
+    expect(said(beside)).toBeNull();
+    expect(urls(request)).toHaveLength(1);
+    expect(readsOf(DOC)).toBe(2);
+  });
+
+  it("stays on the line when Escape is pressed", async () => {
+    documents.set(DOC, null);
+    const [el, request] = mount(spec, { "data-capabilities-url": DOC });
+    await flush();
+    retryButton(el).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await flush();
+    expect(said(el)).toBe(spec.unavailable);
+    expect(urls(request)).toEqual([]);
+  });
+
+  it("opens once the chat names no document any more", async () => {
+    documents.set(DOC, null);
+    const [el, request, host] = mount(spec, { "data-capabilities-url": DOC });
+    await flush();
+    host.removeAttribute("data-capabilities-url");
+    retryButton(el).click();
+    await flush();
+    expect(said(el)).toBeNull();
+    expect(reached(request, URL)).toBe(true);
+  });
+
+  it("says it in the element's own strings", async () => {
+    documents.set(DOC, null);
+    const [el] = mount(spec, { "data-capabilities-url": DOC });
+    await flush();
+    (el as AgUiRoutines).strings = {
+      tryAgain: "Nochmal",
+      [`${spec.editor}Unavailable`]: "Nicht geladen.",
+    };
+    await flush();
+    expect(said(el)).toBe("Nicht geladen.");
+    expect(retryButton(el).textContent).toBe("Nochmal");
+  });
+
+  it("keeps the chat's draft and its run in flight through Try again", async () => {
+    documents.set(DOC, null);
+    run = new TransformStream();
+    const writer = run.writable.getWriter();
+    const emit = (...events: object[]): void => {
+      for (const event of events) {
+        void writer.write(new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`));
+      }
+    };
+    const host = chat(spec, { "data-capabilities-url": DOC });
+    const [el, request] = editor(spec, { for: "chat" });
+    document.body.append(host, el);
+    await flush();
+    const outcomes: string[] = [];
+    host.addEventListener(RUN_FINISHED_EVENT, (event) => {
+      outcomes.push((event as CustomEvent<{ outcome: string }>).detail.outcome);
+    });
+    void host.sendMessage("the question");
+    await flush();
+    const ids = { threadId: host.threadId, runId: "r1" };
+    emit(
+      { type: "RUN_STARTED", ...ids },
+      { type: "TEXT_MESSAGE_START", messageId: "m1", role: "assistant" },
+      { type: "TEXT_MESSAGE_CONTENT", messageId: "m1", delta: "the whole " },
+    );
+    await flush();
+    host.draft = "half a second question";
+    documents.set(DOC, declaring(spec.surface));
+    retryButton(el).click();
+    await flush();
+    expect(reached(request, URL)).toBe(true);
+    expect(outcomes).toEqual([]);
+    expect(host.draft).toBe("half a second question");
+    emit(
+      { type: "TEXT_MESSAGE_CONTENT", messageId: "m1", delta: "answer" },
+      { type: "TEXT_MESSAGE_END", messageId: "m1" },
+      { type: "RUN_FINISHED", ...ids },
+    );
+    await writer.close();
+    await flush();
+    await flush();
+    expect(outcomes).toEqual(["completed"]);
+    expect(host.draft).toBe("half a second question");
+    const transcript = host.shadowRoot?.querySelector(".messages")?.textContent ?? "";
+    expect(transcript).toContain("the question");
+    expect(transcript).toContain("the whole answer");
   });
 });

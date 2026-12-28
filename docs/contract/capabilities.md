@@ -43,8 +43,8 @@ An `<ag-ui-routines>`, `<ag-ui-skills>` or `<ag-ui-connectors>` element bound to
 `for` (or its `chat` property) reads the same document through that chat's `getCapabilities()` and
 makes no request to a surface it omits: it draws nothing, as the chat hides its button, and leaves
 the chat's `ag-ui-open-editor` event unanswered. A `surfaces` that is not an array declares nothing
-for it, as for the chat. A document the chat reads again (`reload()` after a failed read) is asked
-again. Bound to no chat, to a chat without `data-capabilities-url`, or through an `<ag-ui-agents>`
+for it, as for the chat. A document that could not be read is not one that omits the surface: the
+element [says so, with Try again](../editors.md), which has the chat read it again. Bound to no chat, to a chat without `data-capabilities-url`, or through an `<ag-ui-agents>`
 provider, it behaves as before.
 
 ## Levels

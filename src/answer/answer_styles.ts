@@ -2,6 +2,7 @@
 // aliases on :host only, as the inbox does, so a theme set on an ancestor
 // reaches it too. It sets no color-scheme: it sits in the host's own page.
 import { BUTTON_BOX, HOVER_LOOK } from "../ui/shell/button_parts.js";
+import { FORCED_CHOSEN, FORCED_HOVER } from "../ui/shell/forced_styles.js";
 import { inkOf } from "../ui/shell/ink_of.js";
 import { readableOn } from "../ui/shell/readable_on.js";
 
@@ -224,5 +225,15 @@ button:focus-visible {
 }
 [hidden] {
   display: none;
+}
+/* A pressed thumb keeps its fill under the pointer, which is still on it after the press. */
+@media (forced-colors: active) {
+  button:is(.message-action, .trigger, .regenerate, .generate, .stop):hover {${FORCED_HOVER}
+  }
+  button.message-action[aria-pressed="true"] {${FORCED_CHOSEN}
+  }
+  .message-action::after {
+    forced-color-adjust: auto;
+  }
 }
 `;

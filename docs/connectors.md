@@ -94,13 +94,16 @@ token preset the token is posted to `authorize/` as `{"token": "..."}`; the serv
 
 **The tools.** After the first test no tool is on, and Turn all on switches them all. Each tool
 that is on asks before every call, or, where the server's policy allows it, can be set to Always
-allow; where it does not, the choice is locked at Asks every time with the host's rule line.
+allow; where it does not, the choice is locked at Asks every time. The line above the tools says
+whether that is so for none, some or all of them (`connectorAskNotice`,
+`connectorAlwaysSomeForbidden`, `connectorAlwaysForbidden`).
 Saving writes `PUT connectors/<id>/`, and the next run uses the new choice without a reload: the
 server resolves the caller's connectors when each run starts.
 
 **Tools changed.** When a test finds new, changed or removed tools, only those leave the run until
-approved: a new tool comes in off, a changed one keeps its choice, and a removed one is listed.
-Approve changes saves.
+approved: a new tool comes in off, a changed one stays on or off as it was, and a removed one is
+listed. A changed tool starts on Ask even where the old version was set to Always allow, so
+Approve changes renews that only if it is chosen again. Approve changes saves.
 
 **View changed.** A server that serves views lists each tool's `viewUri`, its MCP App view. When an
 approved tool names another view than the approved one (`viewChanged`), the tool keeps working
@@ -114,17 +117,26 @@ none. When a tool changed on the server after its test, the server refuses the S
 Save answers `409` with `status: "needs_sign_in"`: the row reads Sign in again, its screen says
 so, and Connect signs in through the same popup.
 
-**Off, Sign out and Remove.** Turn off keeps the sign-in and the choices; Remove deletes the
-connector and signs out of it. Sign out is on the screen of a connector the caller edits while it is
+**Off, Sign out and Remove.** Turn off keeps the sign-in and the choices. Sign out is on the screen of a connector the caller edits while it is
 signed in, on or off, and sends `DELETE connectors/<id>/authorize/`: the connector and its tool
 choices stay, the screen reads not connected and offers Connect again, and its next sign-in tests it
 again. The caller's own sign-in goes at once. A credential that is everyone's asks first, on the
 screen: "Sign everyone out of Linear?", and that everyone loses the connection until an editor
-connects it again. Cancel or Escape sends nothing. A refusal shows the server's message and leaves
-the screen as it was. Until the server answers, Connect, Turn off or on, Remove, Save, Approve
-changes and Test again wait for the sign-out, and Sign out waits for each write but not for the
-test, whose answer it drops. A waiting button keeps focus and a press does nothing. A sign-out
-answered once the list is showing is said there, and the list is read again. Nothing to opt into.
+connects it again.
+
+Remove deletes the connector, its sign-in and its tool choices, with `DELETE connectors/<id>/`, and
+always asks first: "Remove Linear?", or "Remove Linear for everyone?" where the credential is
+everyone's, with a line that says everyone loses the connector. The server's list says whether the
+credential is shared, not who else sees the connector, so the first question does not say that only
+the caller loses it.
+
+Both questions open on the screen, over its footer, one at a time. Cancel or Escape sends nothing
+and returns the focus to the button that asked. A refusal shows the server's message and leaves the
+screen as it was. Until the server answers a sign-out or a removal, the screen's other writes,
+Connect and Test again wait, and it cannot be called off. Sign out and Remove wait for each other
+write, but not for the test, whose answer they drop. A waiting button keeps focus and a press does
+nothing. An answer that comes once the list is showing is said there, and the list is read again.
+Nothing to opt into.
 
 ### The tools a connector's view calls
 
@@ -168,7 +180,8 @@ Approving with the box ticked approves the call at once; the write runs beside t
 run and never holds it. The write reads the list, finds the connector by id and puts its entry
 back whole, every approved tool as it was and this one always allowed, as the tools screen's
 Save does. A policy that refuses (a `403` whose JSON body has an `error` string, such as "You
-may not always allow delete_issue.") shows the server's rule in the box's place; any other
+may not always allow delete_issue.") shows the server's rule in the box's place, or
+`approvalToolAsks` where the refusal names none; any other
 failure, a `403` that is not that JSON (a CSRF failure page, say: the write goes through
 the chat's `request()`, so it needs the CSRF header the chat's `headers` or `getHeaders` set,
 as [the editors do](editors.md)), or a tool the entry has not approved and
@@ -235,11 +248,13 @@ The `data-*` attributes named here are for scripts and tests: a page's CSS reach
 | `editor-button` | On every button here that reads a word except the two of `connector-seg`, beside its own name; the skill editor's and the routines' buttons carry it too. |
 | `connector-add` | Add a connector, under the list and in the empty state. |
 | `connector-save` | The add form's Save and connect, and a tools screen's Save or Approve changes. |
-| `connector-cancel` | Cancel, on the add form, the waiting screen and the question Sign out asks. |
+| `connector-cancel` | Cancel, on the add form, the waiting screen and the questions Sign out and Remove ask. |
 | `connector-open-again` | The waiting screen's button that opens the popup again (Open again). |
 | `connector-remove`, `connector-toggle`, `connector-sign-out`, `connector-test` | On the screen of a connector the caller edits: Remove, Turn off or Turn on, Sign out while it is signed in, and Test again. |
 | `connector-sign-out-question` | What that Sign out asks where the credential is everyone's, at the end of the screen. |
 | `connector-sign-out-prompt`, `connector-sign-out-note`, `connector-sign-out-agree` | In it, the question, what signing out does to everyone else, and the Sign out that sends it. |
+| `connector-remove-question` | What that Remove asks, at the end of the screen. |
+| `connector-remove-prompt`, `connector-remove-note`, `connector-remove-agree` | In it, the question, what is lost with the connector, and the Remove that sends it. |
 | `connector-turn-all-on` | Turn all on, above a connector's tools. |
 | `connector-shared` | The add form's "One credential for everyone" switch. |
 | `connector-shared-label`, `connector-shared-hint`, `connector-shared-input` | That switch's words, the line under them and its box, beside `editor-switch-label`, `editor-hint` and `editor-switch-input`. |
@@ -279,7 +294,9 @@ Every label is a key of the strings table, overridable like the chat's
 ([Internationalization](i18n.md)): `connectors`, `connectorAdd`, `connectorConnected`,
 `connectorNeedsAuth`, `connectorChanged`, `connectorRefused`, `connectorUnreachable`,
 `connectorOff`, `connectorAsk`, `connectorAlwaysAllow`, `connectorAsksEveryTime`,
-`connectorTurnAllOn`, the question's `connectorSignOutPrompt` and `connectorSignOutShared`, and the
+`connectorTurnAllOn`, Sign out's question `connectorSignOutPrompt` and `connectorSignOutShared`,
+Remove's `connectorRemovePrompt` and `connectorRemoveBody`, with `connectorRemoveSharedPrompt` and
+`connectorRemoveSharedBody` in their place where the credential is everyone's, and the
 rest of the `connector*` keys in `ConnectorsStrings`. Templates take
 `{name}`, `{on}` and `{count}`. In the chat, `connectorProvenance` (`{name}`, `{host}`) is the
 line on a connector's card, `connectorProvenanceShared` the same for a connector the caller
@@ -288,7 +305,7 @@ may not edit, and `connectorViewWithheld` the line in place of its view; a drawn
 `connectorViewSignIn`, `connectorViewConfirmLink` and `connectorViewConfirmTool` are in
 [MCP Apps views](server-pushed-ui.md#a-view-from-one-of-the-users-connectors); `approvalSharedAsks`
 is the line in a read-only connector's approval card, and `approvalToolAsks` the line for a tool
-the user may not always allow;
+the user may not always allow, or whose refused save names no rule;
 `approvalAlwaysAllow` (`{tool}`) labels the approval card's box and `approvalAlwaysAllowFailed`
 (`{tool}`) is the line when its write failed. `connectorNeedsConnect` (`{name}`, `{host}`) is the
 transcript row for a connector a run left out, with `connectorConnect` on its button, and

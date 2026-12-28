@@ -27,6 +27,8 @@
 //                                  live save of one as shared: a 400 with the same "reason"
 //
 // "months" is live and holds charts alone: its amounts change at each read, and /budget is refused.
+// It says its version. A fetch of it with X-Demo-Update saves it again first: under another title
+// from then on, and without its first chart or with it again.
 //
 // "reminders" is live, its two paths bound: the invoices of "invoices" still waiting, a button, and
 // the page's own Table of who owes what, with text that a file for a spreadsheet has to be careful of.
@@ -168,6 +170,7 @@ const MAX_SAVED = 5;
 const CHANNELS = ["stable", "beta"];
 let savedCount = 0;
 let monthReads = 0;
+let monthsVersion = 1;
 /** Each save's body by its saveKey, and the widget it made, or no id while it runs. */
 const saveKeys = new Map();
 const LOST_SAVE_MS = 8000;
@@ -305,10 +308,13 @@ function monthsWidget() {
   const { catalogId } = HOST_CATALOG;
   const read = widgetOutcomes(monthReads).filter(({ status }) => status === "ok");
   const dataModel = Object.fromEntries(read.map(({ path, value }) => [path.slice(1), value]));
-  const createSurface = { surfaceId: "widget-months", catalogId, components: WIDGET_COMPONENTS, dataModel };
+  const [root, ...rest] = WIDGET_COMPONENTS;
+  const shorter = { ...root, children: root.children.filter((id) => id !== "months") };
+  const components = [monthsVersion % 2 === 0 ? shorter : root, ...rest];
+  const createSurface = { surfaceId: "widget-months", catalogId, components, dataModel };
   return {
     id: "months",
-    title: "The year in charts",
+    title: monthsVersion === 1 ? "The year in charts" : `The year in charts, edition ${monthsVersion}`,
     scope: moved.get("months") ?? "personal",
     mode: "live",
     pinned: pinned.has("months"),
@@ -317,6 +323,7 @@ function monthsWidget() {
     paths: widgetOutcomes(0).map(({ path }) => ({ path, binding: "bound" })),
     actions: [],
     minRefreshSeconds: 0,
+    version: monthsVersion,
   };
 }
 
@@ -653,6 +660,7 @@ export function widgetsRoute(req, res, path) {
       }
       deleted.clear();
       moved.clear();
+      monthsVersion = 1;
     }
     const only = new URLSearchParams(req.url.split("?")[1]).get("pinned") === "1";
     json(res, 200, {
@@ -680,6 +688,9 @@ export function widgetsRoute(req, res, path) {
   } else if (!visible(id)) {
     json(res, 404, { error: "no such widget" });
   } else if (req.method === "GET" && route === undefined) {
+    if (id === "months" && req.headers["x-demo-update"] !== undefined) {
+      monthsVersion += 1;
+    }
     json(res, 200, widget(id, req.headers.host));
   } else if (req.method === "DELETE" && route === undefined) {
     remove(res, id);
@@ -696,7 +707,7 @@ export function widgetsRoute(req, res, path) {
         answerSaved(res, id, route);
       } else if (id === "months" && route === "refresh") {
         monthReads += 1;
-        json(res, 200, { paths: widgetOutcomes(monthReads) });
+        json(res, 200, { paths: widgetOutcomes(monthReads), version: monthsVersion });
       } else if (id === "reminders" && route === "refresh") {
         json(res, 200, { paths: waitingOutcomes() });
       } else {

@@ -21,6 +21,17 @@ import { describe, expect, it } from "vitest";
 
 /** Parts assembled at runtime, by the call site that builds them. */
 const DYNAMIC: Record<string, readonly string[]> = {
+  // connectors_view #asksFirst(kind, …) — what a connector's Sign out and Remove ask.
+  connectors_view: [
+    "connector-sign-out-question",
+    "connector-sign-out-prompt",
+    "connector-sign-out-note",
+    "connector-sign-out-agree",
+    "connector-remove-question",
+    "connector-remove-prompt",
+    "connector-remove-note",
+    "connector-remove-agree",
+  ],
   // skill_move line(name, …) and button(name, …) — the question about a skill's scope.
   skill_move: [
     "skill-share",
@@ -293,7 +304,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * which is the point. `helper` counts the templates that reach one through the
  * inbox's `made()` or the thread list's `make()`.
  */
-const RUNTIME_ASSEMBLED = { template: 29, variable: 9, helper: 3 };
+const RUNTIME_ASSEMBLED = { template: 33, variable: 9, helper: 3 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

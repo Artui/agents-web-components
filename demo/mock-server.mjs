@@ -148,6 +148,9 @@ function skillEntry({ by: _by, ...skill }, moves) {
   return { ...skill, scopes: to === "shared" && moves === "may-not-share" ? [] : [to] };
 }
 
+/** Whether /editors/?down holds its capabilities document back, for the elements to say so. */
+let editorsCapabilitiesDown = false;
+
 // Two shared skills of other people: one of a name the user may want too, and one whose
 // maker is not known, which cannot be taken back.
 function colleaguesSkills() {
@@ -2937,6 +2940,24 @@ const server = createServer((req, res) => {
   const connectors = /^\/(connectors|connectors-coop)\/(?:([^/]+)\/(?:(test|authorize|consent|callback)\/)?)?$/.exec(path);
   if (connectors !== null) {
     connectorsRoute(req, res, connectors);
+    return;
+  }
+  if (req.method === "POST" && (path === "/capabilities/down/" || path === "/capabilities/up/")) {
+    editorsCapabilitiesDown = path === "/capabilities/down/";
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  if (req.method === "GET" && path === "/capabilities/editors/") {
+    // The editors page's own document, unread while the page holds it down.
+    res.writeHead(editorsCapabilitiesDown ? 503 : 200, { "Content-Type": "application/json" });
+    res.end(
+      JSON.stringify(
+        editorsCapabilitiesDown
+          ? { error: "down" }
+          : { contractVersion: 1, surfaces: ["threads", "skills", "skill-editor", "routines", "connectors"] },
+      ),
+    );
     return;
   }
   if (req.method === "GET" && ["/capabilities/", "/capabilities/?routines=1", "/capabilities/?cap=12000"].includes(req.url)) {

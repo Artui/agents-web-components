@@ -12,6 +12,11 @@ export class ActionGate {
     this.#refused = new Set(refused);
   }
 
+  /** Whether every event is held back. */
+  get held(): boolean {
+    return this.#held;
+  }
+
   allows(name: string): boolean {
     return !this.#held && !this.#refused.has(name);
   }

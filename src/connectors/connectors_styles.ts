@@ -1,3 +1,4 @@
+import { FORCED_CHOSEN } from "../ui/shell/forced_styles.js";
 import { THEME_HOST } from "../ui/themes/theme_hosts.js";
 
 // The connectors panel's own rules, adopted after the chat's stylesheet and after
@@ -254,7 +255,7 @@ ${THEME_HOST.quiet} .skill-row:is([data-status="auth"], [data-status="sign-in"],
   }
 }
 
-/* The question an editor's Sign out asks, last in the body, over the footer. */
+/* The question an editor's Sign out or Remove asks, last in the body, over the footer. */
 .connector-question {
   margin-top: 12px;
 }
@@ -264,5 +265,12 @@ ${THEME_HOST.quiet} .skill-row:is([data-status="auth"], [data-status="sign-in"],
 .connector-question .skill-editor-btn[aria-disabled="true"] {
   opacity: 0.5;
   cursor: default;
+}
+/* The control clips what is outside it, so the focus ring is drawn on the fill. */
+@media (forced-colors: active) {
+  .connector-seg-btn[aria-pressed="true"] {${FORCED_CHOSEN}
+    outline-color: HighlightText !important;
+    outline-offset: -3px;
+  }
 }
 `;

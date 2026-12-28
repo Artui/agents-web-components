@@ -67,6 +67,8 @@ export const DEFAULT_CONNECTORS_STRINGS: ConnectorsStrings = {
     "Each call asks you first. Always allow skips the question for that tool only.",
   connectorAlwaysForbidden:
     "Every call to a connector tool asks you first: always allow is turned off here.",
+  connectorAlwaysSomeForbidden:
+    "Each call asks you first. Always allow skips the question for that tool only, and is turned off here for some of these tools.",
   connectorChangedNotice:
     "The server's tools are not the ones you approved. The unchanged tools keep working; the rest stay out of the run until you approve them.",
   connectorToolNew: "New",
@@ -81,6 +83,11 @@ export const DEFAULT_CONNECTORS_STRINGS: ConnectorsStrings = {
   connectorSaved: "Saved {name}",
   connectorSignedIn: "Signed in to {name}; choose its tools",
   connectorIsOff: "{name} is off; its sign-in and tools are kept",
+  connectorRemovePrompt: "Remove {name}?",
+  connectorRemoveBody: "Its sign-in and tool choices are deleted with it.",
+  connectorRemoveSharedPrompt: "Remove {name} for everyone?",
+  connectorRemoveSharedBody:
+    "Everyone loses the connector, and its sign-in and tool choices are deleted with it.",
   connectorRemoved: "Removed {name} and signed out of it",
   connectorOn: "On",
   connectorMemberConnected: "Connected",

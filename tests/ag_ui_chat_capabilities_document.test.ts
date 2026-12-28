@@ -363,6 +363,38 @@ describe("<ag-ui-chat data-capabilities-url>", () => {
     expect(requestsTo(DOC)).toBe(2);
   });
 
+  it("reads a failed document again for getCapabilities({ retry: true }), and only that", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    documentBody = async () => json({ detail: "down" }, 503);
+    const el = chat(true);
+    document.body.appendChild(el);
+    await settle();
+    fetchMock.mockClear();
+    documentBody = async () => json({ contractVersion: 1, surfaces: [] });
+
+    expect(await el.getCapabilities()).toBeUndefined();
+    expect(fetched()).toEqual([]);
+    expect(await el.getCapabilities({ retry: true })).toEqual({ contractVersion: 1, surfaces: [] });
+    await settle();
+    expect(fetched()).toEqual([DOC]);
+  });
+
+  it("asks for no second read with retry while one is in flight or has answered", async () => {
+    let release: (response: Response) => void = () => {};
+    documentBody = () =>
+      new Promise((resolve) => {
+        release = resolve;
+      });
+    const el = chat(true);
+    document.body.appendChild(el);
+    await settle();
+    const asked = el.getCapabilities({ retry: true });
+    release(json({ contractVersion: 1, surfaces: [] }));
+    expect(await asked).toEqual({ contractVersion: 1, surfaces: [] });
+    await el.getCapabilities({ retry: true });
+    expect(requestsTo(DOC)).toBe(1);
+  });
+
   it("drops the answer of a document whose URL was replaced", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const releases: ((response: Response) => void)[] = [];
