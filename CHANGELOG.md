@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **marked 18.4.4 is the oldest version of the parser this package installs with**, and the files built for vendoring
+  carry it. It was 18.0.9. The limit on slow messages no longer reads a rule that 18.4.4 took out of the parser, so
+  that it type-checks and is tested against the versions an install gets. A table whose line of dashes has tabs in it is
+  now drawn as one, a web address keeps a bracket left open in it, `*a**b** c*` is one emphasis with bold inside, and
+  an underscore after an Arabic vowel sign opens no emphasis. Each file that reads markdown is about 4.3 KB larger
+  minified and 2.4 KB gzipped.
+
+  Host opt-in: none. A project whose lockfile holds an older marked 18 gets 18.4.4 with this release.
+
+### Fixed
+
+- **A message with a very long run of `*`, or a web address before a long run of marks, is formatted.** It was drawn as
+  typed, since the parser took too long to read it. marked 18.4.4 reads one of 64 KB in under 0.1 seconds.
+
+  Host opt-in: none.
+
 ## [0.79.0] — 2026-12-28
 
 ### Changed

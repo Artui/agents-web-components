@@ -210,6 +210,13 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ["quoted bullets, each before a line", "> - a\nb\n".repeat(5000)],
     ["64 KB of letters before an @ that makes no address", `${long("a")}!@`],
     ["64 KB of http", long("http")],
+    // Slow enough under marked 18.4.2 to be given up on. 18.4.4 reads each in under 0.1 s.
+    ["a run of 16,000 marks", `${"*".repeat(16_000)}a*`],
+    ["an address before 64 KB of underscores", `https://example.com/a${long("_")}`],
+    ["an address with no protocol before 64 KB of brackets", `www.example.com/a${long(")")}`],
+    ["a chat address before 64 KB of dots", `xmpp:a@example.com/a${long(".")}`],
+    ["an address before 64 KB of entities", `https://example.com/a${long("&lt;")}`],
+    ["128 KB of addresses in brackets left open", long("(https://a.b/cde").repeat(2)],
   ])("reads %s as marked does", (_name, text) => {
     expect(Parser.parse(readMarkdown(text))).toBe(plain.parse(text));
   });
@@ -284,7 +291,7 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ["short lines after a long one", `- ${"a ".repeat(500_000)}\n${"b\n".repeat(2500)}`],
     ["a line after 500 bullets four spaces apart", `${"-    ".repeat(500)}a\nb`],
     ["a line after 700 bullets a tab apart", `${"-\t".repeat(700)}a\nb`],
-    ["a line after many bullets of two kinds", `${"- + ".repeat(3000)}a\nb`],
+    ["a line after many bullets of two kinds", `${"- + ".repeat(10_000)}a\nb`],
     ["more bullets with a tab, each after a line", "b\n-\t<div>\n".repeat(5000)],
     [
       "lines under a bullet, each before code in three backticks",
@@ -301,7 +308,6 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ["3,000 unclosed strikes, each with another in it", "~~a ~b~ ".repeat(3000)],
     ["emphases opened twice and closed once, over long prose", `**a ${PROSE}b* `.repeat(1200)],
     ["800 lines whose bold closes nothing", "**Name:**value and more text here\n".repeat(800)],
-    ["a run of 16,000 marks", `${"*".repeat(16_000)}a*`],
     ["unclosed emphases before a run that opens", `${"**a ".repeat(1000)}${"*".repeat(8000)}b a*`],
     ["the same in underscores", `${"__a ".repeat(1000)}${"_".repeat(8000)}b a_`],
     [
@@ -311,11 +317,6 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ["unclosed strikes, prose and a closing mark", `${"~~a ".repeat(1200)}${LONG_PROSE}a~~`],
     ["unclosed strikes, a closing mark and prose", `${"~~a ".repeat(1200)}a~~ ${LONG_PROSE}`],
     ["64 KB of emphasis in one word", long("_ab_")],
-    ["an address before 64 KB of underscores", `https://example.com/a${long("_")}`],
-    ["an address with no protocol before 64 KB of brackets", `www.example.com/a${long(")")}`],
-    ["a chat address before 64 KB of dots", `xmpp:a@example.com/a${long(".")}`],
-    ["an address before 64 KB of entities", `https://example.com/a${long("&lt;")}`],
-    ["128 KB of addresses in brackets left open", long("(https://a.b/cde").repeat(2)],
     ["1 MB of spaces in one line", `a${" ".repeat(1024 * 1024)}b`],
     ["a long domain that makes no address", `${"_a".repeat(4000)}@b.${"a".repeat(56_000)}-`],
     ["a long domain after another address", `a@${"_a".repeat(4000)}@b.${"a".repeat(56_000)}-`],
