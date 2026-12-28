@@ -107,8 +107,10 @@ jobs:
       # vitest.config.ts), because DOMPurify does not sanitise under happy-dom.
       # Without this step those tests cannot start, and the suite would go green
       # having skipped exactly the assertions that matter most.
+      # Without --with-deps: the runner has every library Chromium needs, and the fonts that adds
+      # come from a mirror that is sometimes minutes slow.
       - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install chromium
       - name: Test
         env:
           SHARD: ${{ matrix.shard }}
@@ -182,8 +184,12 @@ jobs:
   # The demo as it is published: static files, its mock server in a service worker.
   # release.yml builds it after npm has the version, too late to find it broken.
   demo:
-    name: hosted demo
+    name: hosted demo, part ${{ matrix.part }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -194,8 +200,11 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
       - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
-      - name: Build it and run every scenario
+        run: pnpm exec playwright install chromium
+      - name: Build it and run this part's scenarios
+        env:
+          # Out of as many parts as the matrix has jobs, so `part` lists 1 to N and is its only axis.
+          SHARD: ${{ matrix.part }}/${{ strategy.job-total }}
         run: make demo-pages-check
 
   secrets:

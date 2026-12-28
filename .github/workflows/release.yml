@@ -46,7 +46,7 @@ jobs:
       # cannot start, coverage lands at 0%, and the release fails — which is
       # exactly what happened on the 0.15.0 attempt.
       - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install chromium
 
       - name: Prepare release (version check, test, build dist)
         id: prepare

@@ -72,7 +72,7 @@ jobs:
       # assertions that matter most. A 0.15.0 release once published at 0%
       # coverage for exactly this reason.
       - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install chromium
 
       - name: Show the resolved versions
         run: pnpm list --depth 0 || true
