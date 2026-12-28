@@ -46,8 +46,8 @@ export const SUBAGENT_CONTROL_STYLES: string = `
 
 .subagent-steer[aria-expanded="true"],
 .subagent-reply-send {
-  border-color: var(--_accent);
-  color: var(--_accent);
+  border-color: var(--_accent-text);
+  color: var(--_accent-text);
 }
 
 /* The default theme fills one button at a time, the next one to press: Send while a
@@ -67,7 +67,7 @@ ${THEME_HOST.quiet} .subagent-actions:has([aria-expanded="true"]) .subagent-answ
 .subagent-cancel,
 .subagent-stop,
 .tool-group-stop {
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 
 ${THEME_HOST.quiet} :is(.subagent-cancel, .subagent-stop, .tool-group-stop) {
@@ -157,7 +157,7 @@ ${THEME_HOST.quiet} :is(.subagent-cancel, .subagent-stop, .tool-group-stop) {
 .subagent-control-error,
 .tool-group-stop-error {
   margin: 0;
-  color: var(--_danger);
+  color: var(--_danger-text);
   font-size: 0.9em;
   overflow-wrap: anywhere;
 }

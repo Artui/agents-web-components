@@ -194,6 +194,34 @@ All of this needs a plain colour, and so does the accent. When `--ag-ui-accent`,
 colour of what is around it, so set `--ag-ui-on-accent`, `--ag-ui-on-danger` or `--ag-ui-badge-fg` as
 well.
 
+### The accent and the status colours as text
+
+The component also writes in the accent, the danger and the success colour: a link, *New chat*, *View raw*,
+*Delete*, a failed file, a status word or its mark. A brand's colour is often too pale for that on a light
+panel, or too deep on a dark one. So when you set `--ag-ui-accent`, `--ag-ui-danger` or
+`--ag-ui-success`, the text takes a shade made from your colour, darker on a light panel and lighter on a
+dark one, that holds 4.5:1 on the panel and on a row under the pointer.
+
+- **A colour that already reads is drawn exactly as you gave it.** The shade starts at a WCAG relative
+  luminance of 0.135 on a light panel and of 0.33 on a dark one.
+- **A fill keeps the colour itself**, and `--ag-ui-on-accent` and `--ag-ui-on-danger` the text on it.
+- **The panel is told from its text**, `--ag-ui-fg`, not from the scheme word, so a dark panel made of your
+  own colours gets the lighter shade.
+- **`--ag-ui-accent-ink`, `--ag-ui-tool-fg` and `--ag-ui-muted` are drawn as you give them.** Unset, the
+  first two follow the shade: the ink is 82% of it, and in `classic` and `code` a tool's name is the shade.
+- To give one place another colour, style its [part](#parts-and-slots), which outranks all of this.
+
+It is computed with relative colour syntax, so the browsers without it (see [the fallback](#text-on-the-accent))
+draw your colour as text the way you gave it.
+
+`classic` and `code` fill with one red, too dark for text on their dark panels, so they write in a lighter
+one: `#f87171` in `classic dark` and `#ff7b72` in `code`. `classic dark` writes its indigo as `#a5a0ff`.
+
+`classic` draws the light header and the launcher in the accent, so their text is picked from it, white or
+black, as on a filled button. If you set `--ag-ui-header-bg` or `--ag-ui-launcher-bg`, the text on it stays
+white until you set `--ag-ui-header-fg` or `--ag-ui-launcher-fg`. This needs a style query as well (Chrome
+111, Safari 18, Firefox 151); without one the text is white.
+
 ### Keeping a brand accent on the header
 
 Quiet draws the header, the launcher and the tool names in the panel's own colours, so a host that

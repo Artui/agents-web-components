@@ -145,7 +145,7 @@ export const MESSAGE_STYLES: string = `
 }
 
 .message--assistant a {
-  color: var(--_accent);
+  color: var(--_accent-text);
   text-decoration: underline;
 }
 
@@ -216,7 +216,7 @@ export const MESSAGE_STYLES: string = `
 
 .code-copy[data-state="failed"] {
   opacity: 1;
-  color: var(--_danger, var(--_text));
+  color: var(--_danger-text);
 }
 
 .message--assistant blockquote {
@@ -361,7 +361,7 @@ export const MESSAGE_STYLES: string = `
 .message-failed-icon {
   display: inline-flex;
   flex: none;
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 
 .message-failed-icon[hidden] {

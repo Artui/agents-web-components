@@ -496,9 +496,10 @@ describe("text on the accent (real browser)", () => {
 
   /**
    * The built-in sheet as an engine without relative colour syntax applies
-   * it (Firefox 120 to 127, Safari 17.5 and 17.6): the two blocks that ask for
-   * it deleted, the text on the accent's and the header buttons' hover
-   * square's, and the block that asks for its absence unwrapped in place.
+   * it (Firefox 120 to 127, Safari 17.5 and 17.6): the four blocks that ask for
+   * it deleted, the text on the accent's, a host's colours' as text, the header
+   * buttons' hover square's and classic's header text's, and the block that asks
+   * for its absence unwrapped in place.
    * Edited in a parsed sheet rather than in the source text, and counted, so
    * a change to any condition cannot leave this testing the full sheet under
    * another name.
@@ -514,7 +515,7 @@ describe("text on the accent (real browser)", () => {
     const edited = sheet(STYLES);
     const blocks = relativeColourBlocks(edited);
     const present = blocks.filter((block) => !block.conditionText.startsWith("not "));
-    expect(present).toHaveLength(2);
+    expect(present).toHaveLength(3);
     // Last first, so each index still names the block it was read from.
     for (const block of blocks.reverse()) {
       const index = [...edited.cssRules].indexOf(block);
@@ -570,6 +571,26 @@ describe("text on the accent (real browser)", () => {
     el.shadowRoot.adoptedStyleSheets = [withoutRelativeColour()];
     expect(onAccent(el)).toEqual(expected);
   });
+
+  // Without it a host's colour is drawn as text the way it was given, and
+  // classic's light header keeps its white.
+  it.each(["", "soft dark", "classic", "code"])(
+    "writes in the host's own colours for theme %j without relative colour syntax",
+    (theme) => {
+      const el = mount({ theme }, (e) => {
+        for (const name of ["accent", "danger", "success"]) {
+          e.style.setProperty(`--ag-ui-${name}`, BRAND_ORANGE);
+        }
+      });
+      (el.shadowRoot as ShadowRoot).adoptedStyleSheets = [withoutRelativeColour()];
+      for (const token of ["--_accent-text", "--_danger-text", "--_success"]) {
+        expect(tokenColour(el, token)).toEqual(BRAND_ORANGE_RGB);
+      }
+      if (theme === "classic") {
+        expect(ink(part(el, ".header-title"))).toEqual(WHITE);
+      }
+    },
+  );
 
   // The other thing behind relative colour syntax. The square is the opposite
   // of the header text where it can be computed, and mixed from the text itself

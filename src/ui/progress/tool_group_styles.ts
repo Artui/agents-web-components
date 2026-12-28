@@ -140,7 +140,7 @@ ${GROUPED} .tool-group[data-open="true"] .tool-group-meta:has(> .tool-group-note
 }
 
 ${GROUPED} .tool-group[data-state="error"] .tool-group-meta {
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 
 ${GROUPED} .tool-group-icon {
@@ -155,7 +155,7 @@ ${GROUPED} .tool-group-icon {
 
 ${GROUPED} .tool-group[data-state="error"] .tool-group-icon {
   mask-image: var(--_ico-error);
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 
 ${GROUPED} .tool-group[data-state="running"] .tool-group-icon {
@@ -173,7 +173,7 @@ ${GROUPED} .tool-group[data-state="waiting"] .tool-group-icon {
   mask: none;
   border-radius: 50%;
   transform: scale(0.6);
-  background: var(--_accent);
+  background: var(--_accent-text);
 }
 
 ${GROUPED} .tool-group[data-state="waiting"] .tool-group-meta {

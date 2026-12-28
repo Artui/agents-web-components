@@ -149,7 +149,7 @@ button.routine-last {
 
 .routine-destructive {
   border-color: currentColor;
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 
 /* The question Delete asks sits under the row's actions, inset as they are. */
@@ -165,6 +165,6 @@ button.routine-last {
 }
 
 .routine-delete-status[data-failed] {
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 `;

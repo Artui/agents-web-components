@@ -1,3 +1,4 @@
+import { inkOf } from "./ink_of.js";
 import { readableOn } from "./readable_on.js";
 
 // Every public --ag-ui-* token read into its private --_* alias on :host.
@@ -38,7 +39,18 @@ export const TOKEN_STYLES: string = `
   --_line: var(--ag-ui-line, color-mix(in oklch, var(--_fg) 11%, var(--_bg)));
   --_line-strong: var(--ag-ui-line-strong, color-mix(in oklch, var(--_fg) 20%, var(--_bg)));
   --_wash: var(--ag-ui-wash, color-mix(in oklch, var(--_fg) 4.5%, var(--_bg)));
-  --_accent-ink: var(--ag-ui-accent-ink, color-mix(in oklch, var(--_accent) 82%, var(--_fg)));
+  /* The accent, the danger and the success colour drawn as text or as a mark.
+     A theme's own colour is one that reads there. A host's is given the shade
+     of it that does, the -made aliases, which the first block after this rule
+     computes: unset while the host sets no colour, and without relative colour
+     syntax, where a host's colour is drawn as it is. A fill keeps the colour
+     itself, and so does the text on it. */
+  --_accent-made: initial;
+  --_danger-made: initial;
+  --_success-made: initial;
+  --_accent-text: var(--_accent-made, var(--_accent));
+  --_danger-text: var(--_danger-made, var(--_danger));
+  --_accent-ink: var(--ag-ui-accent-ink, color-mix(in oklch, var(--_accent-text) 82%, var(--_fg)));
   /* The focus ring is drawn on the panel, so it has to hold 3:1 against
      --_bg whatever accent a host brings (WCAG 2.4.13). Two parts accent to
      three parts ink does that at the worst case, an accent at the far end
@@ -70,6 +82,7 @@ export const TOKEN_STYLES: string = `
      (classic defaults --_tool-fg to the accent, which a group never drew). */
   --_header-fg-set: var(--ag-ui-header-fg);
   --_tool-fg-set: var(--ag-ui-tool-fg);
+  --_launcher-fg-set: var(--ag-ui-launcher-fg);
   /* The header buttons' hover square, by default, once the header text is
      set. Here it is the text at about a fifth, which every browser can mix;
      where relative colour syntax is supported (see the block at the end) it
@@ -128,6 +141,8 @@ export const TOKEN_STYLES: string = `
      accent in both schemes. Classic and code take white instead, in the
      second block. */
   --_on-accent: var(--ag-ui-on-accent, light-dark(#ffffff, #111111));
+  /* On the muted fill the composer's button takes while it stops a run. */
+  --_on-muted: var(--ag-ui-on-accent, light-dark(#ffffff, #111111));
   /* On the danger fill, white in light and near-black on the pale red of the
      dark scheme. A host that sets the fill keeps the white it had: the switch
      is white once --ag-ui-danger is set and unset otherwise. */
@@ -149,7 +164,7 @@ export const TOKEN_STYLES: string = `
   --_grip-mark-thickness: var(--ag-ui-grip-mark-thickness, 3px);
 
   /* Status accents for tool-call cards. */
-  --_success: var(--ag-ui-success, light-dark(#15803d, #4ade80));
+  --_success: var(--_success-made, var(--ag-ui-success, light-dark(#15803d, #4ade80)));
   --_danger: var(--ag-ui-danger, light-dark(#b91c1c, #f87171));
   --_muted: var(--ag-ui-muted, var(--_ink-3));
 
@@ -482,6 +497,10 @@ export const TOKEN_STYLES: string = `
   :host {
     --_on-accent: var(--ag-ui-on-accent, ${readableOn("var(--_accent)")});
     --_on-danger-fill: var(--ag-ui-on-danger, ${readableOn("var(--_danger)")});
+    --_on-muted: var(--ag-ui-on-accent, ${readableOn("var(--_muted)")});
+    --_accent-made: ${inkOf("var(--ag-ui-accent)")};
+    --_danger-made: ${inkOf("var(--ag-ui-danger)")};
+    --_success-made: ${inkOf("var(--ag-ui-success)")};
   }
 }
 

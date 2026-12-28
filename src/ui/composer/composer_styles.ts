@@ -123,7 +123,7 @@ export const COMPOSER_STYLES: string = `
 }
 
 .composer-counter[data-state="over"] {
-  color: var(--_danger);
+  color: var(--_danger-text);
   font-weight: 600;
 }
 
@@ -172,6 +172,7 @@ export const COMPOSER_STYLES: string = `
    same circle, different glyph, so nothing moves when a run starts. */
 .send[data-state="running"] {
   background: var(--_muted);
+  color: var(--_on-muted);
 }
 
 .send[data-state="idle"] .send-stop,

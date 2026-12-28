@@ -67,7 +67,7 @@ export const SKILLS_MENU_STYLES: string = `
 /* The way out to the skill editor, at the foot and set apart from the skills. */
 .skill-item--manage {
   border-top: 1px solid var(--_border);
-  color: var(--_accent);
+  color: var(--_accent-text);
   font-size: 0.9em;
 }
 

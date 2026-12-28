@@ -127,7 +127,7 @@ export const CONFIRMATION_STYLES: string = `
 
 .approval-error {
   font-size: 0.85em;
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 
 /* Message action row. Sits under a finished assistant bubble.

@@ -1,6 +1,7 @@
 import { ROUTINES_STYLES } from "../routines/routines_styles.js";
 import { BUTTON_STYLES } from "../shell/button_styles.js";
 import { CONTROL_STYLES } from "../shell/control_styles.js";
+import { inkOf } from "../shell/ink_of.js";
 import { PANEL_VIEW_STYLES } from "../shell/panel_view_styles.js";
 import { readableOn } from "../shell/readable_on.js";
 import { SELECT_STYLES } from "../shell/select_styles.js";
@@ -29,6 +30,7 @@ const HOST_STYLES = `
   --_border: var(--ag-ui-border, var(--_line));
   --_muted: var(--ag-ui-muted, var(--_ink-3));
   --_danger: var(--ag-ui-danger, light-dark(#b91c1c, #f87171));
+  --_danger-text: var(--_danger);
   --_on-accent: var(--ag-ui-on-accent, light-dark(#ffffff, #111111));
   --_on-danger-fill: var(--ag-ui-on-danger, light-dark(#ffffff, #111111));
   --_control-size-sm: var(--ag-ui-control-size-sm, 24px);
@@ -58,6 +60,7 @@ const HOST_STYLES = `
   :host {
     --_on-accent: var(--ag-ui-on-accent, ${readableOn("var(--_accent)")});
     --_on-danger-fill: var(--ag-ui-on-danger, ${readableOn("var(--_danger)")});
+    --_danger-text: ${inkOf("var(--_danger)")};
   }
 }
 
