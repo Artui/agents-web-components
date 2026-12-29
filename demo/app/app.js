@@ -1138,9 +1138,9 @@ function mount(pathname, restart) {
 
   // What a host files a rating under, ids shortened to their tails.
   chat.addEventListener("ag-ui-feedback", (event) => {
-    const { rating, messageId, threadId, runId } = event.detail;
+    const { rating, withdrawn, messageId, threadId, runId } = event.detail;
     $("cfg-ratings-out").textContent =
-      `${rating} msg ${tail(messageId)} thread ${tail(threadId)} ` +
+      `${rating}${withdrawn ? " withdrawn" : ""} msg ${tail(messageId)} thread ${tail(threadId)} ` +
       (runId === undefined ? "no run" : `run ${tail(runId)}`);
   }, { signal });
 

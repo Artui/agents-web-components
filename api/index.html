@@ -2766,7 +2766,7 @@ paths.</p>
 <tr>
 <td><code>FeedbackDetail</code></td>
 <td>type</td>
-<td><code>ag-ui-feedback</code> detail: the rated message's <code>messageId</code>, its <code>threadId</code>, the <code>runId</code> that streamed it (live only), its <code>content</code> and the <code>rating</code>. See <a href="../messages/#storing-a-rating">Storing a rating</a>.</td>
+<td><code>ag-ui-feedback</code> detail: the rated message's <code>messageId</code>, its <code>threadId</code>, the <code>runId</code> that streamed it (live only), its <code>content</code>, the <code>rating</code> and whether it was <code>withdrawn</code>. See <a href="../messages/#storing-a-rating">Storing a rating</a>.</td>
 </tr>
 <tr>
 <td><code>relativeTime</code></td>
@@ -3305,6 +3305,14 @@ paths.</p>
 <tr>
 <td><code>OPEN_EDITOR_EVENT</code></td>
 <td>The open-an-editor CustomEvent name (<code>ag-ui-open-editor</code>), fired cancelable under <code>data-editors="external"</code>; see <a href="../editors/#the-editors-on-a-page-of-their-own">The editors on a page of their own</a>. Importable from the root and from <code>./chat</code>, <code>./skills</code>, <code>./routines</code> and <code>./connectors</code>, with its <code>OpenEditorDetail</code> type.</td>
+</tr>
+<tr>
+<td><code>SKILL_DRAFT_EVENT</code></td>
+<td>The draft-a-skill CustomEvent name (<code>ag-ui-skill-draft</code>), fired cancelable by <code>&lt;ag-ui-skills&gt;</code>; importable from <code>./skills</code>. See <a href="../editors/#the-skills-element">The skills element</a>.</td>
+</tr>
+<tr>
+<td><code>ROUTINES_OPEN_THREAD_EVENT</code></td>
+<td>The open-a-routine's-thread CustomEvent name (<code>ag-ui-routines-open-thread</code>), fired cancelable by <code>&lt;ag-ui-routines&gt;</code> for a last result; importable from <code>./routines</code>. See <a href="../editors/#the-routines-element">The routines element</a>.</td>
 </tr>
 <tr>
 <td><code>WIDGET_SAVED_EVENT</code></td>

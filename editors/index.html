@@ -2213,15 +2213,31 @@ list, Pause or Resume, Run now and the form are the chat's <a href="../skills/#r
 0.83.0). The list, Turn on and the form, with <a href="../skills/#sharing-a-skill-and-taking-it-back">Share and Stop
 sharing</a>, are the chat's <a href="../skills/#the-skill-editor">skill editor</a>.</p>
 <ul>
-<li><strong>Draft one with the agent</strong> sends <code>/create-skill</code> to the bound chat. Bound to nothing, it is
-  absent.</li>
-<li><strong>The palette follows.</strong> After each write, the element calls the bound chat's
-  <code>refreshSkills()</code>. When a run in that chat sends <code>ag_ui.skills_changed</code>
-  CUSTOM event, the list reloads.</li>
-<li><strong>Strings</strong> are <code>AgUiSkillsStrings</code>, the chat's skill editor keys (<code>skills</code>, <code>newSkill</code>,
-  <code>noSkills</code>, <code>draftSkill</code>, <code>writeSkill</code>, <code>turnOn</code>, <code>turnOff</code> and the form's) plus <code>back</code>,
-  "Back to the skills" by default, and <code>tryAgain</code>.</li>
+<li><strong>Draft one with the agent</strong> starts a new conversation in the bound chat and sends
+  <code>/create-skill</code> there, so the one open in that chat gains nothing. (The chat's own editor panel
+  drafts in the open conversation instead.) Bound to nothing, the button is absent. A second press does nothing
+  until that draft ends. Leaving the draft ends it here too, once a browser tool it is running has returned.</li>
+<li><strong>Starting it is a New chat.</strong> A run in flight in that chat stops, as New chat stops it; with
+  <a href="../concepts/#runs-that-outlive-their-connection"><code>data-detach-runs</code></a> the page only lets go of the run and the server
+  finishes it. Turns waiting in the queue and files picked but not sent are dropped. Text typed in the
+  composer stays, and a conversation with no message leaves no row in the history. Drafting also moves the focus to the
+  chat's composer, unless the chat is collapsed.</li>
+<li><strong>To do that step yourself</strong>, listen for <strong><code>ag-ui-skill-draft</code></strong> (<code>SKILL_DRAFT_EVENT</code>, no detail,
+  bubbling, composed and cancelable). It fires first, and <code>preventDefault()</code> means the element
+  starts nothing and sends nothing:</li>
 </ul>
+<p><div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-skill-draft"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nx">event</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="c1">// In the open conversation, or go to the page your chat is on.</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="ow">void</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">chat</span><span class="p">.</span><span class="nx">sendMessage</span><span class="p">(</span><span class="s2">"/create-skill"</span><span class="p">);</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="p">});</span>
+</code></pre></div>
+- <strong>The palette follows.</strong> After each write, the element calls the bound chat's
+  <code>refreshSkills()</code>. When a run in that chat sends <code>ag_ui.skills_changed</code>
+  CUSTOM event, the list reloads.
+- <strong>Strings</strong> are <code>AgUiSkillsStrings</code>, the chat's skill editor keys (<code>skills</code>, <code>newSkill</code>,
+  <code>noSkills</code>, <code>draftSkill</code>, <code>writeSkill</code>, <code>turnOn</code>, <code>turnOff</code> and the form's) plus <code>back</code>,
+  "Back to the skills" by default, and <code>tryAgain</code>.</p>
 
 
 

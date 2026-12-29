@@ -3081,20 +3081,27 @@ alone on a page. These tokens move it, under every theme:</p>
 <tr>
 <td><code>--ag-ui-control-radius</code></td>
 <td>two thirds of <code>--ag-ui-radius</code> (<code>8px</code>)</td>
-<td>The corner of those buttons, in the default theme and a theme word of your own</td>
+<td>The corner of those buttons, under every theme. Unset, <code>classic</code>, <code>code</code>, <code>soft</code> and <code>ledger</code> each keep a corner of their own</td>
 </tr>
 </tbody>
 </table>
-<p>In the default theme a filled button is the main action, a hairline the other ones, a red outline
-one that takes something away, and a red fill the button that confirms it. An action repeated on
-every row has no line, and gets a soft wash under the pointer. A label (a skill's scope, a
-connector's tag) is a soft wash with no line, and is fully round, as is a day you can pick. A chosen
-day or tool permission is filled with <code>--ag-ui-accent</code>, and the editors' checkboxes take it too.
+<p>Under every theme a filled button is the main action, a hairline the other ones, a red outline one
+that takes something away, and a red fill the button that confirms it. An action repeated on every
+row has no line. A label (a skill's scope, a connector's tag) is a soft wash with no line, except under
+<code>code</code>, which gives it no fill and writes it in brackets. A label and a day you can pick are fully
+round, unless the theme has a corner of its own for them. A chosen day or tool permission is filled with
+<code>--ag-ui-accent</code>, and the editors' checkboxes take it too. Under the pointer a button, a day, a tool
+permission and a choice chip get a soft wash in their own text colour.
 On a delegated task the filled button is the next one to press: <em>Answer</em>, then <em>Send</em> once a reply is
-open. Above the composer a starter is an outlined choice, an attached file a label, and a queued
-message has a dashed line in the colour of its muted text (<code>--ag-ui-muted</code>).
-<code>classic</code>, <code>code</code>, <code>soft</code> and <code>ledger</code> share the sizes and keep their own looks. The inbox, the thread
-list, a widget and an answer have no themes: they take the looks of the default one.</p>
+open. Above the composer a starter is an outlined choice, and a queued message has a dashed line in
+the colour of its muted text (<code>--ag-ui-muted</code>) and the corner of a bubble (<code>--ag-ui-msg-radius</code>),
+which <code>density="compact"</code> leaves as the theme has it. The marked row of the <code>/</code> and <code>@</code> menus has a
+bar in the accent on the edge its text starts at: the left one, or the right one under <code>dir="rtl"</code>.</p>
+<p>The default theme draws an attached file as a label, and <em>New chat</em> in the accent. <code>classic</code>, <code>code</code>,
+<code>soft</code> and <code>ledger</code> draw <em>New chat</em> in the text colour, fill an open <em>Steer</em> with grey and a pressed
+thumb with a tint of the accent, and give the accent to the checkboxes and radios of the transcript
+as well. The inbox, the thread list, a widget and an answer have no themes: they take the looks of
+the default one.</p>
 <p>A button's line is <code>--ag-ui-border</code>, else <code>--ag-ui-line</code>. With neither set it is, in the default
 theme, a hairline, and a darker one where the button lies on a wash: in the questions of a widget and
 of the thread list, and in the rows of the checkpoint menu.</p>
@@ -3160,7 +3167,7 @@ choice chips of an A2UI surface, are at least 44px whatever the tokens say.</p>
 </tr>
 <tr>
 <td><code>soft</code></td>
-<td>Rounded and tinted: surfaces mixed from the accent, pill chips, a deep frame shadow. Violet by default.</td>
+<td>Rounded and tinted: surfaces and cards mixed from the accent, pill buttons and chips, a deep frame shadow. Violet by default.</td>
 </tr>
 <tr>
 <td><code>ledger</code></td>
@@ -3168,7 +3175,11 @@ choice chips of an A2UI surface, are at least 44px whatever the tokens say.</p>
 </tr>
 <tr>
 <td><code>classic</code></td>
-<td>The look before themes: the indigo header, the accent user bubble, the status pill and the round launcher. Pin it to keep that look.</td>
+<td>The look before themes: the indigo header, the accent user bubble, the status pill and the round launcher. Its buttons, days, tool permissions, choice chips and files have one corner, <code>8px</code> (<code>6px</code> on a delegated task), and <code>--ag-ui-control-radius</code> sets it for all of them. A card that asks has a grey line with the accent along its top edge, and a label a <code>5px</code> corner.</td>
+</tr>
+<tr>
+<td><code>code</code></td>
+<td>A dark terminal, in one scheme: monospace, a green accent, small corners, question cards with a green edge where their text starts, and labels written in brackets, <code>[Company]</code>, which a screen reader does not read out.</td>
 </tr>
 </tbody>
 </table>
@@ -3240,7 +3251,7 @@ and set a mid-tone accent, set <code>--ag-ui-on-accent</code> yourself. There is
 <h3 id="text-on-the-danger-colour">Text on the danger colour<a class="headerlink" href="#text-on-the-danger-colour" title="Permanent link">&para;</a></h3>
 <p><code>--ag-ui-on-danger</code> is the text on a filled danger button, such as the <em>Delete</em> that confirms. Unset,
 it is white in the light scheme and near-black (<code>#111111</code>) in the dark one, whose danger colour is a
-light red; <code>classic</code> has one danger colour and keeps white. Once you set <code>--ag-ui-danger</code> it is
+light red. Once you set <code>--ag-ui-danger</code> it is
 white in both schemes, so set <code>--ag-ui-on-danger</code> too when your danger colour is a light one. The
 count on an unread badge (<code>--ag-ui-badge-fg</code>) follows the same rule, and is white once you set
 <code>--ag-ui-badge-bg</code>. The filled button that confirms in the Skills, Routines and Connectors editors is
@@ -3252,8 +3263,8 @@ white in light and near-black in dark, so set <code>--ag-ui-on-danger</code> you
 colour of what is around it, so set <code>--ag-ui-on-accent</code>, <code>--ag-ui-on-danger</code> or <code>--ag-ui-badge-fg</code> as
 well.</p>
 <h3 id="the-accent-and-the-status-colours-as-text">The accent and the status colours as text<a class="headerlink" href="#the-accent-and-the-status-colours-as-text" title="Permanent link">&para;</a></h3>
-<p>The component also writes in the accent, the danger and the success colour: a link, <em>New chat</em>, <em>View raw</em>,
-<em>Delete</em>, a failed file, a status word or its mark. A brand's colour is often too pale for that on a light
+<p>The component also writes in the accent, the danger and the success colour: a link, <em>New chat</em> (under the default
+theme only), <em>View raw</em>, <em>Delete</em>, a failed file, a status word or its mark. A brand's colour is often too pale for that on a light
 panel, or too deep on a dark one. So when you set <code>--ag-ui-accent</code>, <code>--ag-ui-danger</code> or
 <code>--ag-ui-success</code>, the text takes a shade made from your colour, darker on a light panel and lighter on a
 dark one, that holds 4.5:1 on the panel and on a row under the pointer.</p>
@@ -3279,8 +3290,8 @@ dark one, that holds 4.5:1 on the panel and on a row under the pointer.</p>
 </ul>
 <p>It is computed with relative colour syntax, so the browsers without it (see <a href="#text-on-the-accent">the fallback</a>)
 draw your colour as text the way you gave it.</p>
-<p><code>classic</code> and <code>code</code> fill with one red, too dark for text on their dark panels, so they write in a lighter
-one: <code>#f87171</code> in <code>classic dark</code> and <code>#ff7b72</code> in <code>code</code>. <code>classic dark</code> writes its indigo as <code>#a5a0ff</code>.</p>
+<p><code>classic dark</code> and <code>code</code> each write and fill with one light red, <code>#f87171</code> and <code>#ff7b72</code>, with dark text
+on the fill. <code>classic dark</code> writes its indigo as <code>#a5a0ff</code>.</p>
 <p><code>classic</code> draws the light header and the launcher in the accent, so their text is picked from it, white or
 black, as on a filled button. If you set <code>--ag-ui-header-bg</code> or <code>--ag-ui-launcher-bg</code>, the text on it stays
 white until you set <code>--ag-ui-header-fg</code> or <code>--ag-ui-launcher-fg</code>. This needs a style query as well (Chrome
