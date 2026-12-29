@@ -175,8 +175,10 @@ export const LEDGER_STYLES: string = `
     [part~="a2ui-save-close"],
     [part~="a2ui-save-offer"]
   ) {
+  /* Smaller than the text around it, and a host's own size for that text still sets it. */
+  --_text-sm: var(--ag-ui-text-sm, 11px);
   font-family: var(--_code-font);
-  font-size: var(--_button-text);
+  font-size: var(--_text-sm);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -184,12 +186,14 @@ export const LEDGER_STYLES: string = `
 
 /* These took the card's own size, so a host's size for the chat still sets it. */
 :host([theme~="ledger"]) :is(.approval, .question) .skill-editor-btn {
-  font-size: var(--_answer-text);
+  --_font-size: var(--ag-ui-font-size, var(--ag-ui-text-md, 11px));
+  font-size: var(--_font-size);
 }
 
 :host([theme~="ledger"]) .confirm-btn {
+  --_text-xs: var(--ag-ui-text-xs, 11px);
   padding: 5px 12px;
-  font-size: var(--_confirm-text);
+  font-size: var(--_text-xs);
   border-color: var(--_line-strong);
 }
 
