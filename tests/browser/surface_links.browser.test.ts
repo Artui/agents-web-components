@@ -87,9 +87,9 @@ async function takeTabs(): Promise<string[]> {
     taken.add(targetId);
   }
   for (const { targetId } of opened) {
-    await session.send("Target.closeTarget", { targetId }).catch((error: unknown) => {
+    await session.send("Target.closeTarget", { targetId }).catch((error: { message?: string }) => {
       // Gone between the listing and the close, which is what closing it was for.
-      if (!String(error).includes("No target found")) {
+      if (!error.message?.includes("No target found")) {
         throw error;
       }
     });
