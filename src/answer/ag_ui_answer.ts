@@ -4,6 +4,7 @@ import {
   ANSWER_LOADED_EVENT,
   ANSWER_REGENERATED_EVENT,
   ANSWER_STOPPED_EVENT,
+  ANSWER_STORED_EVENT,
   ANSWER_STREAMING_EVENT,
   FEEDBACK_EVENT,
 } from "../constants.js";
@@ -52,7 +53,7 @@ interface AnswerBody {
 }
 
 /** A stored answer's body, its text read. */
-type KeptAnswer = AnswerBody & { readonly text: string };
+type StoredAnswer = AnswerBody & { readonly text: string };
 
 function stringOrNull(value: unknown): string | null {
   return typeof value === "string" ? value : null;
@@ -253,7 +254,7 @@ export class AgUiAnswer extends HTMLElement {
     return this.#messageId ?? this.#streamedId;
   }
 
-  /** When the shown answer was written, as the latest body sent it; null after a stream. */
+  /** When the shown answer was written, as the latest body sent it; null after a stream until `ag-ui-answer-stored`. */
   get generatedAt(): string | null {
     return this.#generatedAt;
   }
@@ -326,6 +327,10 @@ export class AgUiAnswer extends HTMLElement {
   disconnectedCallback(): void {
     this.#ready = false;
     this.#dropFooter();
+    if (this.#state === "done") {
+      // Only the stored answer's date is still awaited; an answer being written goes on.
+      this.#abort?.abort();
+    }
   }
 
   attributeChangedCallback(name: string, old: string | null, value: string | null): void {
@@ -503,7 +508,7 @@ export class AgUiAnswer extends HTMLElement {
       this.#degraded = false;
       this.#emit(ANSWER_STREAMING_EVENT);
     }
-    const text = await readAnswerStream(
+    const { text, closed } = await readAnswerStream(
       () => Promise.resolve(response),
       (partial, messageId) => {
         if (this.#current(attempt)) {
@@ -520,6 +525,26 @@ export class AgUiAnswer extends HTMLElement {
       { stallMs: readStallMs(this), signal: attempt.signal },
     );
     this.#show(text, attempt, true);
+    await closed;
+    await this.#takeStored(attempt);
+  }
+
+  /**
+   * One quiet GET for what only a body carries, the streamed answer's date and
+   * degraded mark. It waits for the response's close, since the server answers
+   * `running` until then. Anything but this run's stored answer changes nothing.
+   */
+  async #takeStored(attempt: Attempt): Promise<void> {
+    if (attempt.signal.aborted || this.#runId === null) {
+      return;
+    }
+    const stored = await this.#storedAnswer(attempt);
+    if (attempt.signal.aborted || stored?.run_id !== this.#runId) {
+      return;
+    }
+    this.#generatedAt = stringOrNull(stored.generated_at);
+    this.#degraded = stored.degraded === true;
+    this.#emit(ANSWER_STORED_EVENT);
   }
 
   #show(text: string, attempt: Attempt, streamed: boolean): void {
@@ -531,6 +556,8 @@ export class AgUiAnswer extends HTMLElement {
       this.#putActions();
       if (this.#ready) {
         this.#putFooter(!streamed);
+      } else {
+        this.#abort?.abort();
       }
       this.#emit(
         attempt.regenerate
@@ -562,7 +589,7 @@ export class AgUiAnswer extends HTMLElement {
     this.#streamedId = null;
     this.#body.replaceChildren();
     this.#draw();
-    const kept = attempt.regenerate ? await this.#keptAnswer(attempt) : null;
+    const kept = attempt.regenerate ? await this.#storedAnswer(attempt) : null;
     if (!this.#current(attempt)) {
       return;
     }
@@ -584,14 +611,16 @@ export class AgUiAnswer extends HTMLElement {
   }
 
   /**
-   * The stored answer after a failed regenerate, which django-ag-ui 0.104.0+
-   * keeps; null for an older server's 404, a running run, or a failed GET.
+   * The stored answer after a stream, or after a failed regenerate, which
+   * django-ag-ui 0.104.0+ keeps; null for a 404, a running run, or a failed GET.
    */
-  async #keptAnswer(attempt: Attempt): Promise<KeptAnswer | null> {
+  async #storedAnswer(attempt: Attempt): Promise<StoredAnswer | null> {
     try {
       const response = await this.#get(attempt);
       const body = (response.ok ? await response.json() : {}) as AnswerBody;
-      return body.status === "done" && typeof body.text === "string" ? (body as KeptAnswer) : null;
+      return body.status === "done" && typeof body.text === "string"
+        ? (body as StoredAnswer)
+        : null;
     } catch {
       return null;
     }

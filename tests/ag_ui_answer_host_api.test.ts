@@ -701,7 +701,7 @@ describe("<ag-ui-answer> generate()", () => {
     expect(element.open).toBe(true);
     expect(element.state).toBe("generating");
     await settled(element);
-    expect(requests()).toEqual([`POST ${ANSWER}`]);
+    expect(requests()[0]).toBe(`POST ${ANSWER}`);
     expect(posts()).toEqual([{ subject: "42" }]);
     expect(names()).toEqual([`${ANSWER_STREAMING_EVENT}:generating`, `${ANSWER_DONE_EVENT}:done`]);
   });

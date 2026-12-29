@@ -15,6 +15,13 @@ export interface AnswerRunIds {
   readonly runId: string | undefined;
 }
 
+/** A finished answer's text, and the end of the response that carried it. */
+export interface FinishedAnswer {
+  readonly text: string;
+  /** Resolves, and never rejects, once the response has closed, broken off or been aborted. */
+  readonly closed: Promise<void>;
+}
+
 /** How long a stream may go without an event, and the signal whose abort ends the watch. */
 export interface AnswerStreamOptions {
   /** Fail when no event arrives for this many milliseconds; unset watches nothing. */
@@ -28,7 +35,8 @@ export interface AnswerStreamOptions {
  *
  * A small SSE line reader, so the answer carries none of the protocol
  * packages. It is lenient where the client's verifier is strict: content
- * before its start draws, and nothing after the run finished is read. An HTTP
+ * before its start draws, and what follows the run's end is read only to find
+ * where the response closes, which can neither fail nor change the answer. An HTTP
  * error, a `RUN_ERROR`, a broken stream, or one that ends before
  * `RUN_FINISHED` rejects, so a cut connection never passes for an answer.
  * With `stallMs`, so does one that sends no event for that long: SSE comments,
@@ -39,7 +47,7 @@ export async function readAnswerStream(
   onText: (text: string, messageId: string) => void,
   onRun: (ids: AnswerRunIds) => void = () => undefined,
   { stallMs, signal }: AnswerStreamOptions = {},
-): Promise<string> {
+): Promise<FinishedAnswer> {
   const reply = await response();
   if (!reply.ok) {
     throw await httpError(reply);
@@ -105,18 +113,31 @@ export async function readAnswerStream(
           // The space after the colon is left in: JSON skips it.
           data.push(line.slice(5));
         } else if (line === "" && dispatch()) {
-          return last;
+          return { text: last, closed: untilClosed(reader) };
         }
       }
     }
     if (dispatch()) {
-      return last;
+      return { text: last, closed: untilClosed(reader) };
     }
     throw new Error("the answer's stream ended before its run finished");
+  } catch (error) {
+    await reader.cancel();
+    throw error;
   } finally {
     unwatch();
     signal?.removeEventListener("abort", unwatch);
-    await reader.cancel();
+  }
+}
+
+/** Read past the finished run to the response's end; an abort of its request ends it too. */
+async function untilClosed(reader: ReadableStreamDefaultReader<string>): Promise<void> {
+  try {
+    for (let done = false; !done; ) {
+      done = (await reader.read()).done;
+    }
+  } catch {
+    // The answer was whole before the connection broke.
   }
 }
 

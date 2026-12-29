@@ -39,9 +39,37 @@ function chunked(
     );
 }
 
+/** django-ag-ui's `_HEARTBEAT_COMMENT` (agent/heartbeat_stream.py), sent while a run is quiet. */
+const HEARTBEAT = ": django-ag-ui heartbeat\n\n";
+
+/** A stream the test writes into, and closes or breaks itself. */
+interface Live {
+  readonly response: () => Promise<Response>;
+  push(text: string): void;
+  close(): void;
+  fail(error: Error): void;
+}
+
+function open(): Live {
+  const encoder = new TextEncoder();
+  let source: ReadableStreamDefaultController<Uint8Array> | undefined;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      source = controller;
+    },
+  });
+  const reply = new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+  return {
+    response: async () => reply,
+    push: (text) => source?.enqueue(encoder.encode(text)),
+    close: () => source?.close(),
+    fail: (error) => source?.error(error),
+  };
+}
+
 async function read(response: () => Promise<Response>): Promise<{ text: string; seen: string[] }> {
   const seen: string[] = [];
-  const text = await readAnswerStream(response, (partial) => seen.push(partial));
+  const { text } = await readAnswerStream(response, (partial) => seen.push(partial));
   return { text, seen };
 }
 
@@ -49,7 +77,7 @@ describe("readAnswerStream", () => {
   it("resolves the last assistant message of a recorded run, reporting it as it grows", async () => {
     const seen: string[] = [];
     const body = recorded.postStream.body;
-    const text = await readAnswerStream(
+    const { text } = await readAnswerStream(
       async () => new Response(body, { headers: { "Content-Type": "text/event-stream" } }),
       (partial) => seen.push(partial),
     );
@@ -59,7 +87,7 @@ describe("readAnswerStream", () => {
   });
 
   it("skips text that is not the assistant's", async () => {
-    const text = await readAnswerStream(
+    const { text } = await readAnswerStream(
       sse([
         STARTED,
         { type: "TEXT_MESSAGE_START", messageId: "u", role: "user" },
@@ -77,7 +105,7 @@ describe("readAnswerStream", () => {
 
   it("never takes a user message that follows the assistant's for the answer", async () => {
     const seen: string[] = [];
-    const text = await readAnswerStream(
+    const { text } = await readAnswerStream(
       sse([
         STARTED,
         { type: "TEXT_MESSAGE_START", messageId: "a", role: "assistant" },
@@ -205,21 +233,43 @@ describe("readAnswerStream", () => {
     ).rejects.toThrow(/^HTTP 400: \{"a": 1\}$/);
   });
 
-  it("cancels the body's source once the run has finished", async () => {
-    const encoder = new TextEncoder();
-    let cancelled = false;
+  it("gives the answer when its run finishes, and says when the response has closed", async () => {
+    const live = open();
+    const reading = readAnswerStream(live.response, () => undefined);
+    live.push(frame(STARTED) + frame(START_A) + frame(said("whole")) + frame(FINISHED));
+    const { text, closed } = await reading;
+    expect(text).toBe("whole");
+    let ended = false;
+    void closed.then(() => {
+      ended = true;
+    });
+    live.push(HEARTBEAT);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(ended).toBe(false);
+    live.close();
+    await closed;
+  });
+
+  it("cancels the body's source when the run failed", async () => {
+    const cancel = vi.fn();
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(encoder.encode(frame(STARTED) + frame(FINISHED)));
+        controller.enqueue(new TextEncoder().encode(frame({ type: "RUN_ERROR", message: "down" })));
       },
-      cancel() {
-        cancelled = true;
-      },
+      cancel,
     });
-    await read(
-      async () => new Response(body, { headers: { "Content-Type": "text/event-stream" } }),
-    );
-    expect(cancelled).toBe(true);
+    await expect(read(async () => new Response(body))).rejects.toThrow("down");
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a finished answer when the connection breaks after it", async () => {
+    const live = open();
+    const reading = readAnswerStream(live.response, () => undefined);
+    live.push(frame(STARTED) + frame(START_A) + frame(said("whole")) + frame(FINISHED));
+    const { text, closed } = await reading;
+    expect(text).toBe("whole");
+    live.fail(new TypeError("network error"));
+    await expect(closed).resolves.toBeUndefined();
   });
 
   it("rejects an aborted request, before or during the response", async () => {
@@ -353,22 +403,6 @@ describe("readAnswerStream", () => {
   });
 });
 
-/** django-ag-ui's `_HEARTBEAT_COMMENT` (agent/heartbeat_stream.py), sent while a run is quiet. */
-const HEARTBEAT = ": django-ag-ui heartbeat\n\n";
-
-/** A stream the test writes into, and never closes. */
-function open(): { response: () => Promise<Response>; push: (text: string) => void } {
-  const encoder = new TextEncoder();
-  let push: (text: string) => void = () => undefined;
-  const body = new ReadableStream<Uint8Array>({
-    start(controller) {
-      push = (text) => controller.enqueue(encoder.encode(text));
-    },
-  });
-  const reply = new Response(body, { headers: { "Content-Type": "text/event-stream" } });
-  return { response: async () => reply, push: (text) => push(text) };
-}
-
 describe("readAnswerStream with stallMs", () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -403,7 +437,7 @@ describe("readAnswerStream with stallMs", () => {
     }
     await vi.advanceTimersByTimeAsync(999);
     stream.push(frame(FINISHED));
-    await expect(reading).resolves.toBe("abc");
+    await expect(reading).resolves.toMatchObject({ text: "abc" });
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -421,7 +455,7 @@ describe("readAnswerStream with stallMs", () => {
     abort.abort();
     expect(vi.getTimerCount()).toBe(0);
     stream.push(frame(FINISHED));
-    await expect(reading).resolves.toBe("");
+    await expect(reading).resolves.toMatchObject({ text: "" });
   });
 
   it("still rejects at once on a clean end or a cut body before the run finished", async () => {
