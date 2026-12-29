@@ -179,7 +179,8 @@ describe.each(OTHER_THEMES)("theme '%s'", (theme) => {
     const deny = looks(one(approval, ".approval-btn--deny"));
     const corner = ownCorner(theme) ?? "8px";
     expect([deny.radius, deny.text.split(" ")[0]]).toEqual([corner, "600"]);
-    expect(looks(one(approval, ".approval-mode")).text.split(" ")[0]).toBe("400");
+    const mode = looks(one(approval, ".approval-mode")).text.split(" ")[0];
+    expect(mode).toBe(theme === "ledger" ? "600" : "400");
     const above = await composing({ theme });
     expect(looks(one(above, ".attachment-chip--ready")).line).toBe(
       `1px solid ${colour(above, "--_border")}`,

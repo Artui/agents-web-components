@@ -1,4 +1,5 @@
-// The ledger theme's structure: rules, square corners, serif and monospace.
+// The ledger theme's structure: rules, square corners, serif and monospace, and buttons and
+// labels in monospace capitals.
 export const LEDGER_STYLES: string = `
 /* ── Ledger ──────────────────────────────────────────────────────────────
    Structure only; the tokens are in ledger_tokens. Serif for what the
@@ -47,9 +48,15 @@ export const LEDGER_STYLES: string = `
   align-self: stretch;
   max-width: 100%;
   margin-top: 6px;
-  padding: 2px 0 2px 12px;
-  border-left: 2px solid var(--_fg);
+  padding-block: 2px;
+  padding-inline: 12px 0;
+  border-inline-start: 2px solid var(--_fg);
   font-weight: 500;
+}
+
+/* The small corner of a bubble's tail would bend the line, which is on that side here. */
+:host([theme~="ledger"]) .message--user:dir(rtl) {
+  border-bottom-right-radius: var(--_msg-radius);
 }
 
 :host([theme~="ledger"]) .message--user + .answer,
@@ -140,28 +147,114 @@ export const LEDGER_STYLES: string = `
   color: var(--_fg);
 }
 
-:host([theme~="ledger"]) .confirm {
+/* Every card that asks is one card. */
+:host([theme~="ledger"]) :is(.approval, .question, .confirm) {
   border: 1px solid var(--_fg);
-  border-left: 3px solid var(--_accent);
+  border-inline-start: 3px solid var(--_accent);
   border-radius: 2px;
   padding: 10px 12px;
   gap: 10px;
   background: var(--_bg);
 }
 
-:host([theme~="ledger"]) .confirm-btn {
-  border-radius: var(--_control-radius, 2px);
-  padding: 5px 12px;
+:host([theme~="ledger"]) :is(.approval, .question)[data-resolved] {
+  border-color: var(--_border);
+}
+
+/* What a person presses is lettered as the header's title is. The strings stay as they are
+   written, so only the sheet makes them capitals. */
+:host([theme~="ledger"])
+  :is(
+    .skill-editor-btn,
+    .mcp-app-view-exit,
+    .run-notice-undo,
+    .model-file-download,
+    [part~="a2ui-button-control"],
+    [part~="a2ui-save-button"],
+    [part~="a2ui-save-submit"],
+    [part~="a2ui-save-close"],
+    [part~="a2ui-save-offer"]
+  ) {
   font-family: var(--_code-font);
-  font-size: var(--_text-xs);
+  font-size: var(--_button-text);
   font-weight: 600;
-  text-transform: uppercase;
   letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* These took the card's own size, so a host's size for the chat still sets it. */
+:host([theme~="ledger"]) :is(.approval, .question) .skill-editor-btn {
+  font-size: var(--_answer-text);
+}
+
+:host([theme~="ledger"]) .confirm-btn {
+  padding: 5px 12px;
+  font-size: var(--_confirm-text);
   border-color: var(--_line-strong);
 }
 
 :host([theme~="ledger"]) .confirm-btn--confirm {
   border-color: var(--_accent);
+}
+
+/* Picked rather than pressed: monospace, in the letters they are written in. */
+:host([theme~="ledger"]) :is(.routine-day, .connector-seg-btn),
+:host([theme~="ledger"]) [data-display="chips"] [part~="a2ui-choice-picker-option"] {
+  font-family: var(--_code-font);
+}
+
+:host([theme~="ledger"]) :is(.routine-day, .connector-seg),
+:host([theme~="ledger"]) [data-display="chips"] [part~="a2ui-choice-picker-option"] {
+  border-radius: var(--_control-radius);
+}
+
+/* A field has the stronger line, unless the host set one. The alias changes and not the line, so
+   that a refused field stays red and the one in focus keeps the accent. */
+:host([theme~="ledger"])
+  :is(
+    .approval-field-input,
+    .approval-args,
+    .question-input,
+    .subagent-reply-input,
+    .drawer-rename-input,
+    .drawer-filter,
+    [part~="a2ui-text-field-input"],
+    [part~="a2ui-choice-picker-filter"],
+    [part~="a2ui-save-input"]
+  ),
+:host([theme~="ledger"]) :is(.skill-field, .skill-form) :is(input, textarea, select) {
+  --_border: var(--ag-ui-border, var(--_line-strong));
+  border-radius: 2px;
+}
+
+:host([theme~="ledger"]) :is(.attachment-chip, .routine-confirm),
+/* A card in a step group has the group's edges and no corner of its own. */
+:host([theme~="ledger"]) .tool-call:not(.tool-group .tool-call) {
+  border-radius: 2px;
+}
+
+/* The ones a public radius already drives keep reading it. */
+:host([theme~="ledger"]) :is(.connect-row, .drawer-filter) {
+  --_radius: var(--ag-ui-radius, 2px);
+  border-radius: var(--_radius);
+}
+
+:host([theme~="ledger"]) :is(.drawer-new, .connect-row-button) {
+  --_control-radius: var(--ag-ui-control-radius, var(--ag-ui-radius, 2px));
+}
+
+:host([theme~="ledger"]) :is(.mcp-app-view-exit, .run-notice-undo, .model-file-download) {
+  --_radius: var(--ag-ui-radius, var(--_control-radius));
+}
+
+/* The clear line stays, for a page that colours it and for forced colours. */
+:host([theme~="ledger"]) :is(.skill-row-scope, .connector-tag, .routine-destructive) {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-family: var(--_code-font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 :host([theme~="ledger"]) .launcher {

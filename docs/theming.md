@@ -71,7 +71,8 @@ alone on a page. These tokens move it, under every theme:
 Under every theme a filled button is the main action, a hairline the other ones, a red outline one
 that takes something away, and a red fill the button that confirms it. An action repeated on every
 row has no line. A label (a skill's scope, a connector's tag) is a soft wash with no line, except under
-`code`, which gives it no fill and writes it in brackets. A label and a day you can pick are fully
+`code`, which gives it no fill and writes it in brackets, and under `ledger`, which gives it no fill and
+writes it in monospace capitals. A label and a day you can pick are fully
 round, unless the theme has a corner of its own for them. A chosen day or tool permission is filled with
 `--ag-ui-accent`, and the editors' checkboxes take it too. Under the pointer a button, a day, a tool
 permission and a choice chip get a soft wash in their own text colour.
@@ -121,7 +122,7 @@ The built-in themes:
 | --- | --- |
 | `quiet` | The default. Neutral graphite on white, no bubble for the agent's turn, hairlines, status as an icon. Set one brand accent and the user's turn, the send button and the links follow it. |
 | `soft` | Rounded and tinted: surfaces and cards mixed from the accent, pill buttons and chips, a deep frame shadow. Violet by default. |
-| `ledger` | Dense and editorial: paper and ink, square corners, serif for what the agent says and monospace for the chrome. |
+| `ledger` | Dense and editorial: paper and ink, square corners, serif for what the agent says and monospace for the chrome. Buttons and labels are in monospace capitals, which the stylesheet makes of your strings, and a card that asks has a line in the text colour with the accent along the edge its text starts at. `--ag-ui-control-radius` sets the corner of its buttons, days, tool permissions and choice chips. |
 | `classic` | The look before themes: the indigo header, the accent user bubble, the status pill and the round launcher. Its buttons, days, tool permissions, choice chips and files have one corner, `8px` (`6px` on a delegated task), and `--ag-ui-control-radius` sets it for all of them. A card that asks has a grey line with the accent along its top edge, and a label a `5px` corner. |
 | `code` | A dark terminal, in one scheme: monospace, a green accent, small corners, question cards with a green edge where their text starts, and labels written in brackets, `[Company]`, which a screen reader does not read out. |
 

@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The `ledger` theme is square and in monospace capitals throughout.** Only its confirm card was; its other buttons
+  were rounded and in normal letters. A `ledger` host will notice:
+
+  - Every text button has 2px corners and 11px semi-bold monospace capitals, those of a generated card, *Save as a
+    widget* and an MCP App's *Exit* included. The capitals come from the stylesheet, so the strings have not changed. A
+    label is wider for it: a long one wraps inside its card, and a footer's buttons may take a second line.
+  - An approval and a question look as the confirm card did: a line in the text colour, a 3px edge in the accent, 2px
+    corners. The line turns grey once the card is answered.
+  - Days, tool permissions, choice chips, files, tool cards and fields have 2px corners. Days, tool permissions and
+    choice chips are in monospace, in normal letters. Fields have a darker line, also the ones of the drawer.
+  - A label (a skill's scope, a connector's tag, *Destructive*) is written in monospace capitals, with no fill.
+
+  Host opt-in: none. Every token, part, slot and string keeps its name, and a `::part()` rule still wins.
+  `--ag-ui-control-radius` now also sets the corner of the days, tool permissions and choice chips, and `--ag-ui-radius`
+  still rounds *New chat*, *Connect*, *Exit* and the drawer's filter. The type tokens a host sets still size the text of
+  the buttons, and `--ag-ui-border` still colours the line of a field. The buttons are now in `--ag-ui-code-font`, not in
+  `--ag-ui-font`, and the line of the approval and question cards is `--ag-ui-fg`, no longer `--ag-ui-accent`. A page
+  that wants normal letters back on a button sets `text-transform: none` on its part:
+  [Themes](https://artui.github.io/agents-web-components/theming/#themes).
+
+### Fixed
+
+- **On a right-to-left page the `ledger` theme draws its accent edge and the line of the reader's message where the text
+  starts.** Both stayed on the left. Host opt-in: none.
+
 ## [0.81.0] — 2026-12-28
 
 ### Changed
