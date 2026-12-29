@@ -105,6 +105,13 @@ const HOST_STYLES = `
   opacity: 0.85;
 }
 
+@media (pointer: coarse) {
+  :host {
+    --_control-size-sm: var(--ag-ui-control-size-sm, 44px);
+    --_control-size-md: var(--ag-ui-control-size-md, 44px);
+  }
+}
+
 .header-btn:hover {
   opacity: 1;
   background: var(--_header-btn-hover);

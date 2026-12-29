@@ -178,12 +178,6 @@ textarea[part~="a2ui-text-field-input"] {
 [part^="a2ui-"][hidden] {
   display: none;
 }
-@media (pointer: coarse) {
-  [part~="a2ui-button-control"],
-  [data-display="chips"] [part~="a2ui-choice-picker-option"] {
-    min-height: 44px;
-  }
-}
 @media (forced-colors: active) {
   [data-variant="primary"] > [part~="a2ui-button-control"]:not(:disabled),
   [data-display="chips"] [part~="a2ui-choice-picker-option"][data-selected] {${FORCED_CHOSEN}

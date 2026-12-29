@@ -52,6 +52,12 @@ button.routine-last {
   cursor: pointer;
 }
 
+@media (pointer: coarse) {
+  button.routine-last {
+    min-height: var(--_control-size-sm);
+  }
+}
+
 .routine-buttons .skill-editor-btn {
   padding: 4px 8px;
 }

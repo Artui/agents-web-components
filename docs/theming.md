@@ -63,9 +63,9 @@ alone on a page. These tokens move it, under every theme:
 
 | Token | Default | What it sets |
 | --- | --- | --- |
-| `--ag-ui-control-size-sm` | `24px` | The least height of a small control: a day of the week, a connector tool's choice, *Steer*, *Answer*, *Cancel* and *Stop* on a delegated task, and the buttons of a pill in `<ag-ui-threads>` |
-| `--ag-ui-control-size-md` | `30px` | The least height of a button in a row, a question or a footer, of *Connect* in the transcript, of *Resume* and *Fork*, of a starter, a file and a queued message above the composer, of the buttons of a saved widget, an answer and a conversation's row, and of a button and a choice chip on an A2UI surface |
-| `--ag-ui-control-size-lg` | `36px` | The least height of a button that answers a question: on an approval, a confirmation or a question in the chat, in the inbox, and in what a saved widget asks |
+| `--ag-ui-control-size-sm` | `24px`; 44px on touch | The least height of a small control: a day of the week, a connector tool's choice, *Steer*, *Answer*, *Cancel* and *Stop* on a delegated task, and the buttons of a pill in `<ag-ui-threads>` |
+| `--ag-ui-control-size-md` | `30px`; 44px on touch | The least height of a button in a row, a question or a footer, of *Connect* in the transcript, of *Resume* and *Fork*, of a starter, a file and a queued message above the composer, of the buttons of a saved widget, an answer and a conversation's row, and of a button and a choice chip on an A2UI surface |
+| `--ag-ui-control-size-lg` | `36px`; 44px on touch | The least height of a button that answers a question: on an approval, a confirmation or a question in the chat, in the inbox, and in what a saved widget asks |
 | `--ag-ui-control-radius` | two thirds of `--ag-ui-radius` (`8px`) | The corner of those buttons, under every theme. Unset, `classic`, `code`, `soft` and `ledger` each keep a corner of their own |
 
 Under every theme a filled button is the main action, a hairline the other ones, a red outline one
@@ -93,8 +93,14 @@ theme, a hairline, and a darker one where the button lies on a wash: in the ques
 of the thread list, and in the rows of the checkpoint menu.
 
 The sizes are a `min-height`, so a `::part()` rule that makes one of these buttons shorter sets
-`min-height` as well as `padding`. On a touch screen the buttons of a widget, and the buttons and
-choice chips of an A2UI surface, are at least 44px whatever the tokens say.
+`min-height` as well as `padding`.
+
+On a touch screen (`pointer: coarse`) each of the three is 44px by default, under every theme, so
+every button with words on it, every day and every tool permission is at least that tall. The ones
+that are as tall as their words for a mouse (*View raw*, *Thoughts*, *Finished*, *Undo*, *Copy* on a
+block of code) take a size there too. The text and the space between the buttons stay, and so do the
+labels. A token you set is your size for a mouse and for a finger alike; to set it for a mouse only,
+put it in `@media (pointer: fine)`.
 
 ## Themes
 

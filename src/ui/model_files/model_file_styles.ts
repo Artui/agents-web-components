@@ -77,4 +77,10 @@ export const MODEL_FILE_STYLES: string = `
 .model-file-download:hover {
   background: var(--_hover);
 }
+
+@media (pointer: coarse) {
+  .model-file-download {
+    min-height: var(--_control-size-md);
+  }
+}
 `;

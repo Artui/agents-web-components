@@ -46,6 +46,12 @@ const OFFER_CSS = `
   box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
 }
 
+@media (pointer: coarse) {
+  .ag-ui-quote-offer {
+    min-height: var(--ag-ui-control-size-md, 44px);
+  }
+}
+
 .ag-ui-quote-offer[data-below="true"] {
   transform: translate(-50%, 0);
 }

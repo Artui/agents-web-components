@@ -29,6 +29,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that wants normal letters back on a button sets `text-transform: none` on its part:
   [Themes](https://artui.github.io/agents-web-components/theming/#themes).
 
+- **On a touch screen every button with words on it, every day and every tool permission is 44px tall.** They were 24px
+  to 36px, or as tall as their words, in the chat and its editors, the inbox, the thread list and an answer. It holds
+  under every theme, the default one included. What a host will notice on a phone:
+
+  - Cards, footers and rows of buttons are taller, and the buttons of a delegated task or a connector may take a second
+    line. The text, the space between the buttons and the labels stay as they were. With a mouse nothing changes.
+  - `--ag-ui-control-size-sm`, `--ag-ui-control-size-md` and `--ag-ui-control-size-lg` are 44px by default there. A page
+    that sets one keeps its own value, on touch too.
+  - **That now goes for a saved widget and an A2UI surface as well.** Their buttons and choice chips were 44px on touch
+    whatever the tokens said, so a page that sets a smaller size gets smaller ones there than before.
+
+  Host opt-in: none. To keep a size for a mouse only, set the token inside `@media (pointer: fine)`:
+  [Control sizes](https://artui.github.io/agents-web-components/theming/#control-sizes).
+
 ### Fixed
 
 - **On a right-to-left page the `ledger` theme draws its accent edge and the line of the reader's message where the text
