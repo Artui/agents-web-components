@@ -94,9 +94,12 @@ const PATHS = [
   { path: "/message", binding: "frozen" },
 ];
 const NAMES = ["mark_paid", "send_reminders", "match_transfer", "archive"];
+/** A page of this site's, which the widget opens by a link and by a button's `openUrl`. */
+const LEDGER = `${process.env.DEMO_BASE ?? ""}/ledger/`;
 /** The small live widget with nothing frozen, whose share the server refuses for its button. */
 const REMINDER_COMPONENTS = [
-  { id: "root", component: "Column", children: ["waiting", "owing", "remind"] },
+  { id: "root", component: "Column", children: ["waiting", "owing", "buttons", "ledger"] },
+  { id: "buttons", component: "Row", children: ["remind", "open"] },
   text("waiting", format("Invoices waiting to be paid: ${/waiting}")),
   {
     id: "owing",
@@ -111,6 +114,9 @@ const REMINDER_COMPONENTS = [
     ],
   },
   ...button("remind", "Send reminders", "send_reminders", { message: "Your invoice is due." }),
+  { id: "open", component: "Button", child: "open-label", action: { functionCall: { "@call": "openUrl", args: { url: LEDGER } } } },
+  { id: "open-label", component: "Text", text: "Open the ledger" },
+  text("ledger", `Each is in [the ledger](${LEDGER}).`, "caption"),
 ];
 /** The rows of its table: the ids are not among its columns, so no export has them. */
 const OWING = [

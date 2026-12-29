@@ -232,6 +232,22 @@ function mount(pathname, restart) {
       { signal },
     );
   }
+  // The same event from a surface, by a link or by a button's openUrl.
+  if (on("a2ui")) {
+    chat.addEventListener(
+      "ag-ui-link",
+      (event) => {
+        const { href } = event.detail;
+        const own = $("a2ui-route").checked && new URL(href).origin === location.origin;
+        if (own) {
+          event.preventDefault();
+        }
+        console.log("ag-ui-link", event.detail);
+        $("a2ui-link-out").textContent = `${own ? "cancelled" : "let through"}: ${href}`;
+      },
+      { signal },
+    );
+  }
   const HOST_CONTENT = [
     ["hc-subtitle", () => {
       const line = document.createElement("span");

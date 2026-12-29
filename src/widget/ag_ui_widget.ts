@@ -29,6 +29,7 @@ import { nearestLocale } from "../ui/nearest_locale.js";
 import { includeOf } from "../ui/place/include_of.js";
 import type { WidgetReference } from "../ui/place/widget_reference.js";
 import type { ToolPayload, ToolPayloadFormatter } from "../ui/progress/tool_call_card.js";
+import { interceptLinks } from "../ui/transcript/intercept_links.js";
 import { applyOutcomes } from "./apply_outcomes.js";
 import { consentCard } from "./consent_card.js";
 import { ExportControl } from "./export_control.js";
@@ -182,7 +183,8 @@ interface Place {
  * `blockRemoteImages` of `registerA2ui`.
  *
  * Each `ag-ui-widget-*` event bubbles and is composed, and carries no data of
- * the widget's.
+ * the widget's. A click on a link in the surface, and its `openUrl`, fire
+ * `ag-ui-link` first, which a host cancels to route its own pages.
  */
 export class AgUiWidget extends HTMLElement {
   static readonly observedAttributes: string[] = [
@@ -352,6 +354,8 @@ export class AgUiWidget extends HTMLElement {
       },
       { capture: true },
     );
+    // Not the whole root: a link in what the host drew on a question is the host's.
+    interceptLinks(this.#surface, this, () => null);
     this.#clear();
   }
 

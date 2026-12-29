@@ -28,7 +28,7 @@ element draws each stored answer. The consumer is `AgUiAnswer` in
 
 A `400` (no `subject`) and a `404` (unknown skill or subject, or a subject the caller may not
 read) are `{"error": "..."}`. The streams are AG-UI event streams; the element reads `RUN_STARTED`'s `threadId` and `runId`
-and the assistant's `TEXT_MESSAGE_*` text, and stops at `RUN_FINISHED`; a `RUN_ERROR` or a stream
+and the assistant's `TEXT_MESSAGE_*` text, and the answer is whole at `RUN_FINISHED`; a `RUN_ERROR` or a stream
 cut short fails it.
 
 ## How the element walks the routes

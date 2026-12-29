@@ -970,6 +970,26 @@ adds nothing to export and the console says why.
 A component that offers nothing adds nothing. The built-in List is one: it has no column names, so a table drawn
 with it cannot be exported.
 
+## Links
+
+A click on a link in a widget, and a button that calls `openUrl`, open a new tab. Each first fires the
+cancelable `ag-ui-link`, the event the chat fires for [a link in an answer](messages.md#links-in-an-answer),
+with the resolved `href` and a `messageId` of `null`. Cancel it to open a page of your own in place:
+
+```js
+document.addEventListener("ag-ui-link", (event) => {
+  const url = new URL(event.detail.href);
+  if (url.origin === location.origin) {
+    event.preventDefault();
+    router.push(url.pathname + url.search + url.hash);
+  }
+});
+```
+
+It fires on the `<ag-ui-widget>` and bubbles through a list around it. A link of your own beside the
+surface, in a [mark](#your-own-mark-on-a-shared-card), the content of an empty list or what
+`formatToolPayload` draws on a question, fires nothing.
+
 ## Events
 
 Each bubbles and crosses shadow roots, so one listener on the document hears every widget. None

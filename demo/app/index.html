@@ -1468,6 +1468,13 @@
             <label class="ctl" title="The html element's lang, which dates and numbers follow: the page reloads"
               ><span>Page language</span> <select class="page-lang"></select
             ></label>
+            <label class="ctl check" title="Cancels ag-ui-link for a link to this site"
+              ><span>This page opens its own links</span> <input type="checkbox" id="a2ui-route" checked
+            /></label>
+            <div class="ctl wide">
+              <span>ag-ui-link</span>
+              <output id="a2ui-link-out">-</output>
+            </div>
           </div>
         </div>
         <div class="notes">
@@ -1511,6 +1518,12 @@
               <em>Block remote images</em>: the conversation comes back without the red one and
               nothing is asked for it, and a new one draws without it too. The green one, from this
               site, stays. At a LAN address the red one has no server behind it and shows as broken.
+            </li>
+            <li>
+              <strong>Links and openUrl.</strong> <em>Links and openUrl</em> draws a link and a button
+              for a page of this site, and the same for another site. With <em>This page opens its own
+              links</em> ticked, the first two open no tab: the line above says what was cancelled.
+              Clear it and each opens a tab (a 404 here: the demo has no such page). The other site's always do.
             </li>
             <li>
               <strong>The server's cap.</strong> Tick <em>The server caps context</em> and send any prompt: the

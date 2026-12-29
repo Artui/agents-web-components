@@ -53,6 +53,18 @@ describe("interceptLinks", () => {
     expect(details).toEqual([]);
   });
 
+  it("leaves a click that is already cancelled, and a link that downloads, alone", () => {
+    const cancelled = mount(null);
+    cancelled.link.addEventListener("click", (event) => event.preventDefault());
+    const download = mount(null);
+    download.link.download = "orders.csv";
+
+    click(cancelled.link);
+
+    expect(click(download.link).defaultPrevented).toBe(false);
+    expect([...cancelled.details, ...download.details]).toEqual([]);
+  });
+
   it("ignores a click on anything but a link, and one dispatched on a text node", () => {
     const { root, link, details } = mount("m1");
     const text = link.firstChild as Text;

@@ -17,6 +17,7 @@ export function functionContext(
       return fn(args, context);
     },
     userActivation,
+    surface: document.createElement("div"),
     locale,
   };
   return context;
