@@ -242,17 +242,17 @@ Read-only properties; each reads the latest JSON body, and a change of `src`, `s
 | --- | --- |
 | `threadId` | The answer's thread (`thread_id`), or the stream's `RUN_STARTED` thread; `null` before either. |
 | `runId` | The run that wrote it: the body's `run_id` when the server sends one (django-ag-ui 0.102.0 and later do); once a stream opens, that stream's `RUN_STARTED` run, or `null` if it names none. |
-| `messageId` | The answer's message, the body's `message_id` when the server sends one (0.102.0 and later, once the answer is done); `null` otherwise, and after a stream. |
+| `messageId` | The answer's message: the body's `message_id` when the server sends one (0.102.0 and later, once the answer is done), or the id the stream announced, which django-ag-ui stores the answer under. While a stream writes it is the latest message's. `null` before either, and after a stream that failed. |
 | `generatedAt` | When it was written, the body's `generated_at` as sent (an ISO 8601 string); `null` after a stream. |
 | `degraded` | Whether a tool call of the run that wrote it failed. |
 | `canRegenerate` | Whether this reader may regenerate; `true` until a body says otherwise. |
 
 A stream opening is a new answer, so it clears `runId`, `messageId`, `generatedAt` and
-`degraded`, and `runId` takes the stream's run. Nothing re-reads the stored body after a stream:
-the state is `done`, and an open only GETs from `idle`, `failed` or `empty`, so `generatedAt`,
-`messageId` and `degraded` stay `null`, `null` and `false` until a change of `src`, `skill`,
-`subject` or `version` resets the element. A failed regenerate is the exception: the kept
-answer's body sets them again.
+`degraded`; `runId` then takes the stream's run and `messageId` the message it writes. The date
+and the degraded mark come only in a body, and nothing re-reads the stored one after a stream:
+the state is `done`, and an open only GETs from `idle`, `failed` or `empty`, so `generatedAt` and
+`degraded` stay `null` and `false` until a change of `src`, `skill`, `subject` or `version` resets
+the element. A failed regenerate is the exception: the kept answer's body sets every field again.
 
 ## Authenticating
 
@@ -339,8 +339,8 @@ and lays out as before.
 </ag-ui-answer>
 ```
 
-`renderMessageFooter(message)` gets a `FooterMessage`: `id` (the body's `message_id`, or
-`undefined` after a stream), `content` (the answer's markdown), `metadata` (always
+`renderMessageFooter(message)` gets a `FooterMessage`: `id` (the element's `messageId`, or
+`undefined` when it is `null`), `content` (the answer's markdown), `metadata` (always
 `undefined` here) and `restored` (`true` for a stored answer, and for a footer drawn again on
 reconnect; `false` for one streamed just now). It returns a node or `null`. Keep it pure, as
 the chat's contract asks: the element draws it again when it is moved in the document. Undo

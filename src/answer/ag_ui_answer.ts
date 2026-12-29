@@ -134,7 +134,7 @@ export class AgUiAnswer extends HTMLElement {
   #threadId: string | null = null;
   #runId: string | null = null;
   #messageId: string | null = null;
-  /** The streamed assistant message's id, which a rating is filed under; {@link messageId} stays the body's. */
+  /** The id the stream announced for its latest assistant message, until a body names one. */
   #streamedId: string | null = null;
   #generatedAt: string | null = null;
   #degraded = false;
@@ -187,7 +187,7 @@ export class AgUiAnswer extends HTMLElement {
     this.#body = document.createElement("div");
     this.#body.className = "body";
     this.#body.setAttribute("part", "body");
-    interceptLinks(this.#body, this, () => this.#messageId ?? this.#streamedId);
+    interceptLinks(this.#body, this, () => this.messageId);
     this.#status = document.createElement("p");
     this.#status.className = "status";
     this.#status.setAttribute("part", "status");
@@ -248,9 +248,9 @@ export class AgUiAnswer extends HTMLElement {
     return this.#runId;
   }
 
-  /** The answer's message, from a body's `message_id` when it sends one; null after a stream. */
+  /** The answer's message: a body's `message_id`, or the one a stream is writing or wrote; null before either. */
   get messageId(): string | null {
-    return this.#messageId;
+    return this.#messageId ?? this.#streamedId;
   }
 
   /** When the shown answer was written, as the latest body sent it; null after a stream. */
@@ -559,6 +559,7 @@ export class AgUiAnswer extends HTMLElement {
     }
     this.#state = "failed";
     this.#rereading = attempt.regenerate;
+    this.#streamedId = null;
     this.#body.replaceChildren();
     this.#draw();
     const kept = attempt.regenerate ? await this.#keptAnswer(attempt) : null;
@@ -642,7 +643,7 @@ export class AgUiAnswer extends HTMLElement {
     const note = this.#answerNote();
     let drawn: Node | null = null;
     try {
-      const message = { id: this.#messageId ?? undefined, content: text, metadata: undefined };
+      const message = { id: this.messageId ?? undefined, content: text, metadata: undefined };
       drawn = this.renderMessageFooter?.({ ...message, restored }) ?? null;
     } catch (error) {
       console.warn("ag-ui-answer: render failed for message footer", error);
@@ -679,7 +680,7 @@ export class AgUiAnswer extends HTMLElement {
       (this.getAttribute("data-message-actions") ?? "").split(",").map((token) => token.trim()),
     );
     const threadId = this.#threadId;
-    const messageId = this.#messageId ?? this.#streamedId;
+    const messageId = this.messageId;
     const runId = this.#runId;
     const copyable = enabled.has("copy");
     const rateable = enabled.has("feedback") && threadId !== null && messageId !== null;

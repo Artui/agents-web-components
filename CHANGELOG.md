@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **An answer that was just streamed has its message id.** After a stream, `<ag-ui-answer>`'s `messageId` was `null`
+  and `renderMessageFooter` got no `id`, although `ag-ui-link` and `ag-ui-feedback` already named the message. Both now
+  give the id the stream announced, which is the one a later load of the stored answer gives:
+  [Answer fields](https://artui.github.io/agents-web-components/answer/#answer-fields).
+
+  Host opt-in: none, and no request is added. A host that took a `null` `messageId`, or a footer with no `id`, to mean
+  that the answer was streamed reads the footer's `restored` instead. `messageId` is also set while the answer is
+  written, and is `null` again if the stream fails. `generatedAt` and `degraded` are still `null` and `false` after a
+  stream.
+
 ## [0.81.0] — 2026-12-28
 
 ### Changed
