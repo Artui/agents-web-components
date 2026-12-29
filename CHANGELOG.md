@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A chat moved on the page during a run can send again.** A page that removed the chat and put it back in one step, as
+  a framework does when it moves an element, left it showing *Stop* for a run that was over for it, and a new message
+  could not be sent. A `stop()` still waiting at the move now resolves too. With `data-detach-runs`, the run the chat
+  joins again still shows as running. Host opt-in: none.
+
 ## [0.81.0] — 2026-12-28
 
 ### Changed

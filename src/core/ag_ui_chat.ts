@@ -2390,6 +2390,8 @@ export class AgUiChat extends HTMLElement {
     // recall already held them.
     if (this.#connectedBefore) {
       this.#resetConversation();
+      // The reset leaves the cancelled run's end unheard, so nothing else clears this.
+      this.#setRunning(false);
     }
     // The namespace the conversation left on, before claiming reads the next
     // one; null on a first connect, which leaves nothing behind.
