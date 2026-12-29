@@ -289,7 +289,7 @@ describe("<ag-ui-answer> message actions", () => {
     );
     part(element, "trigger")?.click();
     await vi.waitFor(() => expect(element.state).toBe("done"));
-    expect(element.messageId).toBeNull();
+    expect(element.messageId).toBe(MESSAGE);
     expect(part(element, "message-action-copy")).toBeNull();
     part(element, "message-action-down")?.click();
     expect(ratings.map((detail) => [detail.rating, detail.messageId, detail.runId])).toEqual([

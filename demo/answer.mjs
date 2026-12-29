@@ -14,6 +14,8 @@
 // starts and "47" a regenerate that does: each sends RUN_STARTED, then only
 // django-ag-ui's heartbeat comments, as a dead run behind a live connection
 // does. Like django-ag-ui 0.104.0, the dead regenerate keeps the stored answer.
+// A stored body names the run and the message that wrote it, so the page's GET
+// after a stream takes its date.
 import RECORDED from "../tests/fixtures/answers.json" with { type: "json" };
 
 const ANSWER = "/answers/answers/explain-event/";
@@ -21,25 +23,27 @@ const EVENTS = `${ANSWER}events/`;
 const STEP_MS = 120;
 const HEARTBEAT = ": django-ag-ui heartbeat\n\n";
 const HEARTBEAT_MS = 1000;
-const GENERATED = JSON.parse(RECORDED.getDone.body).text;
 const stored = new Map();
 
-/** The text a recorded run's stream writes: its content deltas, in order. */
-function streamedText(captured) {
-  return captured.body
+/** What a server stores of a recorded run: its text, and the run and message that wrote it. */
+function writtenBy(captured) {
+  const events = captured.body
     .split("\n\n")
     .filter((frame) => frame.startsWith("data: "))
-    .map((frame) => JSON.parse(frame.slice(6)))
-    .filter((event) => event.type === "TEXT_MESSAGE_CONTENT")
-    .map((event) => event.delta)
-    .join("");
+    .map((frame) => JSON.parse(frame.slice(6)));
+  const said = events.filter((event) => event.type === "TEXT_MESSAGE_CONTENT");
+  return {
+    text: said.map((event) => event.delta).join(""),
+    run_id: events[0].runId,
+    message_id: said[0].messageId,
+  };
 }
 
-/** A recorded stored-answer body, with the text this subject last generated. */
-function withText(captured, text) {
+/** A recorded stored-answer body, holding what this subject last stored. */
+function withStored(captured, answer) {
   return {
     ...captured,
-    body: JSON.stringify({ ...JSON.parse(captured.body), text }),
+    body: JSON.stringify({ ...JSON.parse(captured.body), ...answer }),
   };
 }
 
@@ -84,7 +88,7 @@ export function answerRoute(req, res, path) {
       subject === "running"
         ? RECORDED.sharedGetRunning
         : stored.has(subject)
-          ? withText(RECORDED.getDone, stored.get(subject))
+          ? withStored(RECORDED.getDone, stored.get(subject))
           : RECORDED.get404,
     );
     return true;
@@ -95,13 +99,13 @@ export function answerRoute(req, res, path) {
       if (asked.subject === "46" || (asked.subject === "47" && asked.regenerate === true)) {
         stall(res, RECORDED.postRegenerate);
       } else if (asked.regenerate === true) {
-        stored.set(asked.subject, streamedText(RECORDED.postRegenerate));
+        stored.set(asked.subject, writtenBy(RECORDED.postRegenerate));
         void trickle(res, RECORDED.postRegenerate);
       } else if (fresh) {
-        stored.set(asked.subject, GENERATED);
+        stored.set(asked.subject, writtenBy(RECORDED.postStream));
         void trickle(res, RECORDED.postStream);
       } else {
-        send(res, withText(RECORDED.postCurrent, stored.get(asked.subject)));
+        send(res, withStored(RECORDED.postCurrent, stored.get(asked.subject)));
       }
     });
     return true;

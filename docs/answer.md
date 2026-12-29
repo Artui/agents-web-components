@@ -127,8 +127,8 @@ Regenerate shows; the server answers it with `403`, and the element GETs the sto
 again and draws it in the failed state, where that body's `can_regenerate: false` hides
 Regenerate ([A regenerate that fails](#a-regenerate-that-fails)). The bodies' `degraded` flag (a run whose tool
 call failed) is not drawn. A page that wants a note reads the element's `degraded` property, which
-holds the latest body's flag: after a fresh or regenerated stream it is `false` until a change of
-`src`, `skill`, `subject` or `version` resets the answer and the next GET reads a stored body.
+holds the latest body's flag: after a fresh or regenerated stream it is `false` until the element has
+read the stored answer ([After a stream](#after-a-stream)).
 
 The element sends no tools, messages, state or context, and no `RunAgentInput`: the mount
 serves no free-form endpoint, and the server builds every run itself. A stream that ends
@@ -174,7 +174,8 @@ document.querySelector("#explain-all").addEventListener("click", () => answer.ge
 
 Each transition fires one event on the element, bubbling and composed, so a listener on the
 document hears every answer on the page. Every attempt fires at most one `streaming` and
-ends in one of `loaded`, `done`, `regenerated` or `error`; an attempt cut short by a reset
+ends in one of `loaded`, `done`, `regenerated` or `error`, and one `stored` may follow `done` or
+`regenerated`; an attempt cut short by a reset
 (a change of `src`, `skill`, `subject` or `version`) or a later attempt (a `generate()` over an
 open's GET) fires nothing more. An open element's reload after a reset is a new attempt, so it
 fires `loaded` for the new answer (`status: "done"`, or `"empty"` on a `404`).
@@ -185,6 +186,7 @@ fires `loaded` for the new answer (`status: "done"`, or `"empty"` on a `404`).
 | `ag-ui-answer-streaming` | A run's stream opened: a new answer, a regenerated one, or a running one followed. |
 | `ag-ui-answer-done` | A streamed answer finished and is drawn. |
 | `ag-ui-answer-regenerated` | A regenerated answer finished and is drawn, in place of `done`. |
+| `ag-ui-answer-stored` | After `done` or `regenerated`: the element read the stored answer, and `generatedAt` and `degraded` are now that answer's. It does not fire when they could not be read ([After a stream](#after-a-stream)). |
 | `ag-ui-answer-error` | The answer could not be read or written; `status: "failed"`. |
 | `ag-ui-answer-stopped` | `stop()` or the Stop control ended an answer while it was written; `status: "stopped"`. |
 
@@ -192,15 +194,16 @@ The detail is an `AnswerEventDetail`: `{threadId, status, generatedAt, degraded,
 canRegenerate}`, the element's properties at that moment, where `status` is the element's
 `state` (the only value that exists on a stream). The names are exported as
 `ANSWER_LOADED_EVENT`, `ANSWER_STREAMING_EVENT`, `ANSWER_DONE_EVENT`,
-`ANSWER_REGENERATED_EVENT`, `ANSWER_ERROR_EVENT` and `ANSWER_STOPPED_EVENT`. A stop ends
+`ANSWER_REGENERATED_EVENT`, `ANSWER_STORED_EVENT`, `ANSWER_ERROR_EVENT` and
+`ANSWER_STOPPED_EVENT`. A stop ends
 its attempt with `stopped` in place of the others, and fires nothing more for it.
 
 | Path | Events |
 | --- | --- |
 | Stored answer | `loaded` |
-| `404`, then a click's POST | `streaming`, `done` |
-| Running answer, or a POST's `409` | `streaming`, `done` |
-| Regenerate | `streaming`, `regenerated` |
+| `404`, then a click's POST | `streaming`, `done`, `stored` |
+| Running answer, or a POST's `409` | `streaming`, `done`, and `stored` only if the server no longer calls the run running |
+| Regenerate | `streaming`, `regenerated`, `stored` |
 | Open from code on a `404` | `loaded` (`status: "empty"`) |
 | A refusal, a cut or quiet stream or a `RUN_ERROR` | `error`, after `streaming` if the stream had opened |
 | A failed Regenerate | `error`, after `streaming` if the stream had opened, once the kept answer is drawn |
@@ -211,6 +214,18 @@ its attempt with `stopped` in place of the others, and fires nothing more for it
 document.addEventListener("ag-ui-answer-done", (event) => {
   console.log(event.target.getAttribute("subject"), event.detail.threadId);
 });
+```
+
+A page that shows the date listens for `loaded` and `stored`, since `done` fires before the date is
+known:
+
+```js
+for (const type of ["ag-ui-answer-loaded", "ag-ui-answer-stored"]) {
+  document.addEventListener(type, (event) => {
+    const { generatedAt } = event.detail; // null when no answer is stored
+    showDate(event.target, generatedAt);
+  });
+}
 ```
 
 ## Links in the answer
@@ -242,17 +257,43 @@ Read-only properties; each reads the latest JSON body, and a change of `src`, `s
 | --- | --- |
 | `threadId` | The answer's thread (`thread_id`), or the stream's `RUN_STARTED` thread; `null` before either. |
 | `runId` | The run that wrote it: the body's `run_id` when the server sends one (django-ag-ui 0.102.0 and later do); once a stream opens, that stream's `RUN_STARTED` run, or `null` if it names none. |
-| `messageId` | The answer's message, the body's `message_id` when the server sends one (0.102.0 and later, once the answer is done); `null` otherwise, and after a stream. |
-| `generatedAt` | When it was written, the body's `generated_at` as sent (an ISO 8601 string); `null` after a stream. |
-| `degraded` | Whether a tool call of the run that wrote it failed. |
+| `messageId` | The answer's message: the body's `message_id` when the server sends one (0.102.0 and later, once the answer is done), or the id the stream announced, which django-ag-ui stores the answer under. While a stream writes it is the latest message's. `null` before either, and after a stream that failed. |
+| `generatedAt` | When it was written, the body's `generated_at` as sent (an ISO 8601 string); `null` from the moment a stream opens until `ag-ui-answer-stored`. |
+| `degraded` | Whether a tool call of the run that wrote it failed; `false` from the moment a stream opens until `ag-ui-answer-stored`. |
 | `canRegenerate` | Whether this reader may regenerate; `true` until a body says otherwise. |
 
 A stream opening is a new answer, so it clears `runId`, `messageId`, `generatedAt` and
-`degraded`, and `runId` takes the stream's run. Nothing re-reads the stored body after a stream:
-the state is `done`, and an open only GETs from `idle`, `failed` or `empty`, so `generatedAt`,
-`messageId` and `degraded` stay `null`, `null` and `false` until a change of `src`, `skill`,
-`subject` or `version` resets the element. A failed regenerate is the exception: the kept
-answer's body sets them again.
+`degraded`; `runId` then takes the stream's run and `messageId` the message it writes.
+
+### After a stream
+
+The date and the degraded mark come only in a stored answer's body. So once a streamed answer is
+drawn and `ag-ui-answer-done` or `ag-ui-answer-regenerated` has fired, the element reads on until
+the response closes, then sends one more `GET answers/<skill>/?subject=<id>`, with the headers and
+credentials of its other GETs. It takes `generatedAt` and `degraded` from the reply, and fires
+`ag-ui-answer-stored`. It takes nothing else: `canRegenerate` keeps its value.
+
+The GET is quiet. The state stays `done`, nothing is drawn or announced again, and the footer
+stays as it was drawn when the answer finished, with `restored: false`. A page that puts the date
+in its footer adds it on `ag-ui-answer-stored`.
+
+It is sent once, with no timer and no second try. The two fields stay `null` and `false`, and
+`stored` does not fire, when:
+
+- the GET fails, or its reply is not a finished answer;
+- the reply's `run_id` is not the run that was streamed, or is missing (a server older than
+  django-ag-ui 0.102.0). A stream that names no run sends no GET, since no reply could match it;
+- the element moved on first: a change of `src`, `skill`, `subject` or `version`, a regenerate, or
+  the element leaving the document, moved to another place included. Each cancels the wait and the
+  GET;
+- the response never closes.
+
+**An answer that was followed usually has no date.** The stream of a followed run ends just before
+django-ag-ui marks the run finished, so the GET is still answered `running`. A POST's or a
+regenerate's response closes after that mark, so its GET finds the finished answer.
+
+A later load of the stored answer, after a change of `src`, `skill`, `subject` or `version`, sets
+every field. So does the kept answer's body after a failed regenerate.
 
 ## Authenticating
 
@@ -339,8 +380,8 @@ and lays out as before.
 </ag-ui-answer>
 ```
 
-`renderMessageFooter(message)` gets a `FooterMessage`: `id` (the body's `message_id`, or
-`undefined` after a stream), `content` (the answer's markdown), `metadata` (always
+`renderMessageFooter(message)` gets a `FooterMessage`: `id` (the element's `messageId`, or
+`undefined` when it is `null`), `content` (the answer's markdown), `metadata` (always
 `undefined` here) and `restored` (`true` for a stored answer, and for a footer drawn again on
 reconnect; `false` for one streamed just now). It returns a node or `null`. Keep it pure, as
 the chat's contract asks: the element draws it again when it is moved in the document. Undo
@@ -363,5 +404,5 @@ message, and there is no `heading` part, since it has no title.
 `@artooi/agents-web-components/answer/bundle` the same as a vendored file. The main bundle
 does not carry it, so nothing changes for a host that does not import it. The element reads
 its run's stream with a small SSE reader of its own, so neither route carries the protocol
-packages or any of the chat: the vendored file is about 109 KB minified (about 37 KB
+packages or any of the chat: the vendored file is about 130 KB minified (about 45 KB
 gzipped), and a host bundling the npm entry ships about the same.

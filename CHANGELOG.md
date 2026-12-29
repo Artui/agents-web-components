@@ -61,6 +61,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **On a touch screen a code block shows its *Copy* button.** It appeared on hover or keyboard focus only, so a reader
   had to tap the block to find it. With a mouse nothing changes. Host opt-in: none.
 
+- **An answer that was just streamed has its message id, its date and its degraded mark.** After a stream,
+  `<ag-ui-answer>`'s `messageId` and `generatedAt` were `null`, `degraded` was `false`, and `renderMessageFooter` got no
+  `id`, until the answer was loaded again. `messageId` and the footer's `id` are now the id the stream announced, which
+  is the one a later load gives. `generatedAt` and `degraded` come from the stored answer, which the element reads once
+  the stream's response has closed:
+  [After a stream](https://artui.github.io/agents-web-components/answer/#after-a-stream).
+
+  Host opt-in: none, but each streamed answer now costs one more GET of the stored answer, and a page that shows the
+  date listens for the new event `ag-ui-answer-stored` (`ANSWER_STORED_EVENT`). It fires after `ag-ui-answer-done` or
+  `ag-ui-answer-regenerated`, which keep their moment and their detail, and only when the date and the mark were read.
+  An answer that another tab or reader started, and this element followed, usually keeps an empty date, since the
+  server still calls it running at that moment. A host that took a `null` `messageId`, or a footer with no `id`, to mean
+  that the answer was streamed reads the footer's `restored` instead. `messageId` is also set while the answer is
+  written, and is `null` again if the stream fails.
+
 ## [0.81.0] — 2026-12-28
 
 ### Changed
