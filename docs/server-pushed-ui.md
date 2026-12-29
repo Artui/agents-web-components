@@ -772,7 +772,7 @@ The control that [saves a surface](#saving-a-surface-as-a-widget) is an
 
 The surfaces read the element's theme tokens, so a theme set on `<ag-ui-chat>`
 reaches them. A button and an option drawn as a chip are at least
-`--ag-ui-control-size-md` tall, and 44px on a touch screen: see
+`--ag-ui-control-size-md` tall, which is 44px on a touch screen unless you set it: see
 [Control sizes](theming.md#control-sizes).
 
 ## MCP Apps views

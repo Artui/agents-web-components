@@ -33,6 +33,18 @@ export const THREADS_STYLES: string = `
   font-size: 14px;
   line-height: 1.35;
 }
+@media (pointer: coarse) {
+  :host {
+    --_control-size-sm: var(--ag-ui-control-size-sm, 44px);
+    --_control-size-md: var(--ag-ui-control-size-md, 44px);
+  }
+  .row-main {
+    min-height: var(--_control-size-md);
+  }
+  :host([variant="pills"]) .row-main {
+    min-height: var(--_control-size-sm);
+  }
+}
 :host([hidden]) {
   display: none;
 }

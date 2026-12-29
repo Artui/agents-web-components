@@ -238,6 +238,13 @@ export const CONNECTORS_STYLES: string = `
 .connector-seg-btn:hover:enabled {${HOVER_LOOK}
 }
 
+/* The control has a line around the two buttons, which are to be 44px themselves. */
+@media (pointer: coarse) {
+  .connector-seg {
+    --_control-size-sm: var(--ag-ui-control-size-sm, 46px);
+  }
+}
+
 .connector-locked {
   display: inline-flex;
   align-items: center;

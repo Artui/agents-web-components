@@ -38,6 +38,11 @@ export const INBOX_STYLES: string = `
     --_on-accent: var(--ag-ui-on-accent, ${readableOn("var(--_accent)")});
   }
 }
+@media (pointer: coarse) {
+  :host {
+    --_control-size-lg: var(--ag-ui-control-size-lg, 44px);
+  }
+}
 :host([variant="list"]) {
   display: block;
 }

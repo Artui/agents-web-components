@@ -105,8 +105,9 @@ describe.each(EVERY)("a label, under theme '%s'", (theme) => {
       one(await routineForm({ theme }, "chat"), ".routine-destructive"),
     ]) {
       expect(looks(label).line, label.className).toBe(`1px solid ${CLEAR}`);
-      // Code draws brackets in place of the tint.
-      expect(bytes(looks(label).fill)[3] === 0, label.className).toBe(theme === "code");
+      // Code draws brackets in place of the tint, and ledger capitals.
+      const plain = theme === "code" || theme.startsWith("ledger");
+      expect(bytes(looks(label).fill)[3] === 0, label.className).toBe(plain);
       expect(inkContrast(label), label.className).toBeGreaterThanOrEqual(4.5);
     }
   });

@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The `ledger` theme is square and in monospace capitals throughout.** Only its confirm card was; its other buttons
+  were rounded and in normal letters. A `ledger` host will notice:
+
+  - Every text button has 2px corners and 11px semi-bold monospace capitals, those of a generated card, *Save as a
+    widget* and an MCP App's *Exit* included. The capitals come from the stylesheet, so the strings have not changed. A
+    label is wider for it: a long one wraps inside its card, and a footer's buttons may take a second line.
+  - An approval and a question look as the confirm card did: a line in the text colour, a 3px edge in the accent, 2px
+    corners. The line turns grey once the card is answered.
+  - Days, tool permissions, choice chips, files, tool cards and fields have 2px corners. Days, tool permissions and
+    choice chips are in monospace, in normal letters. Fields have a darker line, also the ones of the drawer.
+  - A label (a skill's scope, a connector's tag, *Destructive*) is written in monospace capitals, with no fill.
+
+  Host opt-in: none. Every token, part, slot and string keeps its name, and a `::part()` rule still wins.
+  `--ag-ui-control-radius` now also sets the corner of the days, tool permissions and choice chips, and `--ag-ui-radius`
+  still rounds *New chat*, *Connect*, *Exit* and the drawer's filter. The type tokens a host sets still size the text of
+  the buttons, and `--ag-ui-border` still colours the line of a field. The buttons are now in `--ag-ui-code-font`, not in
+  `--ag-ui-font`, and the line of the approval and question cards is `--ag-ui-fg`, no longer `--ag-ui-accent`. A page
+  that wants normal letters back on a button sets `text-transform: none` on its part:
+  [Themes](https://artui.github.io/agents-web-components/theming/#themes).
+
+- **On a touch screen every button with words on it, every day and every tool permission is 44px tall.** They were 24px
+  to 36px, or as tall as their words, in the chat and its editors, the inbox, the thread list and an answer. It holds
+  under every theme, the default one included. What a host will notice on a phone:
+
+  - Cards, footers and rows of buttons are taller, and the buttons of a delegated task or a connector may take a second
+    line. The text, the space between the buttons and the labels stay as they were. With a mouse nothing changes.
+  - `--ag-ui-control-size-sm`, `--ag-ui-control-size-md` and `--ag-ui-control-size-lg` are 44px by default there. A page
+    that sets one keeps its own value, on touch too.
+  - **That now goes for a saved widget and an A2UI surface as well.** Their buttons and choice chips were 44px on touch
+    whatever the tokens said, so a page that sets a smaller size gets smaller ones there than before.
+
+  Host opt-in: none. To keep a size for a mouse only, set the token inside `@media (pointer: fine)`:
+  [Control sizes](https://artui.github.io/agents-web-components/theming/#control-sizes).
+
 ### Fixed
 
 - **A message of very many escaped backticks no longer holds the page.** A backslash and three backticks, repeated to
@@ -20,6 +56,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **With `data-detach-runs`, a failed run shows its error once.** A message sent just after a run ended in an error could
   join that run again while the server still held the thread, and draw the same error a second time. The message now
   waits a moment and is sent again, as after a run that finished. Host opt-in: none.
+- **On a right-to-left page the `ledger` theme draws its accent edge and the line of the reader's message where the text
+  starts.** Both stayed on the left. Host opt-in: none.
 
 ## [0.81.0] — 2026-12-28
 
