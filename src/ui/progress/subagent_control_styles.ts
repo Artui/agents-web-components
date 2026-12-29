@@ -4,6 +4,8 @@
 // declares a display has its own hidden rule, since the panel hides each part
 // with the hidden attribute.
 
+import { PRIMARY_LOOK } from "../shell/button_parts.js";
+import { FORCED_CHOSEN } from "../shell/forced_styles.js";
 import { THEME_HOST } from "../themes/theme_hosts.js";
 
 export const SUBAGENT_CONTROL_STYLES: string = `
@@ -44,34 +46,33 @@ export const SUBAGENT_CONTROL_STYLES: string = `
   padding: 2px 10px;
 }
 
-.subagent-steer[aria-expanded="true"],
-.subagent-reply-send {
-  border-color: var(--_accent-text);
+/* One button is filled at a time, the next one to press: Send while a reply is open,
+   so the Answer beside it is no more than a button. */
+.subagent-reply-send {${PRIMARY_LOOK}
+}
+
+.subagent-steer[aria-expanded="true"] {
   color: var(--_accent-text);
 }
 
-/* The default theme fills one button at a time, the next one to press: Send while a
-   reply is open, so an open Steer or Answer is no more than a button. */
-${THEME_HOST.quiet} .subagent-reply-send {
-  border-color: var(--_accent);
-  background: var(--_accent);
-  color: var(--_on-accent);
+/* The named themes fill an open Steer with a neutral grey. */
+${THEME_HOST.named} .subagent-steer[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--_fg) 12%, var(--_bg));
+  color: var(--_fg);
 }
 
-${THEME_HOST.quiet} .subagent-actions:has([aria-expanded="true"]) .subagent-answer {
+.subagent-actions:has([aria-expanded="true"]) .subagent-answer {
   border-color: var(--_border);
   background: var(--_bg);
   color: var(--_fg);
 }
 
-.subagent-cancel,
-.subagent-stop,
-.tool-group-stop {
-  color: var(--_danger-text);
-}
-
-${THEME_HOST.quiet} :is(.subagent-cancel, .subagent-stop, .tool-group-stop) {
-  border-color: currentColor;
+/* Forced colours drop the looks above, so an open Steer is drawn as the chosen one and Send as
+   the main button. The control styles leave Answer plain beside an open reply. */
+@media (forced-colors: active) {
+  .subagent-steer[aria-expanded="true"],
+  .subagent-reply-send:not(:disabled) {${FORCED_CHOSEN}
+  }
 }
 
 /* A mark alone, in a full target for a finger; its name and tooltip say what it
@@ -87,6 +88,13 @@ ${THEME_HOST.quiet} :is(.subagent-cancel, .subagent-stop, .tool-group-stop) {
   background: var(--_bg);
   cursor: pointer;
   line-height: 0;
+}
+
+.subagent-cancel,
+.subagent-stop,
+.tool-group-stop {
+  border-color: currentColor;
+  color: var(--_danger-text);
 }
 
 /* Drawn in the ink of the button, which forced colours repaint with it. */

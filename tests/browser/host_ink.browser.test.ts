@@ -23,7 +23,7 @@ import { bytes, inkContrast } from "../helpers/ink_contrast.js";
 const ink = (el: HTMLElement): readonly number[] => bytes(getComputedStyle(el).color);
 const fill = (el: HTMLElement): readonly number[] => bytes(getComputedStyle(el).backgroundColor);
 
-/** The drawer, whose New chat is in the accent, asking whether to delete in the danger colour. */
+/** The drawer, whose New chat is in the accent in the default theme, asking whether to delete in the danger colour. */
 async function asked(options: Options): Promise<AgUiChat> {
   const el = await drawer(options);
   one(el, ".drawer-row-delete").click();
@@ -72,7 +72,7 @@ describe("a host's colour that reads", () => {
     const el = await asked({ theme, tokens });
     const accent = tokens["--ag-ui-accent"] as string;
     const danger = tokens["--ag-ui-danger"] as string;
-    expect(ink(one(el, ".drawer-new"))).toEqual(bytes(accent));
+    expect(bytes(colour(el, "--_accent-text"))).toEqual(bytes(accent));
     expect(ink(one(el, ".drawer-confirm-label"))).toEqual(bytes(danger));
     expect(fill(one(el, ".drawer-confirm-yes"))).toEqual(bytes(danger));
     // The ink mixed from the accent is the mix it was.

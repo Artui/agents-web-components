@@ -14,6 +14,9 @@ export const SOFT_TOKENS: string = `
   --_user-bg: var(--ag-ui-user-bg, var(--_tint-2));
   --_border: var(--ag-ui-border, color-mix(in oklch, var(--_accent) 14%, var(--_bg)));
   --_radius: var(--ag-ui-radius, 16px);
+  /* Half the tallest button, so each is a full pill, and the 44px one of a finger. A label that
+     wraps to three lines keeps this corner, where a rounder one would cut its words. */
+  --_control-radius: var(--ag-ui-control-radius, max(22px, calc(var(--_control-size-lg) / 2)));
   --_frame-radius: var(--ag-ui-frame-radius, var(--ag-ui-radius, 24px));
   --_msg-radius: var(--ag-ui-msg-radius, 18px);
   --_composer-radius: var(--ag-ui-composer-radius, 22px);

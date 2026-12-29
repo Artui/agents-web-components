@@ -11,6 +11,7 @@ export const QUESTION_STYLES: string = `
   background: var(--_bg);
   border: 1px solid var(--_accent);
   border-radius: 10px;
+  overflow-wrap: anywhere;
 }
 
 .question[data-resolved] {

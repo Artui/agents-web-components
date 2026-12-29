@@ -1,17 +1,10 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
-import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
 import { requestApproval } from "../../src/ui/interrupts/approval_card.js";
 import { requestConfirmation } from "../../src/ui/interrupts/confirmation_card.js";
-import { SubAgentPanel } from "../../src/ui/progress/subagent_panel.js";
-import { subAgentUpdate } from "../../src/ui/progress/subagent_update.js";
-import { ToolCallCard } from "../../src/ui/progress/tool_call_card.js";
 import { DEFAULT_UI_STRINGS } from "../../src/ui/ui_strings.js";
-import connectors from "../fixtures/connectors.json";
-import recorded from "../fixtures/connectors_need_connect.json";
-import routines from "../fixtures/routines.json";
-import { asking, chat, composing, drawer, type Options } from "../helpers/chat_controls.js";
+import { asking, chat, composing, drawer } from "../helpers/chat_controls.js";
 import {
   all,
   CLEAR,
@@ -23,98 +16,17 @@ import {
   looks,
   OTHER_THEMES,
   one,
+  ownCorner,
   THEMES,
 } from "../helpers/control_looks.js";
-import { makeFakeAgent } from "../helpers/fake_agent.js";
 import { bytes } from "../helpers/ink_contrast.js";
-import { taskStep } from "../helpers/task_control_fixture.js";
+import { delegated, starting, unconnected } from "../helpers/transcript_scenes.js";
 
 /**
  * The buttons a chat draws in its transcript, its history drawer and above its
  * composer, measured in every built-in theme: one height and one centre line in
  * a row, and one look for what does one thing.
  */
-
-function json(body: unknown): Response {
-  return new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
-}
-
-/** A chat whose run left a connector out, over a server that lists it and a routine. */
-async function unconnected(options: Options = {}): Promise<AgUiChat> {
-  const frames = [
-    { type: "RUN_STARTED", threadId: "t0", runId: "r1" },
-    recorded.needConnect,
-    { type: "RUN_FINISHED", threadId: "t0", runId: "r1" },
-  ];
-  const body = frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join("");
-  const [linear] = connectors.answers.list.body.connectors;
-  const answer = async (input: RequestInfo | URL): Promise<Response> => {
-    const url = String(input);
-    if (url.startsWith("/connectors/")) {
-      return json({ connectors: [{ ...linear, authorized: false }] });
-    }
-    if (url.startsWith("/routines/")) {
-      return json({ ...routines.answers.list.body, canDelete: true });
-    }
-    return new Response(body, { headers: { "content-type": "text/event-stream" } });
-  };
-  vi.stubGlobal("fetch", vi.fn(answer));
-  const el = chat(options, {
-    endpoint: "/agent/",
-    "data-connectors-url": "/connectors/",
-    "data-routines-url": "/routines/",
-  });
-  await el.sendMessage("What is on my calendar?");
-  await expect.poll(() => all(el, ".connect-row-button").length).toBeGreaterThan(0);
-  return el;
-}
-
-/** A task that asks a question, with its controls: Steer, Answer, Cancel and Stop. */
-async function delegated(options: Options = {}): Promise<AgUiChat> {
-  const el = chat(options, { endpoint: "/agent/", "data-tool-display": "full" });
-  // The controls' rules arrive with a run's first delegation, which names no card here.
-  el.agentFactory = () =>
-    makeFakeAgent({
-      script: (emit) => {
-        emit.subAgentStarted("run-0", "loader", "no-card");
-        emit.runEnd();
-      },
-    }).agent;
-  await el.sendMessage("load");
-  const sheet = () => [...((el.shadowRoot as ShadowRoot).adoptedStyleSheets[0]?.cssRules ?? [])];
-  await expect
-    .poll(() => sheet().some((rule) => rule.cssText.includes(".subagent-controls")))
-    .toBe(true);
-  const panel = new SubAgentPanel(undefined, {
-    available: () => true,
-    send: async () => ({ ok: true }),
-    stop: async () => ({ ok: true }),
-  });
-  const card = new ToolCallCard("delegate_task", { agent_name: "researcher" });
-  card.subagentSlot.append(panel.element);
-  one(el, ".messages").append(card.element);
-  for (const phase of ["backgrounded", "question"]) {
-    panel.report(subAgentUpdate(taskStep("question", phase)) as never);
-  }
-  return el;
-}
-
-/** An empty chat that offers two starters. */
-async function starting(options: Options = {}): Promise<AgUiChat> {
-  const skills = ["Summarize", "Draft"].map((title) => ({
-    name: title.toLowerCase(),
-    title,
-    prompt: title,
-    chip: true,
-  }));
-  const el = chat(options, {
-    endpoint: "/agent/",
-    "data-skills": JSON.stringify(skills),
-    "data-prompt-chips": "true",
-  });
-  await expect.poll(() => all(el, ".skill-chip").length).toBe(2);
-  return el;
-}
 
 beforeAll(() => {
   defineChat();
@@ -262,29 +174,13 @@ describe.each(DEFAULT_THEMES)("one look for one action, under theme '%s'", (them
 });
 
 describe.each(OTHER_THEMES)("theme '%s'", (theme) => {
-  it("keeps the looks it had", async () => {
+  it("keeps its corners, its lettering and the line of a file", async () => {
     const approval = asking("approval", { theme });
     const deny = looks(one(approval, ".approval-btn--deny"));
-    expect([deny.radius, deny.text.split(" ")[0]]).toEqual(["8px", "600"]);
+    const corner = ownCorner(theme) ?? "8px";
+    expect([deny.radius, deny.text.split(" ")[0]]).toEqual([corner, "600"]);
     expect(looks(one(approval, ".approval-mode")).text.split(" ")[0]).toBe("400");
-    const connecting = await unconnected({ theme });
-    expect(looks(one(connecting, ".connect-row-button")).ink).toBe(
-      colour(connecting, "--_accent-text"),
-    );
-    const el = await delegated({ theme });
-    one(el, ".subagent-answer").click();
-    const accent = colour(el, "--_accent");
-    expect(looks(one(el, ".subagent-answer")).fill).toBe(accent);
-    const send = looks(one(el, ".subagent-reply-send"));
-    expect([send.fill, send.ink]).toEqual([colour(el, "--_bg"), colour(el, "--_accent-text")]);
-    expect(looks(one(el, ".subagent-cancel")).line).toBe(`1px solid ${colour(el, "--_border")}`);
     const above = await composing({ theme });
-    const queued = looks(one(above, ".queued-chip"));
-    expect([queued.fill, queued.ink, queued.line]).toEqual([
-      colour(above, "--_bg"),
-      colour(above, "--_muted"),
-      `1px dashed ${colour(above, "--_border")}`,
-    ]);
     expect(looks(one(above, ".attachment-chip--ready")).line).toBe(
       `1px solid ${colour(above, "--_border")}`,
     );
@@ -313,6 +209,24 @@ describe.each(DEFAULT_THEMES)("a message waiting its turn, under theme '%s'", (t
 });
 
 describe("a label longer than its place", () => {
+  it.each(["approval", "confirm", "question"] as const)(
+    "breaks a word longer than the %s card, in its text and on its buttons",
+    (kind) => {
+      const card = one(asking(kind, { width: 280 }), `.${kind}`);
+      const word = "Donaudampfschifffahrtsgesellschaftskapitaen".repeat(2);
+      const buttons = [...card.querySelectorAll<HTMLElement>(".skill-editor-btn")];
+      const words = card.querySelectorAll<HTMLElement>(".question-body, .question-choice-text");
+      for (const each of [...buttons, ...words]) {
+        each.replaceChildren(word);
+      }
+      expect(buttons.length).toBeGreaterThan(0);
+      expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
+      for (const button of buttons) {
+        expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
+      }
+    },
+  );
+
   it("wraps an answer inside a card 280px wide", () => {
     const el = chat({ width: 280 });
     const approve = "Genehmigen und die Buchung sofort und verbindlich ausführen";

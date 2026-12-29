@@ -12,6 +12,7 @@ import { HISTORY_STYLES } from "../../src/ui/history/history_styles.js";
 import { COLLAPSE_STYLES } from "../../src/ui/placement/collapse_styles.js";
 import { LAUNCHER_STYLES } from "../../src/ui/placement/launcher_styles.js";
 import { SHEET_STYLES } from "../../src/ui/placement/sheet_styles.js";
+import { SUBAGENT_CONTROL_STYLES } from "../../src/ui/progress/subagent_control_styles.js";
 import { TOOL_GROUP_STYLES } from "../../src/ui/progress/tool_group_styles.js";
 import { TOOL_STEP_STYLES } from "../../src/ui/progress/tool_step_styles.js";
 import { ROUTINES_STYLES } from "../../src/ui/routines/routines_styles.js";
@@ -60,6 +61,7 @@ import {
   surfaced,
   threads,
 } from "../helpers/standalone_controls.js";
+import { delegated } from "../helpers/transcript_scenes.js";
 
 /**
  * What a high-contrast mode leaves of the controls: Chromium with forced colours emulated, where
@@ -316,6 +318,44 @@ describe.each(THEMES)("the main button and the second one, under theme '%s'", (t
   });
 });
 
+describe.each(THEMES)("a reply to a delegated task, under theme '%s'", (theme) => {
+  const HIGHLIGHT = () => system("Highlight");
+
+  /** The task's buttons, by class. The reply's Send is built when a reply is first opened. */
+  async function task() {
+    const el = await delegated({ theme });
+    const button = (name: string) => one(el, `.subagent-${name}`) as HTMLButtonElement;
+    return { steer: button("steer"), answer: button("answer"), send: () => button("reply-send") };
+  }
+
+  it("shows an open Steer, with Send as the main button and not Answer", async () => {
+    const { steer, answer, send } = await task();
+    expectToldApart(answer, steer);
+
+    steer.click();
+    expectToldApart(steer, answer);
+    expectToldApart(send(), answer);
+    expectLine(answer);
+    await expectHover(steer);
+    await expectHover(answer);
+    await expectHover(send());
+
+    steer.click();
+    expectToldApart(answer, steer);
+  });
+
+  it("has Send as the main button while an answer is written", async () => {
+    const { steer, answer, send } = await task();
+    answer.click();
+    expectToldApart(send(), answer);
+    expect(looks(steer).fill).not.toBe(HIGHLIGHT());
+    expectLine(answer);
+
+    send().disabled = true;
+    expect(looks(send()).fill).not.toBe(HIGHLIGHT());
+  });
+});
+
 describe.each(THEMES)("a fill with no line around it, under theme '%s'", (theme) => {
   it("is each dot of an awaited answer, in the text's colour", async () => {
     const el = await awaiting({ theme });
@@ -555,6 +595,7 @@ describe("the sheets", () => {
     SKILLS_MENU_STYLES,
     TOOL_GROUP_STYLES,
     TOOL_STEP_STYLES,
+    SUBAGENT_CONTROL_STYLES,
     MODERN_STYLES,
     ATTACHMENT_CHIP_STYLES,
     MESSAGE_STYLES,

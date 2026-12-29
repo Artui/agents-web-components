@@ -68,9 +68,10 @@ export const CONFIRMATION_STYLES: string = `
 :is(.approval, .confirm, .question) .skill-editor-btn {
   min-height: var(--_control-size-lg);
   padding: 4px 14px;
-  border-radius: 8px;
+  border-radius: var(--_control-radius, 8px);
   font-size: inherit;
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 :is(.approval, .confirm, .question) .skill-editor-btn:disabled {

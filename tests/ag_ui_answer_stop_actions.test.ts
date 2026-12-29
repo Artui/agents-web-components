@@ -224,6 +224,7 @@ describe("<ag-ui-answer> message actions", () => {
       {
         content: "Event 42 was created by the importer.",
         rating: "up",
+        withdrawn: false,
         messageId: MESSAGE,
         threadId: THREAD,
         runId: RUN,
@@ -248,6 +249,33 @@ describe("<ag-ui-answer> message actions", () => {
     expect(ratings).toHaveLength(1);
     expect("runId" in (ratings[0] as object)).toBe(false);
     expect(ratings[0]?.messageId).toBe(MESSAGE);
+  });
+
+  it("holds one rating at most, and says when it was taken back", async () => {
+    serve(() => reply(recorded.getDone));
+    const element = mount({ "data-message-actions": "feedback" });
+    const ratings: FeedbackDetail[] = [];
+    element.addEventListener(FEEDBACK_EVENT, (event) =>
+      ratings.push((event as CustomEvent<FeedbackDetail>).detail),
+    );
+    part(element, "trigger")?.click();
+    await vi.waitFor(() => expect(element.state).toBe("done"));
+    const pressed = () =>
+      ["up", "down"].map((each) =>
+        part(element, `message-action-${each}`)?.getAttribute("aria-pressed"),
+      );
+
+    part(element, "message-action-up")?.click();
+    part(element, "message-action-down")?.click();
+    expect(pressed()).toEqual(["false", "true"]);
+    part(element, "message-action-down")?.click();
+
+    expect(pressed()).toEqual(["false", "false"]);
+    expect(ratings.map((detail) => [detail.rating, detail.withdrawn])).toEqual([
+      ["up", false],
+      ["down", false],
+      ["down", true],
+    ]);
   });
 
   it("rates a streamed answer by the message the stream wrote", async () => {

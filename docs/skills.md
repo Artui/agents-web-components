@@ -115,7 +115,9 @@ The editor opens in place of the conversation, below the header, from a "Manage 
 `closeSkillEditor()` drive it from your own chrome). It lists the skills the server says the caller
 may write, off ones included, with "Turn on" on an off row; it creates, edits and turns skills off;
 and "Draft one with the agent" closes it and sends `/create-skill`, whose draft comes back as an
-approval card. History, Checkpoints and New chat close it first. The server keeps every rule: a
+approval card. It stays in the open conversation, since the reader opened the editor from it; the
+[skills element](editors.md#the-skills-element), placed on a page of its own, drafts in a new one.
+History, Checkpoints and New chat close the editor first. The server keeps every rule: a
 refused save shows the server's message (`{"error"}`) under the field its `"field"` names (the server
 0.84.0 and later name the field: `name`, `description`, `body`, `userInvocable`, `modelInvocable` or
 `enabled`), and above the form when it names none.

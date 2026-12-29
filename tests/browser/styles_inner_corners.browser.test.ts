@@ -89,9 +89,10 @@ describe("corners inside the panel (real browser)", () => {
     // Classic's frame takes the theme's radius, like everything inside it.
     const el = mount("floating", {}, "classic");
     expect(radius(el, ".chat")).toBe("12px");
-    for (const selector of [...INNER, ".drawer-new"]) {
+    for (const selector of INNER) {
       expect(radius(el, selector), selector).toBe("12px");
     }
+    expect(radius(el, ".drawer-new")).toBe("8px");
   });
 
   it("gives the default theme's floating frame its own radius, a step rounder than the inside", () => {

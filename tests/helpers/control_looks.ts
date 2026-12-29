@@ -9,6 +9,11 @@ export const DEFAULT_THEMES = ["", "dark", "acme"];
 export const OTHER_THEMES = ["classic", "classic dark", "code", "soft", "soft dark", "ledger"];
 export const THEMES = [...DEFAULT_THEMES, ...OTHER_THEMES];
 
+/** The corner `theme` gives every text button, or null where each control keeps its own. */
+const CORNERS: Record<string, string> = { classic: "8px", code: "3px", soft: "22px" };
+export const ownCorner = (theme: string): string | null =>
+  CORNERS[theme.split(" ")[0] as string] ?? null;
+
 export function all(el: HTMLElement, selector: string): HTMLElement[] {
   return [...(el.shadowRoot as ShadowRoot).querySelectorAll<HTMLElement>(selector)].filter((each) =>
     each.checkVisibility(),

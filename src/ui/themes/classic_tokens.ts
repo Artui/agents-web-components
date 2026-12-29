@@ -1,5 +1,5 @@
 // The classic theme: the look before the revamp, kept so a host can pin it.
-// Tokens only; classic's structure is the base stylesheet itself.
+// Tokens only; classic draws its own corners and cards in classic_styles.ts.
 export const CLASSIC_TOKENS: string = `
 /* ── Classic ──────────────────────────────────────────────────────────────
    Today's indigo header, accent user bubble, round launcher and heavy
@@ -39,12 +39,16 @@ export const CLASSIC_TOKENS: string = `
   --_chart-2: var(--ag-ui-chart-2, #21b573);
 }
 
-/* Classic's own colours as text, which code does not share. The indigo and the
-   red it fills with are 2.4:1 and 2.3:1 as text on the dark card, so the dark
-   scheme writes in a lighter one of each. */
+/* What code does not share: one corner, and the dark scheme's own colours. The
+   indigo is 2.4:1 as text on the dark card, so dark writes in a lighter one. Its
+   red is a lighter one too, as text and as a fill, with near-black on the fill. */
 :host([theme~="classic"]) {
   --_accent-text: var(--_accent-made, var(--ag-ui-accent, light-dark(#4f46e5, #a5a0ff)));
   --_danger-text: var(--_danger-made, var(--ag-ui-danger, light-dark(#b91c1c, #f87171)));
+  --_danger: var(--ag-ui-danger, light-dark(#b91c1c, #f87171));
+  --_on-danger: var(--ag-ui-on-danger, var(--_on-danger-auto, light-dark(#ffffff, #111111)));
+  --_badge-fg: var(--ag-ui-badge-fg, var(--_badge-fg-auto, light-dark(#ffffff, #111111)));
   --_muted: var(--ag-ui-muted, light-dark(#5f6675, #9aa0b4));
+  --_control-radius: var(--ag-ui-control-radius, 8px);
 }
 `;

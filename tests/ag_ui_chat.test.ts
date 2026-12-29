@@ -1613,6 +1613,7 @@ describe("AgUiChat", () => {
       {
         content: "an answer",
         rating: "up",
+        withdrawn: false,
         messageId: "msg",
         threadId: el.conversationStore.threadId(),
       },
@@ -1647,11 +1648,35 @@ describe("AgUiChat", () => {
       {
         content: "an answer",
         rating: "down",
+        withdrawn: false,
         messageId: "m-live",
         threadId: el.conversationStore.threadId(),
         runId: "run-7",
       },
     ]);
+  });
+
+  it("holds one rating at most, and says when it was taken back", async () => {
+    const { el } = mountWithAgent((emit) => {
+      emit.textEnd("an answer");
+    });
+    el.setAttribute("data-message-actions", "feedback");
+    const seen = ratings(el);
+    await send(el, "go");
+    const button = (rating: string) =>
+      shadow(el).querySelector(`.message-action--${rating}`) as HTMLButtonElement;
+
+    button("up").click();
+    button("down").click();
+    button("down").click();
+
+    expect(seen.map((d) => [d.rating, d.withdrawn])).toEqual([
+      ["up", false],
+      ["down", false],
+      ["down", true],
+    ]);
+    expect(button("up").getAttribute("aria-pressed")).toBe("false");
+    expect(button("down").getAttribute("aria-pressed")).toBe("false");
   });
 
   it("tells two answers with the same text apart", async () => {
@@ -1698,7 +1723,7 @@ describe("AgUiChat", () => {
     shadow(el).querySelector<HTMLButtonElement>(".message-action--up")?.click();
 
     expect(seen).toEqual([
-      { content: "hello", rating: "up", messageId: "stored-a1", threadId: tid },
+      { content: "hello", rating: "up", withdrawn: false, messageId: "stored-a1", threadId: tid },
     ]);
     expect(seen[0]).not.toHaveProperty("runId");
   });

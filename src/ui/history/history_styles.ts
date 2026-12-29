@@ -194,7 +194,6 @@ ${THEME_HOST.quiet} .checkpoint-action {
 
 .checkpoint-fork:hover {
   background: var(--_hover);
-  border-color: var(--_accent);
 }
 
 /* The filled one cannot go lighter on hover without losing its contrast with the
@@ -257,8 +256,12 @@ ${THEME_HOST.quiet} .checkpoint-action {
 
 .drawer-new {
   flex: none;
-  border-radius: var(--_radius);
+  border-radius: var(--_control-radius, var(--_radius));
   color: var(--_accent-text);
+}
+
+${THEME_HOST.named} .drawer-new {
+  color: var(--_fg);
 }
 
 /* Narrows the list. Sits under the header rather than in it: the header's two
@@ -266,7 +269,9 @@ ${THEME_HOST.quiet} .checkpoint-action {
    belongs with what it filters. */
 /* What is waiting for the run to finish. Above the composer, beside the
    attachment tray, because both are things already handed over and not yet
-   sent. Each chip is a button: pressing it takes that message back. */
+   sent. Each chip is a button: pressing it takes that message back. It is
+   dashed in the ink of its own text, since a line in the border colour is too
+   faint to be told by. */
 .queued {
   display: flex;
   flex-wrap: wrap;
@@ -286,7 +291,7 @@ ${THEME_HOST.quiet} .checkpoint-action {
   min-height: var(--_control-size-md);
   overflow: hidden;
   padding: 4px 10px;
-  border: 1px dashed var(--_border);
+  border: 1px dashed currentColor;
   border-radius: var(--_msg-radius);
   background: var(--_bg);
   color: var(--_muted);

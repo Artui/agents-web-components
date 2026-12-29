@@ -57,6 +57,7 @@ import { THEME_STYLES } from "./shell/theme_styles.js";
 import { TOKEN_STYLES } from "./shell/token_styles.js";
 import { CLASSIC_STYLES } from "./themes/classic_styles.js";
 import { CLASSIC_TOKENS } from "./themes/classic_tokens.js";
+import { CODE_STYLES } from "./themes/code_styles.js";
 import { CODE_TOKENS } from "./themes/code_tokens.js";
 import { LEDGER_STYLES } from "./themes/ledger_styles.js";
 import { LEDGER_TOKENS } from "./themes/ledger_tokens.js";
@@ -150,10 +151,9 @@ export function composeStyles(lazy: LazyStyles = {}): string {
     // of the themes so a theme restating a group rule at equal weight wins.
     TOOL_GROUP_STYLES,
     // Each theme's structure comes last: it restates rules the modules above
-    // set at rest, at equal weight. Classic and code have no structural
-    // module; they are the base stylesheet, and classic adds only its
-    // contrast fixes.
+    // set at rest, at equal weight.
     CLASSIC_STYLES,
+    CODE_STYLES,
     MODERN_STYLES,
     QUIET_STYLES,
     SOFT_STYLES,

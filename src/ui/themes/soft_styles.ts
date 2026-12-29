@@ -120,27 +120,75 @@ export const SOFT_STYLES: string = `
   border-color: color-mix(in oklch, var(--_accent) 35%, var(--_bg));
 }
 
-:host([theme~="soft"]) .confirm {
+/* Every card that asks for a decision is one card. */
+:host([theme~="soft"]) :is(.approval, .question, .confirm) {
   background: var(--_tint);
-  border: 1px solid var(--_border);
+  border-color: var(--_border);
   border-radius: 18px;
   padding: 16px;
+}
+
+:host([theme~="soft"]) .confirm {
   gap: 14px;
 }
 
 :host([theme~="soft"]) .confirm-btn {
-  border-radius: 999px;
   padding: 4px 16px;
-  font-weight: 500;
-  background: var(--_bg);
-  border-color: var(--_border);
 }
 
-:host([theme~="soft"]) .confirm-btn--confirm {
-  background: var(--_accent);
-  border-color: var(--_accent);
-  color: var(--_on-accent);
-  font-weight: 600;
+:host([theme~="soft"]) .confirm-btn:not(.confirm-btn--confirm) {
+  font-weight: 500;
+}
+
+/* The question an editor asks before a write. */
+:host([theme~="soft"]) .routine-confirm {
+  background: var(--_tint);
+  border-radius: 14px;
+}
+
+/* A text field, not a checkbox: the browser draws that one itself. */
+:host([theme~="soft"])
+  :is(
+    .approval-field-input,
+    .approval-args,
+    .question-input,
+    .subagent-reply-input,
+    .drawer-rename-input,
+    .skill-form :is(input, textarea, select),
+    [part~="a2ui-text-field-input"],
+    [part~="a2ui-choice-picker-filter"],
+    [part~="a2ui-save-input"]
+  ) {
+  border-radius: 12px;
+}
+
+/* This field follows the host's own radius, and is a field of the theme without one. */
+:host([theme~="soft"]) .drawer-filter {
+  --_radius: var(--ag-ui-radius, 12px);
+}
+
+:host([theme~="soft"]) :is(.drawer-new, .connect-row-button) {
+  --_control-radius: var(--ag-ui-control-radius, var(--ag-ui-radius, max(22px, calc(var(--_control-size-lg) / 2))));
+}
+
+/* The two segments are one button. */
+:host([theme~="soft"]) .connector-seg {
+  border-radius: var(--_control-radius);
+}
+
+/* A label has the corner of a tag, so that it is not taken for a button. */
+:host([theme~="soft"]) :is(.skill-row-scope, .connector-tag, .routine-destructive) {
+  border-radius: 7px;
+}
+
+:host([theme~="soft"]) .skill-row-scope {
+  background: var(--_tint-2);
+  color: var(--_accent-ink);
+}
+
+/* A tint under the host's own answer tint. */
+:host([theme~="soft"]) .attachment-chip {
+  background: linear-gradient(var(--_assistant-bg), var(--_assistant-bg)) var(--_tint);
 }
 
 :host([theme~="soft"]) .launcher {

@@ -119,12 +119,13 @@ export class AnswerActions {
           : {}),
         ...(rateable
           ? {
-              onFeedback: (rating: "up" | "down") => {
+              onFeedback: (rating: "up" | "down", withdrawn: boolean) => {
                 this.#host.element.dispatchEvent(
                   new CustomEvent<FeedbackDetail>(FEEDBACK_EVENT, {
                     detail: {
                       content: copyPayload(bubble).text,
                       rating,
+                      withdrawn,
                       messageId: answer.messageId,
                       threadId,
                       // Omitted rather than undefined: a restored message has

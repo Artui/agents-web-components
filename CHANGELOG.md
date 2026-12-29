@@ -7,6 +7,125 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.81.0] — 2026-12-28
+
+### Changed
+
+- **`<ag-ui-skills>` drafts a skill in a new conversation.** *Draft one with the agent* sent `/create-skill` into
+  whatever conversation the bound chat had open, which a reader on the skills page may not see. It now starts a new
+  one first, as *New chat* does: a run in flight stops, unless `data-detach-runs` leaves it to the server, and text
+  typed in the composer stays. Drafting moves the focus to the chat's composer, unless the chat is collapsed, and a
+  second press does nothing until that draft ends. Leaving the draft ends it here too, once a browser tool it is running
+  has returned. The chat's own skill editor still drafts in the open conversation:
+  [The skills element](https://artui.github.io/agents-web-components/editors/#the-skills-element).
+
+  Host opt-in: none for the new conversation. The new cancelable event `ag-ui-skill-draft` (`SKILL_DRAFT_EVENT`)
+  fires before it; a host that wants the draft in the open conversation, or on another page, calls `preventDefault()`
+  and does the step itself. TypeScript that sets `chat` to an object of its own rather than an `<ag-ui-chat>` needs
+  `newChat` on it.
+
+- **The `classic`, `code`, `soft` and `ledger` themes draw labels, buttons and chosen states by the default theme's
+  rules.** A label could be taken for a button there, *Delete* had four looks, and an open *Steer* or a pressed thumb
+  was hard to tell. Each theme keeps its colours, corners and lettering. In these four themes a host will notice:
+
+  - A label (a skill's scope, a connector's tag, *Destructive*) is a tint with no line. A scope's text is a little
+    darker, so that it can be read on a row under the pointer.
+  - A button that takes something away is a red outline, and is filled red only in the question that confirms it.
+    *Cancel* and the other second buttons of a footer or a question have a hairline; the actions repeated on every row
+    still have none.
+  - An open *Steer* has a grey fill with a plain *Answer* beside it, and *Send* is filled. A pressed thumb has a tinted
+    fill behind its icon. The button that agrees to share or move a skill is filled.
+  - Checkboxes and radios take the accent. *Connect* and *New chat* are in the text colour, no longer in the accent. The
+    dashes of a queued message are in the colour of its muted text.
+  - A button under the pointer gets a soft wash, where it got an accent outline or did not change.
+
+  In every theme, the default one included:
+
+  - A day, a tool permission and a choice chip get that wash under the pointer.
+  - The marked row of the `/` and `@` menus has a 3px accent bar on the edge its text starts at: the left one, or the
+    right one under `dir="rtl"`. Its text does not move.
+  - `density="compact"` no longer changes the corner of a queued message, only the bubbles'.
+
+  `--ag-ui-control-radius` now sets the corner of the buttons in these four themes too, where it had no effect:
+  [Control sizes](https://artui.github.io/agents-web-components/theming/#control-sizes).
+
+  Host opt-in: none. Every token, part, slot and string keeps its name, and a page's own token or `::part()` rule still
+  wins. A page that set `--ag-ui-control-radius` under one of the four themes will see it take effect. A page that
+  coloured *New chat* or *Connect* there through `--ag-ui-accent` sets `color` on `::part(drawer-new)` and
+  `::part(connector-connect-button)` instead. A page can set `accent-color` on `ag-ui-chat` for the transcript's
+  checkboxes.
+
+- **The `soft` theme is round and tinted throughout.** Its confirm card was tinted with pill buttons, while its approval
+  and question cards had an accent outline and square ones. A `soft` host will notice:
+
+  - Every text button is a full pill, those of a generated card and *Save as a widget* included, and *Ask* and *Always
+    allow* form one pill. A label that wraps to several lines keeps a 22px corner, which does not cut its words.
+  - The approval and question cards look as the confirm card did: a tinted fill, a light line, 18px corners and 16px
+    padding, with no accent outline. The question an editor asks before a write is tinted, with 14px corners.
+  - Text fields have 12px corners, the drawer's rename field and filter included. The filter, *New chat*
+    and *Connect* still follow a host's `--ag-ui-radius`.
+  - A label is a tag with 7px corners, no longer a pill, and a skill's scope is in the accent's ink. A file is tinted.
+
+  Host opt-in: none. Every token, part, slot and string keeps its name, and a page's own token or `::part()` rule still
+  wins. `--ag-ui-control-radius` under `soft` now also sets the corner of the confirm card's buttons and of *Ask* and
+  *Always allow*, where it had no effect: `8px` brings back square buttons. The fill of the approval and question cards
+  is `--ag-ui-tint`, no longer `--ag-ui-bg`, and their line `--ag-ui-border`, no longer `--ag-ui-accent`.
+
+- **The `code` theme has a look of its own, with small corners and labels in brackets.** It had the round corners of
+  `classic`, and its question cards looked as if they had the focus. A host of `code` will notice:
+
+  - The corners are 3px on every button, icon buttons and *Send* included, and on days, tool permissions, chips, fields,
+    tool cards and the message box. The panel, the message bubbles and the launcher keep theirs.
+  - An approval, a confirmation and a question have a grey line, with a 3px edge in the accent where their text starts.
+    The whole line was the accent. The edge turns grey once the card is answered.
+  - A label is written in brackets, `[Company]`, with no fill. The brackets are drawn by the stylesheet, so its text and
+    what a screen reader says have not changed.
+  - A red fill, as on the *Delete* that confirms and the launcher's badge, is `#ff7b72` with dark text, the red the theme
+    already wrote in. It was `#b91c1c` with white text.
+
+  Host opt-in: none. Every token, part, slot and string keeps its name. `--ag-ui-control-radius`,
+  `--ag-ui-composer-radius`, `--ag-ui-msg-radius`, `--ag-ui-radius`, `--ag-ui-danger` and `--ag-ui-accent` still set what
+  they set, the text on a host's own `--ag-ui-danger` is the colour it was, and a `::part()` rule still wins. A page that wants a
+  round *Send* back sets `border-radius` on `::part(send)`. A page that gives a label a fill through its part sees the
+  brackets inside it, with no space at the sides unless it sets `padding` too:
+  [Themes](https://artui.github.io/agents-web-components/theming/#themes).
+
+- **The `classic` theme has one corner, and its question cards no longer look focused.** It mixed round and square
+  corners, and drew the accent all round a card that asks, as a focus ring is drawn. A `classic` host will notice:
+
+  - Buttons, the days of a routine, a connector tool's permission, choice chips, attached files and the field that
+    renames a conversation have an 8px corner. They had 6px, 8px, 12px or round ends. The buttons of a delegated task
+    keep 6px.
+  - An approval, a question and a confirmation have a grey line, a 3px top edge in the accent and a 12px corner. The
+    top edge turns grey once the card is answered.
+  - A label (a skill's scope, a connector's tag, *Destructive*) has a 5px corner, and a scope is written in the accent.
+  - `classic dark` fills with the light red it writes in, `#f87171`, with near-black text on it: the *Delete* that
+    confirms, and the unread badge.
+
+  Host opt-in: none. Every token, part, slot and string keeps its name. In `classic`, `--ag-ui-control-radius` also
+  sets the corner of the days, permissions, choice chips, files and that field, and `--ag-ui-radius` still rounds
+  *New chat*, *Connect* and an MCP App's *Exit*. A page that sets `--ag-ui-danger` keeps its red with white on it. To
+  keep the accent all round a card, set `border` on `::part(approval)`, `::part(question)` and `::part(confirm)`.
+
+### Fixed
+
+- **An answer is rated good or poor, never both, and a rating taken back says so.** Both buttons could be pressed at
+  once, and taking a rating back fired the same `ag-ui-feedback` as giving it. Pressing one button now releases the
+  other and fires one event, for the new rating. `FeedbackDetail` has a new key that is always there, `withdrawn`:
+  `true` when the press took the rating back. The same holds in `<ag-ui-chat>` and `<ag-ui-answer>`:
+  [Storing a rating](https://artui.github.io/agents-web-components/messages/#storing-a-rating).
+
+  Host opt-in: a listener on `ag-ui-feedback` has to read `withdrawn`, and remove the stored rating when it is `true`.
+  One that ignores it still files a withdrawn rating as a new one. A handler given to `attachMessageActions` gets the
+  same value as its second argument.
+
+- **A long word no longer runs out of a question or an approval.** A word or a link wider than the card breaks, in the
+  question's text and on the buttons of every card. Host opt-in: none.
+
+- **Forced colours show an open *Steer* on a delegated task.** It looked like a closed one, and *Answer* stayed filled
+  beside a plain *Send*. An open *Steer* and *Send* are now highlighted, and *Answer* is plain while a reply is open.
+  Host opt-in: none.
+
 ## [0.80.0] — 2026-12-28
 
 ### Added
@@ -4279,7 +4398,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.80.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.81.0...HEAD
+[0.81.0]: https://github.com/Artui/agents-web-components/compare/v0.80.0...v0.81.0
 [0.80.0]: https://github.com/Artui/agents-web-components/compare/v0.79.0...v0.80.0
 [0.79.0]: https://github.com/Artui/agents-web-components/compare/v0.78.0...v0.79.0
 [0.78.0]: https://github.com/Artui/agents-web-components/compare/v0.77.0...v0.78.0

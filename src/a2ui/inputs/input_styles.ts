@@ -24,7 +24,7 @@ export const INPUT_STYLES: string = `
   overflow-wrap: break-word;
 }
 [part~="a2ui-button-control"] {${BUTTON_BOX}
-  border-radius: 8px;
+  border-radius: var(--_control-radius, 8px);
   font-weight: 600;
 }
 [part~="a2ui-button-control"] [part~="a2ui-text"] {
@@ -37,16 +37,12 @@ export const INPUT_STYLES: string = `
   border-color: transparent;
   background: transparent;
 }
-[part~="a2ui-button-control"]:hover:not(:disabled) {
-  filter: brightness(0.96);
+[part~="a2ui-button-control"]:hover:not(:disabled),
+[data-display="chips"] [part~="a2ui-choice-picker-option"]:hover:not(:has(:disabled)) {${HOVER_LOOK}
 }
-/* The default theme's looks, as the buttons around the surface have them. */
+/* As the buttons around the surface have it. */
 ${THEME_HOST.quiet} [part~="a2ui-button-control"] {
-  border-radius: var(--_control-radius);
   font-weight: inherit;
-}
-${THEME_HOST.quiet} [part~="a2ui-button-control"]:hover:not(:disabled) {${HOVER_LOOK}
-  filter: none;
 }
 [part~="a2ui-button-control"]:disabled {
   cursor: default;

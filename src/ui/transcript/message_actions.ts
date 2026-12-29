@@ -30,10 +30,14 @@ export interface MessageActionsOptions {
   /**
    * Report a rating for this message. Absent means no feedback buttons.
    *
+   * Called once per press. `withdrawn` is `true` when the press took `rating`
+   * back, and `false` when it gave it, which also releases the other button:
+   * the new rating replaces the old one, and the release is not reported.
+   *
    * The component stores nothing: a rating is the host's to keep, and a
    * write-only table nobody reads is not worth a schema.
    */
-  onFeedback?: (rating: "up" | "down") => void;
+  onFeedback?: (rating: "up" | "down", withdrawn: boolean) => void;
 }
 
 /**
@@ -63,10 +67,7 @@ export function attachMessageActions(bubble: HTMLElement, options: MessageAction
     bar.appendChild(copyButton(options.strings, text, options.html));
   }
   if (options.onFeedback !== undefined) {
-    bar.append(
-      feedbackButton("up", options.strings.feedbackUp, options.onFeedback),
-      feedbackButton("down", options.strings.feedbackDown, options.onFeedback),
-    );
+    bar.append(...feedbackPair(options.strings, options.onFeedback));
   }
 }
 
@@ -121,25 +122,27 @@ async function write(text: string, html: string | undefined): Promise<boolean> {
   }
 }
 
-function feedbackButton(
-  rating: "up" | "down",
-  label: string,
-  report: (rating: "up" | "down") => void,
-): HTMLButtonElement {
-  const button = messageActionButton(
-    rating,
-    label,
-    rating === "up" ? ICON_THUMB_UP : ICON_THUMB_DOWN,
-  );
-  button.addEventListener("click", () => {
-    // Pressed rather than removed: the rating is a standing statement about the
-    // message, and a button that vanishes leaves no record of what was said.
-    const pressed = button.getAttribute("aria-pressed") === "true";
-    button.setAttribute("aria-pressed", pressed ? "false" : "true");
-    report(rating);
-  });
-  button.setAttribute("aria-pressed", "false");
-  return button;
+/** The good and poor buttons, of which at most one is pressed. */
+function feedbackPair(
+  strings: UiStrings,
+  report: (rating: "up" | "down", withdrawn: boolean) => void,
+): readonly HTMLButtonElement[] {
+  const up = messageActionButton("up", strings.feedbackUp, ICON_THUMB_UP);
+  const down = messageActionButton("down", strings.feedbackDown, ICON_THUMB_DOWN);
+  const wire = (button: HTMLButtonElement, other: HTMLButtonElement, rating: "up" | "down") => {
+    button.setAttribute("aria-pressed", "false");
+    button.addEventListener("click", () => {
+      // Pressed rather than removed: the rating is a standing statement about the
+      // message, and a button that vanishes leaves no record of what was said.
+      const withdrawn = button.getAttribute("aria-pressed") === "true";
+      button.setAttribute("aria-pressed", withdrawn ? "false" : "true");
+      other.setAttribute("aria-pressed", "false");
+      report(rating, withdrawn);
+    });
+  };
+  wire(up, down, "up");
+  wire(down, up, "down");
+  return [up, down];
 }
 
 /**

@@ -112,7 +112,7 @@ paths.
 | `RunErrorDetail` | type | Why a run failed: `{ message, code?, status? }`, the `error` of a failed run-finished detail and what `formatRunError` is handed. |
 | `CustomAgentDetail` | type | `ag-ui-custom` detail: an AG-UI `CUSTOM` event's `name` and `value`, verbatim. |
 | `InvalidateDetail` | type | `ag-ui-invalidate` detail: the resource `keys` that moved, and the `reason`. |
-| `FeedbackDetail` | type | `ag-ui-feedback` detail: the rated message's `messageId`, its `threadId`, the `runId` that streamed it (live only), its `content` and the `rating`. See [Storing a rating](messages.md#storing-a-rating). |
+| `FeedbackDetail` | type | `ag-ui-feedback` detail: the rated message's `messageId`, its `threadId`, the `runId` that streamed it (live only), its `content`, the `rating` and whether it was `withdrawn`. See [Storing a rating](messages.md#storing-a-rating). |
 | `relativeTime` | function | The built-in locale-neutral timestamp formatter (`"5m ago"`), for a host building on it. |
 | `RelativeTimeFormatter` | type | What `formatRelativeTime` takes: an epoch-ms timestamp in, row text out. |
 | `AgentNameFormatter` | type | What `formatAgentName` takes: an agent id in, the name to show for it out; see [What an agent is called](tool-calls.md#what-an-agent-is-called). |
@@ -239,6 +239,8 @@ paths.
 | `SUBMIT_EVENT` | The submit CustomEvent name. |
 | `THREAD_EVENT` | The conversation-changed CustomEvent name (`ag-ui-thread`). |
 | `OPEN_EDITOR_EVENT` | The open-an-editor CustomEvent name (`ag-ui-open-editor`), fired cancelable under `data-editors="external"`; see [The editors on a page of their own](editors.md#the-editors-on-a-page-of-their-own). Importable from the root and from `./chat`, `./skills`, `./routines` and `./connectors`, with its `OpenEditorDetail` type. |
+| `SKILL_DRAFT_EVENT` | The draft-a-skill CustomEvent name (`ag-ui-skill-draft`), fired cancelable by `<ag-ui-skills>`; importable from `./skills`. See [The skills element](editors.md#the-skills-element). |
+| `ROUTINES_OPEN_THREAD_EVENT` | The open-a-routine's-thread CustomEvent name (`ag-ui-routines-open-thread`), fired cancelable by `<ag-ui-routines>` for a last result; importable from `./routines`. See [The routines element](editors.md#the-routines-element). |
 | `WIDGET_SAVED_EVENT` | The widget-saved CustomEvent name (`ag-ui-widget-saved`), fired on the chat when a surface is saved as a widget, with `WidgetSavedDetail`; importable from `./a2ui`, which fires it, and from `./widget`. See [A2UI surfaces](server-pushed-ui.md#a2ui-surfaces). |
 | `OPEN_THREAD_EVENT` | The open-another-thread CustomEvent name (`ag-ui-open-thread`), fired cancelable by a child-session link or a parent breadcrumb; see [Child sessions](tool-calls.md#child-sessions). |
 | `THREAD_TITLE_EVENT` | The thread-title CustomEvent name (`ag-ui-thread-title`). |

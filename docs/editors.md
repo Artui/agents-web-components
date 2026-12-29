@@ -114,8 +114,26 @@ list, Pause or Resume, Run now and the form are the chat's [routines](skills.md#
 0.83.0). The list, Turn on and the form, with [Share and Stop
 sharing](skills.md#sharing-a-skill-and-taking-it-back), are the chat's [skill editor](skills.md#the-skill-editor).
 
-- **Draft one with the agent** sends `/create-skill` to the bound chat. Bound to nothing, it is
-  absent.
+- **Draft one with the agent** starts a new conversation in the bound chat and sends
+  `/create-skill` there, so the one open in that chat gains nothing. (The chat's own editor panel
+  drafts in the open conversation instead.) Bound to nothing, the button is absent. A second press does nothing
+  until that draft ends. Leaving the draft ends it here too, once a browser tool it is running has returned.
+- **Starting it is a New chat.** A run in flight in that chat stops, as New chat stops it; with
+  [`data-detach-runs`](concepts.md#runs-that-outlive-their-connection) the page only lets go of the run and the server
+  finishes it. Turns waiting in the queue and files picked but not sent are dropped. Text typed in the
+  composer stays, and a conversation with no message leaves no row in the history. Drafting also moves the focus to the
+  chat's composer, unless the chat is collapsed.
+- **To do that step yourself**, listen for **`ag-ui-skill-draft`** (`SKILL_DRAFT_EVENT`, no detail,
+  bubbling, composed and cancelable). It fires first, and `preventDefault()` means the element
+  starts nothing and sends nothing:
+
+  ```js
+  document.addEventListener("ag-ui-skill-draft", (event) => {
+    event.preventDefault();
+    // In the open conversation, or go to the page your chat is on.
+    void event.target.chat.sendMessage("/create-skill");
+  });
+  ```
 - **The palette follows.** After each write, the element calls the bound chat's
   `refreshSkills()`. When a run in that chat sends `ag_ui.skills_changed`
   CUSTOM event, the list reloads.

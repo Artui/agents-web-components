@@ -278,13 +278,23 @@ and nothing about the text survives a reload:
 | `runId` | `string`, optional | The run that streamed it, as that run's `RUN_STARTED` named it. Text a sub-agent streams through the parent run carries the parent's `runId`. **Absent on a restored message** — an AG-UI message carries no run id, so there is none to give and the key is left out rather than guessed. |
 | `content` | `string` | The message's text, as rendered. |
 | `rating` | `"up"` \| `"down"` | Which button. |
+| `withdrawn` | `boolean` | `true` when the press took that rating back, so the message has none now; `false` when it gave one. |
+
+An answer is rated good or poor, never both. Each press fires one event: pressing the other
+button releases the first and reports only the new rating, which replaces what you stored.
+A listener that ignores `withdrawn` files a rating the reader took back as a new one.
 
 ```js
 chat.setAttribute("data-message-actions", "copy,retry,feedback");
 chat.addEventListener("ag-ui-feedback", (e) => {
-  const { messageId, threadId, runId, rating } = e.detail;
+  const { messageId, threadId, runId, rating, withdrawn } = e.detail;
   // Keyed by message: rating the same answer again replaces the earlier rating.
-  fetch(`/api/threads/${threadId}/ratings/${messageId}/`, {
+  const url = `/api/threads/${threadId}/ratings/${messageId}/`;
+  if (withdrawn) {
+    fetch(url, { method: "DELETE" });
+    return;
+  }
+  fetch(url, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ rating, ...(runId === undefined ? {} : { runId }) }),
