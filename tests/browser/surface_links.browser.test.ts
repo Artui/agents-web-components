@@ -72,14 +72,27 @@ async function tabsUntil(last: string): Promise<string[]> {
   return tabs;
 }
 
-/** The URLs of the tabs open now, closed as they are read. */
+/** The tabs already taken: one still closing can be listed again. */
+const taken = new Set<string>();
+
+/** The URLs of the tabs open now and not yet taken, closed as they are read. */
 async function takeTabs(): Promise<string[]> {
   const { targetInfos } = (await session.send("Target.getTargets")) as {
     targetInfos: readonly Target[];
   };
-  const opened = targetInfos.filter(({ type, url }) => type === "page" && url.includes("opened="));
+  const opened = targetInfos.filter(
+    ({ targetId, type, url }) => type === "page" && url.includes("opened=") && !taken.has(targetId),
+  );
   for (const { targetId } of opened) {
-    await session.send("Target.closeTarget", { targetId });
+    taken.add(targetId);
+  }
+  for (const { targetId } of opened) {
+    await session.send("Target.closeTarget", { targetId }).catch((error: unknown) => {
+      // Gone between the listing and the close, which is what closing it was for.
+      if (!String(error).includes("No target found")) {
+        throw error;
+      }
+    });
   }
   return opened.map(({ url }) => url);
 }

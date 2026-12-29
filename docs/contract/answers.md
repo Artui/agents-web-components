@@ -42,8 +42,8 @@ cut short fails it.
    element follows it.
 3. `GET events/?after=0` and read the stream to its end.
 4. After a streamed or followed answer has finished and its response has closed, `GET` the answer
-   once more, for `generated_at` and `degraded`. A reply that is not `done`, or whose `run_id` is
-   not the streamed run's, changes nothing, and the element does not ask again.
+   once more, for `generated_at`, `degraded` and `can_regenerate`. A reply that is not `done`, or
+   whose `run_id` is not the streamed run's, changes nothing, and the element does not ask again.
 
 Regenerate is step 2 with `"regenerate": true`. Any other status fails the element.
 

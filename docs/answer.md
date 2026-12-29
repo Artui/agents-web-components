@@ -123,9 +123,12 @@ when it is `true` or absent (a `409` carries none) it shows. A shared skill with
 `can_regenerate` predicate says `false` to everyone.
 
 A reader whose own click writes a fresh shared answer reads no body before the stream, so
-Regenerate shows; the server answers it with `403`, and the element GETs the stored answer
-again and draws it in the failed state, where that body's `can_regenerate: false` hides
-Regenerate ([A regenerate that fails](#a-regenerate-that-fails)). The bodies' `degraded` flag (a run whose tool
+Regenerate shows when the stream finishes, and hides once the element has read the stored
+answer ([After a stream](#after-a-stream)) and that body says `can_regenerate: false`. A press
+before then, or where that read fails, is answered by the server with `403`, and the element
+GETs the stored answer again and draws it in the failed state, where that body's
+`can_regenerate: false` hides Regenerate
+([A regenerate that fails](#a-regenerate-that-fails)). The bodies' `degraded` flag (a run whose tool
 call failed) is not drawn. A page that wants a note reads the element's `degraded` property, which
 holds the latest body's flag: after a fresh or regenerated stream it is `false` until the element has
 read the stored answer ([After a stream](#after-a-stream)).
@@ -186,7 +189,7 @@ fires `loaded` for the new answer (`status: "done"`, or `"empty"` on a `404`).
 | `ag-ui-answer-streaming` | A run's stream opened: a new answer, a regenerated one, or a running one followed. |
 | `ag-ui-answer-done` | A streamed answer finished and is drawn. |
 | `ag-ui-answer-regenerated` | A regenerated answer finished and is drawn, in place of `done`. |
-| `ag-ui-answer-stored` | After `done` or `regenerated`: the element read the stored answer, and `generatedAt` and `degraded` are now that answer's. It does not fire when they could not be read ([After a stream](#after-a-stream)). |
+| `ag-ui-answer-stored` | After `done` or `regenerated`: the element read the stored answer, and `generatedAt`, `degraded` and `canRegenerate` are now that answer's. It does not fire when they could not be read ([After a stream](#after-a-stream)). |
 | `ag-ui-answer-error` | The answer could not be read or written; `status: "failed"`. |
 | `ag-ui-answer-stopped` | `stop()` or the Stop control ended an answer while it was written; `status: "stopped"`. |
 
@@ -267,18 +270,19 @@ A stream opening is a new answer, so it clears `runId`, `messageId`, `generatedA
 
 ### After a stream
 
-The date and the degraded mark come only in a stored answer's body. So once a streamed answer is
-drawn and `ag-ui-answer-done` or `ag-ui-answer-regenerated` has fired, the element reads on until
-the response closes, then sends one more `GET answers/<skill>/?subject=<id>`, with the headers and
-credentials of its other GETs. It takes `generatedAt` and `degraded` from the reply, and fires
-`ag-ui-answer-stored`. It takes nothing else: `canRegenerate` keeps its value.
+The date and the degraded mark come only in a stored answer's body, and a stream does not say
+whether this reader may regenerate. So once a streamed answer is drawn and `ag-ui-answer-done` or
+`ag-ui-answer-regenerated` has fired, the element reads on until the response closes, then sends
+one more `GET answers/<skill>/?subject=<id>`, with the headers and credentials of its other GETs.
+It takes `generatedAt`, `degraded` and `canRegenerate` from the reply, shows or hides Regenerate
+by the last (an absent `can_regenerate` reads as `true`), and fires `ag-ui-answer-stored`.
 
-The GET is quiet. The state stays `done`, nothing is drawn or announced again, and the footer
-stays as it was drawn when the answer finished, with `restored: false`. A page that puts the date
+The GET is quiet. The state stays `done`, nothing but that button changes, nothing is announced
+again, and the footer stays as it was drawn when the answer finished, with `restored: false`. A page that puts the date
 in its footer adds it on `ag-ui-answer-stored`.
 
-It is sent once, with no timer and no second try. The two fields stay `null` and `false`, and
-`stored` does not fire, when:
+It is sent once, with no timer and no second try. `generatedAt` stays `null` and `degraded`
+`false`, `canRegenerate` and the button stay as they were, and `stored` does not fire, when:
 
 - the GET fails, or its reply is not a finished answer;
 - the reply's `run_id` is not the run that was streamed, or is missing (a server older than

@@ -117,6 +117,10 @@ function types(): string[] {
   return events.map((event) => event.type);
 }
 
+function regenerateShown(element: AgUiAnswer): boolean {
+  return element.shadowRoot?.querySelector<HTMLElement>('[part="regenerate"]')?.hidden === false;
+}
+
 function text(element: AgUiAnswer): string {
   return element.shadowRoot?.querySelector('[part="body"]')?.textContent ?? "";
 }
@@ -303,6 +307,71 @@ describe("<ag-ui-answer> the stored answer's fields after a stream", () => {
     await quiet();
     expect(asked).toEqual([POST]);
     expect(element.generatedAt).toBeNull();
+  });
+});
+
+describe("<ag-ui-answer> Regenerate after a stream", () => {
+  it("hides when the stored answer says this reader may not, before stored fires", async () => {
+    serve(posted, () => reply(edited(recorded.getDone, { can_regenerate: false })));
+    const element = mount();
+    // Read inside the events: the GET may be answered before the test next looks.
+    const seen: unknown[] = [];
+    for (const type of [ANSWER_DONE_EVENT, STORED_EVENT]) {
+      element.addEventListener(type, () => {
+        seen.push([type, element.canRegenerate, regenerateShown(element)]);
+      });
+    }
+    await written(element);
+    await vi.waitFor(() => expect(seen).toHaveLength(2));
+    expect(seen).toEqual([
+      [ANSWER_DONE_EVENT, true, true],
+      [STORED_EVENT, false, false],
+    ]);
+    expect(events.at(-1)?.detail.canRegenerate).toBe(false);
+    element.generate();
+    await quiet();
+    expect(asked).toEqual([POST, GET]);
+  });
+
+  it.each([true, undefined])("stays when the stored answer says %s", async (can_regenerate) => {
+    serve(posted, () => reply(edited(recorded.getDone, { can_regenerate })));
+    const element = mount();
+    await written(element);
+    await vi.waitFor(() => expect(types()).toContain(STORED_EVENT));
+    expect(element.canRegenerate).toBe(true);
+    expect(regenerateShown(element)).toBe(true);
+  });
+
+  it.each([true, undefined])(
+    "shows after a followed run when the running body said false and the stored one says %s",
+    async (can_regenerate) => {
+      serve(
+        () => reply(recorded.sharedGetRunning),
+        () => reply(recorded.sharedEventsReplay),
+        () => reply(edited(recorded.sharedGetDone, { can_regenerate })),
+      );
+      const element = mount({ open: "" });
+      await vi.waitFor(() => expect(types()).toContain(STORED_EVENT));
+      expect(element.canRegenerate).toBe(true);
+      expect(regenerateShown(element)).toBe(true);
+    },
+  );
+
+  const refused = { can_regenerate: false };
+
+  it.each<[string, () => Answer]>([
+    ["a failed GET", () => Promise.reject(new TypeError("offline"))],
+    ["a 500", () => reply({ ...edited(recorded.getDone, refused), status: 500 })],
+    ["a running reply", () => reply(edited(recorded.getDone, { ...refused, status: "running" }))],
+    ["another run", () => reply(edited(recorded.getDone, { ...refused, run_id: "another" }))],
+  ])("stays as it was on %s", async (_name, answer) => {
+    serve(posted, answer);
+    const element = mount();
+    await written(element);
+    await quiet();
+    expect(asked).toEqual([POST, GET]);
+    expect(element.canRegenerate).toBe(true);
+    expect(regenerateShown(element)).toBe(true);
   });
 });
 

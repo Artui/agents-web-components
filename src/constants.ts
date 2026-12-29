@@ -1051,7 +1051,7 @@ export const ANSWER_REGENERATED_EVENT = "ag-ui-answer-regenerated";
 /** A written answer was stopped by `stop()` or its Stop control; its partial text stays drawn. */
 export const ANSWER_STOPPED_EVENT = "ag-ui-answer-stopped";
 
-/** After done or regenerated, the streamed answer's date and degraded mark were read from the stored answer. */
+/** After done or regenerated, the streamed answer's date, degraded mark and `can_regenerate` were read back. */
 export const ANSWER_STORED_EVENT = "ag-ui-answer-stored";
 
 /** The Custom Element tag name registered by {@link defineWidget}. */

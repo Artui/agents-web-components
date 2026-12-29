@@ -52,8 +52,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Host opt-in: none to get it, but **a page that already listens for `ag-ui-link` now receives these too**. A listener
   that calls `preventDefault()` on every event stops these links and buttons from opening anything, so have it cancel
-  only the URLs it opens itself. A click listener of your own that finds these links in `composedPath()` can go. The
-  type of `LinkDetail` is the same: its `messageId` could already be `null`.
+  only the URLs it opens itself. A click listener of your own that finds these links in `composedPath()` can go,
+  except for a link inside your own component's shadow root, which fires no `ag-ui-link`. The type of `LinkDetail` is
+  the same: its `messageId` could already be `null`.
 
 - **A link with a `download` attribute, and a click already cancelled before it reaches the element, no longer fire
   `ag-ui-link`.** Neither is about to open a page. An answer's markdown draws no such link.
@@ -83,7 +84,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `<ag-ui-answer>`'s `messageId` and `generatedAt` were `null`, `degraded` was `false`, and `renderMessageFooter` got no
   `id`, until the answer was loaded again. `messageId` and the footer's `id` are now the id the stream announced, which
   is the one a later load gives. `generatedAt` and `degraded` come from the stored answer, which the element reads once
-  the stream's response has closed:
+  the stream's response has closed. It takes that answer's `can_regenerate` too, so a reader who may not regenerate a
+  shared answer they have just written sees *Regenerate* hide then, rather than after a press is refused:
   [After a stream](https://artui.github.io/agents-web-components/answer/#after-a-stream).
 
   Host opt-in: none, but each streamed answer now costs one more GET of the stored answer, and a page that shows the

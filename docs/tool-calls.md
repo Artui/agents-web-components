@@ -767,7 +767,7 @@ there.
 **The body of a report or a question** is drawn as
 [an answer's markdown](messages.md#markdown-rendering) is, by the same sanitiser, with a copy
 button on a code block and images only under `allowImages`. A link in it opens in a new tab and
-fires no `ag-ui-link`, which is for a link in an answer.
+fires no `ag-ui-link`.
 
 **A long report is cut** to about eight lines, by its drawn height, with a button under it that
 reads `childReportMore` ("Show more") or `childReportLess` ("Show less") and carries

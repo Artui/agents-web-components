@@ -974,7 +974,8 @@ with it cannot be exported.
 
 A click on a link in a widget, and a button that calls `openUrl`, open a new tab. Each first fires the
 cancelable `ag-ui-link`, the event the chat fires for [a link in an answer](messages.md#links-in-an-answer),
-with the resolved `href` and a `messageId` of `null`. Cancel it to open a page of your own in place:
+with the resolved `href` and a `messageId` of `null`. Its detail's type, `LinkDetail`, is a type of the
+`./widget` entry too; the name is `LINK_EVENT` in the root entry. Cancel it to open a page of your own in place:
 
 ```js
 document.addEventListener("ag-ui-link", (event) => {

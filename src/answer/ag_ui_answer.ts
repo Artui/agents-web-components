@@ -530,9 +530,10 @@ export class AgUiAnswer extends HTMLElement {
   }
 
   /**
-   * One quiet GET for what only a body carries, the streamed answer's date and
-   * degraded mark. It waits for the response's close, since the server answers
-   * `running` until then. Anything but this run's stored answer changes nothing.
+   * One quiet GET for what only a body carries: the streamed answer's date and
+   * degraded mark, and whether this reader may regenerate. It waits for the
+   * response's close, since the server answers `running` until then. Anything
+   * but this run's stored answer changes nothing.
    */
   async #takeStored(attempt: Attempt): Promise<void> {
     if (attempt.signal.aborted || this.#runId === null) {
@@ -544,6 +545,9 @@ export class AgUiAnswer extends HTMLElement {
     }
     this.#generatedAt = stringOrNull(stored.generated_at);
     this.#degraded = stored.degraded === true;
+    this.#canRegenerate = stored.can_regenerate !== false;
+    // The one control a body decides: a full draw would copy the avatar and announce again.
+    this.#regenerate.hidden = !this.#canRegenerate;
     this.#emit(ANSWER_STORED_EVENT);
   }
 

@@ -102,7 +102,7 @@ fires nothing and behaves as before. The name is exported as `LINK_EVENT`.
 
 **In a surface or a widget** `messageId` is always `null`. A link there covers one that a
 [component of your own](server-pushed-ui.md#a-hosts-own-components) draws, unless its own click handler
-cancels the click. For `openUrl`, `href` is the URL after its checks, so a refused one never reaches
+cancels the click; a link inside that component's own shadow root fires nothing. For `openUrl`, `href` is the URL after its checks, so a refused one never reaches
 you, and `preventDefault()` keeps the new tab from opening. It is a button's action and not a link, so
 the event fires whatever key is held.
 
