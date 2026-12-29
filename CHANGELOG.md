@@ -11,8 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A message of very many escaped backticks no longer holds the page.** A backslash and three backticks, repeated to
   256 KB, took 14.5 seconds to draw: the parser looked for the end of a code span from each, over the rest of the
-  message, and did so once more where the message had emphasis. That work now counts towards the limit on what a message may take to read, so such a message is drawn as
-  typed, within a second. Host opt-in: none.
+  message, and did so once more where the message had emphasis. That work now counts towards the limit on what a message
+  may take to read, so such a message is drawn as typed, within a second. Host opt-in: none.
+- **A chat moved on the page during a run can send again.** A page that removed the chat and put it back in one step, as
+  a framework does when it moves an element, left it showing *Stop* for a run that was over for it, and a new message
+  could not be sent. A `stop()` still waiting at the move now resolves too. With `data-detach-runs`, the run the chat
+  joins again still shows as running. Host opt-in: none.
+- **With `data-detach-runs`, a failed run shows its error once.** A message sent just after a run ended in an error could
+  join that run again while the server still held the thread, and draw the same error a second time. The message now
+  waits a moment and is sent again, as after a run that finished. Host opt-in: none.
 
 ## [0.81.0] — 2026-12-28
 

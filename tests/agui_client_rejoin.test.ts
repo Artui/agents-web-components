@@ -61,13 +61,13 @@ function streamOf(events: readonly Record<string, unknown>[]): string {
 }
 
 /** A stream whose connection is lost once `head` was read. */
-function lost(head: string): Response {
+function lost(head: string, cause: Error = new TypeError("network error")): Response {
   const chunks = [new TextEncoder().encode(head)];
   const body = new ReadableStream<Uint8Array>({
     pull(controller) {
       const chunk = chunks.shift();
       if (chunk === undefined) {
-        controller.error(new TypeError("network error"));
+        controller.error(cause);
       } else {
         controller.enqueue(chunk);
       }
@@ -882,6 +882,76 @@ describe("a round refused by the very run this page has streamed to its end", ()
 
     expect(asked.map(({ url }) => url)).toEqual([POST, POST]);
     expect(reported).toEqual([expect.stringContaining("the thread is busy")]);
+  });
+
+  describe("when that end was an error", () => {
+    const started = streamOf([{ type: "RUN_STARTED", threadId: "t-second", runId: "r1" }]);
+    const failed = started + streamOf([{ type: "RUN_ERROR", message: "the model gave up" }]);
+    const answer = run(
+      "r2",
+      { type: "TEXT_MESSAGE_START", messageId: "m-2", role: "assistant" },
+      { type: "TEXT_MESSAGE_CONTENT", messageId: "m-2", delta: "Here it is." },
+      { type: "TEXT_MESSAGE_END", messageId: "m-2" },
+    );
+    /** The answer to a request that starts a run, and the failed run again to a join. */
+    const answersOrFails: Answer = (init) => sse(init?.method === "POST" ? answer : failed);
+
+    it.each<[string, (client: AgUiClient) => Promise<void>, string]>([
+      ["streamed", (client) => client.resume(), POST],
+      ["joined", (client) => client.reattach(), JOIN],
+    ])(
+      "is not joined again after it was %s: the error shows once and the message is answered",
+      async (_how, read, first) => {
+        const { client, asked, reported, handedBack } = paging(
+          {},
+          () => sse(failed),
+          refusedBy("r1"),
+          answersOrFails,
+          answersOrFails,
+        );
+        await read(client);
+        await through(client.send("Try again"));
+
+        expect(asked.map(({ url }) => url)).toEqual([first, POST, POST]);
+        expect(asked[2]?.body?.["messages"]).toEqual(asked[1]?.body?.["messages"]);
+        expect(asked[2]?.body?.["messages"]).toContainEqual(
+          expect.objectContaining({ role: "user", content: "Try again" }),
+        );
+        expect(reported).toEqual(["the model gave up"]);
+        expect(handedBack).toEqual([]);
+        expect(textOf(client.messages, "m-2")).toBe("Here it is.");
+      },
+    );
+
+    it("is joined when the person stopped it, which says nothing of the server's run", async () => {
+      const { client, asked, reported } = paging(
+        {},
+        (init) => live(init, started).response,
+        refusedBy("r1"),
+        () => sse(run("r1")),
+      );
+      const stopped = client.resume();
+      await vi.advanceTimersByTimeAsync(10);
+      client.cancel();
+      await stopped;
+      await through(client.resume());
+
+      expect(asked.map(({ url }) => url)).toEqual([POST, POST, JOIN]);
+      expect(reported).toEqual(["cancelled"]);
+    });
+
+    it("is joined when its request was aborted by something other than a Stop", async () => {
+      const { client, asked } = paging(
+        {},
+        () => lost(started, new DOMException("The operation was aborted.", "AbortError")),
+        refusedBy("r1"),
+        () => sse(run("r1")),
+      );
+      await client.resume();
+      await through(client.resume());
+
+      expect(asked.map(({ url }) => url)).toEqual([POST, POST, JOIN]);
+    });
   });
 });
 
