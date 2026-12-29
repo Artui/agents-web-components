@@ -204,16 +204,19 @@ export const MESSAGE_STYLES: string = `
   opacity: 1;
 }
 
-/* A finger has nothing to hover with, so there it always shows. */
-@media (hover: none) {
-  .code-copy {
-    opacity: 1;
-  }
-}
-
 .code-copy:hover {
   color: var(--_text);
   background: var(--_hover);
+}
+
+/* A finger has nothing to hover with, so there it always shows, over the
+   block's own fill: a long line runs on under it. */
+@media (hover: none) {
+  .code-copy,
+  .code-copy:hover {
+    background: linear-gradient(var(--_surface), var(--_surface)) var(--_bg);
+    opacity: 1;
+  }
 }
 
 .code-copy[data-state="copied"] {

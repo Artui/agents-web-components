@@ -263,6 +263,8 @@ describe("under a finger", () => {
     attachCopyButtons(message, DEFAULT_UI_STRINGS);
     const shown = (): string => getComputedStyle(one(el, ".code-copy")).opacity;
     await expect.poll(shown).toBe("1");
+    const fill = (): string => getComputedStyle(one(el, ".code-copy")).backgroundColor;
+    expect(fill()).toBe(getComputedStyle(one(el, "pre")).backgroundColor);
     await touch(false);
     await expect.poll(shown).toBe("0");
   });
