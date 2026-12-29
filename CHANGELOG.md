@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`ag-ui-link` also fires for the links in a drawn surface and in a saved widget, and for `openUrl`.** Only a link in
+  an answer fired it, so a single-page app could not open its own pages in place from an A2UI surface in the chat, an
+  `<ag-ui-widget>` or a card of `<ag-ui-widgets>`, and could not catch a button's `openUrl` at all. Each now fires the
+  same cancelable event once, with a `messageId` of `null`; `openUrl` fires it after its checks, so a refused URL never
+  reaches the host. `preventDefault()` keeps the tab from opening, and without a listener each opens as before:
+  [Links in an answer](https://artui.github.io/agents-web-components/messages/#links-in-an-answer).
+
+  Host opt-in: none to get it, but **a page that already listens for `ag-ui-link` now receives these too**. A listener
+  that calls `preventDefault()` on every event stops these links and buttons from opening anything, so have it cancel
+  only the URLs it opens itself. A click listener of your own that finds these links in `composedPath()` can go. The type of `LinkDetail` is the same: its `messageId` could already be `null`.
+
+- **A link with a `download` attribute, and a click already cancelled before it reaches the element, no longer fire
+  `ag-ui-link`.** Neither is about to open a page. An answer's markdown draws no such link.
+
+  Host opt-in: none, unless a capturing click listener of yours cancels clicks on an answer's links and you still
+  expected the event.
+
 ## [0.81.0] — 2026-12-28
 
 ### Changed

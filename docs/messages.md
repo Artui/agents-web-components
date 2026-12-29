@@ -89,10 +89,25 @@ chat.addEventListener("ag-ui-link", (event) => {
 Nothing changes without a listener: a link opens in a new tab, as it always has. The component
 routes nothing by itself, through `routeMap` or otherwise. A click with Ctrl, Cmd, Shift or Alt
 held, or with any button but the main one, fires no event and stays the browser's (a new tab, a
-new window, a download). The event covers the links an answer's markdown draws and the source links
-under an answer that cites them; a link anywhere else in the transcript (a footer, a tool card, a
-server-pushed surface) fires nothing and behaves as before. `<ag-ui-answer>` fires the same event for a link in its body
-([Links in the answer](answer.md#links-in-the-answer)). The name is exported as `LINK_EVENT`.
+new window, a download). So does a link with a `download` attribute, and a click that something under
+the element had already cancelled. The event covers:
+
+- the links an answer's markdown draws, and the source links under an answer that cites them;
+- the links in an [A2UI surface](server-pushed-ui.md#a2ui-surfaces) in the chat, and its `openUrl`;
+- the same two in a [saved widget](widget.md#links), `<ag-ui-widget>` or a card of `<ag-ui-widgets>`;
+- a link in the body of an `<ag-ui-answer>` ([Links in the answer](answer.md#links-in-the-answer)).
+
+A link anywhere else in the transcript (a footer, a tool card, what your own activity renderer drew)
+fires nothing and behaves as before. The name is exported as `LINK_EVENT`.
+
+**In a surface or a widget** `messageId` is always `null`. A link there covers one that a
+[component of your own](server-pushed-ui.md#a-hosts-own-components) draws, unless its own click handler
+cancels the click. For `openUrl`, `href` is the URL after its checks, so a refused one never reaches
+you, and `preventDefault()` keeps the new tab from opening. It is a button's action and not a link, so
+the event fires whatever key is held.
+
+The event bubbles through every element around it and is fired once for a click, so one listener on
+`document` hears the chat, the widgets and the answers of a page.
 
 ### Incoming-text animations
 

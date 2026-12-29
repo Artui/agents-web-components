@@ -299,6 +299,19 @@ describe.each([WIDGET_TAG, WIDGETS_TAG])("the arguments <%s> asks about", (tag) 
     expect(labels(card)).toEqual(["At", "14 Aug 2026, 10:00:07"]);
   });
 
+  it("keep a link the host drew there the host's: no ag-ui-link is fired for it", async () => {
+    const link = document.createElement("a");
+    link.href = "#own";
+    const heard = vi.fn();
+    const card = await asking(tag, (element) => {
+      element.formatToolPayload = () => link;
+      element.addEventListener("ag-ui-link", heard);
+    });
+    expect(card.contains(link)).toBe(true);
+    link.click();
+    expect(heard).not.toHaveBeenCalled();
+  });
+
   it("read in the nearest lang, as the chat's do", async () => {
     document.documentElement.lang = "de";
     expect(labels(await asking(tag, () => {}))).toContain("0,004");
