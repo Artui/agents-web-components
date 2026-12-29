@@ -489,7 +489,7 @@ export class AgUiClient {
    * replay it in a loop.
    */
   #rejoined: string | null = null;
-  /** The last run whose `RUN_FINISHED` this client read, in a stream of its own or a replay. */
+  /** The last run this client read to its end, finished or failed, streamed or replayed. */
   #finished: string | null = null;
   // Set by cancel() or a server-cancelled `RUN_FINISHED`; reset as send() or
   // resume() begins, before either runs any host code. Checked by the loop so
@@ -873,10 +873,10 @@ export class AgUiClient {
 
   /**
    * Whether a refused round names a run this client is done with: the one it last
-   * joined, or the one it last read the end of. django-ag-ui logs a run's
-   * `RUN_FINISHED` before it releases the thread's claim, so a round sent the
-   * moment the stream ends can still find it held. Joining that run would replay
-   * it, and run its page tools a second time.
+   * joined, or the one it last read the end of. django-ag-ui logs a run's last
+   * event before it releases the thread's claim, so a round sent the moment the
+   * stream ends can still find it held. Joining that run would replay it, and
+   * run its page tools or report its error a second time.
    */
   #stillHeld(error: unknown): boolean {
     const holder = this.#holder(error);
@@ -1512,6 +1512,11 @@ export class AgUiClient {
         // The promise route in `#run` reports the cancellation.
         if (cancelled()) {
           return;
+        }
+        // `abort` is the client library's own code, for a request aborted under it, which
+        // says nothing of whether the server's run has ended.
+        if (event.code !== "abort" && runId !== undefined) {
+          finished(runId);
         }
         h.onError(event.message, event.code === undefined ? {} : { code: event.code });
       },

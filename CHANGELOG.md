@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a framework does when it moves an element, left it showing *Stop* for a run that was over for it, and a new message
   could not be sent. A `stop()` still waiting at the move now resolves too. With `data-detach-runs`, the run the chat
   joins again still shows as running. Host opt-in: none.
+- **With `data-detach-runs`, a failed run shows its error once.** A message sent just after a run ended in an error could
+  join that run again while the server still held the thread, and draw the same error a second time. The message now
+  waits a moment and is sent again, as after a run that finished. Host opt-in: none.
 
 ## [0.81.0] — 2026-12-28
 
