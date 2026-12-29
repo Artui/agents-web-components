@@ -57,6 +57,12 @@ const CLOSER_TILDE = 1 / 2;
 const OPENER_MARK = 1 / 3;
 
 /**
+ * What a look for the backticks that close a code span costs, for each character it goes over: all that
+ * is left of the text when none do. Measured in Chromium and Node, one takes about 1.7 nanoseconds.
+ */
+const CODE_CLOSER = 1 / 10;
+
+/**
  * What trying the rule for HTML on a line of an item costs, for each character left in the item: the
  * parser copies them first. Measured in Node, one takes about 0.1 nanoseconds.
  */
@@ -86,9 +92,10 @@ const CUT = 1 / 20;
  * The most work a text may be to read. Of 9,078 markdown files, 92 MB in all, the most any took was
  * 6.8 million, for one of 911 KB.
  *
- * Measured in Chromium, nested blocks, lines under a bullet and emphasis are read, or given up on,
- * within about half a second, strikes beside emoji within a second and a half, a run of spaces within
- * half a second, and a table is drawn within about a second. Nothing else is bounded.
+ * Measured in Chromium, nested blocks, lines under a bullet, emphasis and code spans left open are
+ * read, or given up on, within about half a second, strikes beside emoji within a second and a half, a
+ * run of spaces within half a second, and a table is drawn within about a second. Nothing else is
+ * bounded.
  */
 const MAX_WORK = 30_000_000;
 
@@ -225,6 +232,13 @@ class MeteredTokenizer extends Tokenizer {
         const text = found.endsWith(mark) ? 0 : found.length;
         this.spend(CLOSER + text * CLOSER_TEXT + (read - text) * cost);
       });
+    // Goes over a text that has emphasis once, and looks for the end of a code span at each run of
+    // backticks. A run that opens none is found alone.
+    const outsideCode = watched(inline.anyPunctuationOutsideCode, (src, found) => {
+      if (/^`+$/.test(found)) {
+        this.spend((src.length - outsideCode.lastIndex) * CODE_CLOSER);
+      }
+    });
     this.rules = {
       ...this.rules,
       block: {
@@ -239,6 +253,11 @@ class MeteredTokenizer extends Tokenizer {
       },
       inline: {
         ...inline,
+        anyPunctuationOutsideCode: outsideCode,
+        // Tried at each run of backticks, those left after an escaped one included.
+        code: watched(inline.code, (src, found) => {
+          this.spend((found.length || src.length) * CODE_CLOSER);
+        }),
         // Tried at each mark of a run in turn, and reads to the run's end every time.
         emStrongLDelim: watched(inline.emStrongLDelim, (src, found) => {
           this.spend(found.length * OPENER_MARK);

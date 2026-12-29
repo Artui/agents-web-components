@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A message of very many escaped backticks no longer holds the page.** A backslash and three backticks, repeated to
+  256 KB, took 14.5 seconds to draw: the parser looked for the end of a code span from each, over the rest of the
+  message, and did so once more where the message had emphasis. That work now counts towards the limit on what a message may take to read, so such a message is drawn as
+  typed, within a second. Host opt-in: none.
+
 ## [0.81.0] — 2026-12-28
 
 ### Changed

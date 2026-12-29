@@ -152,8 +152,9 @@ const MANY_BULLETS = [
 const LONG_WORD = ["a long word before an @", `${long("a")} + "!@"`] as const;
 
 // The parser reads a nested block again at every level, the marks after each unclosed emphasis and
-// before each that may open some, and the HTML in a list's items at a line of dashes. It also fills in
-// the cells a row leaves out. Read to the end and drawn, most take over 5 s.
+// before each that may open some, the text after each code span left open, and the HTML in a list's
+// items at a line of dashes. It also fills in the cells a row leaves out. Read to the end and drawn,
+// most take over 5 s.
 const SLOW = [
   ["30 lines, each quoted one level less", lines(30, `">".repeat(30 - index) + " a"`)],
   ["a list 1,500 levels deep", lines(1_500, `"  ".repeat(index) + "- a"`)],
@@ -185,6 +186,8 @@ const SLOW = [
     "HTML in items, before a line of dashes",
     `"- x\\n" + "  - <div>\\n".repeat(52000) + "\\n  b\\n|-|\\n"`,
   ],
+  ["escaped backticks", `"\\\\\`\`\`".repeat(${64 * 1024})`],
+  ["escaped backticks in emphasis", `"*\\\\\`\`\`* ".repeat(${40 * 1024})`],
   ["a run of marks before a shorter one", `"a" + "_".repeat(1000000) + "b!" + "_".repeat(12000)`],
 ] as const;
 

@@ -191,6 +191,13 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
     ["an address after a run of spaces", `a${SPACES}_a@b.c éwww.a.b@${SPACES}https://a.b`],
     ["emphasis with a run in it and one after", `**a${SPACES}_b${SPACES}c_ d** ~~e~~${SPACES}_f_`],
     ["runs of spaces and tabs in turn", "a  \t  \t \nb \t  c".repeat(200)],
+    [
+      "code spans, a code block and escaped backticks",
+      "Run `a` or ``b ` c``, not \\`d\\` or \\```e```.\n\n```js\nf(`g`);\n```\n\nA lone ` and `` too.\n\n",
+    ],
+    ["5,000 code spans in a paragraph", "Call `run(a, b)` and ``x ` y`` next. ".repeat(5000)],
+    ["2,000 escaped code fences in a paragraph", "Write \\```js to start it. ".repeat(2000)],
+    ["1,000 of those beside emphasis", "Write \\```js to *start* it. ".repeat(1000)],
     ["a paragraph of 8,000 emphases", `${SENTENCE} It was *not* asleep. `.repeat(8000)],
     ["a bullet before 64 KB of spaces", `- ${long(" ")}a`],
     ["a bullet before 64 KB of tabs", `*${long("\t")}a`],
@@ -240,6 +247,16 @@ describe("readMarkdown", { timeout: 20_000 }, () => {
       expect(reading).toHaveBeenCalledTimes(1);
     },
   );
+
+  it.each([
+    ["alone", "\\```"],
+    // The parser goes over these before it reads any emphasis.
+    ["in emphasis", "*\\```* "],
+  ])("gives up on escaped backticks, %s, each leaving a code span open", (_name, text) => {
+    expect(() => readMarkdown(long(text).repeat(2))).toThrow(
+      new RangeError("The text takes too long to read"),
+    );
+  });
 
   it.each([
     ["a short one", "https://example.com/a_b?c=d&e"],
