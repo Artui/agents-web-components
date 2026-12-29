@@ -204,6 +204,13 @@ export const MESSAGE_STYLES: string = `
   opacity: 1;
 }
 
+/* A finger has nothing to hover with, so there it always shows. */
+@media (hover: none) {
+  .code-copy {
+    opacity: 1;
+  }
+}
+
 .code-copy:hover {
   color: var(--_text);
   background: var(--_hover);

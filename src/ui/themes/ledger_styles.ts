@@ -28,7 +28,7 @@ export const LEDGER_STYLES: string = `
   display: inline-block;
   width: 7px;
   height: 7px;
-  margin-right: 8px;
+  margin-inline-end: 8px;
   background: var(--_accent);
   vertical-align: 1px;
 }

@@ -254,6 +254,19 @@ describe("under a finger", () => {
     expect(block.scrollHeight).toBeLessThanOrEqual(block.clientHeight);
   });
 
+  it("a code block shows its copy button, which a mouse finds by hovering", async () => {
+    const el = chat({});
+    const message = document.createElement("div");
+    message.className = "message message--assistant";
+    message.innerHTML = "<pre><code>ls</code></pre>";
+    one(el, ".messages").append(message);
+    attachCopyButtons(message, DEFAULT_UI_STRINGS);
+    const shown = (): string => getComputedStyle(one(el, ".code-copy")).opacity;
+    await expect.poll(shown).toBe("1");
+    await touch(false);
+    await expect.poll(shown).toBe("0");
+  });
+
   it("a label is as tall as for a mouse", async () => {
     const draw = async (): Promise<readonly number[]> =>
       [

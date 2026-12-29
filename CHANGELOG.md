@@ -57,7 +57,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   join that run again while the server still held the thread, and draw the same error a second time. The message now
   waits a moment and is sent again, as after a run that finished. Host opt-in: none.
 - **On a right-to-left page the `ledger` theme draws its accent edge and the line of the reader's message where the text
-  starts.** Both stayed on the left. Host opt-in: none.
+  starts.** Both stayed on the left, and the mark before the title touched it. Host opt-in: none.
+- **On a touch screen a code block shows its *Copy* button.** It appeared on hover or keyboard focus only, so a reader
+  had to tap the block to find it. With a mouse nothing changes. Host opt-in: none.
 
 ## [0.81.0] — 2026-12-28
 

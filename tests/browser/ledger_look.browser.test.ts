@@ -274,6 +274,11 @@ describe.each(["ltr", "rtl"] as const)("where the text starts under theme 'ledge
     expect([style.paddingTop, style.paddingBottom]).toEqual(["2px", "2px"]);
     expect(style[`borderBottom${start}Radius`]).toBe("0px");
   });
+
+  it("is where the mark before the title stands, apart from it", () => {
+    const mark = getComputedStyle(one(chat(ledger()), ".header-title"), "::before");
+    expect([mark[`margin${end}`], mark[`margin${start}`]]).toEqual(["8px", "0px"]);
+  });
 });
 
 describe("what is picked, filled in or attached under theme 'ledger'", () => {
