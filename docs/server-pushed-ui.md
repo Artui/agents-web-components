@@ -409,7 +409,9 @@ browser's language, read as a surface is drawn; `formatDate` keeps the viewer's 
 
 An Image loads only an `http:` or `https:` URL, an image `data:` URL, or a
 relative path on the page's own host; `openUrl` takes the same, minus `data:`.
-Anything else the agent names draws no image and opens nothing.
+Anything else the agent names draws no image and opens nothing. A click on a link in a surface, and
+`openUrl` before it opens its URL, fire the cancelable
+[`ag-ui-link`](messages.md#links-in-an-answer), so your page can open its own pages in place.
 [Other servers' images](#images-from-other-servers) load unless you block them.
 
 A surface restored from a stored conversation is drawn inert: its buttons do
@@ -455,7 +457,8 @@ It does not cover:
   server, so an open redirect on your site defeats it. So does an address on your site that fetches
   a URL it is given, such as an image proxy: the image then comes from your own origin, and a
   Content-Security-Policy does not stop that one either, since your server makes the request.
-- **Links and `openUrl`.** They go wherever the agent says, but only once a person clicks. On a page
+- **Links and `openUrl`.** They go wherever the agent says, but only once a person clicks, and your page
+  can cancel each through [`ag-ui-link`](messages.md#links-in-an-answer). On a page
   served over plain `http:`, a browser may look up a link's host name before the click, and a host
   name can carry a little data.
 - **Anything outside a drawn surface**, such as images in the chat's own messages. Those are off
@@ -772,7 +775,7 @@ The control that [saves a surface](#saving-a-surface-as-a-widget) is an
 
 The surfaces read the element's theme tokens, so a theme set on `<ag-ui-chat>`
 reaches them. A button and an option drawn as a chip are at least
-`--ag-ui-control-size-md` tall, and 44px on a touch screen: see
+`--ag-ui-control-size-md` tall, which is 44px on a touch screen unless you set it: see
 [Control sizes](theming.md#control-sizes).
 
 ## MCP Apps views

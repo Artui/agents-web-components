@@ -210,7 +210,7 @@ describe("<ag-ui-answer> renderMessageFooter", () => {
     ]);
   });
 
-  it("marks a streamed answer as not restored", async () => {
+  it("names a streamed answer's message as a later GET does, and marks it not restored", async () => {
     serve((_url, init) =>
       init.method === "POST" ? reply(recorded.postStream) : reply(recorded.get404),
     );
@@ -224,9 +224,31 @@ describe("<ag-ui-answer> renderMessageFooter", () => {
     await vi.waitFor(() => expect(element.state).toBe("done"));
     expect(seen).toHaveLength(1);
     expect(seen[0]?.restored).toBe(false);
-    expect(seen[0]?.id).toBeUndefined();
+    expect(seen[0]?.id).toBe(STORED.message_id);
     expect(seen[0]?.content).toContain("Event 42");
     expect(part(element, "message-footer")).toBeNull();
+    element.remove();
+    document.body.append(element);
+    expect(seen.map((message) => [message.id, message.restored])).toEqual([
+      [STORED.message_id, false],
+      [STORED.message_id, true],
+    ]);
+  });
+
+  it("gives the hook no id for a run that wrote no message", async () => {
+    const frames = '{"type":"RUN_STARTED"}\n\ndata: {"type":"RUN_FINISHED"}';
+    const silent = { status: 200, content_type: "text/event-stream", body: `data: ${frames}\n\n` };
+    serve((_url, init) => reply(init.method === "POST" ? silent : recorded.get404));
+    const element = mount();
+    const seen: FooterMessage[] = [];
+    element.renderMessageFooter = (message) => {
+      seen.push(message);
+      return null;
+    };
+    part(element, "trigger")?.click();
+    await vi.waitFor(() => expect(element.state).toBe("done"));
+    expect(seen).toEqual([{ id: undefined, content: "", metadata: undefined, restored: false }]);
+    expect(element.messageId).toBeNull();
   });
 
   it("logs a throwing hook and still draws the answer and its note", async () => {

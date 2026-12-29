@@ -2390,6 +2390,8 @@ export class AgUiChat extends HTMLElement {
     // recall already held them.
     if (this.#connectedBefore) {
       this.#resetConversation();
+      // The reset leaves the cancelled run's end unheard, so nothing else clears this.
+      this.#setRunning(false);
     }
     // The namespace the conversation left on, before claiming reads the next
     // one; null on a first connect, which leaves nothing behind.
@@ -2679,7 +2681,8 @@ export class AgUiChat extends HTMLElement {
 
   /**
    * Stop the run in flight, as the Stop button does. The Promise resolves once
-   * the run has settled, after `ag-ui-run-finished`, and at once when idle.
+   * the run has settled, after `ag-ui-run-finished`, and at once when idle. A chat
+   * that lets go of the run first, as a new conversation or a move does, resolves it then.
    */
   stop(): Promise<void> {
     // As the Stop button; a send held before its run starts, or a checkpoint

@@ -1,10 +1,11 @@
-/** {@link LINK_EVENT} detail: which link was clicked, in which answer. */
+/** {@link LINK_EVENT} detail: which link was clicked, and in which answer if it was in one. */
 export interface LinkDetail {
-  /** The link's target, resolved against the page: what the browser would open. */
+  /** The link's target, resolved against the page: what the browser would open, or `openUrl`'s checked URL. */
   readonly href: string;
   /**
    * The AG-UI id of the answer the link is in, or `null` while it is still
-   * streaming, and for an answer the stream or the store named no id for.
+   * streaming, for an answer the stream or the store named no id for, and for
+   * a link or an `openUrl` in a saved widget or in a surface in the chat.
    */
   readonly messageId: string | null;
 }

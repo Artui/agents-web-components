@@ -221,6 +221,7 @@ button:focus-visible {
 @media (pointer: coarse) {
   :host {
     --_action-size: var(--ag-ui-action-size, 44px);
+    --_control-size-md: var(--ag-ui-control-size-md, 44px);
   }
 }
 [hidden] {

@@ -7,6 +7,97 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.82.0] — 2026-12-29
+
+### Changed
+
+- **The `ledger` theme is square and in monospace capitals throughout.** Only its confirm card was; its other buttons
+  were rounded and in normal letters. A `ledger` host will notice:
+
+  - Every text button has 2px corners and 11px semi-bold monospace capitals, those of a generated card, *Save as a
+    widget* and an MCP App's *Exit* included. The capitals come from the stylesheet, so the strings have not changed. A
+    label is wider for it: a long one wraps inside its card, and a footer's buttons may take a second line.
+  - An approval and a question look as the confirm card did: a line in the text colour, a 3px edge in the accent, 2px
+    corners. The line turns grey once the card is answered.
+  - Days, tool permissions, choice chips, files, tool cards and fields have 2px corners. Days, tool permissions and
+    choice chips are in monospace, in normal letters. Fields have a darker line, also the ones of the drawer.
+  - A label (a skill's scope, a connector's tag, *Destructive*) is written in monospace capitals, with no fill.
+
+  Host opt-in: none. Every token, part, slot and string keeps its name, and a `::part()` rule still wins.
+  `--ag-ui-control-radius` now also sets the corner of the days, tool permissions and choice chips, and `--ag-ui-radius`
+  still rounds *New chat*, *Connect*, *Exit* and the drawer's filter. The type tokens a host sets still size the text of
+  the buttons, and `--ag-ui-border` still colours the line of a field. The buttons are now in `--ag-ui-code-font`, not in
+  `--ag-ui-font`, and the line of the approval and question cards is `--ag-ui-fg`, no longer `--ag-ui-accent`. A page
+  that wants normal letters back on a button sets `text-transform: none` on its part:
+  [Themes](https://artui.github.io/agents-web-components/theming/#themes).
+
+- **On a touch screen every button with words on it, every day and every tool permission is 44px tall.** They were 24px
+  to 36px, or as tall as their words, in the chat and its editors, the inbox, the thread list and an answer. It holds
+  under every theme, the default one included. What a host will notice on a phone:
+
+  - Cards, footers and rows of buttons are taller, and the buttons of a delegated task or a connector may take a second
+    line. The text, the space between the buttons and the labels stay as they were. With a mouse nothing changes.
+  - `--ag-ui-control-size-sm`, `--ag-ui-control-size-md` and `--ag-ui-control-size-lg` are 44px by default there. A page
+    that sets one keeps its own value, on touch too.
+  - **That now goes for a saved widget and an A2UI surface as well.** Their buttons and choice chips were 44px on touch
+    whatever the tokens said, so a page that sets a smaller size gets smaller ones there than before.
+
+  Host opt-in: none. To keep a size for a mouse only, set the token inside `@media (pointer: fine)`:
+  [Control sizes](https://artui.github.io/agents-web-components/theming/#control-sizes).
+
+- **`ag-ui-link` also fires for the links in a drawn surface and in a saved widget, and for `openUrl`.** Only a link in
+  an answer fired it, so a single-page app could not open its own pages in place from an A2UI surface in the chat, an
+  `<ag-ui-widget>` or a card of `<ag-ui-widgets>`, and could not catch a button's `openUrl` at all. Each now fires the
+  same cancelable event once, with a `messageId` of `null`; `openUrl` fires it after its checks, so a refused URL never
+  reaches the host. `preventDefault()` keeps the tab from opening, and without a listener each opens as before:
+  [Links in an answer](https://artui.github.io/agents-web-components/messages/#links-in-an-answer).
+
+  Host opt-in: none to get it, but **a page that already listens for `ag-ui-link` now receives these too**. A listener
+  that calls `preventDefault()` on every event stops these links and buttons from opening anything, so have it cancel
+  only the URLs it opens itself. A click listener of your own that finds these links in `composedPath()` can go,
+  except for a link inside your own component's shadow root, which fires no `ag-ui-link`. The type of `LinkDetail` is
+  the same: its `messageId` could already be `null`.
+
+- **A link with a `download` attribute, and a click already cancelled before it reaches the element, no longer fire
+  `ag-ui-link`.** Neither is about to open a page. An answer's markdown draws no such link.
+
+  Host opt-in: none, unless a capturing click listener of yours cancels clicks on an answer's links and you still
+  expected the event.
+
+### Fixed
+
+- **A message of very many escaped backticks no longer holds the page.** A backslash and three backticks, repeated to
+  256 KB, took 14.5 seconds to draw: the parser looked for the end of a code span from each, over the rest of the
+  message, and did so once more where the message had emphasis. That work now counts towards the limit on what a message
+  may take to read, so such a message is drawn as typed, within a second. Host opt-in: none.
+- **A chat moved on the page during a run can send again.** A page that removed the chat and put it back in one step, as
+  a framework does when it moves an element, left it showing *Stop* for a run that was over for it, and a new message
+  could not be sent. A `stop()` still waiting at the move now resolves too. With `data-detach-runs`, the run the chat
+  joins again still shows as running. Host opt-in: none.
+- **With `data-detach-runs`, a failed run shows its error once.** A message sent just after a run ended in an error could
+  join that run again while the server still held the thread, and draw the same error a second time. The message now
+  waits a moment and is sent again, as after a run that finished. Host opt-in: none.
+- **On a right-to-left page the `ledger` theme draws its accent edge and the line of the reader's message where the text
+  starts.** Both stayed on the left, and the mark before the title touched it. Host opt-in: none.
+- **On a touch screen a code block shows its *Copy* button.** It appeared on hover or keyboard focus only, so a reader
+  had to tap the block to find it. With a mouse nothing changes. Host opt-in: none.
+
+- **An answer that was just streamed has its message id, its date and its degraded mark.** After a stream,
+  `<ag-ui-answer>`'s `messageId` and `generatedAt` were `null`, `degraded` was `false`, and `renderMessageFooter` got no
+  `id`, until the answer was loaded again. `messageId` and the footer's `id` are now the id the stream announced, which
+  is the one a later load gives. `generatedAt` and `degraded` come from the stored answer, which the element reads once
+  the stream's response has closed. It takes that answer's `can_regenerate` too, so a reader who may not regenerate a
+  shared answer they have just written sees *Regenerate* hide then, rather than after a press is refused:
+  [After a stream](https://artui.github.io/agents-web-components/answer/#after-a-stream).
+
+  Host opt-in: none, but each streamed answer now costs one more GET of the stored answer, and a page that shows the
+  date listens for the new event `ag-ui-answer-stored` (`ANSWER_STORED_EVENT`). It fires after `ag-ui-answer-done` or
+  `ag-ui-answer-regenerated`, which keep their moment and their detail, and only when the date and the mark were read.
+  An answer that another tab or reader started, and this element followed, usually keeps an empty date, since the
+  server still calls it running at that moment. A host that took a `null` `messageId`, or a footer with no `id`, to mean
+  that the answer was streamed reads the footer's `restored` instead. `messageId` is also set while the answer is
+  written, and is `null` again if the stream fails.
+
 ## [0.81.0] — 2026-12-28
 
 ### Changed
@@ -4398,7 +4489,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.81.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.82.0...HEAD
+[0.82.0]: https://github.com/Artui/agents-web-components/compare/v0.81.0...v0.82.0
 [0.81.0]: https://github.com/Artui/agents-web-components/compare/v0.80.0...v0.81.0
 [0.80.0]: https://github.com/Artui/agents-web-components/compare/v0.79.0...v0.80.0
 [0.79.0]: https://github.com/Artui/agents-web-components/compare/v0.78.0...v0.79.0

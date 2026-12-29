@@ -970,6 +970,27 @@ adds nothing to export and the console says why.
 A component that offers nothing adds nothing. The built-in List is one: it has no column names, so a table drawn
 with it cannot be exported.
 
+## Links
+
+A click on a link in a widget, and a button that calls `openUrl`, open a new tab. Each first fires the
+cancelable `ag-ui-link`, the event the chat fires for [a link in an answer](messages.md#links-in-an-answer),
+with the resolved `href` and a `messageId` of `null`. Its detail's type, `LinkDetail`, is a type of the
+`./widget` entry too; the name is `LINK_EVENT` in the root entry. Cancel it to open a page of your own in place:
+
+```js
+document.addEventListener("ag-ui-link", (event) => {
+  const url = new URL(event.detail.href);
+  if (url.origin === location.origin) {
+    event.preventDefault();
+    router.push(url.pathname + url.search + url.hash);
+  }
+});
+```
+
+It fires on the `<ag-ui-widget>` and bubbles through a list around it. A link of your own beside the
+surface, in a [mark](#your-own-mark-on-a-shared-card), the content of an empty list or what
+`formatToolPayload` draws on a question, fires nothing.
+
 ## Events
 
 Each bubbles and crosses shadow roots, so one listener on the document hears every widget. None
@@ -1081,8 +1102,8 @@ What a [chart](#charts) with nothing to draw says is set in the catalog instead.
 
 It reads the same [`--ag-ui-*` tokens](theming.md) as the other elements, and follows the page's
 `color-scheme`. Its buttons take the [control sizes](theming.md#control-sizes): `--ag-ui-control-size-md`
-in its rows, `--ag-ui-control-size-lg` where they answer a question, and at least 44px on a touch
-screen. A filled button is on, as a pressed *Pin*, or the answer that goes ahead, which is
+in its rows, `--ag-ui-control-size-lg` where they answer a question, both 44px on a touch screen
+unless you set them. A filled button is on, as a pressed *Pin*, or the answer that goes ahead, which is
 `--ag-ui-danger` in the question *Delete* asks. A ring around a button is always the keyboard's focus.
 Its parts:
 
@@ -1201,6 +1222,6 @@ list.addEventListener("ag-ui-widgets-loaded", ({ detail }) => {
 ## Installing
 
 `@artooi/agents-web-components/widget` is its own entry, and
-`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 238 KB
-minified (about 77 KB gzipped). The main bundle does not carry it. It brings its own A2UI
+`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 259 KB
+minified (about 86 KB gzipped). The main bundle does not carry it. It brings its own A2UI
 renderers, so a page that shows only widgets needs nothing else.

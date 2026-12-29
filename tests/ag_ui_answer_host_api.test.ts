@@ -168,7 +168,6 @@ describe("<ag-ui-answer> lifecycle events", () => {
       canRegenerate: true,
     });
     expect(element.runId).toBe(runIdOf(recorded.postStream));
-    expect(element.messageId).toBeNull();
   });
 
   it("fires streaming then done when it follows the run a 409 names", async () => {
@@ -345,6 +344,92 @@ describe("<ag-ui-answer> answer fields", () => {
     expect(element.state).toBe("done");
     expect(element.threadId).toBe(THREAD);
     expect(element.runId).toBeNull();
+  });
+
+  it("names a streamed answer's message as a later GET does", async () => {
+    let stored: Recorded = recorded.get404;
+    serve((_url, init) => reply(init.method === "POST" ? recorded.postStream : stored));
+    const element = mount();
+    part(element, "trigger").click();
+    await settled(element);
+    const streamed = element.messageId;
+    expect(streamed).toBe(MESSAGE_ID);
+
+    stored = recorded.getDone;
+    element.setAttribute("version", "v2");
+    expect(element.messageId).toBeNull();
+    await settled(element);
+    expect(names().at(-1)).toBe(`${ANSWER_LOADED_EVENT}:done`);
+    expect(element.messageId).toBe(streamed);
+  });
+
+  it("names a followed answer's message as a later GET does", async () => {
+    let stored: Recorded = recorded.sharedGetRunning;
+    serve((url) => reply(url === EVENTS ? recorded.sharedEventsReplay : stored));
+    const element = mount();
+    element.open = true;
+    await settled(element);
+    const streamed = element.messageId;
+    expect(streamed).toBe(JSON.parse(recorded.sharedGetDone.body).message_id);
+
+    stored = recorded.sharedGetDone;
+    element.setAttribute("version", "v2");
+    await settled(element);
+    expect(element.messageId).toBe(streamed);
+  });
+
+  it("takes the regenerated message's id over the stored one's", async () => {
+    serve((_url, init) =>
+      reply(init.method === "POST" ? recorded.postRegenerate : recorded.getDone),
+    );
+    const element = mount();
+    part(element, "trigger").click();
+    await settled(element);
+    expect(element.messageId).toBe(MESSAGE_ID);
+    element.generate();
+    await settled(element);
+    expect(recorded.postRegenerate.body).toContain(`"messageId":"${element.messageId}"`);
+    expect(element.messageId).not.toBe(MESSAGE_ID);
+  });
+
+  it("names the last message of a run that writes several", async () => {
+    serve((_url, init) =>
+      init.method === "POST"
+        ? stream([
+            { type: "RUN_STARTED", threadId: "t", runId: "r" },
+            { type: "TEXT_MESSAGE_CONTENT", messageId: "first", delta: "Let me look." },
+            { type: "TEXT_MESSAGE_CONTENT", messageId: "last", delta: "The answer." },
+            { type: "RUN_FINISHED" },
+          ])
+        : reply(recorded.get404),
+    );
+    const element = mount();
+    part(element, "trigger").click();
+    await settled(element);
+    expect(element.messageId).toBe("last");
+  });
+
+  it("names no message once a stream has failed, since none is shown", async () => {
+    let push: (frame: object) => void = () => undefined;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        push = (frame) =>
+          controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(frame)}\n\n`));
+      },
+    });
+    serve((_url, init) =>
+      init.method === "POST"
+        ? new Response(body, { headers: { "Content-Type": "text/event-stream" } })
+        : reply(recorded.get404),
+    );
+    const element = mount();
+    part(element, "trigger").click();
+    push({ type: "TEXT_MESSAGE_CONTENT", messageId: "cut", delta: "Half an ans" });
+    await vi.waitFor(() => expect(element.messageId).toBe("cut"));
+    push({ type: "RUN_ERROR", message: "the model is down" });
+    await settled(element);
+    expect(element.state).toBe("failed");
+    expect(element.messageId).toBeNull();
   });
 
   it("drops every field on a discard, and takes none from a body that arrives after it", async () => {
@@ -616,7 +701,7 @@ describe("<ag-ui-answer> generate()", () => {
     expect(element.open).toBe(true);
     expect(element.state).toBe("generating");
     await settled(element);
-    expect(requests()).toEqual([`POST ${ANSWER}`]);
+    expect(requests()[0]).toBe(`POST ${ANSWER}`);
     expect(posts()).toEqual([{ subject: "42" }]);
     expect(names()).toEqual([`${ANSWER_STREAMING_EVENT}:generating`, `${ANSWER_DONE_EVENT}:done`]);
   });

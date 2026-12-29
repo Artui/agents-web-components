@@ -182,9 +182,11 @@ describe("<ag-ui-answer>", () => {
     await settled(element);
     expect(element.state).toBe("done");
     expect(posts()).toEqual([]);
+    await vi.waitFor(() => expect(calls()).toHaveLength(3));
     expect(calls().map((call) => [call.method, call.url])).toEqual([
       ["GET", `${ANSWER}?subject=42`],
       ["GET", EVENTS],
+      ["GET", `${ANSWER}?subject=42`],
     ]);
     expect(calls()[1]?.headers.get("Accept")).toBe("text/event-stream");
     expect(part(element, "body").textContent).toBe("Event 42 was regenerated.");
@@ -216,9 +218,11 @@ describe("<ag-ui-answer>", () => {
     part(element, "trigger").click();
     await settled(element);
     expect(element.state).toBe("done");
+    await vi.waitFor(() => expect(calls()).toHaveLength(3));
     expect(calls().map((call) => [call.method, call.url])).toEqual([
       ["GET", `${ANSWER}?subject=42`],
       ["GET", EVENTS],
+      ["GET", `${ANSWER}?subject=42`],
     ]);
     expect(threadCalls()).toEqual([]);
     expect(part(element, "body").textContent).toBe("Event 42 was explained for everyone.");
@@ -332,7 +336,7 @@ describe("<ag-ui-answer>", () => {
     await settled(element);
     expect(element.state).toBe("done");
     expect(posts()).toEqual([{ subject: "42" }]);
-    expect(calls().at(-1)?.url).toBe(EVENTS);
+    expect(calls()[2]?.url).toBe(EVENTS);
     expect(threadCalls()).toEqual([]);
     expect(part(element, "regenerate").hidden).toBe(false);
   });

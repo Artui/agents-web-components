@@ -254,7 +254,7 @@ read-only counters, covered under [the unread badge](header-and-panel.md#the-unr
 [driving the conversation from your own chrome](header-and-panel.md#driving-the-conversation-from-your-own-chrome).
 
 Code blocks in an agent's answer carry a **copy button**, revealed on hover or
-keyboard focus and styleable via the `code-copy` part. Override its labels with
+keyboard focus, always there on a touch screen, and styleable via the `code-copy` part. Override its labels with
 the `copyCode` / `copied` / `copyFailed` strings.
 
 **Methods**: `registerTool`, `registerPageState`, `registerActivityRenderer`, `registerContext`,

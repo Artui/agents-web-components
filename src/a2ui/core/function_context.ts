@@ -14,6 +14,8 @@ export interface FunctionContext {
    * without it.
    */
   readonly userActivation: boolean;
+  /** The node the surface is drawn into, for an event to be fired from. */
+  readonly surface: HTMLElement;
   /** The language to write numbers and names in, as `Intl` takes it; `undefined` is the browser's. */
   readonly locale: string | undefined;
 }

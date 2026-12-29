@@ -56,6 +56,8 @@ interface Place {
   readonly index: number | undefined;
   readonly bag: Bag;
   readonly ancestors: readonly string[];
+  /** The surface's own node of this draw. */
+  readonly surface: HTMLElement;
 }
 
 /**
@@ -114,7 +116,8 @@ export class Surface {
     const node = document.createElement("div");
     node.setAttribute("part", "a2ui-surface");
     node.dataset["a2uiSurface"] = this.surfaceId;
-    node.append(this.#scope({ base: "", index: undefined, bag, ancestors: [] }).child("root"));
+    const place: Place = { base: "", index: undefined, bag, ancestors: [], surface: node };
+    node.append(this.#scope(place).child("root"));
     return node;
   }
 
@@ -233,6 +236,7 @@ export class Surface {
       call: (inner, innerArgs) =>
         this.#call(place, { "@call": inner, args: innerArgs }, userActivation, code),
       userActivation,
+      surface: place.surface,
       locale: this.#options.locale?.(),
     };
     try {

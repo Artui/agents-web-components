@@ -155,10 +155,13 @@ export class Transcript {
 
   constructor(host: TranscriptHost) {
     this.#host = host;
-    // A link in an answer is offered to the host; one elsewhere (a footer, a card) is not.
+    // A link in an answer or a drawn surface is offered to the host; one elsewhere (a footer, a card) is not.
     interceptLinks(host.messages, host.element, (anchor) => {
       const bubble = anchor.closest(".message--assistant");
-      return bubble === null ? undefined : (this.#messageIds.get(bubble) ?? null);
+      if (bubble !== null) {
+        return this.#messageIds.get(bubble) ?? null;
+      }
+      return anchor.closest("[data-a2ui-surface]") === null ? undefined : null;
     });
   }
 

@@ -890,9 +890,4 @@ const SAVE_STYLES: string = `
 [part~="a2ui-save"] [hidden] {
   display: none;
 }
-@media (pointer: coarse) {
-  [part~="a2ui-save"] button {
-    min-height: 44px;
-  }
-}
 `;

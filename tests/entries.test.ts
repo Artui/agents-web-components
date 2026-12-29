@@ -203,6 +203,7 @@ describe("the package entries", () => {
       "ANSWER_LOADED_EVENT",
       "ANSWER_REGENERATED_EVENT",
       "ANSWER_STOPPED_EVENT",
+      "ANSWER_STORED_EVENT",
       "ANSWER_STREAMING_EVENT",
       "ANSWER_TAG",
       "AgUiAnswer",

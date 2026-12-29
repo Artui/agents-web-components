@@ -4,7 +4,8 @@ import { THEME_HOST } from "../themes/theme_hosts.js";
 // The action row under a message: copy, retry, feedback and the rest, and the
 // new-conversation offer a failed run can put beneath it.
 // Guest: the whole coarse-pointer block near the end (the resize handle hidden,
-// the 44px touch-target tokens on :host, the 16px composer font floor).
+// the 44px touch-target tokens on :host, the buttons that read no size token for a
+// mouse, the 16px composer font floor).
 export const MESSAGE_ACTION_STYLES: string = `
 /* Message action row. Sits under a finished assistant bubble.
    The wrap is insurance rather than a fix: these buttons are glyph-only, so at
@@ -142,6 +143,35 @@ export const MESSAGE_ACTION_STYLES: string = `
        or the collapse -- at half the size of everything beside it. */
     --_header-btn-size: var(--ag-ui-header-btn-size, 44px);
     --_header-gap: var(--ag-ui-header-gap, 6px);
+    /* Every button with words on it, a day and a segment take one of these. */
+    --_control-size-sm: var(--ag-ui-control-size-sm, 44px);
+    --_control-size-md: var(--ag-ui-control-size-md, 44px);
+    --_control-size-lg: var(--ag-ui-control-size-lg, 44px);
+  }
+
+  /* The ones that read no size token for a mouse. */
+  .tool-call-raw-toggle,
+  .tool-call-toggle,
+  .tool-group-head,
+  .subagent-row:enabled,
+  .thoughts-toggle,
+  .child-report-toggle,
+  .child-report-link,
+  .child-session-link,
+  .parent-breadcrumb-link,
+  .run-notice-undo,
+  .mcp-app-view-exit,
+  .jump-latest,
+  .quote-selection,
+  .sheet-strip-title,
+  .code-copy {
+    min-height: var(--_control-size-md);
+  }
+
+  /* One line of code is lower than its copy button, which the block would cut off. */
+  .message--assistant pre.has-copy {
+    box-sizing: border-box;
+    min-height: calc(var(--_control-size-md) + 10px);
   }
 
   /* iOS Safari zooms the page when a control under 16px takes focus, which

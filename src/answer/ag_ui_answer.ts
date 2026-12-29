@@ -4,6 +4,7 @@ import {
   ANSWER_LOADED_EVENT,
   ANSWER_REGENERATED_EVENT,
   ANSWER_STOPPED_EVENT,
+  ANSWER_STORED_EVENT,
   ANSWER_STREAMING_EVENT,
   FEEDBACK_EVENT,
 } from "../constants.js";
@@ -52,7 +53,7 @@ interface AnswerBody {
 }
 
 /** A stored answer's body, its text read. */
-type KeptAnswer = AnswerBody & { readonly text: string };
+type StoredAnswer = AnswerBody & { readonly text: string };
 
 function stringOrNull(value: unknown): string | null {
   return typeof value === "string" ? value : null;
@@ -134,7 +135,7 @@ export class AgUiAnswer extends HTMLElement {
   #threadId: string | null = null;
   #runId: string | null = null;
   #messageId: string | null = null;
-  /** The streamed assistant message's id, which a rating is filed under; {@link messageId} stays the body's. */
+  /** The id the stream announced for its latest assistant message, until a body names one. */
   #streamedId: string | null = null;
   #generatedAt: string | null = null;
   #degraded = false;
@@ -187,7 +188,7 @@ export class AgUiAnswer extends HTMLElement {
     this.#body = document.createElement("div");
     this.#body.className = "body";
     this.#body.setAttribute("part", "body");
-    interceptLinks(this.#body, this, () => this.#messageId ?? this.#streamedId);
+    interceptLinks(this.#body, this, () => this.messageId);
     this.#status = document.createElement("p");
     this.#status.className = "status";
     this.#status.setAttribute("part", "status");
@@ -248,12 +249,12 @@ export class AgUiAnswer extends HTMLElement {
     return this.#runId;
   }
 
-  /** The answer's message, from a body's `message_id` when it sends one; null after a stream. */
+  /** The answer's message: a body's `message_id`, or the one a stream is writing or wrote; null before either. */
   get messageId(): string | null {
-    return this.#messageId;
+    return this.#messageId ?? this.#streamedId;
   }
 
-  /** When the shown answer was written, as the latest body sent it; null after a stream. */
+  /** When the shown answer was written, as the latest body sent it; null after a stream until `ag-ui-answer-stored`. */
   get generatedAt(): string | null {
     return this.#generatedAt;
   }
@@ -326,6 +327,10 @@ export class AgUiAnswer extends HTMLElement {
   disconnectedCallback(): void {
     this.#ready = false;
     this.#dropFooter();
+    if (this.#state === "done") {
+      // Only the stored answer's date is still awaited; an answer being written goes on.
+      this.#abort?.abort();
+    }
   }
 
   attributeChangedCallback(name: string, old: string | null, value: string | null): void {
@@ -503,7 +508,7 @@ export class AgUiAnswer extends HTMLElement {
       this.#degraded = false;
       this.#emit(ANSWER_STREAMING_EVENT);
     }
-    const text = await readAnswerStream(
+    const { text, closed } = await readAnswerStream(
       () => Promise.resolve(response),
       (partial, messageId) => {
         if (this.#current(attempt)) {
@@ -520,6 +525,30 @@ export class AgUiAnswer extends HTMLElement {
       { stallMs: readStallMs(this), signal: attempt.signal },
     );
     this.#show(text, attempt, true);
+    await closed;
+    await this.#takeStored(attempt);
+  }
+
+  /**
+   * One quiet GET for what only a body carries: the streamed answer's date and
+   * degraded mark, and whether this reader may regenerate. It waits for the
+   * response's close, since the server answers `running` until then. Anything
+   * but this run's stored answer changes nothing.
+   */
+  async #takeStored(attempt: Attempt): Promise<void> {
+    if (attempt.signal.aborted || this.#runId === null) {
+      return;
+    }
+    const stored = await this.#storedAnswer(attempt);
+    if (attempt.signal.aborted || stored?.run_id !== this.#runId) {
+      return;
+    }
+    this.#generatedAt = stringOrNull(stored.generated_at);
+    this.#degraded = stored.degraded === true;
+    this.#canRegenerate = stored.can_regenerate !== false;
+    // The one control a body decides: a full draw would copy the avatar and announce again.
+    this.#regenerate.hidden = !this.#canRegenerate;
+    this.#emit(ANSWER_STORED_EVENT);
   }
 
   #show(text: string, attempt: Attempt, streamed: boolean): void {
@@ -531,6 +560,8 @@ export class AgUiAnswer extends HTMLElement {
       this.#putActions();
       if (this.#ready) {
         this.#putFooter(!streamed);
+      } else {
+        this.#abort?.abort();
       }
       this.#emit(
         attempt.regenerate
@@ -559,9 +590,10 @@ export class AgUiAnswer extends HTMLElement {
     }
     this.#state = "failed";
     this.#rereading = attempt.regenerate;
+    this.#streamedId = null;
     this.#body.replaceChildren();
     this.#draw();
-    const kept = attempt.regenerate ? await this.#keptAnswer(attempt) : null;
+    const kept = attempt.regenerate ? await this.#storedAnswer(attempt) : null;
     if (!this.#current(attempt)) {
       return;
     }
@@ -583,14 +615,16 @@ export class AgUiAnswer extends HTMLElement {
   }
 
   /**
-   * The stored answer after a failed regenerate, which django-ag-ui 0.104.0+
-   * keeps; null for an older server's 404, a running run, or a failed GET.
+   * The stored answer after a stream, or after a failed regenerate, which
+   * django-ag-ui 0.104.0+ keeps; null for a 404, a running run, or a failed GET.
    */
-  async #keptAnswer(attempt: Attempt): Promise<KeptAnswer | null> {
+  async #storedAnswer(attempt: Attempt): Promise<StoredAnswer | null> {
     try {
       const response = await this.#get(attempt);
       const body = (response.ok ? await response.json() : {}) as AnswerBody;
-      return body.status === "done" && typeof body.text === "string" ? (body as KeptAnswer) : null;
+      return body.status === "done" && typeof body.text === "string"
+        ? (body as StoredAnswer)
+        : null;
     } catch {
       return null;
     }
@@ -642,7 +676,7 @@ export class AgUiAnswer extends HTMLElement {
     const note = this.#answerNote();
     let drawn: Node | null = null;
     try {
-      const message = { id: this.#messageId ?? undefined, content: text, metadata: undefined };
+      const message = { id: this.messageId ?? undefined, content: text, metadata: undefined };
       drawn = this.renderMessageFooter?.({ ...message, restored }) ?? null;
     } catch (error) {
       console.warn("ag-ui-answer: render failed for message footer", error);
@@ -679,7 +713,7 @@ export class AgUiAnswer extends HTMLElement {
       (this.getAttribute("data-message-actions") ?? "").split(",").map((token) => token.trim()),
     );
     const threadId = this.#threadId;
-    const messageId = this.#messageId ?? this.#streamedId;
+    const messageId = this.messageId;
     const runId = this.#runId;
     const copyable = enabled.has("copy");
     const rateable = enabled.has("feedback") && threadId !== null && messageId !== null;

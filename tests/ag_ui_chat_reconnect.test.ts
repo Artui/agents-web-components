@@ -19,6 +19,15 @@ import {
 } from "../src/core/conversation_store.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { RemoteConversationStore } from "../src/core/remote_conversation_store.js";
+import {
+  composerSend,
+  mount as mountOnServer,
+  settle,
+  startLiveRun,
+  transcriptText,
+  useDetachedChat,
+} from "./helpers/detached_chat.js";
+import { finishedRun, type Live, live, replayHalves, sse } from "./helpers/detached_server.js";
 import { type Emit, type FakeAgentHandle, makeFakeAgent } from "./helpers/fake_agent.js";
 import { type FakeXhrController, installFakeXhr } from "./helpers/fake_xhr.js";
 import { settleChunks } from "./helpers/settle_chunks.js";
@@ -336,5 +345,66 @@ describe("an element removed and inserted again", () => {
 
     expect(shadow(el).querySelector(".attachment-tray")).toBeNull();
     expect(shadow(el).querySelectorAll(".header-btn--theme")).toHaveLength(1);
+  });
+});
+
+describe("an element moved while a run is live", () => {
+  useDetachedChat();
+
+  it("is not running when it comes back, and sends the next message", async () => {
+    const { el, server } = mountOnServer({});
+    await el.switchThread("t1");
+    await startLiveRun(el, server);
+    expect(el.running).toBe(true);
+
+    reinsert(el);
+    await settle();
+
+    expect(el.running).toBe(false);
+    expect(el.hasAttribute("data-running")).toBe(false);
+    server.starts.push(() => sse(finishedRun("r2", "a new answer")));
+    composerSend(el, "And another thing");
+    await settle();
+    expect(server.starts_()).toHaveLength(2);
+    expect(transcriptText(el)).toContain("a new answer");
+  });
+
+  it("answers a stop() that is still waiting", async () => {
+    const { el, server } = mountOnServer({});
+    await el.switchThread("t1");
+    await startLiveRun(el, server);
+    let answered = false;
+
+    void el.stop().then(() => {
+      answered = true;
+    });
+    reinsert(el);
+    await settle();
+
+    expect(answered).toBe(true);
+  });
+
+  it("shows the run it rejoins as running, until that run ends", async () => {
+    const { el, server } = mountOnServer();
+    await el.switchThread("t1");
+    await startLiveRun(el, server);
+    const [head, rest] = replayHalves();
+    let replay: Live | undefined;
+    server.replays.push((init) => {
+      replay = live(init, head);
+      return replay.response;
+    });
+
+    reinsert(el);
+    await settle();
+
+    expect(el.running).toBe(true);
+    expect(el.hasAttribute("data-running")).toBe(true);
+    server.running.delete("t1");
+    replay?.push(rest);
+    replay?.end();
+    await settle();
+    expect(el.running).toBe(false);
+    expect(transcriptText(el)).toContain("partial answer and the rest");
   });
 });

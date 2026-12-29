@@ -56,7 +56,7 @@ export interface AnswerEventDetail {
   readonly threadId: string | null;
   /** The element's {@link AnswerState} when the event fires. */
   readonly status: AnswerState;
-  /** When the shown answer was written, as the body sent it; null after a stream. */
+  /** When the shown answer was written, as the body sent it; null after a stream until `ag-ui-answer-stored`. */
   readonly generatedAt: string | null;
   /** Whether a tool call of the run that wrote it failed. */
   readonly degraded: boolean;

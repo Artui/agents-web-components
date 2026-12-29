@@ -364,9 +364,12 @@ const HOST_STYLES = `
   display: none !important;
 }
 @media (pointer: coarse) {
-  .frame-button.frame-button,
-  .export-item {
-    min-height: 44px;
+  :host {
+    --_control-size-md: var(--ag-ui-control-size-md, 44px);
+    --_control-size-lg: var(--ag-ui-control-size-lg, 44px);
+  }
+  .consent .tool-call-raw-toggle {
+    min-height: var(--_control-size-md);
   }
 }
 @media (forced-colors: active) {

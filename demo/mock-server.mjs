@@ -1118,7 +1118,10 @@ async function handleAgent(res, body, host) {
     const images = /\bimages\b/i.test(prompt);
     const chart = /\bchart\b/i.test(prompt);
     const formats = /\bformats\b/i.test(prompt);
-    const said = formats
+    const links = /\blinks\b/i.test(prompt);
+    const said = links
+      ? "Here is an order, as links and as buttons that call openUrl."
+      : formats
       ? "Here are a number, an amount, a day and a plural, in the page's language."
       : chart
       ? "Here is what was invoiced per month, on the Chart component."
@@ -1129,7 +1132,9 @@ async function handleAgent(res, body, host) {
         : "Here is a small A2UI form.";
     await streamText(res, id("msg"), [said]);
     const messageId = id("a2ui-surface");
-    const operations = formats
+    const operations = links
+      ? a2uiLinks(postedCatalogId(input.context))
+      : formats
       ? a2uiFormats(postedCatalogId(input.context))
       : chart
       ? chartSurface(id("year"), postedCatalogId(input.context))
@@ -1138,7 +1143,7 @@ async function handleAgent(res, body, host) {
       : gauge
         ? a2uiGauge(input.context)
         : a2uiSurface(/\bbasic\b/i.test(prompt) ? BASIC_CATALOG_ID : postedCatalogId(input.context));
-    drew(messageId, operations, chart ? "months" : gauge || images || formats ? null : "release");
+    drew(messageId, operations, chart ? "months" : gauge || images || formats || links ? null : "release");
     emit(res, {
       type: "ACTIVITY_SNAPSHOT",
       messageId,
@@ -2103,6 +2108,25 @@ function a2uiFormats(catalogId) {
     { id: "root", component: "Card", child: "body" },
     { id: "body", component: "Column", children: lines.map(([line]) => line) },
     ...lines.map(([line, text]) => ({ id: line, component: "Text", text })),
+  ];
+  return [{ version: "1.0", createSurface: { surfaceId, catalogId, components } }];
+}
+
+/** A surface that opens a page of this site's and one of another's, each by a link and by `openUrl`. */
+function a2uiLinks(catalogId) {
+  const surfaceId = id("links");
+  const [own, other] = [`${DEMO_BASE}/orders/42`, "https://docs.ag-ui.com/"];
+  const button = (name, label, url) => [
+    { id: name, component: "Button", child: `${name}-label`, action: { functionCall: { "@call": "openUrl", args: { url } } } },
+    { id: `${name}-label`, component: "Text", text: label },
+  ];
+  const components = [
+    { id: "root", component: "Card", child: "body" },
+    { id: "body", component: "Column", children: ["text", "buttons"] },
+    { id: "text", component: "Text", text: `See [order 42](${own}), and [the AG-UI docs](${other}).` },
+    { id: "buttons", component: "Row", children: ["own", "other"] },
+    ...button("own", "Open the order", own),
+    ...button("other", "Open the docs", other),
   ];
   return [{ version: "1.0", createSurface: { surfaceId, catalogId, components } }];
 }

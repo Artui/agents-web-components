@@ -209,6 +209,16 @@ export const MESSAGE_STYLES: string = `
   background: var(--_hover);
 }
 
+/* A finger has nothing to hover with, so there it always shows, over the
+   block's own fill: a long line runs on under it. */
+@media (hover: none) {
+  .code-copy,
+  .code-copy:hover {
+    background: linear-gradient(var(--_surface), var(--_surface)) var(--_bg);
+    opacity: 1;
+  }
+}
+
 .code-copy[data-state="copied"] {
   opacity: 1;
   color: var(--_text);

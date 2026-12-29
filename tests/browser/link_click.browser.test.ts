@@ -273,7 +273,7 @@ describe("a link in an <ag-ui-answer>", () => {
 
     const frames = recorded.postStream.body.split("\n\n").filter((frame) => frame !== "");
     const messageId = JSON.parse(frames[1]?.slice(5) ?? "{}").messageId;
-    expect(element.messageId).toBeNull();
+    expect(element.messageId).toBe(messageId);
     expect(seen.links).toEqual([{ href: EXPECTED_HREF, messageId }]);
   });
 

@@ -191,14 +191,17 @@ export const FEEDBACK_EVENT = "ag-ui-feedback";
 export const MESSAGE_ACTION_EVENT = "ag-ui-message-action";
 
 /**
- * Fired when the user clicks a link in an answer: an `<ag-ui-chat>` answer's
- * bubble, or an `<ag-ui-answer>` body. Bubbles, is composed and is cancelable.
+ * Fired when the user clicks a link in an answer (an `<ag-ui-chat>` answer's
+ * bubble, or an `<ag-ui-answer>` body), in a surface in the chat or in an
+ * `<ag-ui-widget>`, and before a surface's `openUrl` opens its URL. Bubbles, is
+ * composed and is cancelable.
  *
  * `detail` is a {@link LinkDetail}: the link's resolved `href` and the answer's
- * `messageId`. Calling `preventDefault()` keeps the browser from following the
- * link, so a host can route its own pages in place; without that the link opens
- * in a new tab as it always did. A click with a modifier key held, or with any
- * button but the main one, fires nothing and is the browser's.
+ * `messageId`, `null` in a surface or a widget. Calling `preventDefault()` keeps
+ * the browser from following the link, so a host can route its own pages in
+ * place; without that the link opens in a new tab as it always did. A click on a
+ * link with a modifier key held, or with any button but the main one, fires
+ * nothing and is the browser's.
  */
 export const LINK_EVENT = "ag-ui-link";
 
@@ -1047,6 +1050,9 @@ export const ANSWER_REGENERATED_EVENT = "ag-ui-answer-regenerated";
 
 /** A written answer was stopped by `stop()` or its Stop control; its partial text stays drawn. */
 export const ANSWER_STOPPED_EVENT = "ag-ui-answer-stopped";
+
+/** After done or regenerated, the streamed answer's date, degraded mark and `can_regenerate` were read back. */
+export const ANSWER_STORED_EVENT = "ag-ui-answer-stored";
 
 /** The Custom Element tag name registered by {@link defineWidget}. */
 export const WIDGET_TAG = "ag-ui-widget";
