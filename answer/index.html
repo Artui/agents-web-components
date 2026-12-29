@@ -1025,6 +1025,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Answer fields">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#after-a-stream" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After a stream
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2308,6 +2325,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Answer fields">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#after-a-stream" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After a stream
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2521,12 +2555,15 @@ JSON body carries <code>can_regenerate</code>: when it is <code>false</code> the
 when it is <code>true</code> or absent (a <code>409</code> carries none) it shows. A shared skill without a
 <code>can_regenerate</code> predicate says <code>false</code> to everyone.</p>
 <p>A reader whose own click writes a fresh shared answer reads no body before the stream, so
-Regenerate shows; the server answers it with <code>403</code>, and the element GETs the stored answer
-again and draws it in the failed state, where that body's <code>can_regenerate: false</code> hides
-Regenerate (<a href="#a-regenerate-that-fails">A regenerate that fails</a>). The bodies' <code>degraded</code> flag (a run whose tool
+Regenerate shows when the stream finishes, and hides once the element has read the stored
+answer (<a href="#after-a-stream">After a stream</a>) and that body says <code>can_regenerate: false</code>. A press
+before then, or where that read fails, is answered by the server with <code>403</code>, and the element
+GETs the stored answer again and draws it in the failed state, where that body's
+<code>can_regenerate: false</code> hides Regenerate
+(<a href="#a-regenerate-that-fails">A regenerate that fails</a>). The bodies' <code>degraded</code> flag (a run whose tool
 call failed) is not drawn. A page that wants a note reads the element's <code>degraded</code> property, which
-holds the latest body's flag: after a fresh or regenerated stream it is <code>false</code> until a change of
-<code>src</code>, <code>skill</code>, <code>subject</code> or <code>version</code> resets the answer and the next GET reads a stored body.</p>
+holds the latest body's flag: after a fresh or regenerated stream it is <code>false</code> until the element has
+read the stored answer (<a href="#after-a-stream">After a stream</a>).</p>
 <p>The element sends no tools, messages, state or context, and no <code>RunAgentInput</code>: the mount
 serves no free-form endpoint, and the server builds every run itself. A stream that ends
 before its run finished, a run that errors, or, under <code>data-stall-seconds</code>, one that goes
@@ -2560,7 +2597,8 @@ The server answers a POST for a stored answer with that answer, so a call never 
 <h2 id="events">Events<a class="headerlink" href="#events" title="Permanent link">&para;</a></h2>
 <p>Each transition fires one event on the element, bubbling and composed, so a listener on the
 document hears every answer on the page. Every attempt fires at most one <code>streaming</code> and
-ends in one of <code>loaded</code>, <code>done</code>, <code>regenerated</code> or <code>error</code>; an attempt cut short by a reset
+ends in one of <code>loaded</code>, <code>done</code>, <code>regenerated</code> or <code>error</code>, and one <code>stored</code> may follow <code>done</code> or
+<code>regenerated</code>; an attempt cut short by a reset
 (a change of <code>src</code>, <code>skill</code>, <code>subject</code> or <code>version</code>) or a later attempt (a <code>generate()</code> over an
 open's GET) fires nothing more. An open element's reload after a reset is a new attempt, so it
 fires <code>loaded</code> for the new answer (<code>status: "done"</code>, or <code>"empty"</code> on a <code>404</code>).</p>
@@ -2589,6 +2627,10 @@ fires <code>loaded</code> for the new answer (<code>status: "done"</code>, or <c
 <td>A regenerated answer finished and is drawn, in place of <code>done</code>.</td>
 </tr>
 <tr>
+<td><code>ag-ui-answer-stored</code></td>
+<td>After <code>done</code> or <code>regenerated</code>: the element read the stored answer, and <code>generatedAt</code>, <code>degraded</code> and <code>canRegenerate</code> are now that answer's. It does not fire when they could not be read (<a href="#after-a-stream">After a stream</a>).</td>
+</tr>
+<tr>
 <td><code>ag-ui-answer-error</code></td>
 <td>The answer could not be read or written; <code>status: "failed"</code>.</td>
 </tr>
@@ -2602,7 +2644,8 @@ fires <code>loaded</code> for the new answer (<code>status: "done"</code>, or <c
 canRegenerate}</code>, the element's properties at that moment, where <code>status</code> is the element's
 <code>state</code> (the only value that exists on a stream). The names are exported as
 <code>ANSWER_LOADED_EVENT</code>, <code>ANSWER_STREAMING_EVENT</code>, <code>ANSWER_DONE_EVENT</code>,
-<code>ANSWER_REGENERATED_EVENT</code>, <code>ANSWER_ERROR_EVENT</code> and <code>ANSWER_STOPPED_EVENT</code>. A stop ends
+<code>ANSWER_REGENERATED_EVENT</code>, <code>ANSWER_STORED_EVENT</code>, <code>ANSWER_ERROR_EVENT</code> and
+<code>ANSWER_STOPPED_EVENT</code>. A stop ends
 its attempt with <code>stopped</code> in place of the others, and fires nothing more for it.</p>
 <table>
 <thead>
@@ -2618,15 +2661,15 @@ its attempt with <code>stopped</code> in place of the others, and fires nothing 
 </tr>
 <tr>
 <td><code>404</code>, then a click's POST</td>
-<td><code>streaming</code>, <code>done</code></td>
+<td><code>streaming</code>, <code>done</code>, <code>stored</code></td>
 </tr>
 <tr>
 <td>Running answer, or a POST's <code>409</code></td>
-<td><code>streaming</code>, <code>done</code></td>
+<td><code>streaming</code>, <code>done</code>, and <code>stored</code> only if the server no longer calls the run running</td>
 </tr>
 <tr>
 <td>Regenerate</td>
-<td><code>streaming</code>, <code>regenerated</code></td>
+<td><code>streaming</code>, <code>regenerated</code>, <code>stored</code></td>
 </tr>
 <tr>
 <td>Open from code on a <code>404</code></td>
@@ -2654,6 +2697,15 @@ its attempt with <code>stopped</code> in place of the others, and fires nothing 
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">getAttribute</span><span class="p">(</span><span class="s2">"subject"</span><span class="p">),</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">threadId</span><span class="p">);</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="p">});</span>
 </code></pre></div>
+<p>A page that shows the date listens for <code>loaded</code> and <code>stored</code>, since <code>done</code> fires before the date is
+known:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">type</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="p">[</span><span class="s2">"ag-ui-answer-loaded"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ag-ui-answer-stored"</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="nx">type</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">generatedAt</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">;</span><span class="w"> </span><span class="c1">// null when no answer is stored</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="nx">showDate</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">target</span><span class="p">,</span><span class="w"> </span><span class="nx">generatedAt</span><span class="p">);</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="p">});</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="p">}</span>
+</code></pre></div>
 <h2 id="links-in-the-answer">Links in the answer<a class="headerlink" href="#links-in-the-answer" title="Permanent link">&para;</a></h2>
 <p>A plain click on a link in the answer's body fires <code>ag-ui-link</code> on the element, bubbling,
 composed and cancelable, as the chat does (<a href="../messages/#links-in-an-answer">Links in an answer</a>).
@@ -2662,13 +2714,13 @@ The detail is a <code>LinkDetail</code>: the resolved <code>href</code> and the 
 from following the link; without a listener it opens in a new tab as before. A click with a
 modifier key or another button fires nothing. <code>LinkDetail</code> is a type of the <code>./answer</code> entry
 too; the name is <code>LINK_EVENT</code> in the root entry.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-link"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">URL</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">href</span><span class="p">);</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">url</span><span class="p">.</span><span class="nx">origin</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">location</span><span class="p">.</span><span class="nx">origin</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="nx">event</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="nx">router</span><span class="p">.</span><span class="nx">push</span><span class="p">(</span><span class="nx">url</span><span class="p">.</span><span class="nx">pathname</span><span class="p">);</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-link"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">URL</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">.</span><span class="nx">href</span><span class="p">);</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">url</span><span class="p">.</span><span class="nx">origin</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">location</span><span class="p">.</span><span class="nx">origin</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="nx">event</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="nx">router</span><span class="p">.</span><span class="nx">push</span><span class="p">(</span><span class="nx">url</span><span class="p">.</span><span class="nx">pathname</span><span class="p">);</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="p">});</span>
 </code></pre></div>
 <h2 id="answer-fields">Answer fields<a class="headerlink" href="#answer-fields" title="Permanent link">&para;</a></h2>
 <p>Read-only properties; each reads the latest JSON body, and a change of <code>src</code>, <code>skill</code>,
@@ -2691,15 +2743,15 @@ too; the name is <code>LINK_EVENT</code> in the root entry.</p>
 </tr>
 <tr>
 <td><code>messageId</code></td>
-<td>The answer's message, the body's <code>message_id</code> when the server sends one (0.102.0 and later, once the answer is done); <code>null</code> otherwise, and after a stream.</td>
+<td>The answer's message: the body's <code>message_id</code> when the server sends one (0.102.0 and later, once the answer is done), or the id the stream announced, which django-ag-ui stores the answer under. While a stream writes it is the latest message's. <code>null</code> before either, and after a stream that failed.</td>
 </tr>
 <tr>
 <td><code>generatedAt</code></td>
-<td>When it was written, the body's <code>generated_at</code> as sent (an ISO 8601 string); <code>null</code> after a stream.</td>
+<td>When it was written, the body's <code>generated_at</code> as sent (an ISO 8601 string); <code>null</code> from the moment a stream opens until <code>ag-ui-answer-stored</code>.</td>
 </tr>
 <tr>
 <td><code>degraded</code></td>
-<td>Whether a tool call of the run that wrote it failed.</td>
+<td>Whether a tool call of the run that wrote it failed; <code>false</code> from the moment a stream opens until <code>ag-ui-answer-stored</code>.</td>
 </tr>
 <tr>
 <td><code>canRegenerate</code></td>
@@ -2708,11 +2760,33 @@ too; the name is <code>LINK_EVENT</code> in the root entry.</p>
 </tbody>
 </table>
 <p>A stream opening is a new answer, so it clears <code>runId</code>, <code>messageId</code>, <code>generatedAt</code> and
-<code>degraded</code>, and <code>runId</code> takes the stream's run. Nothing re-reads the stored body after a stream:
-the state is <code>done</code>, and an open only GETs from <code>idle</code>, <code>failed</code> or <code>empty</code>, so <code>generatedAt</code>,
-<code>messageId</code> and <code>degraded</code> stay <code>null</code>, <code>null</code> and <code>false</code> until a change of <code>src</code>, <code>skill</code>,
-<code>subject</code> or <code>version</code> resets the element. A failed regenerate is the exception: the kept
-answer's body sets them again.</p>
+<code>degraded</code>; <code>runId</code> then takes the stream's run and <code>messageId</code> the message it writes.</p>
+<h3 id="after-a-stream">After a stream<a class="headerlink" href="#after-a-stream" title="Permanent link">&para;</a></h3>
+<p>The date and the degraded mark come only in a stored answer's body, and a stream does not say
+whether this reader may regenerate. So once a streamed answer is drawn and <code>ag-ui-answer-done</code> or
+<code>ag-ui-answer-regenerated</code> has fired, the element reads on until the response closes, then sends
+one more <code>GET answers/&lt;skill&gt;/?subject=&lt;id&gt;</code>, with the headers and credentials of its other GETs.
+It takes <code>generatedAt</code>, <code>degraded</code> and <code>canRegenerate</code> from the reply, shows or hides Regenerate
+by the last (an absent <code>can_regenerate</code> reads as <code>true</code>), and fires <code>ag-ui-answer-stored</code>.</p>
+<p>The GET is quiet. The state stays <code>done</code>, nothing but that button changes, nothing is announced
+again, and the footer stays as it was drawn when the answer finished, with <code>restored: false</code>. A page that puts the date
+in its footer adds it on <code>ag-ui-answer-stored</code>.</p>
+<p>It is sent once, with no timer and no second try. <code>generatedAt</code> stays <code>null</code> and <code>degraded</code>
+<code>false</code>, <code>canRegenerate</code> and the button stay as they were, and <code>stored</code> does not fire, when:</p>
+<ul>
+<li>the GET fails, or its reply is not a finished answer;</li>
+<li>the reply's <code>run_id</code> is not the run that was streamed, or is missing (a server older than
+  django-ag-ui 0.102.0). A stream that names no run sends no GET, since no reply could match it;</li>
+<li>the element moved on first: a change of <code>src</code>, <code>skill</code>, <code>subject</code> or <code>version</code>, a regenerate, or
+  the element leaving the document, moved to another place included. Each cancels the wait and the
+  GET;</li>
+<li>the response never closes.</li>
+</ul>
+<p><strong>An answer that was followed usually has no date.</strong> The stream of a followed run ends just before
+django-ag-ui marks the run finished, so the GET is still answered <code>running</code>. A POST's or a
+regenerate's response closes after that mark, so its GET finds the finished answer.</p>
+<p>A later load of the stored answer, after a change of <code>src</code>, <code>skill</code>, <code>subject</code> or <code>version</code>, sets
+every field. So does the kept answer's body after a failed regenerate.</p>
 <h2 id="authenticating">Authenticating<a class="headerlink" href="#authenticating" title="Permanent link">&para;</a></h2>
 <p>An answers mount requires an authenticated user, and checks CSRF on its POST unless it is
 <code>csrf_exempt</code>. The element authenticates as the chat does:</p>
@@ -2742,8 +2816,8 @@ answer's body sets them again.</p>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-answer"</span><span class="p">);</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nx">answer</span><span class="p">.</span><span class="nx">getHeaders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="s2">"X-CSRFToken"</span><span class="o">:</span><span class="w"> </span><span class="nx">readCookie</span><span class="p">(</span><span class="s2">"csrftoken"</span><span class="p">)</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="c1">// the header and cookie names are the server's</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-answer"</span><span class="p">);</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nx">answer</span><span class="p">.</span><span class="nx">getHeaders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="s2">"X-CSRFToken"</span><span class="o">:</span><span class="w"> </span><span class="nx">readCookie</span><span class="p">(</span><span class="s2">"csrftoken"</span><span class="p">)</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="c1">// the header and cookie names are the server's</span>
 </code></pre></div>
 <p>See <a href="../authentication/">Authenticating requests</a> for the cross-origin case.</p>
 <h2 id="text-and-styling">Text and styling<a class="headerlink" href="#text-and-styling" title="Permanent link">&para;</a></h2>
@@ -2774,15 +2848,15 @@ rating back, with <code>withdrawn: true</code>. The element stores nothing: list
 the rating where your product keeps its signal. An answer with no thread or message id to file
 a rating under (a server older than django-ag-ui 0.102.0 sends no <code>message_id</code> on a stored
 answer) gets copy and no rating pair, and a stop before any text gets no row.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-answer</span> <span class="na">src</span><span class="o">=</span><span class="s">"/answers/"</span> <span class="na">skill</span><span class="o">=</span><span class="s">"explain-event"</span> <span class="na">subject</span><span class="o">=</span><span class="s">"42"</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>              <span class="na">data-message-actions</span><span class="o">=</span><span class="s">"copy,feedback"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-answer</span><span class="p">&gt;</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-feedback"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">rating</span><span class="p">,</span><span class="w"> </span><span class="nx">withdrawn</span><span class="p">,</span><span class="w"> </span><span class="nx">messageId</span><span class="p">,</span><span class="w"> </span><span class="nx">threadId</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">;</span>
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">stored</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">withdrawn</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">rating</span><span class="p">;</span>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span><span class="nx">fetch</span><span class="p">(</span><span class="s2">"/ratings/"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">method</span><span class="o">:</span><span class="w"> </span><span class="s2">"POST"</span><span class="p">,</span><span class="w"> </span><span class="nx">body</span><span class="o">:</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">({</span><span class="w"> </span><span class="nx">rating</span><span class="o">:</span><span class="w"> </span><span class="nx">stored</span><span class="p">,</span><span class="w"> </span><span class="nx">messageId</span><span class="p">,</span><span class="w"> </span><span class="nx">threadId</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">});</span>
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">  </span><span class="p">});</span>
-<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-answer</span> <span class="na">src</span><span class="o">=</span><span class="s">"/answers/"</span> <span class="na">skill</span><span class="o">=</span><span class="s">"explain-event"</span> <span class="na">subject</span><span class="o">=</span><span class="s">"42"</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>              <span class="na">data-message-actions</span><span class="o">=</span><span class="s">"copy,feedback"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-answer</span><span class="p">&gt;</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">  </span><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-feedback"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">rating</span><span class="p">,</span><span class="w"> </span><span class="nx">withdrawn</span><span class="p">,</span><span class="w"> </span><span class="nx">messageId</span><span class="p">,</span><span class="w"> </span><span class="nx">threadId</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">;</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">stored</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">withdrawn</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">rating</span><span class="p">;</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">    </span><span class="nx">fetch</span><span class="p">(</span><span class="s2">"/ratings/"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">method</span><span class="o">:</span><span class="w"> </span><span class="s2">"POST"</span><span class="p">,</span><span class="w"> </span><span class="nx">body</span><span class="o">:</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">({</span><span class="w"> </span><span class="nx">rating</span><span class="o">:</span><span class="w"> </span><span class="nx">stored</span><span class="p">,</span><span class="w"> </span><span class="nx">messageId</span><span class="p">,</span><span class="w"> </span><span class="nx">threadId</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">});</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">  </span><span class="p">});</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="your-own-content">Your own content<a class="headerlink" href="#your-own-content" title="Permanent link">&para;</a></h2>
 <p>The element takes the same content hooks as <code>&lt;ag-ui-chat&gt;</code>, under the same names, so one
@@ -2814,14 +2888,14 @@ and lays out as before.</p>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-answer</span> <span class="na">src</span><span class="o">=</span><span class="s">"/answers/"</span> <span class="na">skill</span><span class="o">=</span><span class="s">"explain-event"</span> <span class="na">subject</span><span class="o">=</span><span class="s">"42"</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>              <span class="na">data-answer-note</span><span class="o">=</span><span class="s">"Answered from your records"</span><span class="p">&gt;</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>  <span class="p">&lt;</span><span class="nt">span</span> <span class="na">slot</span><span class="o">=</span><span class="s">"subtitle"</span><span class="p">&gt;</span>Answers about this account<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>  <span class="p">&lt;</span><span class="nt">img</span> <span class="na">slot</span><span class="o">=</span><span class="s">"assistant-avatar"</span> <span class="na">src</span><span class="o">=</span><span class="s">"/static/assistant.svg"</span> <span class="na">alt</span><span class="o">=</span><span class="s">""</span><span class="p">&gt;</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="p">&lt;/</span><span class="nt">ag-ui-answer</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-answer</span> <span class="na">src</span><span class="o">=</span><span class="s">"/answers/"</span> <span class="na">skill</span><span class="o">=</span><span class="s">"explain-event"</span> <span class="na">subject</span><span class="o">=</span><span class="s">"42"</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>              <span class="na">data-answer-note</span><span class="o">=</span><span class="s">"Answered from your records"</span><span class="p">&gt;</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>  <span class="p">&lt;</span><span class="nt">span</span> <span class="na">slot</span><span class="o">=</span><span class="s">"subtitle"</span><span class="p">&gt;</span>Answers about this account<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>  <span class="p">&lt;</span><span class="nt">img</span> <span class="na">slot</span><span class="o">=</span><span class="s">"assistant-avatar"</span> <span class="na">src</span><span class="o">=</span><span class="s">"/static/assistant.svg"</span> <span class="na">alt</span><span class="o">=</span><span class="s">""</span><span class="p">&gt;</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="p">&lt;/</span><span class="nt">ag-ui-answer</span><span class="p">&gt;</span>
 </code></pre></div>
-<p><code>renderMessageFooter(message)</code> gets a <code>FooterMessage</code>: <code>id</code> (the body's <code>message_id</code>, or
-<code>undefined</code> after a stream), <code>content</code> (the answer's markdown), <code>metadata</code> (always
+<p><code>renderMessageFooter(message)</code> gets a <code>FooterMessage</code>: <code>id</code> (the element's <code>messageId</code>, or
+<code>undefined</code> when it is <code>null</code>), <code>content</code> (the answer's markdown), <code>metadata</code> (always
 <code>undefined</code> here) and <code>restored</code> (<code>true</code> for a stored answer, and for a footer drawn again on
 reconnect; <code>false</code> for one streamed just now). It returns a node or <code>null</code>. Keep it pure, as
 the chat's contract asks: the element draws it again when it is moved in the document. Undo
@@ -2841,7 +2915,7 @@ message, and there is no <code>heading</code> part, since it has no title.</p>
 <code>@artooi/agents-web-components/answer/bundle</code> the same as a vendored file. The main bundle
 does not carry it, so nothing changes for a host that does not import it. The element reads
 its run's stream with a small SSE reader of its own, so neither route carries the protocol
-packages or any of the chat: the vendored file is about 109 KB minified (about 37 KB
+packages or any of the chat: the vendored file is about 130 KB minified (about 45 KB
 gzipped), and a host bundling the npm entry ships about the same.</p>
 
 

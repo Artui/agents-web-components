@@ -2506,10 +2506,23 @@ single-page app can route its own pages in place with the panel still open:</p>
 <p>Nothing changes without a listener: a link opens in a new tab, as it always has. The component
 routes nothing by itself, through <code>routeMap</code> or otherwise. A click with Ctrl, Cmd, Shift or Alt
 held, or with any button but the main one, fires no event and stays the browser's (a new tab, a
-new window, a download). The event covers the links an answer's markdown draws and the source links
-under an answer that cites them; a link anywhere else in the transcript (a footer, a tool card, a
-server-pushed surface) fires nothing and behaves as before. <code>&lt;ag-ui-answer&gt;</code> fires the same event for a link in its body
-(<a href="../answer/#links-in-the-answer">Links in the answer</a>). The name is exported as <code>LINK_EVENT</code>.</p>
+new window, a download). So does a link with a <code>download</code> attribute, and a click that something under
+the element had already cancelled. The event covers:</p>
+<ul>
+<li>the links an answer's markdown draws, and the source links under an answer that cites them;</li>
+<li>the links in an <a href="../server-pushed-ui/#a2ui-surfaces">A2UI surface</a> in the chat, and its <code>openUrl</code>;</li>
+<li>the same two in a <a href="../widget/#links">saved widget</a>, <code>&lt;ag-ui-widget&gt;</code> or a card of <code>&lt;ag-ui-widgets&gt;</code>;</li>
+<li>a link in the body of an <code>&lt;ag-ui-answer&gt;</code> (<a href="../answer/#links-in-the-answer">Links in the answer</a>).</li>
+</ul>
+<p>A link anywhere else in the transcript (a footer, a tool card, what your own activity renderer drew)
+fires nothing and behaves as before. The name is exported as <code>LINK_EVENT</code>.</p>
+<p><strong>In a surface or a widget</strong> <code>messageId</code> is always <code>null</code>. A link there covers one that a
+<a href="../server-pushed-ui/#a-hosts-own-components">component of your own</a> draws, unless its own click handler
+cancels the click; a link inside that component's own shadow root fires nothing. For <code>openUrl</code>, <code>href</code> is the URL after its checks, so a refused one never reaches
+you, and <code>preventDefault()</code> keeps the new tab from opening. It is a button's action and not a link, so
+the event fires whatever key is held.</p>
+<p>The event bubbles through every element around it and is fired once for a click, so one listener on
+<code>document</code> hears the chat, the widgets and the answers of a page.</p>
 <h3 id="incoming-text-animations">Incoming-text animations<a class="headerlink" href="#incoming-text-animations" title="Permanent link">&para;</a></h3>
 <p>The <code>data-text-animation</code> attribute controls how a fully-received assistant message reveals:
 <code>none</code> (default) / <code>fade</code> (a CSS fade) / <code>word</code> (JS word-by-word via the internal <code>wrapWords</code>

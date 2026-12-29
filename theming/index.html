@@ -3065,17 +3065,17 @@ alone on a page. These tokens move it, under every theme:</p>
 <tbody>
 <tr>
 <td><code>--ag-ui-control-size-sm</code></td>
-<td><code>24px</code></td>
+<td><code>24px</code>; 44px on touch</td>
 <td>The least height of a small control: a day of the week, a connector tool's choice, <em>Steer</em>, <em>Answer</em>, <em>Cancel</em> and <em>Stop</em> on a delegated task, and the buttons of a pill in <code>&lt;ag-ui-threads&gt;</code></td>
 </tr>
 <tr>
 <td><code>--ag-ui-control-size-md</code></td>
-<td><code>30px</code></td>
+<td><code>30px</code>; 44px on touch</td>
 <td>The least height of a button in a row, a question or a footer, of <em>Connect</em> in the transcript, of <em>Resume</em> and <em>Fork</em>, of a starter, a file and a queued message above the composer, of the buttons of a saved widget, an answer and a conversation's row, and of a button and a choice chip on an A2UI surface</td>
 </tr>
 <tr>
 <td><code>--ag-ui-control-size-lg</code></td>
-<td><code>36px</code></td>
+<td><code>36px</code>; 44px on touch</td>
 <td>The least height of a button that answers a question: on an approval, a confirmation or a question in the chat, in the inbox, and in what a saved widget asks</td>
 </tr>
 <tr>
@@ -3088,7 +3088,8 @@ alone on a page. These tokens move it, under every theme:</p>
 <p>Under every theme a filled button is the main action, a hairline the other ones, a red outline one
 that takes something away, and a red fill the button that confirms it. An action repeated on every
 row has no line. A label (a skill's scope, a connector's tag) is a soft wash with no line, except under
-<code>code</code>, which gives it no fill and writes it in brackets. A label and a day you can pick are fully
+<code>code</code>, which gives it no fill and writes it in brackets, and under <code>ledger</code>, which gives it no fill and
+writes it in monospace capitals. A label and a day you can pick are fully
 round, unless the theme has a corner of its own for them. A chosen day or tool permission is filled with
 <code>--ag-ui-accent</code>, and the editors' checkboxes take it too. Under the pointer a button, a day, a tool
 permission and a choice chip get a soft wash in their own text colour.
@@ -3106,8 +3107,13 @@ the default one.</p>
 theme, a hairline, and a darker one where the button lies on a wash: in the questions of a widget and
 of the thread list, and in the rows of the checkpoint menu.</p>
 <p>The sizes are a <code>min-height</code>, so a <code>::part()</code> rule that makes one of these buttons shorter sets
-<code>min-height</code> as well as <code>padding</code>. On a touch screen the buttons of a widget, and the buttons and
-choice chips of an A2UI surface, are at least 44px whatever the tokens say.</p>
+<code>min-height</code> as well as <code>padding</code>.</p>
+<p>On a touch screen (<code>pointer: coarse</code>) each of the three is 44px by default, under every theme, so
+every button with words on it, every day and every tool permission is at least that tall. The ones
+that are as tall as their words for a mouse (<em>View raw</em>, <em>Thoughts</em>, <em>Finished</em>, <em>Undo</em>, <em>Copy</em> on a
+block of code) take a size there too. The text and the space between the buttons stay, and so do the
+labels. A token you set is your size for a mouse and for a finger alike; to set it for a mouse only,
+put it in <code>@media (pointer: fine)</code>.</p>
 <h2 id="themes">Themes<a class="headerlink" href="#themes" title="Permanent link">&para;</a></h2>
 <p><code>theme</code> is up to two words, in any order, matched as words (<code>~=</code>):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>theme = [name] [scheme]
@@ -3171,7 +3177,7 @@ choice chips of an A2UI surface, are at least 44px whatever the tokens say.</p>
 </tr>
 <tr>
 <td><code>ledger</code></td>
-<td>Dense and editorial: paper and ink, square corners, serif for what the agent says and monospace for the chrome.</td>
+<td>Dense and editorial: paper and ink, square corners, serif for what the agent says and monospace for the chrome. Buttons and labels are in monospace capitals, which the stylesheet makes of your strings, and a card that asks has a line in the text colour with the accent along the edge its text starts at. <code>--ag-ui-control-radius</code> sets the corner of its buttons, days, tool permissions and choice chips.</td>
 </tr>
 <tr>
 <td><code>classic</code></td>

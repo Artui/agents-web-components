@@ -9,7 +9,18 @@ defineAnswer();
 const fresh = document.getElementById("fresh");
 document.getElementById("bump").addEventListener("click", () => {
   fresh.setAttribute("version", String(Number(fresh.getAttribute("version")) + 1));
+  showDate();
 });
+
+// The date is known on loaded, and after a stream on stored: done fires before it.
+const written = document.getElementById("written");
+function showDate() {
+  const at = fresh.generatedAt;
+  written.textContent = at === null ? "No date yet." : `Written ${new Date(at).toLocaleString()}.`;
+}
+for (const type of ["loaded", "streaming", "stored"]) {
+  fresh.addEventListener(`ag-ui-answer-${type}`, showDate);
+}
 
 const coded = document.getElementById("coded");
 document.getElementById("toggle-open").addEventListener("click", () => {
@@ -31,7 +42,7 @@ const log = document.getElementById("log");
 document.addEventListener("ag-ui-feedback", (event) => {
   log.textContent = `ag-ui-feedback ${JSON.stringify(event.detail)}\n${log.textContent}`;
 });
-for (const type of ["loaded", "streaming", "done", "regenerated", "error", "stopped"]) {
+for (const type of ["loaded", "streaming", "done", "regenerated", "stored", "error", "stopped"]) {
   document.addEventListener(`ag-ui-answer-${type}`, (event) => {
     const { target, detail } = event;
     const line = {

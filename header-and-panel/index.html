@@ -2612,7 +2612,7 @@ one on screen with the drawer's own paths:</p>
   <code>stopped</code>. Returns a <code>Promise&lt;void&gt;</code> that resolves once the run has settled, after its
   <code>ag-ui-run-finished</code> event, so <code>await chat.stop()</code> leaves the composer idle. A send that has not started its run yet, or a
   checkpoint continuation that is not streaming yet, is ended too, so no run starts after it. When nothing is in flight it does nothing and resolves
-  at once.</li>
+  at once. A chat that lets go of the run first, by a new conversation or a move, resolves it then.</li>
 <li><code>draft</code> — the composer's text, typed and not yet sent. Setting it replaces the text and grows
   the box to fit; append with <code>chat.draft += text</code>. Unlike <code>sendMessage()</code>, nothing is sent, and
   unlike <code>quote()</code>, the text is plain rather than a quotation.</li>

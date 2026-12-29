@@ -435,7 +435,7 @@ export const SCENARIOS = [
     title: "A2UI surfaces",
     since: "0.4.0",
     summary:
-      "A form drawn from A2UI 1.0 components by the ./a2ui entry, its action sent back as forwarded props, a component of this page's own beside the basic ones (0.41.0), and a broken surface reported to the host. Under a drawn surface, Save as a widget keeps it outside the chat (0.43.0): pick who sees it and whether it stays live. What you save is then on the Saved widgets page. A title with the word lost in it loses the answer (0.44.0): Save again at once and it is still being saved, after 8 seconds and it is saved, once. The host component's surface has nothing to keep live. Block remote images (0.45.0) keeps a surface from loading an image of another server's. A chart drawn with the package's Chart component (0.48.0) can be saved as a widget too, which the charts of the Charts scenario cannot.",
+      "A form drawn from A2UI 1.0 components by the ./a2ui entry, its action sent back as forwarded props, a component of this page's own beside the basic ones (0.41.0), and a broken surface reported to the host. Under a drawn surface, Save as a widget keeps it outside the chat (0.43.0): pick who sees it and whether it stays live. What you save is then on the Saved widgets page. A title with the word lost in it loses the answer (0.44.0): Save again at once and it is still being saved, after 8 seconds and it is saved, once. The host component's surface has nothing to keep live. Block remote images (0.45.0) keeps a surface from loading an image of another server's. A chart drawn with the package's Chart component (0.48.0) can be saved as a widget too, which the charts of the Charts scenario cannot. A link in a surface, and a button that calls openUrl, fire ag-ui-link first (0.82.0), which the page can cancel for its own pages.",
     prompts: [
       ["A2UI form", "a2ui"],
       ["Host component", "a2ui gauge"],
@@ -444,6 +444,7 @@ export const SCENARIOS = [
       ["Formatted values", "a2ui formats"],
       ["Broken surface", "a2ui broken"],
       ["Remote image", "a2ui images"],
+      ["Links and openUrl", "a2ui links"],
     ],
     attrs: { "data-widgets-url": "/agents-web-components/demo/widgets/" },
   },

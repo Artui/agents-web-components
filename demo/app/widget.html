@@ -159,6 +159,12 @@
             Clear "This page's own marks" and all of them say Shared.
           </li>
           <li>
+            <strong>Links.</strong> Payment reminders has a link and a button to the ledger, a page of this site.
+            With "This page opens its own links" ticked neither opens a tab, and the log says
+            <code>ag-ui-link</code> was cancelled, once a press. Clear it and each opens one (a 404 here: the
+            demo has no such page).
+          </li>
+          <li>
             <strong>Print.</strong> Each card has a Print button. It opens the browser's print dialog, which
             can also save a PDF, with that one card on the paper and nothing else of this page: dark on
             white in either theme, with no buttons, and with what is typed in Reminder text. A live card
@@ -294,6 +300,7 @@
           <label class="check"><input type="checkbox" id="no-delete" /> No Delete button</label>
           <label class="check"><input type="checkbox" id="no-share" /> No Share button</label>
           <label class="check"><input type="checkbox" id="own-marks" checked /> This page's own marks</label>
+          <label class="check"><input type="checkbox" id="route-links" checked /> This page opens its own links</label>
           <label class="check"><input type="checkbox" id="no-print" /> No Print button</label>
           <label class="check"><input type="checkbox" id="no-print-all" /> No Print all button</label>
           <label class="check"><input type="checkbox" id="no-export" /> No Export button</label>

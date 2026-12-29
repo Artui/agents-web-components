@@ -2956,7 +2956,9 @@ The format functions and pluralize follow the nearest <code>lang</code> attribut
 browser's language, read as a surface is drawn; <code>formatDate</code> keeps the viewer's time zone.</p>
 <p>An Image loads only an <code>http:</code> or <code>https:</code> URL, an image <code>data:</code> URL, or a
 relative path on the page's own host; <code>openUrl</code> takes the same, minus <code>data:</code>.
-Anything else the agent names draws no image and opens nothing.
+Anything else the agent names draws no image and opens nothing. A click on a link in a surface, and
+<code>openUrl</code> before it opens its URL, fire the cancelable
+<a href="../messages/#links-in-an-answer"><code>ag-ui-link</code></a>, so your page can open its own pages in place.
 <a href="#images-from-other-servers">Other servers' images</a> load unless you block them.</p>
 <p>A surface restored from a stored conversation is drawn inert: its buttons do
 nothing and its inputs are disabled, because acting on it would send an action
@@ -2992,7 +2994,8 @@ history, and an address that arrives later in the surface's data.</p>
   server, so an open redirect on your site defeats it. So does an address on your site that fetches
   a URL it is given, such as an image proxy: the image then comes from your own origin, and a
   Content-Security-Policy does not stop that one either, since your server makes the request.</li>
-<li><strong>Links and <code>openUrl</code>.</strong> They go wherever the agent says, but only once a person clicks. On a page
+<li><strong>Links and <code>openUrl</code>.</strong> They go wherever the agent says, but only once a person clicks, and your page
+  can cancel each through <a href="../messages/#links-in-an-answer"><code>ag-ui-link</code></a>. On a page
   served over plain <code>http:</code>, a browser may look up a link's host name before the click, and a host
   name can carry a little data.</li>
 <li><strong>Anything outside a drawn surface</strong>, such as images in the chat's own messages. Those are off
@@ -3291,7 +3294,7 @@ lands on the component's native control where it has one (the <code>&lt;button&g
 <code>a2ui-save-status-failed</code>.</p>
 <p>The surfaces read the element's theme tokens, so a theme set on <code>&lt;ag-ui-chat&gt;</code>
 reaches them. A button and an option drawn as a chip are at least
-<code>--ag-ui-control-size-md</code> tall, and 44px on a touch screen: see
+<code>--ag-ui-control-size-md</code> tall, which is 44px on a touch screen unless you set it: see
 <a href="../theming/#control-sizes">Control sizes</a>.</p>
 <h2 id="mcp-apps-views">MCP Apps views<a class="headerlink" href="#mcp-apps-views" title="Permanent link">&para;</a></h2>
 <p>A tool on an MCP server can come with a view: an HTML resource the

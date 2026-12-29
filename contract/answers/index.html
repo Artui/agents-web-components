@@ -2219,7 +2219,7 @@ element draws each stored answer. The consumer is <code>AgUiAnswer</code> in
 </table>
 <p>A <code>400</code> (no <code>subject</code>) and a <code>404</code> (unknown skill or subject, or a subject the caller may not
 read) are <code>{"error": "..."}</code>. The streams are AG-UI event streams; the element reads <code>RUN_STARTED</code>'s <code>threadId</code> and <code>runId</code>
-and the assistant's <code>TEXT_MESSAGE_*</code> text, and stops at <code>RUN_FINISHED</code>; a <code>RUN_ERROR</code> or a stream
+and the assistant's <code>TEXT_MESSAGE_*</code> text, and the answer is whole at <code>RUN_FINISHED</code>; a <code>RUN_ERROR</code> or a stream
 cut short fails it.</p>
 <h2 id="how-the-element-walks-the-routes">How the element walks the routes<a class="headerlink" href="#how-the-element-walks-the-routes" title="Permanent link">&para;</a></h2>
 <ol>
@@ -2231,6 +2231,9 @@ cut short fails it.</p>
    answer is settled as in step 1, a <code>409</code> included: it names the run being written, so the
    element follows it.</li>
 <li><code>GET events/?after=0</code> and read the stream to its end.</li>
+<li>After a streamed or followed answer has finished and its response has closed, <code>GET</code> the answer
+   once more, for <code>generated_at</code>, <code>degraded</code> and <code>can_regenerate</code>. A reply that is not <code>done</code>, or
+   whose <code>run_id</code> is not the streamed run's, changes nothing, and the element does not ask again.</li>
 </ol>
 <p>Regenerate is step 2 with <code>"regenerate": true</code>. Any other status fails the element.</p>
 <h2 id="the-answer-body">The answer body<a class="headerlink" href="#the-answer-body" title="Permanent link">&para;</a></h2>

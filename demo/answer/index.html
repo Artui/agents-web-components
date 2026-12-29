@@ -69,7 +69,9 @@
       <p class="try">
         Each Explain asks the mock answers mount at <code>/answers/</code>, which replays the
         bodies recorded from django-ag-ui 0.102.0. Hover sends nothing; Bump version resets the
-        answer shown: an open one asks again at once, a closed one on its next open. Event 44 is written with the
+        answer shown: an open one asks again at once, a closed one on its next open. The line under
+        event 42 is the answer's date, which arrives with <code>ag-ui-answer-stored</code> just after the
+        text is whole; event 43 is followed, so it gets no date. Event 44 is written with the
         <code>open</code> attribute: it GETs only, so it shows "No answer yet." with a generate
         control and sends no POST until you press it or call <code>generate()</code>. Event 45 sets
         a subtitle, an avatar, a note and a footer that names the message and whether it was
@@ -87,6 +89,7 @@
         <h2>Event 42: imported</h2>
         <ag-ui-answer id="fresh" src="/agents-web-components/demo/answers/" skill="explain-event" subject="42" version="1">
         </ag-ui-answer>
+        <p id="written" class="try">No date yet.</p>
         <button type="button" id="bump">Bump version</button>
       </section>
       <section class="event">

@@ -69,6 +69,16 @@ for (const type of [
   document.addEventListener(type, (event) => note(`${type} ${JSON.stringify(event.detail)}`));
 }
 
+// A link in a widget, or a button's openUrl: this page opens its own, and lets the rest go to a tab.
+document.addEventListener("ag-ui-link", (event) => {
+  const { href } = event.detail;
+  const own = document.getElementById("route-links").checked && new URL(href).origin === location.origin;
+  if (own) {
+    event.preventDefault();
+  }
+  note(`ag-ui-link ${own ? "cancelled" : "let through"}: ${href}`);
+});
+
 const READ_PAGE_NOTE = {
   name: "read_page_note",
   description: "Read the note on this page.",

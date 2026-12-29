@@ -2836,7 +2836,7 @@ paths.</p>
 <tr>
 <td><code>LinkDetail</code></td>
 <td>type</td>
-<td><code>ag-ui-link</code> detail: <code>{href, messageId}</code>, the clicked link's resolved target and the answer it is in (<code>null</code> when it has no id). See <a href="../messages/#links-in-an-answer">Links in an answer</a>.</td>
+<td><code>ag-ui-link</code> detail: <code>{href, messageId}</code>, the clicked link's resolved target and the answer it is in (<code>null</code> when it has no id, and in a surface or a widget). See <a href="../messages/#links-in-an-answer">Links in an answer</a>.</td>
 </tr>
 <tr>
 <td><code>MessageActionsProvider</code></td>
@@ -3404,7 +3404,7 @@ paths.</p>
 </tr>
 <tr>
 <td><code>LINK_EVENT</code></td>
-<td>The CustomEvent a plain click on a link in an answer fires, cancelable (<code>ag-ui-link</code>); <code>preventDefault()</code> keeps the browser off the link.</td>
+<td>The CustomEvent a plain click on a link in an answer, a surface or a widget fires, and <code>openUrl</code> before it opens its URL, cancelable (<code>ag-ui-link</code>); <code>preventDefault()</code> keeps the browser off the link.</td>
 </tr>
 <tr>
 <td><code>SUGGESTIONS_ACTIVITY_TYPE</code></td>
