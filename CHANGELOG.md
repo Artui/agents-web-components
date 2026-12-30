@@ -115,6 +115,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Host opt-in: none. **A translated host adds two strings**: `stopping` and `toolStopping`. The new part is
   `tool-card-stopping`.
+- **A panel your page sizes to the whole window stays on the screen when a phone is turned.** If the page was busy as the
+  window changed, a corner or docked panel sized that way could end up 24px above and to the left of the screen, with
+  its header half out of reach, until the next resize. It is now placed again whenever the phone layout comes or goes,
+  also when `data-small-viewport` or `data-small-viewport-breakpoint` changes. On narrowing nothing looked wrong, but an
+  inline `--ag-ui-inset` was left behind.
+
+  Host opt-in: none.
 
 ## [0.83.0] — 2026-12-30
 

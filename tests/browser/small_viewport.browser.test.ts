@@ -972,6 +972,15 @@ describe("a corner panel placed on a wide window (real browser)", () => {
       expectAtRest(el, { width: 1200, height: 760 });
     });
 
+    it("stays where it is when an attribute of another placement changes", async () => {
+      const el = await placed();
+      el.setAttribute("data-launcher-drag", "false");
+      el.setAttribute("data-side", "left");
+      await frames();
+      expect(el.getBoundingClientRect().left).toBeCloseTo(376, 0);
+      expect(el.getBoundingClientRect().top).toBeCloseTo(96, 0);
+    });
+
     it("stays where it is when a viewport inset token changes", async () => {
       const el = await placed();
       el.setAttribute("data-launcher-drag", "false");
@@ -1398,6 +1407,107 @@ describe("a corner panel placed on a wide window (real browser)", () => {
       await resize(PHONE);
       expectFullBleed(el);
     });
+  });
+
+  /**
+   * A resize that reaches layout before its events do: the frame's observers place the
+   * panel at the new size under the old rules, and the next frame sends the window's
+   * resize before the media query's change. A busy page gets this order by chance; sizing
+   * the frame from inside an animation frame, past the step that sends both, gets it always.
+   */
+  describe("a filled panel whose breakpoint answers last", () => {
+    const SIDEWAYS = { width: 844, height: 390 };
+    const TOKENS = ["--ag-ui-width", "--ag-ui-height", "--ag-ui-max-width", "--ag-ui-max-height"];
+    const PANELS = [
+      ["docked", { "collapse-to": "bar" }, false],
+      ["docked and moved", { "collapse-to": "bar" }, true],
+      ["corner", {}, false],
+      ["corner and moved", {}, true],
+    ] as const;
+    const frame = window.frameElement as HTMLElement;
+    const framed = frame.style.cssText;
+
+    afterEach(() => {
+      // Back to the runner's own sizing, which an inline size outranks.
+      frame.style.cssText = framed;
+    });
+
+    async function filled(attrs: Record<string, string>, moved: boolean): Promise<AgUiChat> {
+      const el = moved ? await placed(attrs) : chat({ "data-start-open": "", ...attrs });
+      await frames();
+      for (const token of TOKENS) {
+        el.style.setProperty(token, token.endsWith("width") ? "100vw" : "100vh");
+      }
+      await frames();
+      expectStands(el, DESKTOP);
+      return el;
+    }
+
+    function expectStands(el: AgUiChat, size: { width: number; height: number }): void {
+      const box = el.getBoundingClientRect();
+      expect([box.left, box.top, box.width, box.height]).toEqual([0, 0, size.width, size.height]);
+    }
+
+    /** Resize inside a frame, and check the stamp is still the old one once the size is not. */
+    async function resizeLate(
+      el: AgUiChat,
+      size: { width: number; height: number },
+    ): Promise<void> {
+      const narrow = el.hasAttribute("data-narrow");
+      await settle();
+      frame.style.width = `${size.width}px`;
+      frame.style.height = `${size.height}px`;
+      expect(el.getBoundingClientRect().width).toBe(size.width);
+      expect(el.hasAttribute("data-narrow")).toBe(narrow);
+      await frames();
+      expect(el.hasAttribute("data-narrow")).toBe(size.width <= BREAKPOINT_PX);
+    }
+
+    it.each(PANELS)("leaves nothing inline on a phone, %s", async (_name, attrs, moved) => {
+      const el = await filled(attrs, moved);
+      await resizeLate(el, PHONE);
+      expectFullBleed(el);
+      for (const token of TOKENS) {
+        el.style.removeProperty(token);
+      }
+      await frames();
+      expectFullBleed(el);
+    });
+
+    it.each(PANELS)("stands at 0,0 when the phone is turned, %s", async (_name, attrs, moved) => {
+      const el = await filled(attrs, moved);
+      await resizeLate(el, PHONE);
+      await resizeLate(el, SIDEWAYS);
+      expectStands(el, SIDEWAYS);
+      await resizeLate(el, PHONE);
+      expectFullBleed(el);
+    });
+
+    it.each(PANELS)("follows a breakpoint moved past it, %s", async (_name, attrs, moved) => {
+      const el = await filled(attrs, moved);
+      el.setAttribute("data-small-viewport-breakpoint", "1400");
+      await frames();
+      expectStands(el, DESKTOP);
+      expect(el.style.getPropertyValue("--ag-ui-inset")).toBe("");
+      el.removeAttribute("data-small-viewport-breakpoint");
+      await frames();
+      expectStands(el, DESKTOP);
+    });
+
+    it.each(PANELS)(
+      "follows the phone layout turned off and on, %s",
+      async (_name, attrs, moved) => {
+        const el = await filled(attrs, moved);
+        await resize(PHONE);
+        expectFullBleed(el);
+        el.setAttribute("data-small-viewport", "off");
+        await frames();
+        expectStands(el, PHONE);
+        el.removeAttribute("data-small-viewport");
+        await frames();
+        expectFullBleed(el);
+      },
+    );
   });
 
   describe("a panel the reader cannot move", () => {
