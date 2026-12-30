@@ -83,6 +83,7 @@ const cases: Case[] = [
     def,
     body: (stateAnswers[key] as Answer).body,
   })),
+  { key: "renewal", def: "save", body: states.renewal },
   { key: "viewSavedRequest", def: "save", body: views.viewSavedRequest },
   { key: "appToolsSavedRequest", def: "save", body: views.appToolsSavedRequest },
   { key: "availableReadOnly", def: "readOnly", body: views.availableReadOnly },
@@ -131,6 +132,16 @@ describe("connectors.schema.json against the recorded django-ag-ui bodies", () =
     expect(check("connectorRef", { ...connector, canAlwaysAllow: false })).toBeNull();
     expect(check("connectorRef", { ...connector, canAlwaysAllow: true })).toBeNull();
     expect(check("connectorRef", { ...connector, canAlwaysAllow: "false" })).not.toBeNull();
+  });
+
+  it("takes the mark on a newly chosen always allow as a boolean only, or not at all", () => {
+    const [marked, unmarked] = states.renewal.tools;
+    expect(marked).toHaveProperty("newAlwaysAllow", true);
+    expect(unmarked).not.toHaveProperty("newAlwaysAllow");
+    for (const value of ["yes", null]) {
+      const tools = [{ ...marked, newAlwaysAllow: value }, unmarked];
+      expect(check("save", { ...states.renewal, tools })).not.toBeNull();
+    }
   });
 
   it("takes the reason a connector may not be used as text only, on every kind of entry", () => {

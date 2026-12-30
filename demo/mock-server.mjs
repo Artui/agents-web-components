@@ -296,6 +296,7 @@ function editorRoute(req, res, path) {
 // Sentry's search now declares an app view nobody approved, so it tests as View
 // changed (0.96.0); its credential is everyone's, so its Sign out asks first; Notion's stored sign-in cannot be used, so it answers 409
 // needs_sign_in until Connect signs in again. A tool's fourth item is its view.
+// GitHub's get_check_runs was always allowed while it only read, which it no longer does (0.139.0).
 // Asana and Team CRM may not be used, and say why (0.140.0); Figma says so only once it is turned on,
 // as a plan that ended while the list was open does.
 const CONNECTOR_TOOLS = {
@@ -307,6 +308,7 @@ const CONNECTOR_TOOLS = {
   "api.github.example": [
     ["list_pull_requests", "List open pull requests.", true],
     ["merge_pull_request", "Merge a pull request.", false],
+    ["get_check_runs", "Read a pull request's checks, and rerun the failed ones.", true],
   ],
   "wiki.example": [["read_page", "Read a wiki page by its title.", true]],
   "mcp.sentry.example": [
@@ -331,14 +333,16 @@ const CONNECTORS = [
     host: "api.github.example",
     enabled: true,
     authorized: true,
-    allowedTools: ["list_pull_requests", "merge_pull_request", "approve_pull_request"],
+    allowedTools: ["list_pull_requests", "merge_pull_request", "get_check_runs", "approve_pull_request"],
     approvedTools: [
       { name: "list_pull_requests", schemaHash: "h-list-v1" },
       { name: "merge_pull_request", schemaHash: "h-merge_pull_request-v1" },
+      { name: "get_check_runs", schemaHash: "h-get_check_runs-v1" },
       { name: "close_issue", schemaHash: "h-close_issue-v1" },
       { name: "approve_pull_request", schemaHash: "h-approve_pull_request-v1", appOnly: true },
     ],
-    alwaysAllowedTools: [],
+    alwaysAllowedTools: ["get_check_runs"],
+    endedTools: ["get_check_runs"],
     editable: true,
     sharedCredential: false,
   },
@@ -462,8 +466,13 @@ const CONNECTORS = [
 let connectorIds = 9;
 
 /** The editor's entry: every field but editable and what the demo keeps to itself. */
-function editorEntry({ editable, approvedViews, signInGone, endsOnUse, ...entry }) {
+function editorEntry({ editable, approvedViews, signInGone, endsOnUse, endedTools, ...entry }) {
   return entry;
+}
+
+/** Whether a run may skip the question: an always allow that ended is stored and does not count. */
+function alwaysAllows(connector, name) {
+  return connector.alwaysAllowedTools.includes(name) && !connector.endedTools?.includes(name);
 }
 
 /** A row of available/: the editor's entry for an editable one, no URL for the rest. */
@@ -500,7 +509,7 @@ function connectorTools(connector) {
       schemaHash,
       status,
       allowed: connector.allowedTools.includes(name),
-      alwaysAllowed: connector.alwaysAllowedTools.includes(name),
+      alwaysAllowed: alwaysAllows(connector, name),
       canAlwaysAllow,
     };
   });
@@ -697,10 +706,20 @@ function connectorsRoute(req, res, match) {
       return;
     }
     const tools = Array.isArray(body.tools) ? body.tools : [];
+    const badMark = tools.some(
+      ({ alwaysAllowed, newAlwaysAllow = false }) =>
+        typeof newAlwaysAllow !== "boolean" || (newAlwaysAllow && alwaysAllowed !== true),
+    );
+    if (badMark) {
+      const shape = "{name, schemaHash, allowed, alwaysAllowed[, viewUri, appOnly, newAlwaysAllow]}";
+      json(400, { error: `'tools' is a list of ${shape}.`, field: "tools" });
+      return;
+    }
     const listed = connectorTools(connector);
     const offered = [...listed.tools, ...listed.appTools];
+    // The policy refuses what the server lists and it will not always allow; an unlisted one is below.
     const refused = tools.find(
-      (tool) => tool.alwaysAllowed && !offered.find((one) => one.name === tool.name)?.canAlwaysAllow,
+      (tool) => tool.alwaysAllowed && offered.find((one) => one.name === tool.name)?.canAlwaysAllow === false,
     );
     if (refused !== undefined) {
       json(403, { error: `You may not always allow ${refused.name}.`, field: "tools" });
@@ -716,6 +735,17 @@ function connectorsRoute(req, res, match) {
       json(409, { error: `${stale.name} changed on the server since it was reviewed: test again.`, field: "tools" });
       return;
     }
+    // A new always allow is recorded as the server lists the tool now.
+    const newYes = (tool) =>
+      tool.alwaysAllowed && (tool.newAlwaysAllow === true || !connector.alwaysAllowedTools.includes(tool.name));
+    const gone = tools.find((tool) => newYes(tool) && !offered.some((one) => one.name === tool.name));
+    if (gone !== undefined) {
+      json(409, { error: `${gone.name} is no longer listed by the server: test again.`, field: "tools" });
+      return;
+    }
+    // So an ended one holds again when marked, newly chosen, or sent with its view.
+    const renewed = new Set(tools.filter((tool) => newYes(tool) || "viewUri" in tool).map((tool) => tool.name));
+    connector.endedTools = connector.endedTools?.filter((name) => !renewed.has(name));
     const modelViews = viewed.filter((tool) => tool.appOnly !== true);
     if (modelViews.length > 0) {
       connector.approvedViews = Object.fromEntries(modelViews.map((tool) => [tool.name, tool.viewUri]));
@@ -1307,20 +1337,22 @@ async function handleAgent(res, body, host) {
     return;
   }
   const alwaysAsks = /\bask about a connector's call that always asks\b/i.test(prompt);
-  if (resume.length === 0 && (alwaysAsks || /\b(approve|merge with) a connector's\b/i.test(prompt))) {
-    const tool = alwaysAsks || /\bmerge\b/i.test(prompt) ? "merge_pull_request" : "list_pull_requests";
+  const ended = /\bcheck with a connector's call\b/i.test(prompt);
+  if (resume.length === 0 && (alwaysAsks || ended || /\b(approve|merge with) a connector's\b/i.test(prompt))) {
+    const merge = alwaysAsks || /\bmerge\b/i.test(prompt);
+    const tool = ended ? "get_check_runs" : merge ? "merge_pull_request" : "list_pull_requests";
     const github = CONNECTORS.find((one) => one.id === "1");
     const connector = { id: "1", name: "GitHub", host: "api.github.example", editable: true, sharedCredential: false };
     if (alwaysAsks) connector.canAlwaysAllow = false;
     const parent = id("msg");
     const call = id("call");
-    const args = tool === "merge_pull_request" ? { number: 42 } : { state: "open" };
+    const args = tool === "list_pull_requests" ? { state: "open" } : { number: 42 };
     emit(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: `github__${tool}`, parentMessageId: parent, metadata: { connector } });
     emit(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify(args) });
     emit(res, { type: "TOOL_CALL_END", toolCallId: call });
-    if (github?.alwaysAllowedTools.includes(tool)) {
-      emitToolResult(res, call, "2 open pull requests");
-      await streamText(res, id("msg"), ["Listed without asking: you always allow it."]);
+    if (github !== undefined && alwaysAllows(github, tool)) {
+      emitToolResult(res, call, ended ? "12 checks passed" : "2 open pull requests");
+      await streamText(res, id("msg"), [`${ended ? "Checked" : "Listed"} without asking: you always allow it.`]);
       emit(res, { type: "RUN_FINISHED", threadId, runId });
     } else {
       const message = `Approve github__${tool}(${JSON.stringify(args)})?`;

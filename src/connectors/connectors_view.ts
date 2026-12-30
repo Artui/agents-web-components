@@ -880,6 +880,11 @@ export class ConnectorsView {
   #showDetail(entry: ConnectorEntry, announce = ""): void {
     this.#enter("detail");
     this.#shown = entry.id;
+    const kept = this.#tests.get(entry.id);
+    // It may only be older than the always-allow the list now has: a new test tells that from an end.
+    if (kept?.kind === "tools" && kept.tools.some((tool) => alwaysAllowEnded(entry, tool))) {
+      this.#forget(entry.id);
+    }
     const cached = this.#tests.get(entry.id);
     this.#drawDetail(entry, cached);
     this.#host.view.announce(announce);
@@ -1215,11 +1220,12 @@ export class ConnectorsView {
     const choices = new Map<string, Choice>();
     for (const tool of test.tools) {
       const on = tool.status !== "new" && entry.allowedTools.includes(tool.name);
-      // A yes to the old version of a tool does not stand for the changed one.
+      // A yes to the old version of a tool does not stand for the changed one, nor does one that ended.
       const always =
         on &&
         tool.status !== "changed" &&
         entry.alwaysAllowedTools.includes(tool.name) &&
+        !alwaysAllowEnded(entry, tool) &&
         tool.canAlwaysAllow;
       choices.set(tool.name, { on, always });
     }
@@ -1294,11 +1300,14 @@ export class ConnectorsView {
     save.addEventListener("click", () => {
       const tools: object[] = test.tools.map((tool) => {
         const choice = choices.get(tool.name) as Choice;
+        const always = choice.on && choice.always;
         return {
           name: tool.name,
           schemaHash: tool.schemaHash,
           allowed: choice.on,
-          alwaysAllowed: choice.on && choice.always,
+          alwaysAllowed: always,
+          // Its row started on Ask, so the person chose this one now.
+          ...(always && alwaysAllowEnded(entry, tool) ? { newAlwaysAllow: true } : {}),
           // The view as reviewed approves it; a server before views gets the body it always did.
           ...(tool.viewListed ? { viewUri: tool.viewUri } : {}),
         };
@@ -1471,6 +1480,11 @@ function unavailable(entry: ConnectorEntry, test: ConnectorTest | undefined): st
 /** Whether the server would test it: a run would not offer it otherwise. */
 function testable(entry: ConnectorEntry): boolean {
   return entry.enabled && entry.authorized && entry.unavailableReason === null;
+}
+
+/** Whether the tool's stored always-allow ended, by a test made after the entry was read: a run asks again (0.139.0). */
+function alwaysAllowEnded(entry: ConnectorEntry, tool: ConnectorTool): boolean {
+  return entry.alwaysAllowedTools.includes(tool.name) && tool.alwaysAllowed === false;
 }
 
 /** A save the server refused because a tool changed since its test (0.96.0). */
@@ -1740,6 +1754,8 @@ class ConnectorsClient {
   /**
    * The entry as listed, put back whole with `tool` always allowed: the PUT
    * replaces every tool's choice, so each approved tool goes back as it was.
+   * `newAlwaysAllow` says which was ticked (0.139.0): one whose always-allow ended is
+   * still listed among them, so the choices alone would renew nothing.
    * A tool the entry has not approved and allowed has no hash to send, so it fails.
    */
   async alwaysAllow(id: string, tool: string): Promise<AlwaysAllowOutcome> {
@@ -1757,6 +1773,7 @@ class ConnectorsClient {
       schemaHash,
       allowed: entry.allowedTools.includes(name),
       alwaysAllowed: name === tool || entry.alwaysAllowedTools.includes(name),
+      ...(name === tool ? { newAlwaysAllow: true } : {}),
     }));
     const answer = await this.update(id, { name: entry.name, tools });
     if (answer.ok) {
@@ -1948,7 +1965,7 @@ function parseTools(tools: readonly unknown[]): ConnectorTool[] {
         description: typeof tool["description"] === "string" ? tool["description"] : "",
         status: status === "approved" || status === "changed" ? status : "new",
         allowed: tool["allowed"] === true,
-        alwaysAllowed: tool["alwaysAllowed"] === true,
+        alwaysAllowed: typeof tool["alwaysAllowed"] === "boolean" ? tool["alwaysAllowed"] : null,
         canAlwaysAllow: tool["canAlwaysAllow"] === true,
         viewUri: typeof tool["viewUri"] === "string" ? tool["viewUri"] : null,
         viewChanged: tool["viewChanged"] === true,

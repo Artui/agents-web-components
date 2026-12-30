@@ -21,6 +21,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Always allow renews one that had ended, and a save made for another reason no longer does.** django-ag-ui ends a
+  tool's always allow when the server that called it read-only no longer does, and keeps the choice stored. Ticking
+  *Always allow* on the tool's approval card saved it and renewed nothing, so the card came back on every call. The
+  tools screen started the row on *Always allow*, so saving another change renewed it without anyone choosing to. The
+  card now marks the ticked tool `newAlwaysAllow: true`; the row starts on *Ask* when the test answers
+  `alwaysAllowed: false`, and choosing *Always allow* there sends the same mark.
+
+  Host opt-in: none. It needs django-ag-ui 0.139.0; an older server ignores the key and saves the tick as before. A
+  custom `request` or proxy that validates the body of the editor's `PUT` has a new optional key on a tool to let
+  through.
+
 - **Connect finishes as soon as the sign-in does, even when the browser cut the popup off.** A page or a provider that
   sends `Cross-Origin-Opener-Policy` cuts the popup from the connectors panel, whose callback then cannot post to it, so
   the panel went on waiting until the person clicked back into the page. While it waits it now also listens on

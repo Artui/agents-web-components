@@ -121,6 +121,16 @@ whether that is so for none, some or all of them (`connectorAskNotice`,
 Saving writes `PUT connectors/<id>/`, and the next run uses the new choice without a reload: the
 server resolves the caller's connectors when each run starts.
 
+**An always allow that ended.** django-ag-ui, from 0.139.0, ends a tool's always allow when the
+connector's server called the tool read-only as it was approved and no longer does: a run asks before
+each call again. The server still has the choice stored, and its test answers `alwaysAllowed: false`
+for that tool. The tools screen starts such a row on Ask, so Save with it left there takes the stored
+choice back, and a save made for another change renews nothing. Choosing Always allow on the row
+renews it: Save sends that tool with `newAlwaysAllow: true`
+([the contract](contract/connectors.md#renewing-an-always-allow-that-ended)). Ticking the box on the
+approval card of its next call renews it the same way. An older server ends none and ignores the key,
+so nothing changes with one. Nothing to opt into.
+
 **Tools changed.** When a test finds new, changed or removed tools, only those leave the run until
 approved: a new tool comes in off, a changed one stays on or off as it was, and a removed one is
 listed. A changed tool starts on Ask even where the old version was set to Always allow, so
@@ -203,11 +213,11 @@ and that card says "Every call to this tool asks you first." An older server's c
 
 Approving with the box ticked approves the call at once; the write runs beside the resumed
 run and never holds it. The write reads the list, finds the connector by id and puts its entry
-back whole, every approved tool as it was and this one always allowed, as the tools screen's
-Save does. A policy that refuses (a `403` whose JSON body has an `error` string, such as "You
-may not always allow delete_issue.") shows the server's rule in the box's place, or
-`approvalToolAsks` where the refusal names none; any other
-failure, a `403` that is not that JSON (a CSRF failure page, say: the write goes through
+back whole, every approved tool as it was and this one always allowed and marked
+`newAlwaysAllow: true`, which renews one that had
+ended (see *An always allow that ended*, above). A policy that refuses (a `403` whose JSON body
+has an `error` string, such as "You may not always allow delete_issue.") shows the server's rule
+in the box's place, or `approvalToolAsks` where the refusal names none; any other failure, a `403` that is not that JSON (a CSRF failure page, say: the write goes through
 the chat's `request()`, so it needs the CSRF header the chat's `headers` or `getHeaders` set,
 as [the editors do](editors.md)), or a tool the entry has not approved and
 allowed, shows "Always allow delete_issue was not saved, so it will ask again
@@ -216,8 +226,9 @@ ticked cards in one batch write one after the other, so the second keeps the fir
 chat's own connectors list reloads once a write is saved; an `<ag-ui-connectors>` elsewhere on
 the page shows it the next time it loads its list, since `ag_ui.connectors_changed` is the
 server's event and the chat does not forge one. A tools screen starts each tool's choices from
-the entry that list returned, never from an earlier test, so Save does not undo an Always
-allow saved here. A host's own `approvalRenderer` draws neither
+the entry that list returned, so Save does not undo an Always allow saved here. A test it kept
+that says `alwaysAllowed: false` for a tool the entry always allows may only be older than that
+save, so it is dropped and the connector tested again, which tells the two apart. A host's own `approvalRenderer` draws neither
 the line nor the box.
 
 **A connector's MCP App view is drawn only when both ends opt in.** An `mcp-apps` activity

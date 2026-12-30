@@ -126,7 +126,11 @@
               "allowed": { "type": "boolean" },
               "alwaysAllowed": { "type": "boolean" },
               "viewUri": { "type": ["string", "null"] },
-              "appOnly": { "type": "boolean" }
+              "appOnly": { "type": "boolean" },
+              "newAlwaysAllow": {
+                "description": "true marks the tool the person has just chosen to always allow, and comes with alwaysAllowed true (django-ag-ui 0.139.0).",
+                "type": "boolean"
+              }
             },
             "additionalProperties": true
           }

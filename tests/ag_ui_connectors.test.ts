@@ -1083,8 +1083,11 @@ describe("<ag-ui-connectors>", () => {
       tests.set("1", approved(false));
       const el = await mounted();
       rows = [entry({ ...REVIEWED, alwaysAllowedTools: ["search"] })];
-      el.reload();
+      // Back to the list, which keeps the test: only a new one tells an older answer from an end.
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      q<HTMLButtonElement>(el, "[part~='back-button']").click();
       await flush();
+      tests.set("1", approved(true));
       q<HTMLButtonElement>(el, ".skill-row-open").click();
       await flush();
       byText(el, "Save").click();
@@ -1093,6 +1096,118 @@ describe("<ag-ui-connectors>", () => {
         tools: { name: string; alwaysAllowed: boolean }[];
       };
       expect(put.tools.find((tool) => tool.name === "search")?.alwaysAllowed).toBe(true);
+    });
+
+    describe("a tool whose always-allow ended", () => {
+      const S = STATES.answers;
+      const [ENDED] = S.endedList.body.connectors as Record<string, unknown>[];
+
+      type Sent = { name: string; schemaHash: string }[];
+
+      async function opened(test: Reply = S.endedTest): Promise<AgUiConnectors> {
+        rows = [{ ...ENDED, alwaysAllowedTools: ["search", "other"] }];
+        tests.set("1", test);
+        const el = await mounted();
+        q<HTMLButtonElement>(el, ".skill-row-open").click();
+        await flush();
+        return el;
+      }
+
+      async function saved(el: Element): Promise<Sent> {
+        byText(el, "Save").click();
+        await flush();
+        const put = seen.find((one) => one.method === "PUT")?.body as { tools: Sent };
+        return put.tools;
+      }
+
+      const choose = (el: Element, at: number, label: string): void =>
+        [...(all(el, ".connector-tool")[at]?.querySelectorAll("button") ?? [])]
+          .find((one) => one.textContent === label)
+          ?.click();
+
+      it("starts on Ask though it is stored, and saving for another reason does not renew it", async () => {
+        const el = await opened();
+        expect(choicesDrawn(el)[0]).toEqual([true, "true", "false"]);
+        all(el, ".connector-tool")[1]?.querySelector<HTMLInputElement>("input")?.click();
+        const [search, other] = await saved(el);
+        expect(search).toEqual({
+          name: "search",
+          schemaHash: S.endedTest.body.tools[0]?.schemaHash,
+          allowed: true,
+          alwaysAllowed: false,
+          viewUri: null,
+        });
+        expect(other).toMatchObject({ allowed: false, alwaysAllowed: false });
+        expect(other).not.toHaveProperty("newAlwaysAllow");
+      });
+
+      it("says it is new on that tool alone when the person always allows it again", async () => {
+        const [search, other] = S.endedTest.body.tools;
+        const el = await opened({
+          status: 200,
+          body: {
+            tools: [
+              search,
+              { ...other, name: "other", canAlwaysAllow: true, alwaysAllowed: true },
+              { ...other, name: "third", canAlwaysAllow: true, alwaysAllowed: false },
+            ],
+            appTools: [],
+            removed: [],
+          },
+        });
+        choose(el, 0, "Always allow");
+        choose(el, 2, "Always allow");
+        const sent = await saved(el);
+        expect(sent.map((one) => "newAlwaysAllow" in one)).toEqual([true, false, false]);
+        expect(sent[0]).toMatchObject({ alwaysAllowed: true, newAlwaysAllow: true });
+        expect(sent[2]).toMatchObject({ name: "third" });
+      });
+
+      it("never says so where it was chosen and taken back, or the tool turned off", async () => {
+        for (const undo of [
+          (el: Element) => choose(el, 0, "Ask"),
+          (el: Element) => all(el, ".connector-tool")[0]?.querySelector("input")?.click(),
+        ]) {
+          document.body.replaceChildren();
+          seen = [];
+          const el = await opened();
+          choose(el, 0, "Always allow");
+          undo(el);
+          const [search] = await saved(el);
+          expect(search).toMatchObject({ alwaysAllowed: false });
+          expect(search).not.toHaveProperty("newAlwaysAllow");
+        }
+      });
+
+      it.each([
+        ["still stands", S.renewedTest as Reply],
+        [
+          "is not said to have ended, by a test without the key",
+          {
+            status: 200,
+            body: {
+              ...S.endedTest.body,
+              tools: S.endedTest.body.tools.map(({ alwaysAllowed, ...tool }) => tool),
+            },
+          },
+        ],
+      ])("keeps one that %s, and says nothing of it", async (_, test) => {
+        const el = await opened(test);
+        expect(choicesDrawn(el)[0]).toEqual([true, "false", "true"]);
+        const [search] = await saved(el);
+        expect(search).toMatchObject({ alwaysAllowed: true });
+        expect(search).not.toHaveProperty("newAlwaysAllow");
+      });
+
+      it("tests again and shows the server's words when it refuses the renewal", async () => {
+        const el = await opened();
+        choose(el, 0, "Always allow");
+        replies.set("PUT /c/1/", S.renewedNotListed);
+        await saved(el);
+        expect(title(el)).toBe("Linear");
+        expect(status(el)).toBe(S.renewedNotListed.body.error);
+        expect(choicesDrawn(el)[0]).toEqual([true, "true", "false"]);
+      });
     });
 
     it("turns a tool off that another view turned off since the cached test", async () => {

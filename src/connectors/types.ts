@@ -64,7 +64,11 @@ export interface ConnectorTool {
   /** In the snapshot as listed, in it under another hash, or not in it. */
   readonly status: "approved" | "changed" | "new";
   readonly allowed: boolean;
-  readonly alwaysAllowed: boolean;
+  /**
+   * Whether a run may skip the question: `false` too for an always-allow that is stored but ended,
+   * since the tool no longer only reads. `null` where the test does not say.
+   */
+  readonly alwaysAllowed: boolean | null;
   /** Whether the host's policy lets the caller always allow it. */
   readonly canAlwaysAllow: boolean;
   /** The `ui://` view the server declares for it, or `null` (django-ag-ui 0.96.0). */

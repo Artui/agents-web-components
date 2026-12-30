@@ -212,7 +212,13 @@ back:
 `canAlwaysAllow` (whether the policy lets the tool be always allowed), `description`,
 `inputSchema`, and for a server that serves views `viewUri` (string or `null`) and `viewChanged`.
 `removed` names the approved tools the server no longer lists; `appTools` lists, in the same shape,
-the tools the server offers only to its view. The first test, with nothing approved:
+the tools the server offers only to its view.
+
+`alwaysAllowed` is the stored answer while it still holds. From django-ag-ui 0.139.0 it is also
+`false` once the always allow has ended: the server called the tool read-only when it was approved
+and no longer does, so a run asks before each call. The entry's `alwaysAllowedTools` still names the
+tool. A client opens such a tool on Ask. A test that says nothing about it leaves the entry's answer
+to stand. The first test, with nothing approved:
 
 ```json
 {
@@ -418,7 +424,7 @@ views, and does not call the connector's server. `authorized` in the list tells 
 ## Saving the choices
 
 `PUT <url><id>/` replaces every tool's choice: `{"name", "tools": [{"name", "schemaHash",
-"allowed", "alwaysAllowed", "viewUri"?, "appOnly"?}]}`, each `schemaHash` and `viewUri` **as the
+"allowed", "alwaysAllowed", "viewUri"?, "appOnly"?, "newAlwaysAllow"?}]}`, each `schemaHash` and `viewUri` **as the
 test listed it**, so the server can check it against its own listing. The always allow of a
 tool the policy does not allow is `403`; a tool that changed on the server after its test is `409`
 with `field: "tools"`:
@@ -464,6 +470,75 @@ with `field: "tools"`:
   }
 }
 ```
+
+### Renewing an always allow that ended
+
+**An always allow that ended is still stored**, so a tool sent back with `alwaysAllowed: true` alone
+looks like any other save and renews nothing. A tool sent with `viewUri` as well is recorded as the
+server lists it now, which does renew it. A client that sends the `viewUri` back therefore sends
+`alwaysAllowed: false` for an ended tool unless the person chose Always allow for it.
+
+`newAlwaysAllow: true` on a tool marks the one the person has just chosen (django-ag-ui 0.139.0).
+That tool, and no other, is recorded as a new always allow, and the server lists the connector's
+tools once to do it. The approval card's write marks the ticked tool, and the tools screen marks an
+ended tool the person set back to Always allow:
+
+```json
+{
+  "name": "Linear",
+  "tools": [
+    {
+      "name": "search",
+      "schemaHash": "78d9d5e932ee7dbc718bb62fdf2228e51fa52dc7884fa0403494be8110af81ef",
+      "allowed": true,
+      "alwaysAllowed": true,
+      "newAlwaysAllow": true
+    },
+    {
+      "name": "delete_issue",
+      "schemaHash": "cda84ccaa0753bc8534681974bf36cb907bb896f10001f71cf05da767c389774",
+      "allowed": true,
+      "alwaysAllowed": false
+    }
+  ]
+}
+```
+
+It comes with `alwaysAllowed: true`. On a tool without it, and as a value that is not a boolean, it is
+a `400` on `tools`:
+
+```json
+{
+  "status": 400,
+  "body": {
+    "error": "'tools' is a list of {name, schemaHash, allowed, alwaysAllowed[, viewUri, appOnly, newAlwaysAllow]}.",
+    "field": "tools"
+  }
+}
+```
+
+Because the server is listed, a marked save can be refused as a test or a stale review is, and a
+refused one stores nothing:
+
+- `409` on `tools` when the server no longer lists the tool, or lists it under another `schemaHash`
+  or audience.
+- `409` on `tools` when the connector's stored tools changed while the save waited for that listing,
+  an always allow taken back for one, so a slow save never undoes it.
+- `409` with `"status": "needs_sign_in"` when the run is signed in as the agent and the person saving
+  is not.
+
+```json
+{
+  "status": 409,
+  "body": {
+    "error": "search is no longer listed by the server: test again.",
+    "field": "tools"
+  }
+}
+```
+
+A server older than django-ag-ui 0.139.0 ignores `newAlwaysAllow` and stores the always allow as it
+did before.
 
 ## In the run
 
