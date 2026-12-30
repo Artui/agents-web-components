@@ -69,7 +69,7 @@ export interface RunHandlersHost {
   /** An interaction on `threadId` settled, and how it ended. */
   readonly runSettled: (threadId: string, outcome: RunFinishedDetail["outcome"]) => void;
   /** Start a run on the conversation as it stands, unless one is going. */
-  readonly continueRun: () => void;
+  readonly continueRun: () => Promise<unknown>;
   /** Start a new conversation, as the element's public `newChat` does. */
   readonly newChat: () => void;
   /** Whether `show-usage` is set, read when a turn settles. */

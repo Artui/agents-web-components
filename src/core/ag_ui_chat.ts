@@ -6288,12 +6288,12 @@ export class AgUiChat extends HTMLElement {
    * Go on from the results a run left at the round limit: a run with no turn of its own,
    * refused as a send is while anything is in flight.
    */
-  #continueRun(): void {
+  #continueRun(): Promise<unknown> {
     // The run takes the button away, and focus with it. Only a keyboard's: a tap would open one.
     if (this.#root.activeElement?.matches(":focus-visible") === true) {
       this.focusComposer();
     }
-    void this.#startRun(null, (client) => client.resume());
+    return this.#startRun(null, (client) => client.resume());
   }
 
   /**

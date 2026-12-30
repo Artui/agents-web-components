@@ -98,3 +98,23 @@ describe("the dots at the foot of an answer longer than the panel", () => {
     expectInView(live, ".pending");
   });
 });
+
+describe("the line beside the dots", () => {
+  it.each(["ltr", "rtl"] as const)("stands as far from them when read %s", async (direction) => {
+    const live = await start(
+      [{ type: "TOOL_CALL_START", toolCallId: "c1", toolCallName: "render_form" }],
+      (el) => {
+        el.dir = direction;
+      },
+    );
+    await wait(30_400);
+    const root = live.el.shadowRoot as ShadowRoot;
+    const dots = root.querySelectorAll(".pending .pending-dot");
+    const dot = (dots[dots.length - 1] as Element).getBoundingClientRect();
+    const line = (root.querySelector(".pending-quiet") as Element).getBoundingClientRect();
+    const gap = direction === "ltr" ? line.left - dot.right : dot.left - line.right;
+
+    // The row's own gap of 4px and the line's 6px.
+    expect(gap).toBeCloseTo(10, 1);
+  });
+});

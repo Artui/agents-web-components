@@ -199,6 +199,32 @@ describe("Continue, under a run that met the limit", () => {
   });
 });
 
+describe("Continue, when no run could start", () => {
+  it("can be pressed again when the host's getContext throws", async () => {
+    const chat = mount(fillsUntil(3));
+    await chat.el.sendMessage("Fill the form.");
+    await settle();
+    const context = chat.el.getContext;
+    chat.el.getContext = () => {
+      throw new Error("no page");
+    };
+    continueButton(chat.el).click();
+    await settle();
+
+    expect(chat.asked).toHaveLength(3);
+    expect(notices(chat.el)).toHaveLength(1);
+    expect(continueButton(chat.el).disabled).toBe(false);
+
+    chat.el.getContext = context;
+    continueButton(chat.el).click();
+    await settle();
+
+    expect(chat.asked).toHaveLength(4);
+    expect(notices(chat.el)).toHaveLength(0);
+    expect(shadow(chat.el).textContent).toContain("All filled.");
+  });
+});
+
 describe("the limit's notice", () => {
   it("goes when the person sends something else, which carries the results", async () => {
     const chat = mount(fillsUntil(3));
@@ -300,5 +326,35 @@ describe("an approval given in the last allowed round", () => {
     ]);
     expect(notices(chat.el)).toHaveLength(0);
     expect(shadow(chat.el).textContent).toContain("Booked.");
+  });
+
+  it("is sent each time in a chain longer than the limit, when the host's code gives it", async () => {
+    const chat = mount(
+      (at) =>
+        at < 5
+          ? [
+              ...pageCall(`g${at}`, "book"),
+              {
+                type: "RUN_FINISHED",
+                outcome: {
+                  type: "interrupt",
+                  interrupts: [{ id: `i${at}`, reason: "tool_call", toolCallId: `g${at}` }],
+                },
+              },
+            ]
+          : says("All booked."),
+      { "data-max-tool-rounds": "3" },
+      (el) => {
+        el.approvalRenderer = async () => true;
+      },
+    );
+    await chat.el.sendMessage("Book them.");
+    await settle();
+
+    const answered = chat.asked.flatMap(({ input }) => input.resume ?? []);
+    expect(answered.map(({ interruptId }) => interruptId)).toEqual(["i0", "i1", "i2", "i3", "i4"]);
+    expect(chat.asked).toHaveLength(6);
+    expect(notices(chat.el)).toHaveLength(0);
+    expect(shadow(chat.el).textContent).toContain("All booked.");
   });
 });

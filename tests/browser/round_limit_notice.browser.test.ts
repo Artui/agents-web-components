@@ -79,6 +79,22 @@ describe("the round limit's notice", () => {
     expect(focused(el)?.matches(".input")).toBe(true);
   });
 
+  it("leaves a keyboard's focus in the composer, and Continue usable, when no run starts", async () => {
+    const { el, button } = await atTheLimit(375);
+    el.getContext = () => {
+      throw new Error("no page");
+    };
+    await userEvent.tab();
+    button.focus();
+    await userEvent.keyboard("{Enter}");
+    await vi.waitFor(() => {
+      expect(button.disabled).toBe(false);
+    });
+
+    expect(button.isConnected).toBe(true);
+    expect(focused(el)?.matches(".input")).toBe(true);
+  });
+
   it("does not put a pointer's focus in the composer, which opens a phone's keyboard", async () => {
     const { el, button } = await atTheLimit(375);
     await userEvent.click(button);

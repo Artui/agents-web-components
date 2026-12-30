@@ -282,7 +282,7 @@ export const MESSAGE_STYLES: string = `
 
 /* Beside the dots once a run has been quiet for a while. */
 .pending-quiet {
-  margin-left: 6px;
+  margin-inline-start: 6px;
   color: var(--_muted);
   font-size: var(--_text-sm);
 }

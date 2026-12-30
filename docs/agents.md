@@ -82,8 +82,9 @@ agent at a time.
   `loading` until the inbox is first read, `read`, or `failed` while the last read did, `inbox`
   keeping the rows it had. A stream (`data-inbox-transport="stream"`) that is refused, cannot be
   reached or breaks off counts as a read that failed, and is tried again every five seconds. After a
-  failure it asks for the whole list, so the first frame brings the state back to `read`. A stream
-  the server ends is reopened, and is no failure.
+  failure it asks for the whole list, so the first frame brings the state back to `read`. A
+  `refresh()` that cannot read the inbox while its stream is open reopens the stream at once for the
+  same reason. A stream the server ends is reopened, and is no failure.
 - **A child session on another agent opens through the provider.** The provider listens to its
   chat's cancelable [`ag-ui-open-thread`](tool-calls.md#child-sessions). When `detail.agentId` names a listed
   entry other than the one mounted, it calls `preventDefault()` and `openThread(agentId,
