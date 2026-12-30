@@ -313,8 +313,10 @@ assistant answered.
 its store, so no call runs again and no message is added. That run may take as many rounds again.
 The notice goes when any run starts: from Continue, a message, or a checkpoint.
 
-If that run fails, **Continue** is offered again, under the failure and in place of its Retry: a
-Retry would send the message alone, so every page tool would run a second time. The button has the
+While **Continue** is offered, no answer has Retry: it would send the message alone, so every page
+tool would run a second time. The next answer has it again.
+
+If that run fails, **Continue** is offered again, under the failure. The button has the
 part `run-error-continue`, and it stands there however the run failed: refused by the server, broken
 off part-way, silent for `data-stall-seconds`, or not started at all because your `getContext`
 threw. Pressing it takes the failure and any half-written answer away and goes on from every result

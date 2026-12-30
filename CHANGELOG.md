@@ -54,8 +54,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `data-max-tool-rounds`, it ended as if it had answered: the last card said done, no answer came, and a screen reader
   heard *Assistant answered*. A notice now says *The agent stopped at its limit of 10 steps*, with a *Continue* button
   that starts the next run from the results already there, so no call runs again. It goes when any run starts, and a
-  reload does not bring it back. If the run it starts fails, *Continue* stands under the failure in place of *Retry*,
-  which would run every page tool again, and goes on from all the results there are by then.
+  reload does not bring it back. If the run it starts fails, *Continue* stands under the failure and goes on from all the
+  results there are by then. While *Continue* is offered, either way, no answer has *Retry*, which would run every page
+  tool again.
 
   Host opt-in: none, but **`ag-ui-run-finished` has a new `outcome`, `"round-limit"`**, for a run that read
   `"completed"` before. If you act only on `"completed"`, decide what this one means to you. In TypeScript an exhaustive

@@ -256,6 +256,12 @@ export class RunHandlers {
     this.#continues = on;
   }
 
+  /** Let `control` offer Continue, alone: Retry would run again the tools whose results it goes on from. */
+  #offerContinue(control: HTMLElement): void {
+    this.#host.actions.withdrawRetry();
+    this.#offered = control;
+  }
+
   /** Take Continue off the screen. */
   #withdrawOffer(): void {
     this.#offered?.remove();
@@ -547,13 +553,10 @@ export class RunHandlers {
         this.#withdrawOffer();
         if (this.#continues) {
           this.#host.actions.attach(bubble, { rateable: false, retryable: false });
-          this.#offered = this.#offer(
-            bubble,
-            "run-error-continue",
-            this.#host.strings().continueRun,
-            () => {
+          this.#offerContinue(
+            this.#offer(bubble, "run-error-continue", this.#host.strings().continueRun, () => {
               void this.#host.continueRun(true);
-            },
+            }),
           );
         } else {
           this.#host.actions.attach(bubble, { rateable: false });
@@ -582,12 +585,13 @@ export class RunHandlers {
         const strings = this.#host.strings();
         const text = fillUiString(strings.roundLimitReached, { n: limit });
         this.#host.announcer.announce(text);
-        this.#offered = renderRunNotice("\u23F8\uFE0E", text, "round-limit", {
+        const notice = renderRunNotice("\u23F8\uFE0E", text, "round-limit", {
           label: strings.continueRun,
           onActivate: () => this.#host.continueRun(false),
           kind: "continue",
         });
-        this.#host.transcript.ensureGroup().append(this.#offered);
+        this.#offerContinue(notice);
+        this.#host.transcript.ensureGroup().append(notice);
         this.#host.transcript.follow();
       },
       onSettled: () => {

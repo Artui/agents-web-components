@@ -10,7 +10,7 @@ import {
   settle,
   shadow,
 } from "./helpers/filling_chat.js";
-import { pageCall, says } from "./helpers/scripted_rounds.js";
+import { pageCall, type Round, says } from "./helpers/scripted_rounds.js";
 
 /** What a run that used every tool round it may leaves on screen, and what Continue sends. */
 
@@ -81,6 +81,73 @@ describe("a run that uses every tool round it may", () => {
 
     expect(notices(chat.el)).toHaveLength(1);
     expect(shadow(chat.el).querySelector(".usage-line")?.textContent).toBe("10 in · 2 out tokens");
+  });
+});
+
+/** Fills a field a round, each after a sentence of its own, until `rounds` of them have. */
+const saysAndFills =
+  (rounds: number): Round =>
+  (at) =>
+    at < rounds ? [...says(`Field ${at + 1}.`), ...pageCall(`c${at + 1}`)] : says("All filled.");
+
+function actions(el: AgUiChat, name: string): Element[] {
+  return [...shadow(el).querySelectorAll(`.message-action--${name}`)];
+}
+
+describe("Retry, where the limit was met", () => {
+  it("is on no answer while the notice offers Continue, and Copy stays", async () => {
+    const chat = mount(saysAndFills(3));
+    await chat.el.sendMessage("Fill the form.");
+    await settle();
+
+    expect(continueButton(chat.el).disabled).toBe(false);
+    expect(actions(chat.el, "retry")).toHaveLength(0);
+    expect(actions(chat.el, "copy")).toHaveLength(3);
+  });
+
+  it("is back on the answer once the continued run gives it", async () => {
+    const chat = mount(saysAndFills(3));
+    await chat.el.sendMessage("Fill the form.");
+    await settle();
+    continueButton(chat.el).click();
+    await settle();
+
+    expect(notices(chat.el)).toHaveLength(0);
+    const answers = [...shadow(chat.el).querySelectorAll(".message--assistant")];
+    expect(actions(chat.el, "retry")).toHaveLength(1);
+    expect(answers.at(-1)?.nextElementSibling?.contains(actions(chat.el, "retry")[0] as Node)).toBe(
+      true,
+    );
+  });
+
+  it("is on the answer to a message sent in place of Continue", async () => {
+    const chat = mount(saysAndFills(3));
+    await chat.el.sendMessage("Fill the form.");
+    await settle();
+    await chat.el.sendMessage("Never mind.");
+    await settle();
+
+    expect(notices(chat.el)).toHaveLength(0);
+    expect(actions(chat.el, "retry")).toHaveLength(1);
+  });
+
+  it("goes again when the continued run meets the limit too", async () => {
+    const chat = mount(saysAndFills(Number.POSITIVE_INFINITY));
+    await chat.el.sendMessage("Fill the form.");
+    await settle();
+    continueButton(chat.el).click();
+    await settle();
+
+    expect(notices(chat.el)).toHaveLength(1);
+    expect(actions(chat.el, "retry")).toHaveLength(0);
+  });
+
+  it("stays on an answer that ended under the limit", async () => {
+    const chat = mount(saysAndFills(2));
+    await chat.el.sendMessage("Fill the form.");
+    await settle();
+
+    expect(actions(chat.el, "retry")).toHaveLength(1);
   });
 });
 

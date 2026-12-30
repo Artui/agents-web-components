@@ -1218,6 +1218,10 @@ async function handleAgent(res, body, host) {
     if (next === undefined) {
       await streamText(res, id("msg"), ["All four fields are filled: ", "the title, the slug, the status and the featured box."]);
     } else {
+      // An answer begun before the limit, which keeps Copy there and loses Retry.
+      if (next === FIELD_CALLS[0]) {
+        await streamText(res, id("msg"), ["I will fill the form ", "one field at a time."]);
+      }
       emitToolCall(res, id("call"), next[0], next[1], id("msg"));
     }
     emit(res, { type: "RUN_FINISHED", threadId, runId });
