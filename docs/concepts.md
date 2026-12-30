@@ -317,7 +317,9 @@ The notice goes when any run starts: from Continue, a message, or a checkpoint.
 - The notice is not stored. After a reload or a switch of thread the calls and their results are
   there, but nothing says that the run was cut short: send a message to go on.
 - An answer to an approval is sent even if the limit is reached, so an approved call is not lost.
-  That one request can go past the limit.
+  A host that answers approvals in code, without a person, is therefore not held by the limit: its
+  run goes on for as long as each round ends in an answered approval. Count the answers in your
+  `resolveInterrupts`.
 - A run joined again under `data-detach-runs` and a run continued from a checkpoint count their
   own rounds and end the same way. A sub-agent runs on the server, inside a round, and has no limit
   here.

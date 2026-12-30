@@ -442,8 +442,9 @@ export interface AgUiClientConfig extends AgUiRunInputs {
    * round each -- and is told so through {@link AgUiClientHandlers.onRoundLimit}.
    * Raise it where a turn is expected to take many small steps.
    *
-   * Answers from {@link resolveInterrupts} are sent whatever the bound, so a
-   * resolver that asks no person is not bounded by it.
+   * Answers from {@link resolveInterrupts} are sent whatever the bound: a host
+   * that answers in code, without a person, is not held by it while each round
+   * ends in an answered approval.
    *
    * Read once, when the client is built. The bound is a property of the
    * deployment rather than of a run, so re-reading it per round would only make
