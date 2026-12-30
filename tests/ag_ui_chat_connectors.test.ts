@@ -9,6 +9,7 @@ import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { registerMcpApps } from "../src/mcp_apps.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
+import STATES from "./fixtures/connector_states.json";
 import VIEWS from "./fixtures/connector_views.json";
 import recorded from "./fixtures/connectors.json";
 import unconnected from "./fixtures/connectors_need_connect.json";
@@ -692,7 +693,7 @@ describe("<ag-ui-chat>'s approval card for a connector's call", () => {
       name: "Linear",
       tools: [
         { ...search, allowed: true, alwaysAllowed: true },
-        { ...deleteIssue, allowed: true, alwaysAllowed: true },
+        { ...deleteIssue, allowed: true, alwaysAllowed: true, newAlwaysAllow: true },
       ],
     });
     release(json(200, { ...LISTED, alwaysAllowedTools: ["delete_issue", "search"] }));
@@ -733,6 +734,30 @@ describe("<ag-ui-chat>'s approval card for a connector's call", () => {
     await flush();
     expect(resumes()).toBe(1);
     expect(q(el, ".approval-always-note").textContent).toBe(A.alwaysRefused.body.error);
+    expect(root(el).querySelector(".approval-always")).toBeNull();
+  });
+
+  it("says which was ticked where it is stored already, its always-allow having ended", async () => {
+    gate("linear__search");
+    rows = STATES.answers.endedList.body.connectors;
+    const el = await asked();
+    approve(el, true);
+    await flush();
+    expect(connectorCalls().find((one) => one.method === "PUT")?.body).toEqual(STATES.renewal);
+  });
+
+  it.each([
+    ["a tool the server no longer lists", STATES.answers.renewedNotListed],
+    ["a person who is not signed in themselves", STATES.answers.neverSignedInTest],
+  ])("never reads a 409 as saved: %s", async (_, answer) => {
+    gate("linear__search");
+    onPut = async () => json(answer.status, answer.body);
+    const el = await asked();
+    approve(el, true);
+    await flush();
+    expect(q(el, ".approval-always-note").textContent).toBe(
+      "Always allow search was not saved, so it will ask again next time.",
+    );
     expect(root(el).querySelector(".approval-always")).toBeNull();
   });
 

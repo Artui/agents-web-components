@@ -1,0 +1,412 @@
+{
+  "recordedBy": "record_connector_states.py",
+  "djangoAgUi": "0.140.0",
+  "reason": "The plan of Acme ended on 1 March: <b>renew it</b> to use this connector.",
+  "renewal": {
+    "name": "Linear",
+    "tools": [
+      {
+        "name": "search",
+        "schemaHash": "78d9d5e932ee7dbc718bb62fdf2228e51fa52dc7884fa0403494be8110af81ef",
+        "allowed": true,
+        "alwaysAllowed": true,
+        "newAlwaysAllow": true
+      },
+      {
+        "name": "delete_issue",
+        "schemaHash": "cda84ccaa0753bc8534681974bf36cb907bb896f10001f71cf05da767c389774",
+        "allowed": true,
+        "alwaysAllowed": false
+      }
+    ]
+  },
+  "answers": {
+    "neverSignedInTest": {
+      "status": 409,
+      "body": {
+        "error": "Sign in to this connector first.",
+        "status": "needs_sign_in"
+      }
+    },
+    "endedList": {
+      "status": 200,
+      "body": {
+        "connectors": [
+          {
+            "id": "1",
+            "name": "Linear",
+            "url": "https://mcp.linear.app/mcp",
+            "host": "mcp.linear.app",
+            "enabled": true,
+            "sharedCredential": false,
+            "authorized": true,
+            "allowedTools": [
+              "delete_issue",
+              "search"
+            ],
+            "approvedTools": [
+              {
+                "name": "search",
+                "schemaHash": "78d9d5e932ee7dbc718bb62fdf2228e51fa52dc7884fa0403494be8110af81ef",
+                "appOnly": false
+              },
+              {
+                "name": "delete_issue",
+                "schemaHash": "cda84ccaa0753bc8534681974bf36cb907bb896f10001f71cf05da767c389774",
+                "appOnly": false
+              }
+            ],
+            "alwaysAllowedTools": [
+              "search"
+            ],
+            "editable": true
+          }
+        ]
+      }
+    },
+    "endedTest": {
+      "status": 200,
+      "body": {
+        "tools": [
+          {
+            "viewUri": null,
+            "viewChanged": false,
+            "name": "search",
+            "description": "Search issues.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "type": "string"
+                }
+              }
+            },
+            "schemaHash": "78d9d5e932ee7dbc718bb62fdf2228e51fa52dc7884fa0403494be8110af81ef",
+            "status": "approved",
+            "allowed": true,
+            "alwaysAllowed": false,
+            "canAlwaysAllow": true
+          },
+          {
+            "viewUri": null,
+            "viewChanged": false,
+            "name": "delete_issue",
+            "description": "Delete an issue for good.",
+            "inputSchema": {
+              "type": "object"
+            },
+            "schemaHash": "cda84ccaa0753bc8534681974bf36cb907bb896f10001f71cf05da767c389774",
+            "status": "approved",
+            "allowed": true,
+            "alwaysAllowed": false,
+            "canAlwaysAllow": false
+          }
+        ],
+        "appTools": [],
+        "removed": []
+      }
+    },
+    "endedSavedUnmarked": {
+      "status": 200,
+      "body": {
+        "id": "1",
+        "name": "Linear",
+        "url": "https://mcp.linear.app/mcp",
+        "host": "mcp.linear.app",
+        "enabled": true,
+        "sharedCredential": false,
+        "authorized": true,
+        "allowedTools": [
+          "delete_issue",
+          "search"
+        ],
+        "approvedTools": [
+          {
+            "name": "search",
+            "schemaHash": "78d9d5e932ee7dbc718bb62fdf2228e51fa52dc7884fa0403494be8110af81ef",
+            "appOnly": false
+          },
+          {
+            "name": "delete_issue",
+            "schemaHash": "cda84ccaa0753bc8534681974bf36cb907bb896f10001f71cf05da767c389774",
+            "appOnly": false
+          }
+        ],
+        "alwaysAllowedTools": [
+          "search"
+        ]
+      }
+    },
+    "endedTestStill": {
+      "status": 200,
+      "body": {
+        "tools": [
+          {
+            "viewUri": null,
+            "viewChanged": false,
+            "name": "search",
+            "description": "Search issues.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "type": "string"
+                }
+              }
+            },
+            "schemaHash": "78d9d5e932ee7dbc718bb62fdf2228e51fa52dc7884fa0403494be8110af81ef",
+            "status": "approved",
+            "allowed": true,
+            "alwaysAllowed": false,
+            "canAlwaysAllow": true
+          },
+          {
+            "viewUri": null,
+            "viewChanged": false,
+            "name": "delete_issue",
+            "description": "Delete an issue for good.",
+            "inputSchema": {
+              "type": "object"
+            },
+            "schemaHash": "cda84ccaa0753bc8534681974bf36cb907bb896f10001f71cf05da767c389774",
+            "status": "approved",
+            "allowed": true,
+            "alwaysAllowed": false,
+            "canAlwaysAllow": false
+          }
+        ],
+        "appTools": [],
+        "removed": []
+      }
+    },
+    "renewed": {
+      "status": 200,
+      "body": {
+        "id": "1",
+        "name": "Linear",
+        "url": "https://mcp.linear.app/mcp",
+        "host": "mcp.linear.app",
+        "enabled": true,
+        "sharedCredential": false,
+        "authorized": true,
+        "allowedTools": [
+          "delete_issue",
+          "search"
+        ],
+        "approvedTools": [
+          {
+            "name": "search",
+            "schemaHash": "78d9d5e932ee7dbc718bb62fdf2228e51fa52dc7884fa0403494be8110af81ef",
+            "appOnly": false
+          },
+          {
+            "name": "delete_issue",
+            "schemaHash": "cda84ccaa0753bc8534681974bf36cb907bb896f10001f71cf05da767c389774",
+            "appOnly": false
+          }
+        ],
+        "alwaysAllowedTools": [
+          "search"
+        ]
+      }
+    },
+    "renewedTest": {
+      "status": 200,
+      "body": {
+        "tools": [
+          {
+            "viewUri": null,
+            "viewChanged": false,
+            "name": "search",
+            "description": "Search issues.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "type": "string"
+                }
+              }
+            },
+            "schemaHash": "78d9d5e932ee7dbc718bb62fdf2228e51fa52dc7884fa0403494be8110af81ef",
+            "status": "approved",
+            "allowed": true,
+            "alwaysAllowed": true,
+            "canAlwaysAllow": true
+          },
+          {
+            "viewUri": null,
+            "viewChanged": false,
+            "name": "delete_issue",
+            "description": "Delete an issue for good.",
+            "inputSchema": {
+              "type": "object"
+            },
+            "schemaHash": "cda84ccaa0753bc8534681974bf36cb907bb896f10001f71cf05da767c389774",
+            "status": "approved",
+            "allowed": true,
+            "alwaysAllowed": false,
+            "canAlwaysAllow": false
+          }
+        ],
+        "appTools": [],
+        "removed": []
+      }
+    },
+    "renewedWithoutAlways": {
+      "status": 400,
+      "body": {
+        "error": "'tools' is a list of {name, schemaHash, allowed, alwaysAllowed[, viewUri, appOnly, newAlwaysAllow]}.",
+        "field": "tools"
+      }
+    },
+    "renewedNotBoolean": {
+      "status": 400,
+      "body": {
+        "error": "'tools' is a list of {name, schemaHash, allowed, alwaysAllowed[, viewUri, appOnly, newAlwaysAllow]}.",
+        "field": "tools"
+      }
+    },
+    "renewedNotListed": {
+      "status": 409,
+      "body": {
+        "error": "search is no longer listed by the server: test again.",
+        "field": "tools"
+      }
+    },
+    "unavailableEditorList": {
+      "status": 200,
+      "body": {
+        "connectors": [
+          {
+            "id": "1",
+            "name": "Linear",
+            "url": "https://mcp.linear.app/mcp",
+            "host": "mcp.linear.app",
+            "enabled": true,
+            "sharedCredential": false,
+            "authorized": true,
+            "allowedTools": [
+              "delete_issue",
+              "search"
+            ],
+            "approvedTools": [
+              {
+                "name": "search",
+                "schemaHash": "78d9d5e932ee7dbc718bb62fdf2228e51fa52dc7884fa0403494be8110af81ef",
+                "appOnly": false
+              },
+              {
+                "name": "delete_issue",
+                "schemaHash": "cda84ccaa0753bc8534681974bf36cb907bb896f10001f71cf05da767c389774",
+                "appOnly": false
+              }
+            ],
+            "alwaysAllowedTools": [
+              "search"
+            ],
+            "unavailableReason": "The plan of Acme ended on 1 March: <b>renew it</b> to use this connector."
+          }
+        ]
+      }
+    },
+    "unavailable": {
+      "status": 200,
+      "body": {
+        "connectors": [
+          {
+            "id": "1",
+            "name": "Linear",
+            "url": "https://mcp.linear.app/mcp",
+            "host": "mcp.linear.app",
+            "enabled": true,
+            "sharedCredential": false,
+            "authorized": true,
+            "allowedTools": [
+              "delete_issue",
+              "search"
+            ],
+            "approvedTools": [
+              {
+                "name": "search",
+                "schemaHash": "78d9d5e932ee7dbc718bb62fdf2228e51fa52dc7884fa0403494be8110af81ef",
+                "appOnly": false
+              },
+              {
+                "name": "delete_issue",
+                "schemaHash": "cda84ccaa0753bc8534681974bf36cb907bb896f10001f71cf05da767c389774",
+                "appOnly": false
+              }
+            ],
+            "alwaysAllowedTools": [
+              "search"
+            ],
+            "unavailableReason": "The plan of Acme ended on 1 March: <b>renew it</b> to use this connector.",
+            "editable": true
+          },
+          {
+            "id": "2",
+            "name": "Shared wiki",
+            "host": "mcp.wiki.example",
+            "enabled": true,
+            "editable": false,
+            "sharedCredential": false,
+            "authorized": false,
+            "tools": [],
+            "appTools": [],
+            "unavailableReason": "The plan of Acme ended on 1 March: <b>renew it</b> to use this connector."
+          }
+        ]
+      }
+    },
+    "unavailableTest": {
+      "status": 409,
+      "body": {
+        "error": "The plan of Acme ended on 1 March: <b>renew it</b> to use this connector."
+      }
+    },
+    "unavailableAuthorize": {
+      "status": 409,
+      "body": {
+        "error": "The plan of Acme ended on 1 March: <b>renew it</b> to use this connector."
+      }
+    },
+    "unavailableTurnedOff": {
+      "status": 200,
+      "body": {
+        "id": "1",
+        "name": "Linear",
+        "url": "https://mcp.linear.app/mcp",
+        "host": "mcp.linear.app",
+        "enabled": false,
+        "sharedCredential": false,
+        "authorized": true,
+        "allowedTools": [
+          "delete_issue",
+          "search"
+        ],
+        "approvedTools": [
+          {
+            "name": "search",
+            "schemaHash": "78d9d5e932ee7dbc718bb62fdf2228e51fa52dc7884fa0403494be8110af81ef",
+            "appOnly": false
+          },
+          {
+            "name": "delete_issue",
+            "schemaHash": "cda84ccaa0753bc8534681974bf36cb907bb896f10001f71cf05da767c389774",
+            "appOnly": false
+          }
+        ],
+        "alwaysAllowedTools": [
+          "search"
+        ],
+        "unavailableReason": "The plan of Acme ended on 1 March: <b>renew it</b> to use this connector."
+      }
+    },
+    "unavailableTurnedOn": {
+      "status": 409,
+      "body": {
+        "error": "The plan of Acme ended on 1 March: <b>renew it</b> to use this connector."
+      }
+    }
+  }
+}

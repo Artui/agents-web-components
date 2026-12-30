@@ -9,8 +9,9 @@ django-ag-ui ([its profile](django-ag-ui-profile.md)). Its schema is
 the panel draws, and its attributes, parts and strings, are on [Connectors](../connectors.md).
 
 Every example below, except one marked as not recorded, is quoted from `tests/fixtures/connectors.json`,
-`tests/fixtures/connector_views.json` and `tests/fixtures/connectors_need_connect.json`, recorded
-by `scripts/record_connectors_fixture.py`, `scripts/record_connector_views.py` and the
+`tests/fixtures/connector_views.json`, `tests/fixtures/connector_states.json` and
+`tests/fixtures/connectors_need_connect.json`, recorded by `scripts/record_connectors_fixture.py`,
+`scripts/record_connector_views.py`, `scripts/record_connector_states.py` and the
 `ag_ui.connectors_need_connect` encoder of django-ag-ui installed from PyPI.
 
 ## Routes
@@ -27,7 +28,7 @@ host's [headers and credentials](../authentication.md); every write is a JSON bo
 | `POST <url>` with `{"name", "url", "sharedCredential"?}` | `201` an entry; `400` `{"error", "field"}`; `403` | add |
 | `GET <url>available/` | `200 {"connectors": [...]}`: every connector the caller sees | yes: the panel's list (django-ag-ui 0.94.0) |
 | `PUT <url><id>/` with `{"name", "tools"}` | `200` an entry; `403`; `409` | save the tool choices |
-| `PATCH <url><id>/` with `{"enabled"}` | `200` an entry; `400` | turn off and on |
+| `PATCH <url><id>/` with `{"enabled"}` | `200` an entry; `400`; `409` when turning on one that may not be used | turn off and on |
 | `DELETE <url><id>/` | `204`; `404` | remove |
 | `POST <url><id>/test/` with `{}` | `200` a test; `409`, `422` or `502` with a condition word | tools screen |
 | `GET <url><id>/authorize/` | `302` to the provider; the popup is pointed here | Connect |
@@ -36,8 +37,8 @@ host's [headers and credentials](../authentication.md); every write is a JSON bo
 
 A refusal carries `{"error": "<message>"}`, plus `field` when it is about one request field and
 `status`, a **condition word** (not the HTTP status): `needs_sign_in` (`409`: the server holds a
-sign-in it can no longer read or refresh), `unreachable` (`502`), `refused` (`422`: the URL
-policy). A save refused because a tool changed since its test is `409` with `field: "tools"`.
+sign-in it can no longer read or refresh, or holds [none for the caller](#the-test)), `unreachable`
+(`502`), `refused` (`422`: the URL policy). A save refused because a tool changed since its test is `409` with `field: "tools"`.
 An auth refusal is the server's own `401` or `403`.
 
 ```json
@@ -64,6 +65,7 @@ A connector the caller may edit, from the editor's list, `available/` and every 
 | `allowedTools` | `[string]` | The tools turned on. |
 | `approvedTools` | `[{"name", "schemaHash", "appOnly"?}]` | The reviewed snapshot; a tool without a `schemaHash` is dropped. |
 | `alwaysAllowedTools` | `[string]` | The tools whose calls skip the question. |
+| `unavailableReason` | string | Why the connector may not be used, on a read-only row too; [absent](#a-connector-that-may-not-be-used) when it may. |
 
 ```json
 {
@@ -119,6 +121,41 @@ editor turned on.
 }
 ```
 
+### A connector that may not be used
+
+A host may say why a connector the caller sees may not be used. `unavailableReason` carries the text,
+on both lists and on the answer to every write of the editor (django-ag-ui 0.140.0). Absent, or no
+string, it may be used; an empty string is a reason too. The component shows it as text, offers no
+Connect, test or turning on, and sends no test.
+
+```json
+{
+  "id": "2",
+  "name": "Shared wiki",
+  "host": "mcp.wiki.example",
+  "enabled": true,
+  "editable": false,
+  "sharedCredential": false,
+  "authorized": false,
+  "tools": [],
+  "appTools": [],
+  "unavailableReason": "The plan of Acme ended on 1 March: <b>renew it</b> to use this connector."
+}
+```
+
+A test, `GET` and `POST` of `authorize/`, and a `PATCH` that turns the connector on answer `409` with
+the reason as `error`, and **neither `field` nor `status`**: that is how the component tells it from
+the other `409`s. Removing, turning off, signing out and saving the tool choices are not refused.
+
+```json
+{
+  "status": 409,
+  "body": {
+    "error": "The plan of Acme ended on 1 March: <b>renew it</b> to use this connector."
+  }
+}
+```
+
 ## Adding, refusing, and signing in
 
 A create sends `sharedCredential` only when it is `true`. The server refuses a URL its policy
@@ -137,7 +174,11 @@ forbids, and a missing name:
 Connect opens a popup in the same click as the create and points it at `<url><id>/authorize/`,
 which redirects to the provider; the sign-in ends on a callback page that posts
 `{"type": "ag_ui.connector_authorized", "id", "ok"}` to its opener, from the origin of
-`data-connectors-url`. As recorded:
+`data-connectors-url`. A server should post the same object on
+`new BroadcastChannel("ag_ui.connector_authorized")` too, as django-ag-ui does from 0.136.0: it reaches
+the pages of the callback's own origin when the browser cut the popup off from the page that opened
+it. The component takes that one as a hint and reads `available/` before it shows the connector as
+connected; without it, it reads the list when the page regains focus. As recorded:
 
 ```json
 {
@@ -171,7 +212,13 @@ back:
 `canAlwaysAllow` (whether the policy lets the tool be always allowed), `description`,
 `inputSchema`, and for a server that serves views `viewUri` (string or `null`) and `viewChanged`.
 `removed` names the approved tools the server no longer lists; `appTools` lists, in the same shape,
-the tools the server offers only to its view. The first test, with nothing approved:
+the tools the server offers only to its view.
+
+`alwaysAllowed` is the stored answer while it still holds. From django-ag-ui 0.139.0 it is also
+`false` once the always allow has ended: the server called the tool read-only when it was approved
+and no longer does, so a run asks before each call. The entry's `alwaysAllowedTools` still names the
+tool. A client opens such a tool on Ask. A test that says nothing about it leaves the entry's answer
+to stand. The first test, with nothing approved:
 
 ```json
 {
@@ -358,10 +405,26 @@ A test that could not complete:
 }
 ```
 
+`needs_sign_in` has two meanings, both ended by a sign-in: the server holds a sign-in it can no longer
+read or refresh, as above, or it holds no credential for the caller, on a connector whose credential
+is not shared. django-ag-ui answers the second from 0.136.0, on a test and on a save that approves
+views, and does not call the connector's server. `authorized` in the list tells the two apart: it is
+`false` for a caller who never signed in, or has signed out.
+
+```json
+{
+  "status": 409,
+  "body": {
+    "error": "Sign in to this connector first.",
+    "status": "needs_sign_in"
+  }
+}
+```
+
 ## Saving the choices
 
 `PUT <url><id>/` replaces every tool's choice: `{"name", "tools": [{"name", "schemaHash",
-"allowed", "alwaysAllowed", "viewUri"?, "appOnly"?}]}`, each `schemaHash` and `viewUri` **as the
+"allowed", "alwaysAllowed", "viewUri"?, "appOnly"?, "newAlwaysAllow"?}]}`, each `schemaHash` and `viewUri` **as the
 test listed it**, so the server can check it against its own listing. The always allow of a
 tool the policy does not allow is `403`; a tool that changed on the server after its test is `409`
 with `field: "tools"`:
@@ -407,6 +470,75 @@ with `field: "tools"`:
   }
 }
 ```
+
+### Renewing an always allow that ended
+
+**An always allow that ended is still stored**, so a tool sent back with `alwaysAllowed: true` alone
+looks like any other save and renews nothing. A tool sent with `viewUri` as well is recorded as the
+server lists it now, which does renew it. A client that sends the `viewUri` back therefore sends
+`alwaysAllowed: false` for an ended tool unless the person chose Always allow for it.
+
+`newAlwaysAllow: true` on a tool marks the one the person has just chosen (django-ag-ui 0.139.0).
+That tool, and no other, is recorded as a new always allow, and the server lists the connector's
+tools once to do it. The approval card's write marks the ticked tool, and the tools screen marks an
+ended tool the person set back to Always allow:
+
+```json
+{
+  "name": "Linear",
+  "tools": [
+    {
+      "name": "search",
+      "schemaHash": "78d9d5e932ee7dbc718bb62fdf2228e51fa52dc7884fa0403494be8110af81ef",
+      "allowed": true,
+      "alwaysAllowed": true,
+      "newAlwaysAllow": true
+    },
+    {
+      "name": "delete_issue",
+      "schemaHash": "cda84ccaa0753bc8534681974bf36cb907bb896f10001f71cf05da767c389774",
+      "allowed": true,
+      "alwaysAllowed": false
+    }
+  ]
+}
+```
+
+It comes with `alwaysAllowed: true`. On a tool without it, and as a value that is not a boolean, it is
+a `400` on `tools`:
+
+```json
+{
+  "status": 400,
+  "body": {
+    "error": "'tools' is a list of {name, schemaHash, allowed, alwaysAllowed[, viewUri, appOnly, newAlwaysAllow]}.",
+    "field": "tools"
+  }
+}
+```
+
+Because the server is listed, a marked save can be refused as a test or a stale review is, and a
+refused one stores nothing:
+
+- `409` on `tools` when the server no longer lists the tool, or lists it under another `schemaHash`
+  or audience.
+- `409` on `tools` when the connector's stored tools changed while the save waited for that listing,
+  an always allow taken back for one, so a slow save never undoes it.
+- `409` with `"status": "needs_sign_in"` when the run is signed in as the agent and the person saving
+  is not.
+
+```json
+{
+  "status": 409,
+  "body": {
+    "error": "search is no longer listed by the server: test again.",
+    "field": "tools"
+  }
+}
+```
+
+A server older than django-ag-ui 0.139.0 ignores `newAlwaysAllow` and stores the always allow as it
+did before.
 
 ## In the run
 

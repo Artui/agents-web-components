@@ -1193,6 +1193,21 @@
               again.
             </li>
             <li>
+              <strong>Connectors that may not be used.</strong> <em>Asana</em> is yours and
+              <em>Team CRM</em> read only; each row says <em>Cannot be used</em> with the host's reason
+              under it, the markup in Asana's as typed, and offers no Connect, Test or Turn on. Open
+              Asana: Remove, Turn off and Sign out are still there. Press Turn on on <em>Figma</em>,
+              whose plan ended while the list was open: the refusal's reason takes the button's place.
+            </li>
+            <li>
+              <strong>An always allow that ended (0.83.0).</strong> GitHub's
+              <em>get_check_runs</em> was always allowed while it only read; it now reruns checks too.
+              Open GitHub: its row is on <em>Ask</em>, and saving as it stands takes the stored choice
+              back. Or leave GitHub alone and press <em>An Always allow that ended</em>: the call asks;
+              tick Always allow and approve, and pressing it again runs straight through. The mock
+              server forgets all of this when it restarts.
+            </li>
+            <li>
               <strong>A tool that always asks (0.69.0).</strong> Its card names GitHub as your connector
               and, in the box's place, says every call to this tool asks. <em>A refused Always allow</em>
               is the same tool from a server that does not say so: the box is there, and saving it is
@@ -1200,8 +1215,9 @@
             </li>
             <li>
               <strong>A provider page that sends COOP.</strong> Tick it and connect: the popup is cut
-              off, so its callback cannot post. Allow, close the popup if it stays open, and come back: the panel
-              reads the list again and lands on the tools screen.
+              off, so its callback cannot post to it. Put the popup beside this window and press Allow
+              in it: the panel lands on the tools screen without a click back into the page. Deny shows
+              the line that it was not connected.
             </li>
           </ul>
         </div>

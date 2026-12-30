@@ -38,6 +38,7 @@ export const CONNECTORS_STYLES: string = `
 }
 
 .skill-row[data-status="unreachable"] .connector-status,
+.skill-row[data-status="unavailable"] .connector-status,
 .skill-row[data-status="off"] .connector-status {
   color: var(--_muted);
 }
@@ -45,6 +46,7 @@ export const CONNECTORS_STYLES: string = `
 .connector-reason {
   display: block;
   font-size: var(--_text-xs);
+  overflow-wrap: anywhere;
 }
 
 .connector-url {

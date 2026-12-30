@@ -30,6 +30,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `"routineRefused:name_too_long": "Keep the name to {limit} characters."`. The component ships no text for any code,
   so one you do not word shows the server's own message:
   [A refusal and its field](https://artui.github.io/agents-web-components/contract/routines/#a-refusal-and-its-field).
+- **A connector its host says may not be used gives the reason in its row and on its screen.** The row reads *Cannot be
+  used*, before off, sign-in and unreachable, with the host's text under it; it and the connector's screen offer no
+  *Connect*, *Test again* or *Turn on*, and *Remove*, *Turn off* and *Sign out* stay. A read-only row does the same. The
+  reason is set as text and wraps. A test or a *Turn on* refused with a reason the list had not carried yet shows it too.
+
+  Host opt-in: none in the page. It needs django-ag-ui 0.140.0, whose policy gives the reason in
+  `unavailable_reason(request, connector)`; an older server sends none and nothing changes. New string:
+  `connectorCannotBeUsed`. The reason is in the existing part `connector-reason`, and the row's `data-status` is
+  `unavailable`. `ConnectorEntry` has a new `unavailableReason`, `null` when there is none.
+
+### Fixed
+
+- **Always allow renews one that had ended, and a save made for another reason no longer does.** django-ag-ui ends a
+  tool's always allow when the server that called it read-only no longer does, and keeps the choice stored. Ticking
+  *Always allow* on the tool's approval card saved it and renewed nothing, so the card came back on every call. The
+  tools screen started the row on *Always allow*, so saving another change renewed it without anyone choosing to. The
+  card now marks the ticked tool `newAlwaysAllow: true`; the row starts on *Ask* when the test answers
+  `alwaysAllowed: false`, and choosing *Always allow* there sends the same mark.
+
+  Host opt-in: none. It needs django-ag-ui 0.139.0; an older server ignores the key and saves the tick as before. A
+  custom `request` or proxy that validates the body of the editor's `PUT` has a new optional key on a tool to let
+  through.
+
+- **Connect finishes as soon as the sign-in does, even when the browser cut the popup off.** A page or a provider that
+  sends `Cross-Origin-Opener-Policy` cuts the popup from the connectors panel, whose callback then cannot post to it, so
+  the panel went on waiting until the person clicked back into the page. While it waits it now also listens on
+  `new BroadcastChannel("ag_ui.connector_authorized")`. Any script of the page's origin can post there, so the panel
+  reads the list again and completes only once the server says the connector is signed in.
+
+  Host opt-in: none. It needs django-ag-ui 0.136.0, which sends it, and a callback on the page's own origin. With an
+  older server, or a callback on another origin, the panel completes when the page regains focus, as before.
+
+- **A Connect after a sign-out elsewhere completes by the list.** A person who signed out in another tab could be asked to
+  *Sign in again*, and after the list said that they were not signed in, a Connect whose popup was cut off went by a test
+  of the connector: it ended on a screen that still offered Connect, and an older server could take it for signed in
+  before it was. Host opt-in: none.
+
+### Documentation
+
+- **The connectors contract gives both meanings of `needs_sign_in`.** The server holds a sign-in it can no longer read or
+  refresh, or it holds no credential for the caller on a connector whose credential is not shared, which django-ag-ui
+  answers from 0.136.0. A person who never signed in reads *Needs authorization* in the panel, as before. Host opt-in: none.
 
 ## [0.82.0] — 2026-12-29
 
