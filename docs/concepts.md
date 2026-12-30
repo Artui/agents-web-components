@@ -312,6 +312,9 @@ assistant answered.
 its store, so no call runs again and no message is added. That run may take as many rounds again.
 The notice goes when any run starts: from Continue, a message, or a checkpoint.
 
+Where Continue cannot start a run, because your `getContext` threw, the notice stays and its button
+can be pressed again.
+
 - `ag-ui-run-finished` fires at the limit with `outcome: "round-limit"`, and again for the run
   Continue starts.
 - The notice is not stored. After a reload or a switch of thread the calls and their results are

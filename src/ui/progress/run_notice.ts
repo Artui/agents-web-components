@@ -21,7 +21,8 @@ export function renderRunNotice(
   kind: string,
   control?: {
     readonly label: string;
-    readonly onActivate: () => void;
+    /** A promise hands the button back once it settles, for an action that can come to nothing. */
+    readonly onActivate: () => unknown;
     /** What it does, which names its part; `"undo"` when left out. */
     readonly kind?: "undo" | "continue";
   },
@@ -60,8 +61,14 @@ export function renderRunNotice(
       // when the notice was written, so offering it twice would put back
       // something that has since moved again. After the call, which may have to
       // move the focus a disabled button would drop.
-      control.onActivate();
+      const attempt = control.onActivate();
       button.disabled = true;
+      // A run that started has taken the notice away, so this shows only when none did.
+      if (attempt instanceof Promise) {
+        void attempt.finally(() => {
+          button.disabled = false;
+        });
+      }
     });
     notice.append(button);
   }

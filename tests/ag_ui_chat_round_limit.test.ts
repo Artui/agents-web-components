@@ -199,6 +199,32 @@ describe("Continue, under a run that met the limit", () => {
   });
 });
 
+describe("Continue, when no run could start", () => {
+  it("can be pressed again when the host's getContext throws", async () => {
+    const chat = mount(fillsUntil(3));
+    await chat.el.sendMessage("Fill the form.");
+    await settle();
+    const context = chat.el.getContext;
+    chat.el.getContext = () => {
+      throw new Error("no page");
+    };
+    continueButton(chat.el).click();
+    await settle();
+
+    expect(chat.asked).toHaveLength(3);
+    expect(notices(chat.el)).toHaveLength(1);
+    expect(continueButton(chat.el).disabled).toBe(false);
+
+    chat.el.getContext = context;
+    continueButton(chat.el).click();
+    await settle();
+
+    expect(chat.asked).toHaveLength(4);
+    expect(notices(chat.el)).toHaveLength(0);
+    expect(shadow(chat.el).textContent).toContain("All filled.");
+  });
+});
+
 describe("the limit's notice", () => {
   it("goes when the person sends something else, which carries the results", async () => {
     const chat = mount(fillsUntil(3));
