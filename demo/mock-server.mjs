@@ -883,6 +883,14 @@ async function streamSlowCall(res, id, name, args, ms) {
   emit(res, { type: "TOOL_CALL_END", toolCallId: id });
 }
 
+/** The calls of "one field at a time", one for each round. */
+const FIELD_CALLS = [
+  ["fill_field", { field: "title", value: "Hello, AG-UI" }],
+  ["fill_field", { field: "slug", value: "hello-ag-ui" }],
+  ["select_option", { field: "status", value: "published" }],
+  ["toggle_checkbox", { field: "featured", value: true }],
+];
+
 // A server-side tool's own result, which is how an approved gated call settles:
 // nothing runs in the browser, so the card is waiting on this event.
 function emitToolResult(res, toolCallId, content) {
@@ -1191,6 +1199,22 @@ async function handleAgent(res, body, host) {
     res.end();
     return;
   }
+  // A round for each field, as a page-driving model takes them. What is left is read
+  // off the results posted, so Continue after the round limit goes on with the next one.
+  if (/\bone field at a time\b/i.test(prompt)) {
+    const asked = messages.map(({ role }) => role).lastIndexOf("user");
+    const next = FIELD_CALLS[messages.slice(asked).filter(({ role }) => role === "tool").length];
+    await sleep(500);
+    if (next === undefined) {
+      await streamText(res, id("msg"), ["All four fields are filled: ", "the title, the slug, the status and the featured box."]);
+    } else {
+      emitToolCall(res, id("call"), next[0], next[1], id("msg"));
+    }
+    emit(res, { type: "RUN_FINISHED", threadId, runId });
+    res.end();
+    return;
+  }
+
   // An A2UI surface in the shape django-ag-ui's render_a2ui sends, for the
   // catalog registerA2ui posts; its button's action comes back as props.
   const a2uiAction = input.forwardedProps?.a2uiAction?.userAction;

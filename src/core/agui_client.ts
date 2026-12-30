@@ -294,6 +294,14 @@ export interface AgUiClientHandlers {
    */
   onCancelled(): void;
   /**
+   * Fired when the run used its last allowed round and that round's page tools
+   * have run, so their results are in the history and no request carries them.
+   * `limit` is {@link AgUiClientConfig.maxToolRounds} as the client reads it.
+   * {@link AgUiClient.resume} goes on from there. `onSettled` still follows.
+   * Optional, so a host table written before it still type-checks.
+   */
+  onRoundLimit?(limit: number): void;
+  /**
    * Fired exactly once when the interaction settles, however the run loop ended
    * — server-only round, rounds exhausted, cancellation, or error. The terminal
    * guarantee that the UI returns to rest.
@@ -431,9 +439,11 @@ export interface AgUiClientConfig extends AgUiRunInputs {
    *
    * The default suits a chat whose tools answer questions. A page-driving
    * deployment reaches it legitimately -- filling a form field by field is one
-   * round each -- and the symptom is not an error but an answer that stops
-   * mid-task, which reads as the model giving up. Raise it where a turn is
-   * expected to take many small steps.
+   * round each -- and is told so through {@link AgUiClientHandlers.onRoundLimit}.
+   * Raise it where a turn is expected to take many small steps.
+   *
+   * Answers from {@link resolveInterrupts} are sent whatever the bound, so a
+   * resolver that asks no person is not bounded by it.
    *
    * Read once, when the client is built. The bound is a property of the
    * deployment rather than of a run, so re-reading it per round would only make
@@ -1062,7 +1072,8 @@ export class AgUiClient {
       resume = buildResumeArray([...parked.interrupts], responses);
       resuming = new Set(parked.interrupts.flatMap(({ toolCallId }) => toolCallId ?? []));
     }
-    for (let round = 0; round < this.#maxToolRounds; round += 1) {
+    // An interrupt's answers go out whatever the limit: they are a person's, and are held nowhere else.
+    for (let round = 0; round < this.#maxToolRounds || resume !== undefined; round += 1) {
       const replay = connect && round === 0;
       // A cancel during the previous round's tool execution lands here: the
       // running handler completed, but no further round starts. The check
@@ -1249,6 +1260,9 @@ export class AgUiClient {
       if (!executed) {
         return;
       }
+    }
+    if (!this.#cancelled) {
+      this.#handlers.onRoundLimit?.(this.#maxToolRounds);
     }
   }
 

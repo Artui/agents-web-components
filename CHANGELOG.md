@@ -49,9 +49,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   drives `AgUiClient` itself: a call's streaming arguments reach no other handler.
 
   Host opt-in: none. The handler is optional, and a table without it works as before.
+- **A run that uses all its rounds of page tools says so, and offers to continue.** After 10 rounds, or
+  `data-max-tool-rounds`, it ended as if it had answered: the last card said done, no answer came, and a screen reader
+  heard *Assistant answered*. A notice now says *The agent stopped at its limit of 10 steps*, with a *Continue* button
+  that starts the next run from the results already there, so no call runs again. It goes when any run starts, and a
+  reload does not bring it back.
+
+  Host opt-in: none, but **`ag-ui-run-finished` has a new `outcome`, `"round-limit"`**, for a run that read
+  `"completed"` before. If you act only on `"completed"`, decide what this one means to you. In TypeScript an exhaustive
+  `switch` over `RunFinishedDetail["outcome"]` needs a case for it. **A translated host adds two strings**:
+  `roundLimitReached`, which takes `{n}`, and `continueRun`. The parts are `run-notice-round-limit` and
+  `run-notice-continue`. A host that drives `AgUiClient` itself can add the optional handler `onRoundLimit(limit)`, and
+  goes on with `resume()`:
+  [A run that meets the round limit](https://artui.github.io/agents-web-components/concepts/#a-run-that-meets-the-round-limit).
 
 ### Fixed
 
+- **An approval given in the last round a run may take is sent.** The answer was dropped at the limit and the approved
+  call was shown as not finished. Answers to an approval or a question now go out whatever `data-max-tool-rounds` says,
+  which can be one request more than it.
+
+  Host opt-in: none. If you drive `AgUiClient` with a `resolveInterrupts` that asks nobody, the limit no longer bounds
+  it: count its answers yourself.
 - **Something at the foot of the answer moves for as long as a run goes on.** The dots left at the first word of an answer
   and came back only after a tool's result, so an agent that wrote a sentence and then a long tool call looked finished
   until the call was complete. The same happened after a skill was loaded and after the reasoning ended. The dots now

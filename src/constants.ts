@@ -421,7 +421,8 @@ export const WIDGET_INCLUDES = ["both", "widget", "data"] as const;
 /**
  * Default upper bound on frontend tool-call → re-run rounds within one send.
  * Overridable via `data-max-tool-rounds`, or `AgUiClientConfig.maxToolRounds`
- * for a host driving the client directly.
+ * for a host driving the client directly. A send that uses them all ends with the
+ * `"round-limit"` outcome and an offer to go on.
  */
 export const MAX_TOOL_ROUNDS = 10;
 

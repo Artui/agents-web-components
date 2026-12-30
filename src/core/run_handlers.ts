@@ -12,9 +12,11 @@ import {
   TOOL_CALL_STATUS,
 } from "../constants.js";
 import { attachCopyButtons } from "../ui/excerpts/attach_copy_buttons.js";
+import { fillUiString } from "../ui/fill_ui_string.js";
 import type { ChildSessions } from "../ui/progress/child_sessions.js";
 import type { DeferredSubAgents } from "../ui/progress/deferred_subagents.js";
 import type { RunAnnouncer } from "../ui/progress/run_announcer.js";
+import { renderRunNotice } from "../ui/progress/run_notice.js";
 import type { AnswerActions } from "../ui/transcript/answer_actions.js";
 import type { AnswerStream } from "../ui/transcript/answer_stream.js";
 import { renderAnsweredByModel } from "../ui/transcript/answered_by_model.js";
@@ -66,6 +68,8 @@ export interface RunHandlersHost {
   readonly noteUnread: (threadId: string) => void;
   /** An interaction on `threadId` settled, and how it ended. */
   readonly runSettled: (threadId: string, outcome: RunFinishedDetail["outcome"]) => void;
+  /** Start a run on the conversation as it stands, unless one is going. */
+  readonly continueRun: () => void;
   /** Start a new conversation, as the element's public `newChat` does. */
   readonly newChat: () => void;
   /** Whether `show-usage` is set, read when a turn settles. */
@@ -209,6 +213,8 @@ export class RunHandlers {
    * emptied by {@link detach}, so a table built before then keeps its own.
    */
   #ledger: RunLedger = emptyLedger();
+  /** The notice of the last run that met the round limit, until the next run starts. */
+  #limitNotice: HTMLElement | null = null;
 
   constructor(host: RunHandlersHost) {
     this.#host = host;
@@ -291,6 +297,8 @@ export class RunHandlers {
           this.#host.announcer.announce(this.#host.strings().announceResponding);
         }
         this.#host.setRunning(true);
+        this.#limitNotice?.remove();
+        this.#limitNotice = null;
         // Opens the answer group on the turn's first run so the pending
         // indicator (and everything after) lands inside the well. Idempotent:
         // later rounds of the same turn reuse it.
@@ -532,13 +540,28 @@ export class RunHandlers {
         this.#host.transcript.appendStoppedNote();
         this.#host.stream.end();
       },
+      onRoundLimit: (limit) => {
+        ledger.outcome = "round-limit";
+        ledger.announcedOutcome = true;
+        const strings = this.#host.strings();
+        const text = fillUiString(strings.roundLimitReached, { n: limit });
+        this.#host.announcer.announce(text);
+        this.#limitNotice = renderRunNotice("\u23F8\uFE0E", text, "round-limit", {
+          label: strings.continueRun,
+          onActivate: this.#host.continueRun,
+          kind: "continue",
+        });
+        this.#host.transcript.ensureGroup().append(this.#limitNotice);
+        this.#host.transcript.follow();
+      },
       onSettled: () => {
         // Terminal guarantee: whatever path ended the run, return to rest.
         if (!ledger.announcedOutcome) {
           this.#host.announcer.announce(this.#host.strings().announceAnswerReady);
         }
         const line = usageLineText(this.#host.strings(), ledger.usage);
-        if (line !== null && ledger.outcome === "completed" && this.#host.showUsage()) {
+        const cut = ledger.outcome === "stopped" || ledger.outcome === "failed";
+        if (line !== null && !cut && this.#host.showUsage()) {
           this.#host.transcript.appendUsageLine(line);
         }
         this.#host.transcript.runEnded();
