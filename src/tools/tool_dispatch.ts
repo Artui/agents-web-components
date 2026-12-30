@@ -71,8 +71,6 @@ export interface ToolDispatchHost {
   readonly threadId: () => string;
   /** An identity replaced on every handover to another principal; only compared. */
   readonly tenure: () => object;
-  /** An identity replaced whenever the transcript is cleared for another conversation; only compared. */
-  readonly conversation: () => object;
 }
 
 /**
@@ -121,8 +119,7 @@ export class ToolDispatch {
    *
    * Every await is a place the run can end, so each is followed by a check. A handover
    * leaves the call no transcript or store, so it draws and writes nothing; any other
-   * reset (New chat, a drawer switch, `reload()`) still settles it but shows no pending
-   * indicator in the new conversation.
+   * reset (New chat, a drawer switch, `reload()`) still settles it.
    */
   async execute(call: AgUiToolCall): Promise<ToolExecution | null> {
     // A skill load is already a notice on the stream; it must not acquire a card here.
@@ -131,7 +128,6 @@ export class ToolDispatch {
     }
     // Fixed at dispatch: read after the handler, they would be whoever is current by then.
     const tenure = this.#host.tenure();
-    const conversation = this.#host.conversation();
     const threadId = this.#host.threadId();
     const card = this.#host.transcript.cardFor(call);
     this.#host.transcript.forgetCard(call.id);
@@ -145,8 +141,7 @@ export class ToolDispatch {
       : null;
     if (tool === null) {
       // A server tool's result arrives via `onToolResult` and already settled the card; with
-      // none, neither side ran the call, so say it did not finish. No pending indicator:
-      // no client round follows, so it would hang.
+      // none, neither side ran the call, so say it did not finish.
       if (!this.#host.transcript.isServerSettled(call.id)) {
         card.settle(TOOL_CALL_STATUS.INTERRUPTED, this.#host.strings().callNotFinished);
       }
@@ -164,7 +159,6 @@ export class ToolDispatch {
     ) {
       const message = this.#host.strings().pageMoved;
       card.settle(TOOL_CALL_STATUS.ERROR, message);
-      this.#host.transcript.showPending();
       // Returned so a reload settles this card the same way; the card's status lives only in the DOM.
       return { content: `Error: ${message}`, error: message, outcome: TOOL_OUTCOME.FAILED };
     }
@@ -180,7 +174,6 @@ export class ToolDispatch {
       // A refusal, not a recorded decision: no person was asked.
       const message = this.#host.strings().confirmCheckFailed;
       card.settle(TOOL_CALL_STATUS.DECLINED, message);
-      this.#host.transcript.showPending();
       return { content: message, outcome: TOOL_OUTCOME.DENIED };
     }
     if (rule !== null) {
@@ -215,7 +208,7 @@ export class ToolDispatch {
       // the confirmation, so a formatter that returns one node for both leaves it on the question.
       card.showExactArguments();
       // Asking for as long as the prompt is open, so a step row reads "waiting for you".
-      card.setAsking(true);
+      this.#host.transcript.setAsking(call.id, true);
       this.#announceAwaitingDecision(1);
       let accepted: boolean;
       try {
@@ -224,6 +217,8 @@ export class ToolDispatch {
             ? await builtIn()
             : await this.#askConfirmationRenderer(renderer, request, signal, waive, builtIn);
       } finally {
+        this.#host.transcript.setAsking(call.id, false);
+        // The transcript no longer holds the card a handover left behind.
         card.setAsking(false);
       }
       this.#host.decision.close();
@@ -235,10 +230,6 @@ export class ToolDispatch {
       if (!accepted) {
         const message = this.#host.strings().declinedAction;
         card.settle(TOOL_CALL_STATUS.DECLINED, message);
-        // New chat or a drawer switch declines it too: skip only the drawing, not the refusal.
-        if (this.#host.conversation() === conversation) {
-          this.#host.transcript.showPending();
-        }
         // The outcome annotation lets a reload show a refused action as denied.
         return { content: message, outcome: TOOL_OUTCOME.DENIED };
       }
@@ -273,10 +264,6 @@ export class ToolDispatch {
       }
       const content = JSON.stringify(result ?? null);
       card.settle(TOOL_CALL_STATUS.DONE, content);
-      // A reset that is not a handover keeps the result but shows no run waiting there.
-      if (this.#host.conversation() === conversation) {
-        this.#host.transcript.showPending();
-      }
       return { content };
     } catch (error) {
       // Also guards a write: after a handover the store is the next principal's.
@@ -290,9 +277,6 @@ export class ToolDispatch {
       // Verbatim, on the card and in the result replayed to the model: a real reason lets it recover.
       const message = error instanceof Error ? error.message : String(error);
       card.settle(TOOL_CALL_STATUS.ERROR, message);
-      if (this.#host.conversation() === conversation) {
-        this.#host.transcript.showPending();
-      }
       return { content: `Error: ${message}`, error: message, outcome: TOOL_OUTCOME.FAILED };
     }
   }
@@ -313,7 +297,12 @@ export class ToolDispatch {
     const signal = this.#host.decision.open();
     // The transcript is not a live region, so a screen reader needs this to know the run awaits a person.
     this.#announceAwaitingDecision(interrupts.length);
-    this.#host.transcript.hidePending();
+    const asking = (open: boolean): void => {
+      for (const { id } of interrupts) {
+        this.#host.transcript.setAsking(id, open);
+      }
+    };
+    asking(true);
     const answered = await Promise.all(
       interrupts.map(async (interrupt) => {
         const card =
@@ -397,6 +386,7 @@ export class ToolDispatch {
         return { id: interrupt.id, approved, editedArgs };
       }),
     );
+    asking(false);
     this.#host.transcript.updateEmptyState();
     this.#host.transcript.follow();
     this.#host.decision.close();

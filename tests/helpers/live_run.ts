@@ -26,7 +26,8 @@ export type Answer = () => Response | Promise<Response>;
 
 /**
  * Mount a chat, start a run that stays open, and stream `events` into it.
- * `attributes` go on the element; `fetch` is replaced through `stub`.
+ * `attributes` go on the element, and `prepare` is given it before the run, so
+ * that the first round offers the tools it registers; `fetch` is replaced through `stub`.
  */
 export async function liveRun(
   stub: (fetch: typeof globalThis.fetch) => void,
@@ -34,6 +35,7 @@ export async function liveRun(
   events: readonly unknown[],
   answer: Answer,
   attributes: Readonly<Record<string, string>> = { "data-threads-url": "/agent/threads/" },
+  prepare: (el: AgUiChat) => void = () => {},
 ): Promise<LiveRun> {
   const posted: Posted[] = [];
   const encoder = new TextEncoder();
@@ -49,6 +51,9 @@ export async function liveRun(
       const body = new ReadableStream<Uint8Array>({
         start: (controller) => {
           feed = controller;
+          init.signal?.addEventListener("abort", () => {
+            controller.error(new DOMException("The operation was aborted.", "AbortError"));
+          });
         },
       });
       return new Response(body, { headers: { "Content-Type": "text/event-stream" } });
@@ -62,6 +67,7 @@ export async function liveRun(
   for (const [name, value] of Object.entries(attributes)) {
     el.setAttribute(name, value);
   }
+  prepare(el);
   document.body.appendChild(el);
   void el.sendMessage("Research it.");
   await settle();

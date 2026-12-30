@@ -1258,7 +1258,6 @@ export class AgUiChat extends HTMLElement {
     setAsking: (callId, asking) => this.#transcript.setAsking(callId, asking),
     ensureGroup: () => this.#transcript.ensureGroup(),
     strings: () => this.#strings,
-    hidePending: () => this.#transcript.hidePending(),
     updateEmptyState: () => this.#transcript.updateEmptyState(),
     follow: () => this.#transcript.follow(),
     request: (url) => this.request(url),
@@ -1409,8 +1408,6 @@ export class AgUiChat extends HTMLElement {
       // Read live and compared, the way each client compares the one it was
       // built with: see #tenure.
       tenure: () => this.#tenure,
-      // The same, for the conversation on screen: see #conversation.
-      conversation: () => this.#conversation,
     });
     this.#runHandlers = new RunHandlers({
       element: this,
@@ -1452,8 +1449,7 @@ export class AgUiChat extends HTMLElement {
           return;
         }
         // The run's start opened its group and dots, which the clear let go of.
-        this.#transcript.ensureGroup();
-        this.#transcript.showPending();
+        this.#transcript.runStarted();
       },
       park: (turn) => {
         // Ahead of the row: what is there was typed after this one was asked.
@@ -6561,7 +6557,6 @@ export class AgUiChat extends HTMLElement {
       ...table,
       onToolCall: (call) => {
         if (conversation === this.#conversation && this.#toldCalls.has(threadId, call.id)) {
-          this.#transcript.hidePending();
           this.#transcript.settleThoughts();
           this.#transcript.cardFor(call);
           return;

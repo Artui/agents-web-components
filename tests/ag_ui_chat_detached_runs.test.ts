@@ -134,6 +134,22 @@ describe("a detached run", () => {
     expect(shadow(el).querySelector(".run-notice--interrupted")).toBeNull();
   });
 
+  it("shows the dots again under the snapshot it draws, while the replay is still quiet", async () => {
+    const { el, server } = mount();
+    server.running.add("t1");
+    const events = (recorded.replayFromStart as string).split("\n\n");
+    const snapshot = events.findIndex((event) => event.includes("MESSAGES_SNAPSHOT"));
+    expect(snapshot).toBeGreaterThan(0);
+    server.replays.push(
+      (init) => live(init, `${events.slice(0, snapshot + 1).join("\n\n")}\n\n`).response,
+    );
+    await el.switchThread("t1");
+    await settle();
+
+    expect(el.running).toBe(true);
+    expect(shadow(el).querySelectorAll(".pending")).toHaveLength(1);
+  });
+
   it("draws the earlier turns a later run's snapshot carries", async () => {
     const { el, server } = mount();
     server.stored.set("t4", [{ id: "a0", role: "assistant", content: "stale answer" }]);
