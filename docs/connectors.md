@@ -86,10 +86,20 @@ only on the callback page's message, and only when both hold:
 - `event.source` is the popup this panel opened.
 
 A message from another origin, or from another window on the right origin, is ignored. A
-provider page that sends `Cross-Origin-Opener-Policy` cuts the popup off from the panel, so its
-callback cannot post: when the popup reads closed with no message, the panel reads the list
-again, and again each time the page regains focus, and completes once the connector reads signed
-in. Until then it keeps waiting. With a
+provider page that sends `Cross-Origin-Opener-Policy` cuts the popup off from the panel, and so does
+the panel's own page where it sends `same-origin`, Django's default: its callback cannot post to the
+panel, and the popup reads closed at once. The panel then completes in one of two ways:
+
+- **By the channel, as soon as the sign-in does.** While it waits it also listens on
+  `new BroadcastChannel("ag_ui.connector_authorized")`, where django-ag-ui posts the same message from
+  0.136.0. Any script of the page's origin can post there, so the panel takes it only as a reason to
+  read the list again, and completes once the connector reads signed in. `ok: false` shows the line
+  that it was not connected. The channel reaches pages of the callback's own origin only.
+- **By the list.** When the popup reads closed the panel reads the list, and again each time the page
+  regains focus. It is all there is with an older server, or with the callback on another origin.
+
+Until then it keeps waiting, and it stops listening when the wait ends, on Cancel too. Nothing to opt
+into. With a
 token preset the token is posted to `authorize/` as `{"token": "..."}`; the server's flow reads it.
 
 **The tools.** After the first test no tool is on, and Turn all on switches them all. Each tool
@@ -320,5 +330,6 @@ transcript row for a connector a run left out, with `connectorConnect` on its bu
   `ag_ui.connectors_need_connect` (`CONNECTORS_NEED_CONNECT_CUSTOM_NAME`);
   the chat draws a row for each, as [above](#in-the-conversation).
 - The popup's callback page posts `{type: "ag_ui.connector_authorized", id, ok}`
-  (`CONNECTOR_AUTHORIZED_MESSAGE`) to its opener.
+  (`CONNECTOR_AUTHORIZED_MESSAGE`) to its opener, and from django-ag-ui 0.136.0 on the
+  `BroadcastChannel` of that name.
 - The element answers `ag-ui-open-editor` with `editor: "connectors"`, as the editor elements do.

@@ -43,6 +43,8 @@ interface Waiting {
   readonly entry: ListedConnector;
   popup: Window | null;
   timer: ReturnType<typeof setInterval> | undefined;
+  /** Where the callback page says the same to every page of its origin, or `null` without the API. */
+  readonly channel: BroadcastChannel | null;
 }
 
 /** The two ways an editor's screen ends a connection. */
@@ -190,6 +192,7 @@ export class ConnectorsView {
     this.#held = null;
     if (this.#waiting !== null) {
       window.removeEventListener("message", this.#onMessage);
+      this.#waiting.channel?.close();
       this.#unwatch(this.#waiting);
       this.#waiting = null;
     }
@@ -676,7 +679,12 @@ export class ConnectorsView {
     if (navigate && popup !== null) {
       popup.location.href = this.#api.authorizeUrl(entry.id);
     }
-    this.#waiting = { entry, popup, timer: undefined };
+    const channel =
+      typeof BroadcastChannel === "undefined"
+        ? null
+        : new BroadcastChannel(CONNECTOR_AUTHORIZED_MESSAGE);
+    channel?.addEventListener("message", this.#onChannel);
+    this.#waiting = { entry, popup, timer: undefined, channel };
     window.addEventListener("message", this.#onMessage);
     this.#watch();
     const wrap = element("div", "connector-wait");
@@ -721,28 +729,45 @@ export class ConnectorsView {
    */
   readonly #onMessage = (event: MessageEvent): void => {
     const waiting = this.#waiting as Waiting;
-    const data = (typeof event.data === "object" && event.data !== null ? event.data : {}) as {
-      readonly type?: unknown;
-      readonly id?: unknown;
-      readonly ok?: unknown;
-    };
+    const ok = callbackSays(event.data, waiting.entry.id);
     if (
       event.origin !== this.#api.origin ||
       event.source !== waiting.popup ||
       waiting.popup === null ||
-      data.type !== CONNECTOR_AUTHORIZED_MESSAGE ||
-      data.id !== waiting.entry.id
+      ok === null
     ) {
       return;
     }
-    if (data.ok === true) {
+    if (ok) {
       this.#signedIn({ ...waiting.entry, authorized: true });
       return;
     }
-    const line = this.#line as HTMLElement;
-    line.textContent = fill(this.#strings.connectorNotConnected, waiting.entry);
-    line.hidden = false;
+    this.#sayNotConnected(waiting.entry);
   };
+
+  /**
+   * The same answer on the callback's channel, which also reaches this page when the browser cut the
+   * popup off from it. Any script of this origin can post there, so the server is asked.
+   */
+  readonly #onChannel = (event: MessageEvent): void => {
+    const { entry } = this.#waiting as Waiting;
+    const ok = callbackSays(event.data, entry.id);
+    if (ok === true) {
+      this.#recheck();
+    } else if (ok === false) {
+      this.#sayNotConnected(entry);
+    }
+  };
+
+  /** Said once however many ways the callback says it, so that its alert is not read out twice. */
+  #sayNotConnected(entry: ListedConnector): void {
+    const line = this.#line as HTMLElement;
+    const text = fill(this.#strings.connectorNotConnected, entry);
+    if (line.hidden || line.textContent !== text) {
+      line.textContent = text;
+      line.hidden = false;
+    }
+  }
 
   #signedIn(entry: ListedConnector): void {
     this.#host.onSignedIn?.(entry.id);
@@ -1365,6 +1390,14 @@ export class ConnectorsView {
       },
     ];
   }
+}
+
+/** What a callback's message says of connector `id`: signed in or not, or `null` for any other message. */
+function callbackSays(data: unknown, id: string): boolean | null {
+  const said = (data ?? {}) as Readonly<Record<string, unknown>>;
+  return said["type"] === CONNECTOR_AUTHORIZED_MESSAGE && said["id"] === id
+    ? said["ok"] === true
+    : null;
 }
 
 /** A credential the server holds but cannot read or refresh, on a test or a save (0.96.0). */

@@ -740,6 +740,78 @@ describe("<ag-ui-connectors>", () => {
       expect(title(el)).toBe("Linear");
     });
 
+    describe("a callback that says it to the opener and on the channel", () => {
+      const heard: BroadcastChannel[] = [];
+      let channel: { onmessage: (data: unknown) => void; close: () => void };
+
+      beforeEach(() => {
+        heard.length = 0;
+        vi.stubGlobal(
+          "BroadcastChannel",
+          class {
+            readonly close = vi.fn();
+            constructor(readonly name: string) {
+              heard.push(this as unknown as BroadcastChannel);
+            }
+            addEventListener(_: string, listener: (event: unknown) => void): void {
+              channel = { onmessage: (data) => listener({ data }), close: this.close };
+            }
+          },
+        );
+      });
+
+      it.each(["the opener first", "the channel first"])("signs in once with %s", async (order) => {
+        const el = await mounted();
+        await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+        expect(heard.map((one) => one.name)).toEqual([OK.type]);
+        (rows[0] as Record<string, unknown>)["authorized"] = true;
+        if (order === "the channel first") {
+          channel.onmessage(OK);
+        }
+        post(OK);
+        expect(channel.close).toHaveBeenCalledTimes(1);
+        await flush();
+        expect(title(el)).toBe("Linear");
+        expect(seen.filter((one) => one.url === "/c/1/test/")).toHaveLength(1);
+      });
+
+      it("says a refused sign-in once, and again after another try", async () => {
+        const el = await mounted();
+        await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+        const line = q(el, ".connector-wait [role=alert]");
+        const says = vi.spyOn(line, "textContent", "set");
+        post(FAILED);
+        channel.onmessage(FAILED);
+        expect(says).toHaveBeenCalledTimes(1);
+        expect(line.hidden).toBe(false);
+        byText(el, "Open again").click();
+        expect(line.hidden).toBe(true);
+        channel.onmessage(FAILED);
+        expect(line.hidden).toBe(false);
+        expect(line.textContent).toBe("Linear was not connected. Open again to retry, or cancel.");
+        expect(heard).toHaveLength(1);
+      });
+
+      it("takes the place of the line that says the popup was blocked", async () => {
+        blocked = true;
+        const el = await mounted();
+        await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+        channel.onmessage(FAILED);
+        expect(q(el, ".connector-wait [role=alert]").textContent).toBe(
+          "Linear was not connected. Open again to retry, or cancel.",
+        );
+      });
+    });
+
+    it("waits by the opener's message alone where there is no BroadcastChannel", async () => {
+      vi.stubGlobal("BroadcastChannel", undefined);
+      const el = await mounted();
+      await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+      post(OK);
+      await flush();
+      expect(title(el)).toBe("Linear");
+    });
+
     it("connects from a row and from the connector's screen, opening the page inside the click", async () => {
       rows = [entry({ id: "2", name: "Unsigned" })];
       const el = await mounted();

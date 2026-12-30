@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Connect finishes as soon as the sign-in does, even when the browser cut the popup off.** A page or a provider that
+  sends `Cross-Origin-Opener-Policy` cuts the popup from the connectors panel, whose callback then cannot post to it, so
+  the panel went on waiting until the person clicked back into the page. While it waits it now also listens on
+  `new BroadcastChannel("ag_ui.connector_authorized")`. Any script of the page's origin can post there, so the panel
+  reads the list again and completes only once the server says the connector is signed in.
+
+  Host opt-in: none. It needs django-ag-ui 0.136.0, which sends it, and a callback on the page's own origin. With an
+  older server, or a callback on another origin, the panel completes when the page regains focus, as before.
+
 ## [0.82.0] — 2026-12-29
 
 ### Changed

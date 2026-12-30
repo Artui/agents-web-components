@@ -289,7 +289,7 @@ function editorRoute(req, res, path) {
 // The connectors editor (django-ag-ui 0.94.0's connectors/ mount) in memory.
 // /connectors/ and /connectors-coop/ share it; the second's consent page sends
 // Cross-Origin-Opener-Policy, which cuts the popup off from the chat the way a
-// real provider's sign-in page does, so its callback cannot post. GitHub is the
+// real provider's sign-in page does, so its callback reaches it by the channel alone. GitHub is the
 // caller's to edit; Linear (team) and Team wiki an editor added, so the caller
 // sees them read only through available/, Team wiki with one shared credential
 // and Team drive with one no editor has connected yet.
@@ -537,14 +537,14 @@ function connectorsRoute(req, res, match) {
       res,
       `Sign in to ${connector.name}`,
       `<h1>${connector.name} wants access</h1>` +
-        `<p>A stand-in for the provider's consent page${coop ? ", sent with Cross-Origin-Opener-Policy, so the callback cannot reach the chat" : ""}.</p>` +
+        `<p>A stand-in for the provider's consent page${coop ? ", sent with Cross-Origin-Opener-Policy, so the callback reaches the chat by the channel alone" : ""}.</p>` +
         `<a href="${back}">Allow</a><a href="${back}?error=denied">Deny</a>`,
       coop,
     );
     return;
   }
   if (req.method === "GET" && action === "callback") {
-    // django-ag-ui's callback page, posting to its opener from the mount's origin.
+    // django-ag-ui's callback page (0.136.0): on the channel, and to its opener from the mount's origin.
     const ok = !(req.url ?? "").includes("error=");
     connector.authorized = connector.authorized || ok;
     connector.signInGone = connector.signInGone && !ok;
@@ -554,6 +554,7 @@ function connectorsRoute(req, res, match) {
       res,
       title,
       `<p>${title}. You can close this window.</p><script>` +
+        `new BroadcastChannel("ag_ui.connector_authorized").postMessage(${message});` +
         `if (window.opener) { window.opener.postMessage(${message}, location.origin); }` +
         "window.close();</script>",
       false,

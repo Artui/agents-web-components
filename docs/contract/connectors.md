@@ -137,7 +137,11 @@ forbids, and a missing name:
 Connect opens a popup in the same click as the create and points it at `<url><id>/authorize/`,
 which redirects to the provider; the sign-in ends on a callback page that posts
 `{"type": "ag_ui.connector_authorized", "id", "ok"}` to its opener, from the origin of
-`data-connectors-url`. As recorded:
+`data-connectors-url`. A server should post the same object on
+`new BroadcastChannel("ag_ui.connector_authorized")` too, as django-ag-ui does from 0.136.0: it reaches
+the pages of the callback's own origin when the browser cut the popup off from the page that opened
+it. The component takes that one as a hint and reads `available/` before it shows the connector as
+connected; without it, it reads the list when the page regains focus. As recorded:
 
 ```json
 {

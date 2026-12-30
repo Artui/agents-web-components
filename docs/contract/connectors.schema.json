@@ -196,7 +196,7 @@
       "additionalProperties": true
     },
     "authorizedMessage": {
-      "description": "What the sign-in popup's callback page posts to its opener.",
+      "description": "What the sign-in popup's callback page posts to its opener, and on the BroadcastChannel named as its type.",
       "type": "object",
       "required": ["type", "id", "ok"],
       "properties": {
