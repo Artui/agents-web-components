@@ -159,7 +159,7 @@ export class SaveControl {
   #reading = false;
   #saving = false;
   /** Take away the line that says what may be saved is being read, or keep it from being drawn. */
-  #checked: () => void = () => {};
+  #checked: (() => void) | undefined;
   #saved = false;
   #surface = "";
   /** The save that may have been made without this hearing of it; a repeat carries its key. */
@@ -239,7 +239,7 @@ export class SaveControl {
   }
 
   #close(): void {
-    this.#checked();
+    this.#checked?.();
     this.#setOpen(false);
     this.#toggle.focus();
   }
@@ -264,7 +264,7 @@ export class SaveControl {
       NO_MODES,
     );
     this.#reading = false;
-    this.#checked();
+    this.#checked?.();
     const scope = SCOPES.find((name) => modes[name].length > 0);
     if (scope === undefined) {
       this.#setOpen(false);
