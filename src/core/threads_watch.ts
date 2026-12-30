@@ -27,6 +27,11 @@ export interface ThreadsWatchConfig {
   readonly changed: (rows: readonly ServerThreadRow[]) => void;
   /** The ETag of the list last seen, which a reconnecting stream names. */
   readonly etag: () => string | null;
+  /**
+   * A stream that could not be opened or broke off, with the HTTP status, `0` when no answer
+   * came. Not told of a stream the server ended, or of one that was stopped.
+   */
+  readonly failed?: (status: number) => void;
 }
 
 /**
@@ -91,8 +96,10 @@ export class ThreadsWatch {
 
   async #follow(): Promise<void> {
     const etag = this.#config.etag();
-    const source = this.#config.headers();
+    let status = 0;
+    let failed = true;
     try {
+      const source = this.#config.headers();
       const response = await retryUnauthorized(
         source,
         this.#config.headers,
@@ -109,14 +116,21 @@ export class ThreadsWatch {
         },
         this.#config.retryUnauthorized?.() === true,
       );
+      status = response.status;
       if (response.ok && response.body !== null) {
         await this.#read(response);
+        failed = false;
       }
     } catch {
       // A dropped connection or a stop; the stop is checked below.
     }
-    if (!this.#abort.signal.aborted) {
-      this.#lookAgain();
+    if (this.#abort.signal.aborted) {
+      return;
+    }
+    this.#lookAgain();
+    // Told after, so that whoever stops the watch on hearing it cancels that too.
+    if (failed) {
+      this.#config.failed?.(status);
     }
   }
 

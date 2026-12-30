@@ -260,3 +260,173 @@ describe("<ag-ui-agents> inbox that cannot be read", () => {
     expect(home.inbox.map((row) => row.threadId)).toEqual(["w"]);
   });
 });
+
+describe("<ag-ui-agents> inbox stream that fails", () => {
+  const encoder = new TextEncoder();
+  const frame = (etag: string, ...threads: object[]): string =>
+    `id: ${etag}\ndata: ${JSON.stringify({ threads })}\n\n`;
+  const status = (code: number) => async (): Promise<Response> =>
+    new Response("no", { status: code });
+  const offline = (): Promise<Response> => Promise.reject(new TypeError("offline"));
+
+  /** A stream the test writes to, ends and breaks. */
+  function open(): {
+    answer: () => Promise<Response>;
+    send: (text: string) => void;
+    end: () => void;
+    drop: () => void;
+  } {
+    let controller!: ReadableStreamDefaultController<Uint8Array>;
+    const body = new ReadableStream<Uint8Array>({
+      start(it) {
+        controller = it;
+      },
+    });
+    return {
+      answer: async () =>
+        new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } }),
+      send: (text) => controller.enqueue(encoder.encode(text)),
+      end: () => controller.close(),
+      drop: () => controller.error(new TypeError("cut")),
+    };
+  }
+
+  function answers(...each: (() => Promise<Response>)[]): void {
+    for (const answer of each) {
+      fetchMock.mockImplementationOnce(answer);
+    }
+    fetchMock.mockImplementation(() => new Promise<Response>(() => undefined));
+  }
+
+  async function watching(): Promise<{
+    home: AgUiAgents;
+    events: (AgentsErrorDetail | "change")[];
+  }> {
+    const home = provider({ "data-inbox-url": INBOX, "data-inbox-transport": "stream" });
+    const events = heard(home);
+    document.body.append(home);
+    await vi.advanceTimersByTimeAsync(0);
+    return { home, events };
+  }
+
+  const reconnect = (): Promise<unknown> => vi.advanceTimersByTimeAsync(5000);
+  const named = (): (string | null)[] =>
+    fetchMock.mock.calls.map(([, init]) => new Headers(init?.headers).get("Last-Event-ID"));
+
+  it("tells an outage once for each status it has", async () => {
+    answers(status(500), status(500), offline, async () => new Response(null, { status: 204 }));
+    const { home, events } = await watching();
+    expect(home.inboxState).toBe("failed");
+    await reconnect();
+    await reconnect();
+    await reconnect();
+
+    expect(events).toEqual([
+      { during: "inbox", status: 500 },
+      { during: "inbox", status: 0 },
+      { during: "inbox", status: 204 },
+    ]);
+  });
+
+  it("says nothing of a stream the server ends, and reopens it", async () => {
+    const stream = open();
+    answers(stream.answer);
+    const { home, events } = await watching();
+    stream.send(frame('"a"', ROW));
+    stream.end();
+    await reconnect();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(home.inboxState).toBe("read");
+    expect(events).toEqual(["change"]);
+    expect(named()).toEqual([null, '"a"']);
+  });
+
+  it("keeps the rows through one that broke off, and asks for the whole list again", async () => {
+    const first = open();
+    const second = open();
+    const third = open();
+    answers(first.answer, status(500), second.answer, third.answer);
+    const { home, events } = await watching();
+    first.send(frame('"a"', ROW));
+    first.drop();
+    await vi.advanceTimersByTimeAsync(0);
+    expect([home.inboxState, home.inbox.length]).toEqual(["failed", 1]);
+
+    await reconnect();
+    await reconnect();
+    // Open is not read: the state waits for the list.
+    expect(home.inboxState).toBe("failed");
+    second.send(frame('"a"', ROW));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(home.inboxState).toBe("read");
+    second.end();
+    await reconnect();
+
+    expect(events).toEqual([
+      "change",
+      { during: "inbox", status: 200 },
+      { during: "inbox", status: 500 },
+      "change",
+    ]);
+    expect(named()).toEqual([null, null, null, '"a"']);
+  });
+
+  it("counts a getHeaders that threw, and goes on", async () => {
+    answers(status(500));
+    const home = provider({ "data-inbox-url": INBOX, "data-inbox-transport": "stream" });
+    home.getHeaders = vi
+      .fn(() => ({}))
+      .mockImplementationOnce(() => {
+        throw new Error("no token");
+      });
+    const events = heard(home);
+    document.body.append(home);
+    await vi.advanceTimersByTimeAsync(0);
+    await reconnect();
+
+    expect(events).toEqual([
+      { during: "inbox", status: 0 },
+      { during: "inbox", status: 500 },
+    ]);
+  });
+
+  it("tells one outage once when the watch falls back to polling, and recovers by it", async () => {
+    const garbled = async (): Promise<Response> => new Response("{", { status: 200 });
+    answers(garbled, garbled, async () => json({ threads: [ROW] }));
+    const { home, events } = await watching();
+    // The stream's own request reports it, and the poll that follows does not again.
+    expect(events).toEqual([{ during: "inbox", status: 200 }]);
+    await reconnect();
+    expect(events).toEqual([{ during: "inbox", status: 200 }]);
+    await reconnect();
+
+    expect(home.inboxState).toBe("read");
+    expect(events).toEqual([{ during: "inbox", status: 200 }, "change"]);
+    expect(
+      fetchMock.mock.calls.map(([, init]) => new Headers(init?.headers).get("Accept")),
+    ).toEqual(["text/event-stream", null, null]);
+  });
+
+  it("says nothing of an answer that came after the stop", async () => {
+    const late = held();
+    fetchMock.mockReturnValue(late.answer);
+    const { home, events } = await watching();
+    home.remove();
+    late.give(new Response("no", { status: 500 }));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect([home.inboxState, events]).toEqual(["loading", []]);
+  });
+
+  it("asks no more once whoever hears of the failure takes it off the page", async () => {
+    answers(status(500));
+    const home = provider({ "data-inbox-url": INBOX, "data-inbox-transport": "stream" });
+    home.addEventListener("ag-ui-agents-error", () => home.remove());
+    document.body.append(home);
+    await vi.advanceTimersByTimeAsync(0);
+    await reconnect();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});

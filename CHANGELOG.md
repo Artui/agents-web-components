@@ -32,11 +32,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `refresh()` returned with no event, so a page could not tell it from an empty list. It now fires
   `ag-ui-agents-error` (`AGENTS_ERROR_EVENT`, detail `{ during, status }`): for each failed read of the directory, and
   for the inbox once for an outage and again when its status changes. `inboxState` is `loading`, `read` or `failed`.
-  `refresh()` reads the inbox again too, which is one more conditional `GET` where you call it.
+  A polled inbox and a streamed one (`data-inbox-transport="stream"`) both say so: a stream that is refused, cannot be
+  reached or breaks off has failed, and one the server ends has not. After a failure a stream asks for the whole list,
+  with no `Last-Event-ID`. `refresh()` reads the inbox again too, which is one more conditional `GET` where you call it.
 
   Host opt-in: listen for the event to tell the person, or to send them to sign in on a `401`. Nothing on the page
-  changes without it. An inbox watched by `data-inbox-transport="stream"` does not report a stream that cannot be
-  opened: [Several agents under one provider](https://artui.github.io/agents-web-components/agents/#several-agents-under-one-provider).
+  changes without it:
+  [Several agents under one provider](https://artui.github.io/agents-web-components/agents/#several-agents-under-one-provider).
 
 ### Fixed
 
@@ -60,7 +62,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   part is `decision`.
 - **`<ag-ui-agents>` no longer loses its inbox to a reconnect, a new URL or a `getHeaders` that throws.** Moved in the
   page while a read was out, it was told *unchanged* from then on and had no rows. A new `data-inbox-url` kept the last
-  one's rows until it answered, and asked with their ETag. A `getHeaders` that threw ended the polling.
+  one's rows until it answered, and asked with their ETag. A `getHeaders` that threw ended the polling, or the stream.
+
+  Host opt-in: none.
+- **Under forced colours the save form's *Save* looks like the main button it is.** It was drawn as *Close* is. It is
+  now `HighlightText` on `Highlight`, turned round under the pointer, and its spinner keeps its gap there.
 
   Host opt-in: none.
 
