@@ -891,6 +891,9 @@ const FIELD_CALLS = [
   ["toggle_checkbox", { field: "featured", value: true }],
 ];
 
+/** The turns whose run has failed after its third field, which each does once. */
+const FAILED_AT_FIELD = new Set();
+
 // A server-side tool's own result, which is how an approved gated call settles:
 // nothing runs in the browser, so the card is waiting on this event.
 function emitToolResult(res, toolCallId, content) {
@@ -1205,6 +1208,13 @@ async function handleAgent(res, body, host) {
     const asked = messages.map(({ role }) => role).lastIndexOf("user");
     const next = FIELD_CALLS[messages.slice(asked).filter(({ role }) => role === "tool").length];
     await sleep(500);
+    // "fail once": the run Continue starts fails, and the one after that goes on.
+    if (next === FIELD_CALLS[3] && /\bfail once\b/i.test(prompt) && !FAILED_AT_FIELD.has(messages[asked].id)) {
+      FAILED_AT_FIELD.add(messages[asked].id);
+      emit(res, { type: "RUN_ERROR", message: "The run failed. The failure has been recorded.", code: "error" });
+      res.end();
+      return;
+    }
     if (next === undefined) {
       await streamText(res, id("msg"), ["All four fields are filled: ", "the title, the slug, the status and the featured box."]);
     } else {

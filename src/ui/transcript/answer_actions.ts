@@ -47,6 +47,8 @@ export interface AnswerActionsHost {
 /** A finished bubble that is not an answer, and so carries no rating. */
 interface Unrateable {
   readonly rateable: false;
+  /** `false` where Retry would throw away what the run it re-asks already did: no row has it then. */
+  readonly retryable?: false;
 }
 
 /**
@@ -145,7 +147,9 @@ export class AnswerActions {
     if (answer !== null) {
       this.#attachHostActions(bubble, answer.messageId, threadId);
     }
-    if (enabled.has(MESSAGE_ACTIONS.RETRY) && this.#host.retryable()) {
+    if ("retryable" in message) {
+      this.withdrawRetry();
+    } else if (enabled.has(MESSAGE_ACTIONS.RETRY) && this.#host.retryable()) {
       this.#moveRetryTo(messageActionBar(bubble, this.#host.strings()));
     }
     // The row is insertion too: without this a pinned transcript rests one row short of its foot.

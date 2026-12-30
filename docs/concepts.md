@@ -216,7 +216,8 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
   page tool's result, can be refused with a `409` that names the run just finished. Joining it would
   replay it and run the tool a second time. The same request is made once more instead, a quarter
   second later. A second refusal is shown as the error, with its Retry, and nothing more is sent by
-  itself; Retry asks the question from its start, page tools included.
+  itself; Retry asks the question from its start, page tools included. A run
+  [Continue started](#a-run-that-meets-the-round-limit) has Continue there instead, which runs none again.
 - **A question the server may already have waits for the snapshot.** That is one asked again with
   Retry, or one whose first round the server took and whose next, after a page tool, was refused. It
   goes to the front of the queue once the joined run's snapshot has arrived, and only when that lacks
@@ -312,8 +313,14 @@ assistant answered.
 its store, so no call runs again and no message is added. That run may take as many rounds again.
 The notice goes when any run starts: from Continue, a message, or a checkpoint.
 
-Where Continue cannot start a run, because your `getContext` threw, the notice stays and its button
-can be pressed again.
+If that run fails, **Continue** is offered again, under the failure and in place of its Retry: a
+Retry would send the message alone, so every page tool would run a second time. The button has the
+part `run-error-continue`, and it stands there however the run failed: refused by the server, broken
+off part-way, silent for `data-stall-seconds`, or not started at all because your `getContext`
+threw. Pressing it takes the failure and any half-written answer away and goes on from every result
+there is by then, those of the failed run included. A call the failure kept from running is told to
+the agent as not finished. The next run to start takes the button away. A Stop is not a failure, and
+offers nothing.
 
 - `ag-ui-run-finished` fires at the limit with `outcome: "round-limit"`, and again for the run
   Continue starts.
@@ -367,7 +374,8 @@ slot replaces the dots and the line.
 
 ## When a run fails, and what it cost
 
-A run that ends in `RUN_ERROR` draws a failed bubble with Retry. Its words come from the event's
+A run that ends in `RUN_ERROR` draws a failed bubble with Retry, or with Continue when
+[Continue started it](#a-run-that-meets-the-round-limit). Its words come from the event's
 `code` (the server's, or `abort`, which `@ag-ui/client` sets when something other than Stop cuts
 the connection), each a key of the strings table:
 

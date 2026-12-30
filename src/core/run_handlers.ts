@@ -23,6 +23,7 @@ import { renderAnsweredByModel } from "../ui/transcript/answered_by_model.js";
 import { renderCitations } from "../ui/transcript/render_citations.js";
 import type { Transcript } from "../ui/transcript/transcript.js";
 import { type UsageTotals, usageLineText } from "../ui/transcript/usage_line_text.js";
+import { existingBar } from "../ui/transcript/utils.js";
 import type { UiStrings } from "../ui/ui_strings.js";
 import type { ActivityRegistry } from "./activity_registry.js";
 import type { AgUiClientHandlers, RunErrorInfo } from "./agui_client.js";
@@ -68,8 +69,11 @@ export interface RunHandlersHost {
   readonly noteUnread: (threadId: string) => void;
   /** An interaction on `threadId` settled, and how it ended. */
   readonly runSettled: (threadId: string, outcome: RunFinishedDetail["outcome"]) => void;
-  /** Start a run on the conversation as it stands, unless one is going. */
-  readonly continueRun: () => Promise<unknown>;
+  /**
+   * Start a run on the conversation as it stands, unless one is going. `afterFailure`
+   * draws the conversation again first, without what the failed run left of an answer.
+   */
+  readonly continueRun: (afterFailure: boolean) => Promise<unknown>;
   /** Start a new conversation, as the element's public `newChat` does. */
   readonly newChat: () => void;
   /** Whether `show-usage` is set, read when a turn settles. */
@@ -213,8 +217,10 @@ export class RunHandlers {
    * emptied by {@link detach}, so a table built before then keeps its own.
    */
   #ledger: RunLedger = emptyLedger();
-  /** The notice of the last run that met the round limit, until the next run starts. */
-  #limitNotice: HTMLElement | null = null;
+  /** What offers Continue, a notice or a button under a failure, until the next run starts or fails. */
+  #offered: HTMLElement | null = null;
+  /** See {@link continues}. */
+  #continues = false;
 
   constructor(host: RunHandlersHost) {
     this.#host = host;
@@ -238,6 +244,22 @@ export class RunHandlers {
    */
   detach(): void {
     this.#ledger = emptyLedger();
+    this.#continues = false;
+  }
+
+  /**
+   * Whether the run about to start goes on from stored results. One that then fails offers
+   * Continue in place of Retry, which would drop those results and run their tools again.
+   * It holds past the failure, for a run joined under `data-detach-runs` that fails as well.
+   */
+  continues(on: boolean): void {
+    this.#continues = on;
+  }
+
+  /** Take Continue off the screen. */
+  #withdrawOffer(): void {
+    this.#offered?.remove();
+    this.#offered = null;
   }
 
   /**
@@ -297,8 +319,7 @@ export class RunHandlers {
           this.#host.announcer.announce(this.#host.strings().announceResponding);
         }
         this.#host.setRunning(true);
-        this.#limitNotice?.remove();
-        this.#limitNotice = null;
+        this.#withdrawOffer();
         // Opens the answer group on the turn's first run so the pending
         // indicator (and everything after) lands inside the well. Idempotent:
         // later rounds of the same turn reuse it.
@@ -523,11 +544,26 @@ export class RunHandlers {
         // settles, takes no action, and carries no controls", and is explicitly
         // "distinct from an error, which is a failure". This is a failure, so
         // it stays an error and gains the control instead.
-        this.#host.actions.attach(bubble, { rateable: false });
+        this.#withdrawOffer();
+        if (this.#continues) {
+          this.#host.actions.attach(bubble, { rateable: false, retryable: false });
+          this.#offered = this.#offer(
+            bubble,
+            "run-error-continue",
+            this.#host.strings().continueRun,
+            () => {
+              void this.#host.continueRun(true);
+            },
+          );
+        } else {
+          this.#host.actions.attach(bubble, { rateable: false });
+        }
         // An over-long thread id fails every run on this thread, Retry included;
         // a new conversation mints fresh ids, so it is the one action that recovers.
         if (runError?.code === IDENTIFIER_TOO_LONG) {
-          this.#offerNewChat(bubble);
+          this.#offer(bubble, "run-error-offer", this.#host.strings().runErrorNewChat, () => {
+            this.#host.newChat();
+          });
         }
         this.#host.transcript.revealWords(bubble);
         this.#host.stream.end();
@@ -546,18 +582,21 @@ export class RunHandlers {
         const strings = this.#host.strings();
         const text = fillUiString(strings.roundLimitReached, { n: limit });
         this.#host.announcer.announce(text);
-        this.#limitNotice = renderRunNotice("\u23F8\uFE0E", text, "round-limit", {
+        this.#offered = renderRunNotice("\u23F8\uFE0E", text, "round-limit", {
           label: strings.continueRun,
-          onActivate: this.#host.continueRun,
+          onActivate: () => this.#host.continueRun(false),
           kind: "continue",
         });
-        this.#host.transcript.ensureGroup().append(this.#limitNotice);
+        this.#host.transcript.ensureGroup().append(this.#offered);
         this.#host.transcript.follow();
       },
       onSettled: () => {
         // Terminal guarantee: whatever path ended the run, return to rest.
         if (!ledger.announcedOutcome) {
           this.#host.announcer.announce(this.#host.strings().announceAnswerReady);
+        }
+        if (ledger.outcome !== "failed") {
+          this.#continues = false;
         }
         const line = usageLineText(this.#host.strings(), ledger.usage);
         const cut = ledger.outcome === "stopped" || ledger.outcome === "failed";
@@ -647,19 +686,17 @@ export class RunHandlers {
     return bubble;
   }
 
-  /** Put the start-a-new-conversation offer under a failed `bubble` and its action row. */
-  #offerNewChat(bubble: HTMLDivElement): void {
+  /** Put a button named `part` under a failed `bubble` and its action row. */
+  #offer(bubble: HTMLElement, part: string, label: string, press: () => void): HTMLElement {
     const offer = document.createElement("button");
     offer.type = "button";
     offer.className = "suggestion-chip run-error-offer";
-    offer.setAttribute("part", "run-error-offer");
-    offer.textContent = this.#host.strings().runErrorNewChat;
-    offer.addEventListener("click", () => {
-      this.#host.newChat();
-    });
-    const row = bubble.nextElementSibling;
-    (row?.classList.contains("message-actions") === true ? row : bubble).after(offer);
+    offer.setAttribute("part", part);
+    offer.textContent = label;
+    offer.addEventListener("click", press);
+    (existingBar(bubble) ?? bubble).after(offer);
     this.#host.transcript.follow();
+    return offer;
   }
 
   /**

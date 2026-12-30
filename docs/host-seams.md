@@ -368,7 +368,7 @@ and returns a string, a node or `null`, the shapes `formatToolPayload` returns:
   `renderMessageFooter` node;
 - **`null`** keeps the chat's own words.
 
-The icon, Retry, and the new-conversation offer for an over-long identifier stay whatever it
+The icon, Retry or [Continue](concepts.md#a-run-that-meets-the-round-limit), and the new-conversation offer for an over-long identifier stay whatever it
 returns; hide the icon with `::part(message-failed-icon)` if your words carry their own. It is
 read per failure, so a host that sets it late is asked from the next failure on. A hook that
 throws is logged with `console.warn` and the chat's own words are drawn, Retry included.

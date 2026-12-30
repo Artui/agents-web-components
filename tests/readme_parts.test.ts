@@ -102,6 +102,8 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "run-notice-undo",
     "run-notice-continue",
   ],
+  // The buttons under a failed run, one helper's parameter.
+  "#offer part": ["run-error-offer", "run-error-continue"],
   // a2ui Surface #decorate: `a2ui-<kebab-case type>` on each component it draws.
   a2ui_component: [
     "a2ui-text",
@@ -311,7 +313,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * which is the point. `helper` counts the templates that reach one through the
  * inbox's `made()` or the thread list's `make()`.
  */
-const RUNTIME_ASSEMBLED = { template: 34, variable: 9, helper: 3 };
+const RUNTIME_ASSEMBLED = { template: 34, variable: 10, helper: 3 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

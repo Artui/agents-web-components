@@ -1443,7 +1443,7 @@ export class AgUiChat extends HTMLElement {
           void this.#history.drawFork();
         }
       },
-      continueRun: () => this.#continueRun(),
+      continueRun: (afterFailure) => this.#continueRun(afterFailure),
       newChat: () => this.newChat(),
       showUsage: () => readFlag(this, "show-usage"),
       formatRunError: () => this.formatRunError,
@@ -1704,6 +1704,7 @@ export class AgUiChat extends HTMLElement {
       buildClient: (seed) => {
         // A continuation is a turn of its own, after which Retry re-asks it.
         this.#lastRun = null;
+        this.#runHandlers.continues(false);
         return this.#buildClient(seed);
       },
       releaseClient: () => {
@@ -5030,6 +5031,7 @@ export class AgUiChat extends HTMLElement {
         }
       }
       const client = this.#ensureClient();
+      this.#runHandlers.continues(false);
       const last = this.#lastRun;
       if (last !== null) {
         return await this.#retryAction(client, last.request, hold);
@@ -5048,12 +5050,8 @@ export class AgUiChat extends HTMLElement {
       // answer arrives live. Streaming into the old transcript would put the
       // new answer underneath the one it replaces.
       this.#clearTranscript();
-      for (const message of kept) {
-        this.#history.replay(message);
-        // A replay draws through host renderers, which can stop it the same way.
-        if (this.#sending !== hold) {
-          return false;
-        }
+      if (!this.#replayHeld(kept, hold)) {
+        return false;
       }
       await client.resume();
       return true;
@@ -5085,14 +5083,24 @@ export class AgUiChat extends HTMLElement {
     const turn: Message[] =
       message === undefined ? [] : [{ id: message.id, role: "user", content: message.content }];
     this.#clearTranscript();
-    for (const drawn of [...client.messages, ...turn]) {
-      this.#history.replay(drawn);
-      // A replay draws through host renderers, which can stop it as a send's save can.
+    if (!this.#replayHeld([...client.messages, ...turn], hold)) {
+      return false;
+    }
+    await this.#runAction(client, request);
+    return true;
+  }
+
+  /**
+   * Draw `messages` ahead of the run `hold` was taken for, and return whether it is still to
+   * start: a replay draws through host renderers, which can stop it as a send's save can.
+   */
+  #replayHeld(messages: readonly Message[], hold: object | null): boolean {
+    for (const message of messages) {
+      this.#history.replay(message);
       if (this.#sending !== hold) {
         return false;
       }
     }
-    await this.#runAction(client, request);
     return true;
   }
 
@@ -6242,6 +6250,7 @@ export class AgUiChat extends HTMLElement {
     const turn = userTurn(content, carried);
     return this.#startRun(turn, (client) => {
       this.#lastRun = null;
+      this.#runHandlers.continues(false);
       return client.send(content, turn);
     });
   }
@@ -6286,14 +6295,31 @@ export class AgUiChat extends HTMLElement {
 
   /**
    * Go on from the results a run left at the round limit: a run with no turn of its own,
-   * refused as a send is while anything is in flight.
+   * refused as a send is while anything is in flight. `afterFailure` takes the failure, and
+   * what the failed run left of an answer, off the screen and out of the history first.
    */
-  #continueRun(): Promise<unknown> {
+  #continueRun(afterFailure: boolean): Promise<unknown> {
     // The run takes the button away, and focus with it. Only a keyboard's: a tap would open one.
     if (this.#root.activeElement?.matches(":focus-visible") === true) {
       this.focusComposer();
     }
-    return this.#startRun(null, (client) => client.resume());
+    return this.#startRun(null, async (client) => {
+      this.#runHandlers.continues(true);
+      if (afterFailure) {
+        const hold = this.#sending;
+        const kept = client.truncateToLastResult();
+        // The history was saved through the host's store, whose code may have stopped this.
+        if (this.#sending !== hold) {
+          return;
+        }
+        // Not the tray, which holds what the person is about to send.
+        this.#eraseTranscript();
+        if (!this.#replayHeld(kept, hold)) {
+          return;
+        }
+      }
+      await client.resume();
+    });
   }
 
   /**
@@ -6303,6 +6329,7 @@ export class AgUiChat extends HTMLElement {
   #runAction(client: AgUiClient, request: AgUiRunRequest): Promise<void> {
     const last: { request: AgUiRunRequest | null } = { request };
     this.#lastRun = last;
+    this.#runHandlers.continues(false);
     return client.run(request, () => {
       // Only while it is still the last one: a Stop or a new conversation since
       // has said what Retry answers for.
