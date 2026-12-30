@@ -869,6 +869,20 @@ function emitToolCall(res, id, name, args, parentMessageId) {
   emit(res, { type: "TOOL_CALL_END", toolCallId: id });
 }
 
+// A call whose arguments a slow model writes over `ms`, as render_a2ui's are: the
+// chat draws its card only at the end, so until then nothing but the dots moves.
+async function streamSlowCall(res, id, name, args, ms) {
+  const json = JSON.stringify(args);
+  const steps = 16;
+  const size = Math.ceil(json.length / steps);
+  emit(res, { type: "TOOL_CALL_START", toolCallId: id, toolCallName: name });
+  for (let at = 0; at < json.length; at += size) {
+    await sleep(ms / steps);
+    emit(res, { type: "TOOL_CALL_ARGS", toolCallId: id, delta: json.slice(at, at + size) });
+  }
+  emit(res, { type: "TOOL_CALL_END", toolCallId: id });
+}
+
 // A server-side tool's own result, which is how an approved gated call settles:
 // nothing runs in the browser, so the card is waiting on this event.
 function emitToolResult(res, toolCallId, content) {
@@ -1208,6 +1222,8 @@ async function handleAgent(res, body, host) {
     const chart = /\bchart\b/i.test(prompt);
     const formats = /\bformats\b/i.test(prompt);
     const links = /\blinks\b/i.test(prompt);
+    const slow = /\bslow\b/i.test(prompt);
+    const silent = /\bsilent\b/i.test(prompt);
     const said = links
       ? "Here is an order, as links and as buttons that call openUrl."
       : formats
@@ -1232,6 +1248,18 @@ async function handleAgent(res, body, host) {
       : gauge
         ? a2uiGauge(input.context)
         : a2uiSurface(/\bbasic\b/i.test(prompt) ? BASIC_CATALOG_ID : postedCatalogId(input.context));
+    if (slow || silent) {
+      const call = id("call");
+      await sleep(400);
+      if (silent) {
+        // Past the 30 seconds after which the chat says that it is still going.
+        await sleep(35_000);
+      }
+      await streamSlowCall(res, call, "render_a2ui", { a2ui_operations: operations }, slow ? 8000 : 800);
+      await sleep(1000);
+      emitToolResult(res, call, "The form is drawn.");
+      await sleep(1500);
+    }
     drew(messageId, operations, chart ? "months" : gauge || images || formats || links ? null : "release");
     emit(res, {
       type: "ACTIVITY_SNAPSHOT",
@@ -1240,6 +1268,9 @@ async function handleAgent(res, body, host) {
       replace: true,
       content: { a2ui_operations: operations },
     });
+    if (slow || silent) {
+      await sleep(2000);
+    }
     emit(res, { type: "RUN_FINISHED", threadId, runId });
     res.end();
     return;

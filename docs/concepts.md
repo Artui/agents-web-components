@@ -313,6 +313,20 @@ does. The adapter sends it only to a client that declares AG-UI 1.0 on
 client gets a bare `RUN_FINISHED` and reads a finish. When you press Stop the server sees the
 request close and sends nothing, so the two never meet.
 
+## While a run goes on
+
+As long as a run is going, something at the foot of the answer moves: text that streams, the
+reasoning, a tool call's card, or else the three dots (part `pending`). So the dots show before the
+first token, while a tool call's arguments stream, after a skill is loaded, and between a tool's
+result and what follows. They stay last, below a card, a notice or an activity drawn while they
+show, and an answer with nothing moving at its foot is finished. While the chat waits for you, on a
+confirmation, an approval or a question, there are none.
+
+A run that sends no event for 30 seconds adds *Still working* beside the dots (`stillWorking`, part
+`pending-quiet`) until the next event. It says only that the chat still waits: to give up on a
+connection that has gone silent, set `data-stall-seconds`. A host's own loader in the `pending`
+slot replaces the dots and the line.
+
 ## When a run fails, and what it cost
 
 A run that ends in `RUN_ERROR` draws a failed bubble with Retry. Its words come from the event's

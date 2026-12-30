@@ -133,6 +133,13 @@ export type ResolveInterrupts = (
  */
 export interface AgUiClientHandlers {
   onRunStart(): void;
+  /**
+   * Fired for every event of the run's stream, before the callback for that
+   * event, with its `type`. Some have no callback of their own, a tool call's
+   * streaming arguments among them, so this is what says the stream is alive.
+   * Optional, so a host table written before it still type-checks.
+   */
+  onStreamEvent?(type: string): void;
   /** Fired on every streamed token; `buffer` is the full text so far. */
   onTextDelta(buffer: string): void;
   /**
@@ -1283,6 +1290,7 @@ export class AgUiClient {
     return {
       onEvent({ event }) {
         wrote ||= MESSAGE_EVENT.test(event.type);
+        h.onStreamEvent?.(event.type);
       },
       onRunInitialized() {
         h.onRunStart();

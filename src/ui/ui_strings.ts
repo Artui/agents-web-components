@@ -86,6 +86,8 @@ export interface UiStrings extends ConnectorsStrings {
   /** `aria-label` of the "thinking" pending indicator, and the thoughts region's
    * header while the model is still reasoning. */
   thinking: string;
+  /** Beside the pending indicator once the run has sent nothing for 30 seconds. */
+  stillWorking: string;
   /** The thoughts region's header once reasoning has ended, and its fallback
    * when the reasoning took under a second, too short to time. */
   thoughts: string;
@@ -882,6 +884,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   announceStopped: "Response stopped",
   announceFailed: "The response failed",
   thinking: "Assistant is thinking…",
+  stillWorking: "Still working",
   thoughts: "Thoughts",
   thoughtFor: "Thought for {seconds}s",
   stopped: "⏹ Stopped",

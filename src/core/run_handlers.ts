@@ -291,18 +291,22 @@ export class RunHandlers {
           this.#host.announcer.announce(this.#host.strings().announceResponding);
         }
         this.#host.setRunning(true);
-        // Open the answer group on the turn's first run so the pending
+        // Opens the answer group on the turn's first run so the pending
         // indicator (and everything after) lands inside the well. Idempotent:
         // later rounds of the same turn reuse it.
-        this.#host.transcript.ensureGroup();
-        this.#host.transcript.showPending();
+        this.#host.transcript.runStarted();
+      },
+      onStreamEvent: (type) => {
+        this.#host.transcript.heard();
+        // The stream may stay open a while after the run it carried.
+        if (type === "RUN_FINISHED") {
+          this.#host.transcript.streamed();
+        }
       },
       onReasoningStart: () => {
-        // The model is thinking: swap the pending dots for a live thoughts
-        // region at the top of the turn's answer group.
-        this.#host.transcript.hidePending();
-        // A later round in the same turn finds the region already there, and
-        // restarts its clock and its live label.
+        // The model is thinking: a live thoughts region at the top of the
+        // turn's answer group. A later round in the same turn finds the region
+        // already there, and restarts its clock and its live label.
         this.#host.transcript.showThoughts().begin();
       },
       onReasoningDelta: (buffer) => {
@@ -312,15 +316,17 @@ export class RunHandlers {
         // Settle the header to how long it took, but leave the region expanded
         // until the answer text starts: it collapses on the first text delta.
         this.#host.transcript.settleThoughts();
+        this.#host.transcript.settling();
       },
       onTextDelta: (buffer) => {
-        this.#host.transcript.hidePending();
+        this.#host.transcript.streamed();
         // The answer has begun — fold the thoughts away so they don't crowd it.
         this.#host.transcript.collapseThoughts();
         this.#host.stream.queue(buffer);
         this.#host.stream.countDelta();
       },
       onTextEnd: (buffer, message, citations, metadata) => {
+        this.#host.transcript.settling();
         // A text message that carried no content is a declaration, not an
         // answer, and drawing one puts an empty bubble above every tool call.
         //
@@ -371,7 +377,6 @@ export class RunHandlers {
         this.#host.noteUnread(threadId);
       },
       onToolCall: (call) => {
-        this.#host.transcript.hidePending();
         // A call ends the reasoning before it, whether or not its end arrived,
         // and a turn of reasoning then calls has no text delta to settle it.
         this.#host.transcript.settleThoughts();
@@ -479,20 +484,6 @@ export class RunHandlers {
         this.#host.childSessions.attach(card, content);
         this.#host.transcript.markServerSettled(toolCallId);
         ledger.serverSettled.add(toolCallId);
-        // The card stops being the live thing the moment it settles, and the
-        // server goes straight back to the model with the result -- a wait with
-        // nothing on screen to own it, and the longest one in a run when the
-        // result is a large inlined attachment being re-sent with every request.
-        // The dots go back where ``onToolCall`` took them from, after the card,
-        // and whatever comes next clears them: reasoning, the first text delta,
-        // the round ending, or ``onSettled``'s terminal guarantee.
-        //
-        // Not the same case as the one ``ToolDispatch.execute`` refuses to show
-        // them for. That runs after the run has ended, so there is nothing left to
-        // clear them and they would hang -- which is what happened before 0.2.1
-        // and is why they were removed from here too. The terminal guarantee
-        // that shipped in the same release is what makes showing them safe now.
-        this.#host.transcript.showPending();
       },
       onTurnRefused: (content, attachments, mentions) => {
         // With its attachments: the tray let go of them with the send, so the
@@ -505,7 +496,6 @@ export class RunHandlers {
       onRunEnd: () => {
         // Per-round end; the button stays on Stop until the whole interaction
         // settles — the user must be able to cancel between tool rounds.
-        this.#host.transcript.hidePending();
         this.#host.stream.end();
       },
       onUsage: (usage) => {
@@ -514,7 +504,7 @@ export class RunHandlers {
       onError: (message, runError) => {
         ledger.announcedOutcome = true;
         this.#host.announcer.announce(this.#host.strings().announceFailed);
-        this.#host.transcript.hidePending();
+        this.#host.transcript.runEnded();
         const bubble = this.#failedBubble(message, runError);
         // A failure is the one message whose action row is only worth having
         // for Retry: there is nothing here worth copying and nothing to rate.
@@ -539,7 +529,6 @@ export class RunHandlers {
         // streamed and add a muted note instead of an error bubble.
         ledger.announcedOutcome = true;
         this.#host.announcer.announce(this.#host.strings().announceStopped);
-        this.#host.transcript.hidePending();
         this.#host.transcript.appendStoppedNote();
         this.#host.stream.end();
       },
@@ -552,7 +541,7 @@ export class RunHandlers {
         if (line !== null && ledger.outcome === "completed" && this.#host.showUsage()) {
           this.#host.transcript.appendUsageLine(line);
         }
-        this.#host.transcript.hidePending();
+        this.#host.transcript.runEnded();
         this.#host.setRunning(false);
         this.#host.stream.end();
         // A tool card still pending at settle would hang forever: a call Stop or

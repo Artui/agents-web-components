@@ -39,9 +39,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: listen for the event to tell the person, or to send them to sign in on a `401`. Nothing on the page
   changes without it:
   [Several agents under one provider](https://artui.github.io/agents-web-components/agents/#several-agents-under-one-provider).
+- **A run that has been silent for 30 seconds says *Still working*.** The words stand beside the dots at the foot of the
+  answer, with the part `pending-quiet`, and go at the next event. A connection that hung showed the dots alone for as
+  long as it hung. To end such a run instead, set `data-stall-seconds`, as before.
+
+  Host opt-in: none. **A translated host adds one string**: `stillWorking`. A loader of your own in the `pending` slot
+  replaces the line along with the dots, so it is not shown there.
+- **`AgUiClientHandlers.onStreamEvent`, called for every event of a run's stream with its type.** It is for a host that
+  drives `AgUiClient` itself: a call's streaming arguments reach no other handler.
+
+  Host opt-in: none. The handler is optional, and a table without it works as before.
 
 ### Fixed
 
+- **Something at the foot of the answer moves for as long as a run goes on.** The dots left at the first word of an answer
+  and came back only after a tool's result, so an agent that wrote a sentence and then a long tool call looked finished
+  until the call was complete. The same happened after a skill was loaded and after the reasoning ended. The dots now
+  show whenever the run is going and nothing at the foot of the answer moves, reasoning that starts again at the top of
+  the answer included. They stay below an activity, a notice or a card drawn while they show, and are gone while a
+  confirmation waits for you.
+
+  Host opt-in: none.
 - **The inbox no longer says *Nothing needs you* before it was read, or when it could not be.** `<ag-ui-inbox>` showed
   its empty text while the first read was out, and for good when the server answered 500, so an approval could be
   missed. It now says that it is checking, or that it could not check, with a *Try again* button. Rows already on
