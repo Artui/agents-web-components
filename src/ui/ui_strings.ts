@@ -96,7 +96,8 @@ export interface UiStrings extends ConnectorsStrings {
   thoughtFor: string;
   /** The notice under a run that used all the tool rounds it may. Token: `{n}` (the limit). */
   roundLimitReached: string;
-  /** The button in that notice, which starts the next run from the results already there. */
+  /** The button in that notice, which starts the next run from the results already there,
+   * and the one under that run if it fails. */
   continueRun: string;
   /** The muted note after a cancelled run. */
   stopped: string;
