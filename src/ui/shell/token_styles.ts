@@ -181,6 +181,9 @@ export const TOKEN_STYLES: string = `
   --_disclosure-collapsed: var(--ag-ui-disclosure-collapsed, "▸");
   --_disclosure-expanded: var(--ag-ui-disclosure-expanded, "▾");
   --_tool-spin-duration: var(--ag-ui-tool-spin-duration, 0.7s);
+  /* A switch, as above: unset, each spinner is its own size, most often that of its text. */
+  --_spinner-size-set: var(--ag-ui-spinner-size);
+  --_disabled-opacity: var(--ag-ui-disabled-opacity, 0.5);
 
   /* Answer well (opt-in via data-answer-well) — boxes a whole assistant turn. */
   --_well-bg: var(--ag-ui-well-bg, transparent);

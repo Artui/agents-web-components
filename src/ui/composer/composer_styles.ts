@@ -86,7 +86,7 @@ export const COMPOSER_STYLES: string = `
 .attach-btn:disabled,
 .voice-btn:disabled {
   cursor: default;
-  opacity: 0.6;
+  opacity: var(--_disabled-opacity);
 }
 
 /* The same trap the attachment tray carries a note about, two rules along: an
@@ -163,7 +163,7 @@ export const COMPOSER_STYLES: string = `
 }
 
 .send:disabled {
-  opacity: 0.5;
+  opacity: var(--_disabled-opacity);
   cursor: default;
   transform: none;
 }

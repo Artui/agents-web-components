@@ -321,7 +321,7 @@ describe("Stop keeps the keyboard's place (real browser)", () => {
 
       expect(focused(live.el)).toBe(button);
       expect(button.getAttribute("aria-disabled")).toBe("true");
-      expect(getComputedStyle(button).opacity).toBe("0.6");
+      expect(getComputedStyle(button).opacity).toBe("0.5");
       expect(getComputedStyle(button).cursor).toBe("default");
 
       answer(refused("notLiveHere"));

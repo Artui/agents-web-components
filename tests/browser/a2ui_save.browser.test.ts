@@ -74,6 +74,8 @@ interface Setup {
   readonly height?: number;
   /** Leaves a save unanswered, so the line that says it is under way stays up. */
   readonly unanswered?: boolean;
+  /** How long the list of what may be saved takes. */
+  readonly checking?: Promise<void>;
   readonly attributes?: Record<string, string>;
 }
 
@@ -84,6 +86,7 @@ async function drawn({
   width = 375,
   height = 640,
   unanswered = false,
+  checking,
   attributes = {},
 }: Setup = {}) {
   const posts: { body: Record<string, unknown>; headers: Headers }[] = [];
@@ -92,6 +95,7 @@ async function drawn({
       return new Response("{}", { status: 404 });
     }
     if (init.method === "GET") {
+      await checking;
       return new Response(JSON.stringify({ widgets: [], modes }));
     }
     posts.push({ body: JSON.parse(String(init.body)), headers: new Headers(init.headers) });
@@ -445,6 +449,62 @@ describe("saving a surface from the chat", () => {
       expect(find("-form").getBoundingClientRect().height).toBeGreaterThan(transcript.clientHeight);
       expect(shown(root, find("-input"))).toBe(true);
       expect(el.shadowRoot?.activeElement).toBe(find("-input"));
+    });
+  });
+
+  describe("while it works", () => {
+    const turning = (place: HTMLElement) =>
+      place.getAnimations({ subtree: true }).map((animation) => animation.playState);
+
+    it("says what it checks beside a turning spinner, once that takes a moment", async () => {
+      let answer: () => void = () => {};
+      const { find, finish, lines } = await drawn({
+        checking: new Promise((resolve) => {
+          answer = resolve;
+        }),
+      });
+      await finish();
+      await userEvent.click(find("-button"));
+      expect(find("-status").childElementCount).toBe(0);
+      await vi.waitUntil(() => lines().length > 0);
+      expect(lines()).toEqual(["Checking what can be saved..."]);
+      expect(turning(find("-status"))).toEqual(["running"]);
+      answer();
+      await vi.waitUntil(() => find("-form") !== null);
+      expect(find("-status").childElementCount).toBe(0);
+    });
+
+    it("draws no line for a check that is answered at once", async () => {
+      const { find, finish, open } = await drawn();
+      await finish();
+      const seen: string[] = [];
+      new MutationObserver(() => seen.push(find("-status").textContent ?? "")).observe(
+        find("-status"),
+        { childList: true },
+      );
+      await open();
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(seen.filter((text) => text !== "")).toEqual([]);
+    });
+
+    it("turns a spinner in its line and in Save, which keeps its width and focus and posts once", async () => {
+      const { root, find, finish, open, posts, lines } = await drawn({ unanswered: true });
+      await finish();
+      await open();
+      const save = find("-submit");
+      const width = save.offsetWidth;
+      await userEvent.click(save);
+      expect(lines()).toEqual(["Saving. This can take up to a minute."]);
+      expect(turning(find("-status"))).toEqual(["running"]);
+      expect(turning(save)).toEqual(["running"]);
+      expect([save.getAttribute("aria-busy"), save.textContent]).toEqual(["true", "Save"]);
+      expect(save.offsetWidth).toBe(width);
+      expect(getComputedStyle(save).opacity).toBe("1");
+      // By force, as the driver waits for a button that is not aria-disabled.
+      await userEvent.click(save, { force: true });
+      await userEvent.keyboard("{Enter}");
+      expect(root.activeElement).toBe(save);
+      expect(posts).toHaveLength(1);
     });
   });
 

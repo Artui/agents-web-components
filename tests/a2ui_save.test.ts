@@ -431,7 +431,8 @@ describe("opening the form", () => {
           }),
       ];
     });
-    expect(status()).toBe("Checking what can be saved...");
+    expect(status()).toBe("");
+    await vi.waitFor(() => expect(status()).toBe("Checking what can be saved..."));
     expect(document.activeElement).toBe(must("-button"));
     await open();
     await open();

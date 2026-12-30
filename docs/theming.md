@@ -313,7 +313,7 @@ in every theme, says with the reader's system colours what it otherwise says wit
   `--ag-ui-chart-*` tokens included, as its line, bar or point does.
 - **A question an editor asks**, such as the one before a connector is removed, has a line around it.
 - **The mark of a tool call, and of a folded group of them**, is in `CanvasText`: its icon, the dot of one that
-  waits for you, the chevron. A spinner keeps the gap that tells it from a ring.
+  waits for you, the chevron. A spinner, there and wherever else one turns, keeps the gap that tells it from a ring.
 - **A conversation's mark** keeps its shape, a ring or a dot. *Running* and *unread* are in `Highlight`,
   *waiting* and *failed* in `CanvasText`.
 
@@ -908,6 +908,7 @@ component sets, so a new one cannot ship undocumented.
 | Header buttons | `header-button` on each, plus `skills-button` (with `data-skill-editor-button`), `routines-button` (with `data-routines-url`), `connectors-button` (with `data-connectors-url`; in the More menu unless `data-connectors-button`), `history-button`, `checkpoints-button`, `new-button`, `maximize-button`, `collapse-button`, `theme-toggle` (its mark's holder is `theme-icon`), `more-button` (only while the row has moved a control into its menu, or the menu holds Make this a routine), `make-routine-button` (in the menu, with `data-routines-url` and a prompt on screen); `header-menu` on the [More menu](header-and-panel.md#the-header-row-and-its-more-menu) |
 | [Bottom sheet](#bottom-sheet) | `sheet-handle` (the drag handle, the panel's first child, above the header), `backdrop` (behind the sheet at a dimmed detent), `sheet-strip`, `sheet-strip-title`, `sheet-strip-badge`, `sheet-strip-history` (the [peek strip](#the-peek-strip)) |
 | Collapsed widget | `launcher`, `launcher-icon`, `launcher-badge`, `rail-label`, `bar` (the [bottom bar](header-and-panel.md#collapsing-to-a-bottom-bar)'s wrapper, around the launcher), `bar-place` (the place beside the bar's title, plus `bar-place-withheld` while the user withholds it; its text carries `place-label` and `place-detail`), `bar-history` |
+| Spinner | `spinner`, [beside a line that says what is under way and in a button that is working](#the-spinner), in the chat and in the elements beside it |
 | Answers | `answer` (the per-turn group), `message` (plus `message-user`, `message-assistant`, and `message-failed` on the bubble of a failed run, whose icon is `message-failed-icon`), `code-copy` (the Copy button on a code block, plus `code-copy-copied` or `code-copy-failed` for a moment after a press), `enqueued-messages` and `enqueued-messages-note` (what a run took in mid-turn, and the caption of the user's lines in it), `mention` (each mention in a sent message, semibold), `model-file` (a [file the model made](server-pushed-ui.md#files-the-model-makes)) with `model-file-image`, `model-file-row`, `model-file-name`, `model-file-size` and `model-file-download`, `citations` (the collapsed sources list under an answer that cites them) and in it `citations-summary` (the line that opens it), `citations-list`, `citation` (one numbered entry), `citation-quote` (the cited words of the answer, plus `citation-quote-content` or, for a citation marker, `citation-quote-marker`), `citation-source`, `citation-title` (a link when the source has one, so `:any-link` matches it) and `citation-excerpt`, `answered-by-model` (the line naming the model a fallback answer came from), `avatar` (plus `avatar-user`, `avatar-assistant`; the copy of a slotted avatar before each message), `message-footer` (under a finished answer, after its action row, holding the two below), `answer-note` (the `data-answer-note` line) |
 | Reasoning | `thoughts`, `thoughts-toggle`, `thoughts-body`, `thoughts-label` |
 | Follow-up suggestions | `suggestions`, `suggestion-chip` |
@@ -1218,6 +1219,28 @@ change, nothing travels. Set `--ag-ui-motion: 0s` to switch the animation off ou
 
 The [bottom sheet](#bottom-sheet) settles between detents on the same duration. While it is
 being dragged it follows the finger with no transition.
+
+### The spinner
+
+A wait that has no other mark is a line of text with a small ring turning before it: checking what
+can be saved as a widget, saving it, and a connector's sign-in, whose ring is larger. A button that is
+working has the ring before its label. It is one part, `spinner`, in every element that draws one, and two variables:
+
+```css
+ag-ui-chat, ag-ui-connectors {
+  --ag-ui-spinner-size: 14px;          /* unset, that of the text beside it, and 24px for a sign-in */
+  --ag-ui-tool-spin-duration: 1.2s;    /* one turn, a tool card's icon included */
+}
+ag-ui-chat::part(spinner) { border-top-color: crimson; } /* the part of the ring that turns */
+```
+
+In a button it grows no larger than the label. To have the words alone, set
+`--ag-ui-spinner-size: 0px`, with the unit. Under `prefers-reduced-motion: reduce` the ring stands still.
+
+### Disabled controls
+
+A button, a field or a set of fields that cannot be used is drawn at `--ag-ui-disabled-opacity`, `0.5`
+unless you set it. A button that is working keeps its full ink.
 
 ## Voice input
 

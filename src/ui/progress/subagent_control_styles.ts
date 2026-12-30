@@ -124,7 +124,7 @@ ${THEME_HOST.named} .subagent-steer[aria-expanded="true"] {
 .subagent-reply-send:disabled,
 .tool-group-stop[aria-disabled="true"] {
   cursor: default;
-  opacity: 0.6;
+  opacity: var(--_disabled-opacity);
 }
 
 .subagent-steer[hidden],

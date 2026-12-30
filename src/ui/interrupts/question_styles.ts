@@ -56,7 +56,7 @@ export const QUESTION_STYLES: string = `
 }
 
 .question-input:disabled {
-  opacity: 0.6;
+  opacity: var(--_disabled-opacity);
 }
 
 .question-actions {

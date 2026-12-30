@@ -362,6 +362,15 @@ function mount(pathname, restart) {
     },
     { signal },
   );
+  $("a2ui-slow").addEventListener(
+    "change",
+    (event) => {
+      const { "x-demo-slow": _, ...headers } = chat.headers;
+      chat.headers = event.target.checked ? { ...headers, "x-demo-slow": "1" } : headers;
+    },
+    { signal },
+  );
+  $("a2ui-slow").checked = false;
   // registerA2ui is called once for a chat, so the box mounts another.
   const blockRemoteImages = on("a2ui") && sessionStorage.getItem("demo:a2ui-block-images") === "1";
   $("a2ui-block-images").checked = blockRemoteImages;

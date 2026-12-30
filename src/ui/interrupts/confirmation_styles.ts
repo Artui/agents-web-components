@@ -76,7 +76,7 @@ export const CONFIRMATION_STYLES: string = `
 
 :is(.approval, .confirm, .question) .skill-editor-btn:disabled {
   cursor: default;
-  opacity: 0.6;
+  opacity: var(--_disabled-opacity);
 }
 
 /* The ones that answer. */
