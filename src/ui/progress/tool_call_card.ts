@@ -474,6 +474,22 @@ export class ToolCallCard {
     this.#decision.after(mark);
   }
 
+  /**
+   * Say that a stopped run is waiting for this call's handler, until the call
+   * settles. `data-stopping` is what the folded step row reads.
+   */
+  sayStopping(): void {
+    if (this.#settled) {
+      return;
+    }
+    const line = document.createElement("div");
+    line.className = "tool-call-stopping";
+    line.setAttribute("part", "tool-card-stopping");
+    line.textContent = this.#strings.toolStopping;
+    this.subagentSlot.before(line);
+    this.element.setAttribute("data-stopping", "");
+  }
+
   /** Whether {@link settle} has already run (so a terminal sweep can skip it). */
   get settled(): boolean {
     return this.#settled;
@@ -499,6 +515,8 @@ export class ToolCallCard {
     }
     this.#settled = true;
     this.#setStatus(status);
+    this.element.querySelector(":scope > .tool-call-stopping")?.remove();
+    this.element.removeAttribute("data-stopping");
     this.#markAnsweredBy(answeredBy);
     if (text.trim() === "") {
       return;

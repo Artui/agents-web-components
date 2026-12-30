@@ -180,6 +180,24 @@ export const COMPOSER_STYLES: string = `
   display: none;
 }
 
+/* Stop while it waits for a page tool: the circle keeps its size, and the
+   shared button's ring stands in the middle of it where the glyph was. The
+   padding and the ring's place undo what that button does for a label. */
+.send.busy-button {
+  padding: 0;
+  transform: none;
+}
+
+.send.busy-button .send-stop {
+  display: none;
+}
+
+.send.busy-button > .busy-spinner {
+  position: static;
+  margin: 0;
+  font-size: var(--_glyph-size);
+}
+
 /* Glyphs — one class, painted from the button's own colour so every state
    (hover, recording, running) carries the icon with it. */
 .glyph {

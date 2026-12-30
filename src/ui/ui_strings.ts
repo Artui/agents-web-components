@@ -208,6 +208,8 @@ export interface UiStrings extends ConnectorsStrings {
    * panel's Stop, and the name of the folded row's for an unnamed sub-agent.
    */
   stop: string;
+  /** The composer's Stop, and what is announced, from a press that has to wait for a page tool's handler. */
+  stopping: string;
   /** Length counter shown near the composer's `maxlength`. Tokens: `{count}`, `{max}`. */
   composerCount: string;
   /** Composer hint when a message over `maxlength` was sent. Token: `{max}`. */
@@ -262,6 +264,8 @@ export interface UiStrings extends ConnectorsStrings {
   toolDeclined: string;
   /** Status pill on a call that ended without a result nobody refused. */
   toolInterrupted: string;
+  /** On a tool card, and on its folded row, while a stopped run waits for the call's handler. */
+  toolStopping: string;
   /** Accessible label on the panel resize handle. */
   resizePanel: string;
   /** Accessible label on the bottom sheet's handle, which steps between its heights. */
@@ -948,6 +952,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   inputPlaceholder: "Ask anything…",
   send: "Send",
   stop: "Stop",
+  stopping: "Stopping",
   composerCount: "{count} / {max}",
   composerTooLong: "Shorten the message to {max} characters to send it.",
   attachFiles: "Attach files",
@@ -973,6 +978,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   toolError: "⚠ error",
   toolDeclined: "⊘ declined",
   toolInterrupted: "◌ not finished",
+  toolStopping: "Finishing its last step",
   resizePanel: "Resize the chat panel",
   sheetHandle: "Resize panel",
   decisionApproved: "approved by you",

@@ -196,6 +196,12 @@ export const TOOL_STEP_STYLES: string = `
   color: var(--_muted);
 }
 
+/* Beside the head rather than in it, so a one-step group, which hides the
+   head, and every card mode still show it. */
+.tool-call-stopping {
+  color: var(--_muted);
+}
+
 .tool-call-args,
 .tool-call-result {
   margin: 0;

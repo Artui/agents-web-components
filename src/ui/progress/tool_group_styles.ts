@@ -132,10 +132,11 @@ ${GROUPED} .tool-group-note::before {
   margin: 0 6px 0 2px;
 }
 
-/* The pre-approved count belongs to the folded row: opened, each card says it.
-   A meta holding nothing else goes with it, or its gap would stay. */
-${GROUPED} .tool-group[data-open="true"] .tool-group-note--pre-approved,
-${GROUPED} .tool-group[data-open="true"] .tool-group-meta:has(> .tool-group-note--pre-approved:only-child) {
+/* The pre-approved count and the stopping note belong to the folded row:
+   opened, each card says it. A meta holding nothing else goes with them, or
+   its gap would stay. */
+${GROUPED} .tool-group[data-open="true"] :is(.tool-group-note--pre-approved, .tool-group-note--stopping),
+${GROUPED} .tool-group[data-open="true"] .tool-group-meta:not(:has(> :not(.tool-group-note--pre-approved, .tool-group-note--stopping))) {
   display: none;
 }
 

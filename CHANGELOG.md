@@ -106,6 +106,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   now `HighlightText` on `Highlight`, turned round under the pointer, and its spinner keeps its gap there.
 
   Host opt-in: none.
+- **Stop answers at once while a page tool is still finishing.** A handler cannot be interrupted, so the run ends only
+  when it returns, and until then the button read *Stop* and the card spun. At the press the button now reads
+  *Stopping* to a screen reader and as its tooltip, shows a spinner and cannot be pressed again, and the card, or its
+  folded row, says *Finishing its last step*. A run with no page tool running stops as before.
+
+  Host opt-in: none. **A translated host adds two strings**: `stopping` and `toolStopping`. The new part is
+  `tool-card-stopping`.
 
 ## [0.83.0] — 2026-12-30
 

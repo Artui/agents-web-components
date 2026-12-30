@@ -55,6 +55,7 @@ import { resolvePageMapHandle } from "../tools/resolve_page_map_handle.js";
 import { type RouteMap } from "../tools/route_map.js";
 import { ToolCatalog } from "../tools/tool_catalog.js";
 import { ToolDispatch } from "../tools/tool_dispatch.js";
+import { BusyButton } from "../ui/busy/busy_button.js";
 import type { ChartSpec } from "../ui/charts/chart_block.js";
 import type { ChartDrawer } from "../ui/charts/chart_drawer.js";
 import { chartSpecFrom } from "../ui/charts/chart_spec_from.js";
@@ -100,6 +101,7 @@ import { ChildSessions } from "../ui/progress/child_sessions.js";
 import { DeferredSubAgents } from "../ui/progress/deferred_subagents.js";
 import { RunAnnouncer } from "../ui/progress/run_announcer.js";
 import { renderRunNotice } from "../ui/progress/run_notice.js";
+import type { ToolCallCard } from "../ui/progress/tool_call_card.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
 import { type ToolDisplayMode, type ToolPayloadFormatter } from "../ui/progress/tool_call_card.js";
 import type { RoutinesPanel } from "../ui/routines/routines_panel.js";
@@ -136,7 +138,9 @@ import {
   AgUiClient,
   type AgUiClientHandlers,
   type AgUiRunRequest,
+  type AgUiToolCall,
   type InterruptResponse,
+  type ToolExecution,
 } from "./agui_client.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
 import { type AttachmentRef } from "./attachment.js";
@@ -869,6 +873,10 @@ export class AgUiChat extends HTMLElement {
   readonly #messages: HTMLDivElement;
   readonly #input: HTMLTextAreaElement;
   readonly #send: HTMLButtonElement;
+  /** {@link #send} as a Stop that is waiting for a page tool to return. */
+  readonly #stopButton: BusyButton;
+  /** The cards whose call is being executed, which is what a Stop may have to wait for. */
+  readonly #executing = new Set<ToolCallCard>();
   readonly #title: HTMLSpanElement;
   readonly #skillsMenu: SkillsMenu;
   readonly #drawer: ThreadDrawer;
@@ -1343,6 +1351,8 @@ export class AgUiChat extends HTMLElement {
     this.#messages = document.createElement("div");
     this.#input = document.createElement("textarea");
     this.#send = document.createElement("button");
+    // Before the composer adds its own listener, so a press while busy never reaches it.
+    this.#stopButton = new BusyButton(this.#send);
     this.#title = document.createElement("span");
     this.#composerHint = document.createElement("div");
     this.#composerCounter = document.createElement("span");
@@ -5650,6 +5660,46 @@ export class AgUiChat extends HTMLElement {
       void runs.cancel(this.#history.threadId);
     }
     this.#cancelRun();
+    // A task later, by which time whatever answers to a Stop, such as an open
+    // question or confirmation, has returned: what is left is a page handler,
+    // which cannot be interrupted. A run that stops at once shows nothing.
+    setTimeout(() => this.#sayStopping());
+  }
+
+  /**
+   * Execute a call, holding its card meanwhile. Read before the dispatch lets
+   * go of it, and `undefined` for a call that draws none, such as a skill load.
+   * The dispatch's own promise is returned, so the run takes no more turns of
+   * the microtask queue than it did.
+   */
+  #executeTool(call: AgUiToolCall): Promise<ToolExecution | null> {
+    const card = this.#transcript.card(call.id);
+    const executed = this.#dispatch.execute(call);
+    if (card !== undefined) {
+      this.#executing.add(card);
+      const forget = (): void => void this.#executing.delete(card);
+      void executed.then(forget, forget);
+    }
+    return executed;
+  }
+
+  /**
+   * Say that a run asked to stop is finishing a step: on the Stop button, on
+   * each card still running one, and once to a screen reader. A card of a
+   * conversation since left is off the page, and is not waited for.
+   */
+  #sayStopping(): void {
+    const cards = [...this.#executing].filter((card) => card.element.isConnected);
+    if (this.#stopButton.busy || cards.length === 0) {
+      return;
+    }
+    for (const card of cards) {
+      card.sayStopping();
+    }
+    this.#send.title = this.#strings.stopping;
+    this.#send.setAttribute("aria-label", this.#strings.stopping);
+    this.#stopButton.busy = true;
+    this.#announcer.announce(this.#strings.stopping);
   }
 
   /**
@@ -5941,6 +5991,10 @@ export class AgUiChat extends HTMLElement {
   #showRunning(running: boolean): void {
     this.#running = running;
     this.#syncMakeRoutine();
+    // The run a Stop was waiting for has ended, or given way to another one.
+    if (this.#stopButton.busy) {
+      this.#stopButton.busy = false;
+    }
     const label = running ? this.#strings.stop : this.#strings.send;
     this.#send.title = label;
     this.#send.setAttribute("aria-label", label);
@@ -6500,7 +6554,7 @@ export class AgUiChat extends HTMLElement {
         return this.#tools.advertise();
       },
       getContext: () => this.#dispatch.buildContext(),
-      executeTool: (call) => this.#dispatch.execute(call),
+      executeTool: (call) => this.#executeTool(call),
       resolveInterrupts: (interrupts) => {
         approval.offered = true;
         approval.calls = interrupts.flatMap(({ toolCallId }) => toolCallId ?? []);

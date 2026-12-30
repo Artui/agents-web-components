@@ -46,6 +46,7 @@ interface Step {
 /**
  * The attributes the row is drawn from: each card's `data-status`, its
  * `data-asking` while a question or a confirmation is open on it, its
+ * `data-stopping` while a stopped run waits for it, its
  * `data-has-result` once a result with text arrived, `data-decision` or
  * `data-answered-by` once the card records who let the call through, and the
  * `data-phase`, `data-agent`, `data-answerable`, `data-stop` and
@@ -55,6 +56,7 @@ interface Step {
 const WATCHED_ATTRIBUTES: readonly string[] = [
   "data-status",
   "data-asking",
+  "data-stopping",
   "data-has-result",
   "data-decision",
   "data-answered-by",
@@ -500,6 +502,12 @@ export class ToolStepGroup {
       notes.push(fillUiString(strings.toolGroupDeclined, { count: declined }));
     }
     const elements = notes.map((text) => this.#note(text));
+    // Of the folded row alone, as the pre-approved count is: opened, the card says it.
+    if (steps.some((step) => step.element.hasAttribute("data-stopping"))) {
+      const note = this.#note(strings.toolStopping);
+      note.classList.add("tool-group-note--stopping");
+      elements.push(note);
+    }
     // A suffix of the folded row alone: an opened group shows the note on each
     // card, so the CSS drops this one while the group is open.
     const preApproved = steps.filter((step) =>

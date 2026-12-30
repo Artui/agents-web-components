@@ -94,6 +94,11 @@ AG-UI has no server-side cancel route: cancelling **aborts the streaming request
 - Partial assistant text already streamed **stays in the transcript** and is persisted via
   `onPersist`, so a reload shows the truncated exchange. A muted **"⏹ Stopped"** note is appended
   (`.stopped-note`) — a deliberate stop is not an error, so no bubble.
+- A frontend tool's handler cannot be interrupted, so a run stopped while one is running ends when
+  it returns. From the press until then the composer's button is **Stopping** (its accessible name
+  and tooltip, `aria-busy` and `aria-disabled`, with the spinner in place of the glyph) and is
+  announced once, and the call's card says *Finishing its last step* (part `tool-card-stopping`), as
+  does its folded row. A run with no handler running stops at once and shows none of this.
 - The run loop stops: tool calls collected before the abort are **not executed**, and no further
   round starts. A frontend tool handler already running completes and its result is kept, but it
   doesn't trigger a re-run, and the calls after it in the same round do not start. Each call that
