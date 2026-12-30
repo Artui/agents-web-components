@@ -986,6 +986,9 @@ export class AgUiChat extends HTMLElement {
     this.#syncMaximizeControl();
     this.#stampCollapseTarget();
     this.#syncSheet();
+    // The query answers after the resize event, and a size the host set is the same on
+    // both sides of the breakpoint, so nothing else places the panel by the rules it has now.
+    this.#onViewportResize();
   });
   /** The phone panel as a bottom sheet, rebuilt with the chrome on every connect. */
   #sheet: {
@@ -1901,6 +1904,11 @@ export class AgUiChat extends HTMLElement {
       this.#stampCollapseTarget();
       this.#syncDock();
       this.#syncSheet();
+      // The dock sync places a docked panel. A corner one leaves the phone layout or enters
+      // it here as it does at the breakpoint.
+      if (name === "data-small-viewport") {
+        this.#onViewportResize();
+      }
       return;
     }
     // collapse-to changes the surface the way placement does -- a docked panel
