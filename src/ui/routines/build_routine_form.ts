@@ -1,4 +1,5 @@
 import { fillUiString } from "../fill_ui_string.js";
+import { nameState } from "../name_state.js";
 import { nearestLocale } from "../nearest_locale.js";
 import { prettifyToolName } from "../progress/prettify_tool_name.js";
 import { editorButton } from "../skill_editor/editor_button.js";
@@ -15,8 +16,15 @@ export interface RoutineForm {
   readonly form: HTMLFormElement;
   /** The draft the fields hold, every granted destructive tool named as confirmed. */
   read(): RoutineDraft;
-  /** Show a refusal above the fields, in the server's words. */
-  showError(message: string): void;
+  /** Show a refusal under the field it names, or above the fields when it names none the form has. */
+  showError(message: string, field: string | null): void;
+}
+
+/** Where a refusal that names one field is shown. */
+interface RefusedField {
+  readonly line: HTMLElement;
+  /** The control to correct, focused; `null` when the field shows none. */
+  readonly control: () => HTMLElement | null;
 }
 
 /**
@@ -51,6 +59,14 @@ export function buildRoutineForm(
   formError.setAttribute("role", "alert");
   formError.hidden = true;
 
+  const refusedFields = new Map<string, RefusedField>();
+  const errorLine = (key: string, control: RefusedField["control"]): HTMLElement => {
+    const line = partElement("div", "skill-field-error", "editor-error routine-field-error");
+    line.setAttribute("role", "alert");
+    line.hidden = true;
+    refusedFields.set(key, { line, control });
+    return line;
+  };
   const hintLine = (text: string): HTMLElement =>
     partElement("div", "skill-field-hint", "editor-hint routine-field-hint", text);
   const field = (
@@ -66,7 +82,11 @@ export function buildRoutineForm(
     const caption = fieldLabel("label", label);
     control.id = `routine-field-${key}`;
     caption.htmlFor = control.id;
-    wrap.append(caption, shown);
+    // A control the host plugged into the slot is the one on screen.
+    const plugged = (): Element | undefined =>
+      shown instanceof HTMLSlotElement ? shown.assignedElements()[0] : undefined;
+    const error = errorLine(key, () => (plugged() as HTMLElement | undefined) ?? control);
+    wrap.append(caption, shown, error);
     if (hint !== undefined) {
       wrap.append(hintLine(hint));
     }
@@ -162,6 +182,7 @@ export function buildRoutineForm(
     kinds,
     weeklyPart,
     intervalPart,
+    errorLine("schedule", () => (weekly.checked ? (dayBoxes[0] as HTMLElement) : every)),
     field("timezone", strings.routineTimezone, zone.input, undefined, timezone.slot),
   );
   function syncKind(): void {
@@ -196,6 +217,11 @@ export function buildRoutineForm(
   for (const tool of tools) {
     grant.append(toolRow(tool, granted, confirmed, strings));
   }
+  grant.append(
+    errorLine("preapprovedTools", () => grant.querySelector<HTMLElement>("input[type=checkbox]")),
+  );
+  // The controls a refusal marks; a day or a tool is one of several, so none of them is.
+  const marked: readonly HTMLElement[] = [name, prompt, every, zone.input];
 
   form.append(
     formError,
@@ -227,10 +253,29 @@ export function buildRoutineForm(
           .map((tool) => tool.name),
       };
     },
-    showError: (message) => {
-      formError.textContent = message;
-      formError.hidden = false;
-      formError.scrollIntoView({ block: "nearest" });
+    showError: (message, named) => {
+      // The names to confirm are the granted tools, so the form shows both in one place.
+      const key = named === "confirmDestructive" ? "preapprovedTools" : named;
+      const refused = key === null ? undefined : refusedFields.get(key);
+      const control = refused?.control() ?? null;
+      for (const { line } of refusedFields.values()) {
+        line.hidden = true;
+      }
+      for (const each of marked) {
+        const invalid = each === control;
+        if (invalid) {
+          each.setAttribute("aria-invalid", "true");
+        } else {
+          each.removeAttribute("aria-invalid");
+        }
+        nameState(each, "routine-input-invalid", invalid);
+      }
+      formError.hidden = refused !== undefined;
+      const line = refused?.line ?? formError;
+      line.textContent = message;
+      line.hidden = false;
+      control?.focus();
+      line.scrollIntoView({ block: "nearest" });
     },
   };
 }

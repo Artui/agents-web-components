@@ -13,7 +13,7 @@ describe("the editor views' own defaults", () => {
     const keys = Object.keys(defaults);
     expect(keys.length).toBeGreaterThan(20);
     for (const key of keys) {
-      expect([key, defaults[key as keyof typeof defaults]]).toEqual([
+      expect([key, (defaults as Readonly<Record<string, unknown>>)[key]]).toEqual([
         key,
         DEFAULT_UI_STRINGS[key as keyof typeof DEFAULT_UI_STRINGS],
       ]);

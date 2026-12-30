@@ -52,6 +52,10 @@ button.routine-last {
   cursor: pointer;
 }
 
+.routine-last[data-failed] {
+  color: var(--_danger-text);
+}
+
 @media (pointer: coarse) {
   button.routine-last {
     min-height: var(--_control-size-sm);
@@ -139,6 +143,11 @@ button.routine-last {
 .routine-form select,
 .routine-form input[type="number"] {
   max-width: 12em;
+}
+
+/* A refused field; the form is there for weight, over the line the field has at rest. */
+.routine-form .skill-field [aria-invalid="true"] {
+  border-color: var(--_danger);
 }
 
 /* The time is two selects drawn by the panel's tokens, not the browser's

@@ -234,6 +234,79 @@ describe("routines (real browser)", () => {
     },
   );
 
+  it.each([
+    ["light", "BUTTON"],
+    ["light", "SPAN"],
+    ["dark", "BUTTON"],
+    ["dark", "SPAN"],
+  ])("draws a failed last run in the danger colour, %s, as a %s", async (theme, tag) => {
+    const list = recorded.answers.list.body;
+    const routines = list.routines.map((one) => ({ ...one, canOpenThread: tag === "BUTTON" }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const runs = String(url).endsWith("/1/runs/")
+          ? recorded.answers.runsFailed.body
+          : recorded.answers.runsFinished.body;
+        const body = String(url).endsWith("/runs/") ? runs : { ...list, routines };
+        return new Response(JSON.stringify(body), {
+          headers: { "content-type": "application/json" },
+        });
+      }),
+    );
+    const el = mount("375px");
+    el.setAttribute("theme", theme);
+    await settle();
+    part(el, ".header-btn--routines").click();
+    await expect
+      .poll(() => all(el, ".routine-last").map((last) => last.textContent))
+      .toEqual(["Failed", "Finished"]);
+    const [failed, finished] = all(el, ".routine-last") as [HTMLElement, HTMLElement];
+    expect(failed.tagName).toBe(tag);
+    const danger = document.createElement("span");
+    danger.style.color = "var(--_danger-text)";
+    failed.after(danger);
+    const drawn = getComputedStyle(failed).color;
+    expect(bytes(drawn)).toEqual(bytes(getComputedStyle(danger).color));
+    expect(bytes(drawn)).not.toEqual(bytes(getComputedStyle(finished).color));
+    // The host's own danger colour reaches it too.
+    el.style.setProperty("--ag-ui-danger", "rgb(1, 2, 3)");
+    el.setAttribute("theme", "light");
+    expect(bytes(getComputedStyle(failed).color)).toEqual([1, 2, 3, 255]);
+  });
+
+  it("keeps Waiting for an answer and its time inside the row at 375px", async () => {
+    const [waiting] = recorded.answers.runsWaiting.body.runs;
+    const runs = [{ ...waiting, startedAt: "2026-12-18T07:00:00+00:00" }];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const body = String(url).endsWith("/runs/")
+          ? { runs }
+          : { ...recorded.answers.list.body, canDelete: true };
+        return new Response(JSON.stringify(body), {
+          headers: { "content-type": "application/json" },
+        });
+      }),
+    );
+    const el = mount("375px");
+    await settle();
+    part(el, ".header-btn--routines").click();
+    await expect
+      .poll(() => all(el, ".routine-last")[0]?.textContent)
+      .toMatch(/^Waiting for an answer, /);
+    const last = part(el, ".routine-last");
+    const row = part(el, ".routine-row").getBoundingClientRect();
+    expect(inside(last.getBoundingClientRect(), row)).toBe(true);
+    // The words and the time share one line.
+    const words = document.createRange();
+    words.selectNodeContents(last);
+    expect(words.getClientRects()).toHaveLength(1);
+    for (const control of all(el, ".routine-row:first-child .routine-buttons button")) {
+      expect(inside(control.getBoundingClientRect(), row)).toBe(true);
+    }
+  });
+
   it("keeps a row with nothing to say about its last run on one line at a wide panel", async () => {
     vi.stubGlobal(
       "fetch",
@@ -386,6 +459,62 @@ describe("routines (real browser)", () => {
         ).toBe(true);
       }
       expect(theme.includes("dark") ? "dark" : "light").toBe(panel.colorScheme);
+    },
+  );
+
+  it.each([
+    ["nameTooLong", "[part~='routine-name-input']", "375px", "light"],
+    ["nameTooLong", "[part~='routine-name-input']", "240px", "dark"],
+    ["nameTooLong", "[part~='routine-name-input']", "375px", "ledger"],
+    ["nameTooLong", "[part~='routine-name-input']", "375px", "code"],
+    ["badSchedule", ".routine-weekly", "375px", "light"],
+    ["badSchedule", ".routine-weekly", "240px", "dark"],
+    ["toolUnknown", ".routine-tool:nth-last-child(2)", "375px", "light"],
+  ] as const)(
+    "shows the refusal %s right under %s, inside the form, at %s in %s",
+    async (key, above, width, theme) => {
+      const { status, body } = recorded.answers[key];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string, init: RequestInit = {}) =>
+          init.method === "PUT"
+            ? new Response(JSON.stringify(body), {
+                status,
+                headers: { "content-type": "application/json" },
+              })
+            : answer(String(url)),
+        ),
+      );
+      const el = mount(width);
+      el.setAttribute("theme", theme);
+      await settle();
+      part(el, ".header-btn--routines").click();
+      await expect.poll(() => all(el, ".routine-row").length).toBe(2);
+      part(el, ".routine-row .skill-row-open").click();
+      await settle();
+      part(el, "[part~='routine-save']").click();
+      const said = () => all(el, ".routine-form [role='alert']").filter((line) => !line.hidden);
+      await expect.poll(() => said().map((line) => line.textContent)).toEqual([body.error]);
+      await settle();
+      const line = (said()[0] as HTMLElement).getBoundingClientRect();
+      const control = part(el, above).getBoundingClientRect();
+      expect(line.top).toBeGreaterThanOrEqual(control.bottom - 0.5);
+      expect(line.top - control.bottom).toBeLessThan(16);
+      const form = part(el, ".routine-form").getBoundingClientRect();
+      expect(line.left).toBeGreaterThanOrEqual(form.left - 0.5);
+      expect(line.right).toBeLessThanOrEqual(form.right + 0.5);
+      // Scrolled to, whatever the field it stands under.
+      expect(inside(line, part(el, ".panel-view").getBoundingClientRect())).toBe(true);
+      if (key === "nameTooLong") {
+        const name = part(el, above);
+        const danger = document.createElement("span");
+        danger.style.color = "var(--_danger)";
+        name.after(danger);
+        expect(bytes(getComputedStyle(name).borderTopColor)).toEqual(
+          bytes(getComputedStyle(danger).color),
+        );
+        expect(el.shadowRoot?.activeElement).toBe(name);
+      }
     },
   );
 
