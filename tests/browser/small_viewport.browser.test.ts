@@ -1494,6 +1494,28 @@ describe("a corner panel placed on a wide window (real browser)", () => {
       expectStands(el, DESKTOP);
     });
 
+    it("opens in its corner when the attribute is there from the start", async () => {
+      const corner = chat({ "data-start-open": "" });
+      await frames();
+      const rest = corner.getBoundingClientRect();
+      corner.remove();
+      const moved = await placed();
+      // The spot of a chat with no id, which is not this one's to stand at.
+      const spot = localStorage.getItem(LAUNCHER_KEY) as string;
+      moved.remove();
+      localStorage.clear();
+      sessionStorage.clear();
+      localStorage.setItem("agents-web-components:launcher", spot);
+
+      // From markup, where the attribute is read in the document but before the connect.
+      document.body.innerHTML = `<${ELEMENT_TAG} id="${ID}" data-start-open data-small-viewport="off" style="--ag-ui-motion: 0s"></${ELEMENT_TAG}>`;
+      const el = document.body.firstElementChild as AgUiChat;
+      await frames();
+      expect(el.getBoundingClientRect().left).toBeCloseTo(rest.left, 0);
+      expect(el.getBoundingClientRect().top).toBeCloseTo(rest.top, 0);
+      expect(el.style.getPropertyValue("--ag-ui-inset")).toBe("");
+    });
+
     it.each(PANELS)(
       "follows the phone layout turned off and on, %s",
       async (_name, attrs, moved) => {

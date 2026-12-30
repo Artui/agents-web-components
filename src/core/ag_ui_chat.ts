@@ -1906,8 +1906,8 @@ export class AgUiChat extends HTMLElement {
       this.#syncDock();
       this.#syncSheet();
       // The dock sync places a docked panel. A corner one leaves the phone layout or enters
-      // it here as it does at the breakpoint.
-      if (name === "data-small-viewport") {
+      // it here as it does at the breakpoint. Before the connect its stored spot is not known.
+      if (name === "data-small-viewport" && this.#connected) {
         this.#onViewportResize();
       }
       return;

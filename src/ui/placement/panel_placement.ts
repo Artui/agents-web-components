@@ -1571,7 +1571,7 @@ export class PanelPlacement {
     }
     // Under data-launcher-drag="false" the widget is wherever the host's CSS puts
     // it, so a position this element took before the attribute went on is handed
-    // back here, at the first window resize or reopen, and the record stays for the
+    // back here, at the first window resize, change of phone layout or reopen, and the record stays for the
     // day the attribute comes off. Nothing watches the attribute: it is read per
     // interaction, like every other answer here.
     const draggable = this.#launcherDraggable();

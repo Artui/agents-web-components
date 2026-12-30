@@ -336,7 +336,8 @@ offers nothing.
   here.
 
 A host that drives `AgUiClient` itself is told through the optional `onRoundLimit(limit)` handler,
-before `onSettled()`, and goes on with `resume()`. Interrupts it answers by itself, with nobody
+before `onSettled()`, and goes on with `resume()`. When that run fails, it calls
+`truncateToLastResult()` first, which drops the half-written answer and keeps every result. Interrupts it answers by itself, with nobody
 asked, are not bounded by the limit.
 
 ## A run the server stops
