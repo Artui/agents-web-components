@@ -346,7 +346,15 @@ describe("a button's states", () => {
   it("draw nothing of the inbox that is hidden", async () => {
     const root = (await inbox()).shadowRoot as ShadowRoot;
     const hidden = [...root.querySelectorAll("[hidden]")];
-    expect(hidden.map((each) => each.className)).toEqual(["badge", "heading", "empty"]);
+    expect(hidden.map((each) => each.className)).toEqual([
+      "badge",
+      "heading",
+      "loading",
+      "failed",
+      "stale",
+      "action retry",
+      "empty",
+    ]);
     expect([...new Set(hidden.map((each) => getComputedStyle(each).display))]).toEqual(["none"]);
   });
 
@@ -413,7 +421,7 @@ describe("a button's states", () => {
     for (const each of all(element, ".action")) {
       await userEvent.hover(each, { force: true });
       expect([getComputedStyle(each).opacity, wash(each), height(each)]).toEqual([
-        "0.6",
+        "0.5",
         false,
         36,
       ]);
