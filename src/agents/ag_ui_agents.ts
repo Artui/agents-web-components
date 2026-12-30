@@ -102,6 +102,8 @@ export class AgUiAgents extends HTMLElement {
   #listing = 0;
   /** Bumped per inbox read, stream frame and stop, for the same reason. */
   #reading = 0;
+  /** Whether this was ever on a page: the attributes it is made with are no change to tell. */
+  #started = false;
   /** Whether the inbox at this URL was ever read. */
   #inboxRead = false;
   /** The status the last inbox read failed with, `0` for no answer; `null` when it did not fail. */
@@ -122,14 +124,21 @@ export class AgUiAgents extends HTMLElement {
   }
 
   /**
-   * Whether {@link inbox} can be believed: `loading` before the first answer,
-   * `read`, or `failed` while the last read did, the rows being the ones before it.
+   * Whether {@link inbox} can be believed: `off` with no `data-inbox-url`, `loading` before the
+   * first answer, `read`, or `failed` while the last read did, the rows being the ones before it.
    */
   get inboxState(): InboxState {
+    return this.#stateAt(this.getAttribute("data-inbox-url"));
+  }
+
+  #stateAt(url: string | null): InboxState {
     if (this.#inboxFailure !== null) {
       return "failed";
     }
-    return this.#inboxRead ? "read" : "loading";
+    if (this.#inboxRead) {
+      return "read";
+    }
+    return url === null || url === "" ? "off" : "loading";
   }
 
   /**
@@ -175,6 +184,7 @@ export class AgUiAgents extends HTMLElement {
   }
 
   connectedCallback(): void {
+    this.#started = true;
     this.#listen();
     void this.#listDirectory();
     this.#watchInbox();
@@ -196,7 +206,7 @@ export class AgUiAgents extends HTMLElement {
       }
     } else {
       if (name === "data-inbox-url" && value !== before) {
-        this.#forgetInbox();
+        this.#forgetInbox(before);
       }
       this.#watchInbox();
     }
@@ -449,13 +459,13 @@ export class AgUiAgents extends HTMLElement {
   }
 
   /** Another URL is another inbox: neither the rows nor the ETag of the last one hold for it. */
-  #forgetInbox(): void {
-    const told = this.inboxState !== "loading";
+  #forgetInbox(before: string | null): void {
+    const was = this.#stateAt(before);
     this.#inboxEtag = null;
     this.#inbox = [];
     this.#inboxRead = false;
     this.#inboxFailure = null;
-    if (told) {
+    if (this.#started && was !== this.inboxState) {
       this.#emit<InboxChangeDetail>(INBOX_CHANGE_EVENT, { threads: [] });
     }
   }

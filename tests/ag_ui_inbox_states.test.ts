@@ -248,7 +248,7 @@ describe("<ag-ui-inbox> before and without a read", () => {
     const inbox = document.createElement(INBOX_TAG) as AgUiInbox;
     inbox.variant = "list";
     document.body.append(inbox);
-    expect(says(inbox)).toEqual([LOADING]);
+    expect(says(inbox)).toEqual([]);
     inbox.provider = own;
     expect(says(inbox)).toEqual([EMPTY]);
 
@@ -369,5 +369,48 @@ describe("<ag-ui-inbox> over a stream that fails", () => {
     readInbox = said([waiting("t1")]);
     await poll();
     expect([says(inbox), threads(inbox)]).toEqual([[], ["t1"]]);
+  });
+});
+
+describe("<ag-ui-inbox> with nothing that reads it", () => {
+  async function alone(home: HTMLElement | null): Promise<AgUiInbox> {
+    const inbox = document.createElement(INBOX_TAG) as AgUiInbox;
+    (home ?? document.body).append(inbox);
+    if (home !== null) {
+      document.body.append(home);
+    }
+    await vi.advanceTimersByTimeAsync(0);
+    return inbox;
+  }
+
+  it("does not say that it is checking with no provider", async () => {
+    const inbox = await alone(null);
+    expect(says(inbox)).toEqual([]);
+    expect(inbox.hasAttribute("data-empty")).toBe(false);
+    expect(find(inbox, ".badge").getAttribute("aria-label")).toBe("Needs you");
+  });
+
+  it("does not say so with a provider that has no inbox, until it has one", async () => {
+    const home = document.createElement(AGENTS_TAG) as AgUiAgents;
+    const inbox = await alone(home);
+    expect(says(inbox)).toEqual([]);
+
+    readInbox = never;
+    home.setAttribute("data-inbox-url", "/inbox/");
+    expect(says(inbox)).toEqual(["Checking what needs you..."]);
+    home.setAttribute("data-inbox-url", "");
+    expect(says(inbox)).toEqual([]);
+  });
+
+  it("goes by the address of a provider whose script has not run", async () => {
+    const waiting = document.createElement("not-defined-yet") as unknown as AgUiAgents;
+    const inbox = await alone(null);
+    inbox.provider = waiting;
+    expect(says(inbox)).toEqual([]);
+
+    waiting.setAttribute("data-inbox-url", "/inbox/");
+    inbox.provider = null;
+    inbox.provider = waiting;
+    expect(says(inbox)).toEqual(["Checking what needs you..."]);
   });
 });

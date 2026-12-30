@@ -31,9 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`<ag-ui-agents>` says when it could not read its directory or its inbox.** A read that failed was dropped, and
   `refresh()` returned with no event, so a page could not tell it from an empty list. It now fires
   `ag-ui-agents-error` (`AGENTS_ERROR_EVENT`, detail `{ during, status }`): for each failed read of the directory, and
-  for the inbox once for an outage and again when its status changes. `inboxState` is `loading`, `read` or `failed`.
-  A polled inbox and a streamed one (`data-inbox-transport="stream"`) both say so: a stream that is refused, cannot be
-  reached or breaks off has failed, and one the server ends has not. After a failure a stream asks for the whole list,
+  for the inbox once for an outage and again when its status changes. `inboxState` is `off` with
+  no `data-inbox-url`, and otherwise `loading`, `read` or `failed`.
+  A polled inbox and a streamed one (`data-inbox-transport="stream"`) both say so: a stream that is refused or
+  cannot be reached has failed, and one the server ends, or a proxy cuts after a list came, only if it cannot be reopened. After a failure a stream asks for the whole list,
   with no `Last-Event-ID`. `refresh()` reads the inbox again too, which is one more conditional `GET` where you call it,
   and one that fails while the stream is open reopens the stream for the whole list.
 
@@ -95,7 +96,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `failed`, `stale` and `retry-button`. **`data-empty` is now set only when the inbox was read and is empty**, so a style
   or script that took it for "no rows" reads `data-count="0"`. A `provider` object of your own is taken as read, as
   before; give it `inboxState` and `refresh()` to have these states. An inbox with no provider, or one with no
-  `data-inbox-url`, says it is checking.
+  `data-inbox-url`, has nothing to read and says none of this, *Nothing needs you* included.
 - **A row answered in the inbox says what was decided.** It stayed dimmed with no words until the next read. It reads
   *Approved* or *Denied* from the press until it leaves, or *No longer waiting for an answer* when someone else answered
   first. A conversation that stops on another approval before its row left can be answered again; its buttons stayed off.

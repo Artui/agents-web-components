@@ -105,6 +105,21 @@ describe("Retry, where the limit was met", () => {
     expect(actions(chat.el, "copy")).toHaveLength(3);
   });
 
+  it("leaves no empty row behind where it was the only action", async () => {
+    const chat = mount(saysAndFills(3), {
+      "data-max-tool-rounds": "3",
+      "data-message-actions": "retry",
+    });
+    await chat.el.sendMessage("Fill the form.");
+    await settle();
+    expect(shadow(chat.el).querySelectorAll(".message-actions")).toHaveLength(0);
+
+    continueButton(chat.el).click();
+    await settle();
+    expect(shadow(chat.el).querySelectorAll(".message-actions")).toHaveLength(1);
+    expect(actions(chat.el, "retry")).toHaveLength(1);
+  });
+
   it("is back on the answer once the continued run gives it", async () => {
     const chat = mount(saysAndFills(3));
     await chat.el.sendMessage("Fill the form.");

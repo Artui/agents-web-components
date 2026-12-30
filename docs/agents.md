@@ -79,12 +79,14 @@ agent at a time.
   included, or `0` when no answer came. The directory is read only when asked, so it fires for each
   read that fails: call `refresh()` to try again. The inbox goes on being asked for, so there it
   fires once for an outage and again when the status changes. **`inboxState`** *(read-only)* is
-  `loading` until the inbox is first read, `read`, or `failed` while the last read did, `inbox`
-  keeping the rows it had. A stream (`data-inbox-transport="stream"`) that is refused, cannot be
-  reached or breaks off counts as a read that failed, and is tried again every five seconds. After a
+  `off` with no `data-inbox-url`, `loading` until the inbox is first read, `read`, or `failed` while
+  the last read did, `inbox` keeping the rows it had. A stream (`data-inbox-transport="stream"`) that
+  is refused, cannot be reached, sends what cannot be read or is cut before its first list counts as
+  a read that failed, and is tried again every five seconds. After a
   failure it asks for the whole list, so the first frame brings the state back to `read`. A
   `refresh()` that cannot read the inbox while its stream is open reopens the stream at once for the
-  same reason. A stream the server ends is reopened, and is no failure.
+  same reason. A stream the server ends, or a proxy cuts after a list came, is reopened after five
+  seconds, and is a failure only if it cannot be.
 - **A child session on another agent opens through the provider.** The provider listens to its
   chat's cancelable [`ag-ui-open-thread`](tool-calls.md#child-sessions). When `detail.agentId` names a listed
   entry other than the one mounted, it calls `preventDefault()` and `openThread(agentId,
@@ -307,8 +309,8 @@ polling or by SSE as `data-inbox-transport` says, and redraws on each `ag-ui-inb
   `stale`: they may be out of date. Neither state sets `data-empty`, so
   `ag-ui-inbox[data-count="0"]:not([data-empty])` matches them. The closed badge has the same words as
   its accessible name, and shows `!` in place of the count when the read failed with no rows. An inbox
-  bound to no provider, or to one with no `data-inbox-url`, has nothing that reads it and stays at
-  `loading`. A `provider` object of your own is taken as read unless it has an `inboxState`, and
+  bound to no provider, or to one with no `data-inbox-url`, has nothing that reads it and says none of
+  these, `empty` included. A `provider` object of your own is taken as read unless it has an `inboxState`, and
   offers Try again only if it has a `refresh()`.
 - **Binding.** `agents` names the provider's `id`, looked up in the inbox's own root, so a badge
   in a navbar outside the provider still reads it; a provider added later is picked up when it

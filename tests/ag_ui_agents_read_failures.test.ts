@@ -342,7 +342,45 @@ describe("<ag-ui-agents> inbox stream that fails", () => {
     expect(named()).toEqual([null, '"a"']);
   });
 
-  it("keeps the rows through one that broke off, and asks for the whole list again", async () => {
+  it("says nothing of one cut after its list, as a proxy cuts it, and reopens it", async () => {
+    const first = open();
+    const second = open();
+    answers(first.answer, second.answer);
+    const { home, events } = await watching();
+    first.send(frame('"a"', ROW));
+    first.drop();
+    await reconnect();
+    second.drop();
+    await reconnect();
+
+    expect(home.inboxState).toBe("read");
+    expect(events).toEqual(["change"]);
+    expect(named()).toEqual([null, '"a"', '"a"']);
+  });
+
+  it("tells of one cut before any list came", async () => {
+    const stream = open();
+    answers(stream.answer);
+    const { home, events } = await watching();
+    stream.drop();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(home.inboxState).toBe("failed");
+    expect(events).toEqual([{ during: "inbox", status: 200 }]);
+  });
+
+  it("tells of a frame it cannot read, whatever came before it", async () => {
+    const stream = open();
+    answers(stream.answer);
+    const { home } = await watching();
+    stream.send(frame('"a"', ROW));
+    stream.send("data: {\n\n");
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(home.inboxState).toBe("failed");
+  });
+
+  it("keeps the rows through one that could not be reopened, and asks for the whole list again", async () => {
     const first = open();
     const second = open();
     const third = open();
@@ -350,10 +388,9 @@ describe("<ag-ui-agents> inbox stream that fails", () => {
     const { home, events } = await watching();
     first.send(frame('"a"', ROW));
     first.drop();
-    await vi.advanceTimersByTimeAsync(0);
+    await reconnect();
     expect([home.inboxState, home.inbox.length]).toEqual(["failed", 1]);
 
-    await reconnect();
     await reconnect();
     // Open is not read: the state waits for the list.
     expect(home.inboxState).toBe("failed");
@@ -363,13 +400,8 @@ describe("<ag-ui-agents> inbox stream that fails", () => {
     second.end();
     await reconnect();
 
-    expect(events).toEqual([
-      "change",
-      { during: "inbox", status: 200 },
-      { during: "inbox", status: 500 },
-      "change",
-    ]);
-    expect(named()).toEqual([null, null, null, '"a"']);
+    expect(events).toEqual(["change", { during: "inbox", status: 500 }, "change"]);
+    expect(named()).toEqual([null, '"a"', null, '"a"']);
   });
 
   it("counts a getHeaders that threw, and goes on", async () => {
@@ -529,5 +561,30 @@ describe("<ag-ui-agents> inbox stream that fails", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(home.inboxState).toBe("failed");
+  });
+});
+
+describe("<ag-ui-agents> with no inbox to read", () => {
+  it("is off until it is given one, and off again once that is taken away", async () => {
+    fetchMock.mockImplementation(async () => json({ threads: [ROW] }));
+    const home = provider({});
+    const events = heard(home);
+    document.body.append(home);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(home.inboxState).toBe("off");
+
+    home.setAttribute("data-inbox-url", INBOX);
+    expect([home.inboxState, events]).toEqual(["loading", ["change"]]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(home.inboxState).toBe("read");
+    home.removeAttribute("data-inbox-url");
+    expect([home.inboxState, home.inbox.length, events.length]).toEqual(["off", 0, 3]);
+  });
+
+  it("tells nothing of an inbox set before it is on the page", () => {
+    const home = provider({});
+    const events = heard(home);
+    home.setAttribute("data-inbox-url", INBOX);
+    expect([home.inboxState, events]).toEqual(["loading", []]);
   });
 });

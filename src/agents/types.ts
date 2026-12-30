@@ -55,8 +55,8 @@ export interface InboxRow extends ThreadMeta {
 /** How the inbox is kept fresh: `poll` (the default) asks with the ETag, `stream` follows SSE. */
 export type InboxTransport = ThreadsTransport;
 
-/** Where the provider's inbox stands: not read yet, read, or its last read failed. */
-export type InboxState = "loading" | "read" | "failed";
+/** Where the provider's inbox stands: none to read, not read yet, read, or its last read failed. */
+export type InboxState = "off" | "loading" | "read" | "failed";
 
 /** The part of `<ag-ui-chat>` the provider drives. */
 export type AgentsChat = HTMLElement & Pick<AgUiChat, "conversationStore" | "switchThread">;

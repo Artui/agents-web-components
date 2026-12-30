@@ -149,7 +149,7 @@ export class AnswerActions {
     }
     const retryable = !("retryable" in message) && this.#host.retryable();
     if (retryable && enabled.has(MESSAGE_ACTIONS.RETRY)) {
-      this.#moveRetryTo(messageActionBar(bubble, this.#host.strings()));
+      this.#moveRetryTo(bubble);
     }
     // The row is insertion too: without this a pinned transcript rests one row short of its foot.
     this.#host.follow();
@@ -209,15 +209,21 @@ export class AnswerActions {
     }
   }
 
-  /** Take Retry off whichever row holds it, leaving it on none. */
+  /** Take Retry off whichever row holds it, and that row too where it held nothing else. */
   withdrawRetry(): void {
-    this.#retryOwner?.querySelector(".message-action--retry")?.remove();
+    const owner = this.#retryOwner;
+    owner?.querySelector(".message-action--retry")?.remove();
+    if (owner?.childElementCount === 0) {
+      owner.remove();
+    }
     this.#retryOwner = null;
   }
 
-  /** Move the Retry button onto `bar`, taking it off whoever held it. */
-  #moveRetryTo(bar: HTMLElement): void {
+  /** Move the Retry button under `bubble`, taking it off whoever held it. */
+  #moveRetryTo(bubble: HTMLElement): void {
+    // First: the row it leaves may be this bubble's, and go with it.
     this.withdrawRetry();
+    const bar = messageActionBar(bubble, this.#host.strings());
     const retry = messageActionButton("retry", this.#host.strings().retryMessage, ICON_RETRY);
     retry.addEventListener("click", () => {
       this.#host.retry();

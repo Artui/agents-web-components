@@ -28,8 +28,9 @@ export interface ThreadsWatchConfig {
   /** The ETag of the list last seen, which a reconnecting stream names. */
   readonly etag: () => string | null;
   /**
-   * A stream that could not be opened or broke off, with the HTTP status, `0` when no answer
-   * came. Not told of a stream the server ended, or of one that was stopped.
+   * A stream that could not be opened or read, with the HTTP status, `0` when no answer came.
+   * Not told of one that was stopped, the server ended, or was cut once a list had come: a proxy
+   * cuts streams that are well, and the reconnect that follows says whether this one was.
    */
   readonly failed?: (status: number) => void;
 }
@@ -50,6 +51,8 @@ export class ThreadsWatch {
   readonly #abort = new AbortController();
   #transport: ThreadsTransport;
   #cancel: (() => void) | null = null;
+  /** Whether a list ever came. */
+  #listed = false;
 
   constructor(config: ThreadsWatchConfig) {
     this.#config = config;
@@ -152,7 +155,12 @@ export class ThreadsWatch {
     const decoder = new TextDecoder();
     let buffered = "";
     for (;;) {
-      const { value, done } = await reader.read();
+      const { value, done } = await reader.read().catch((error: unknown) => {
+        if (this.#listed) {
+          return { value: undefined, done: true as const };
+        }
+        throw error;
+      });
       if (done) {
         return;
       }
@@ -185,6 +193,7 @@ export class ThreadsWatch {
   }
 
   #take(etag: string | null, rows: readonly ServerThreadRow[]): void {
+    this.#listed = true;
     this.#config.seen(etag, rows);
     this.#config.changed(rows);
   }

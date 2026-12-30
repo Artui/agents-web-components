@@ -328,10 +328,22 @@ export class AgUiInbox extends HTMLElement {
     this.#render();
   }
 
-  /** What the provider says of its inbox; one that keeps no state has read it once it has an `inbox`. */
+  /**
+   * What the provider says of its inbox; one that keeps no state has read it once it has an
+   * `inbox`. One whose script has not run yet is going to read what its address names.
+   */
   #state(): InboxState {
     const provider = this.#provider;
-    return provider?.inboxState ?? (provider?.inbox === undefined ? "loading" : "read");
+    if (provider === null) {
+      return "off";
+    }
+    if (provider.inboxState !== undefined) {
+      return provider.inboxState;
+    }
+    if (provider.inbox !== undefined) {
+      return "read";
+    }
+    return provider.getAttribute("data-inbox-url") ? "loading" : "off";
   }
 
   async #tryAgain(): Promise<void> {
@@ -464,9 +476,9 @@ export class AgUiInbox extends HTMLElement {
     this.#badge.hidden = !badge;
     this.#badge.setAttribute(
       "aria-label",
-      count === 0 && said !== "read"
-        ? strings[said]
-        : strings.badge.replace("{count}", String(count)),
+      count > 0 || said === "read"
+        ? strings.badge.replace("{count}", String(count))
+        : strings[said === "off" ? "label" : said],
     );
     this.#badge.setAttribute("aria-expanded", String(this.#open));
     // A closed badge with no mark reads as nothing waiting, which a failed read does not know.
