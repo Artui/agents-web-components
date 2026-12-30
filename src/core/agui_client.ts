@@ -1073,7 +1073,7 @@ export class AgUiClient {
       resume = buildResumeArray([...parked.interrupts], responses);
       resuming = new Set(parked.interrupts.flatMap(({ toolCallId }) => toolCallId ?? []));
     }
-    // An interrupt's answers go out whatever the limit: they are a person's, and are held nowhere else.
+    // Interrupt answers, a person's or code's (approvalRenderer), pass the limit: nothing else holds them.
     for (let round = 0; round < this.#maxToolRounds || resume !== undefined; round += 1) {
       const replay = connect && round === 0;
       // A cancel during the previous round's tool execution lands here: the

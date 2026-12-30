@@ -317,9 +317,10 @@ The notice goes when any run starts: from Continue, a message, or a checkpoint.
 - The notice is not stored. After a reload or a switch of thread the calls and their results are
   there, but nothing says that the run was cut short: send a message to go on.
 - An answer to an approval is sent even if the limit is reached, so an approved call is not lost.
-  A host that answers approvals in code, without a person, is therefore not held by the limit: its
-  run goes on for as long as each round ends in an answered approval. Count the answers in your
-  `resolveInterrupts`.
+  A host that answers approvals in code, without a person, is therefore not held by the limit, whether
+  it does so with an [`approvalRenderer`](#server-side-tool-approval-interrupts) on the element
+  (`async () => true`, for one) or with `resolveInterrupts` on `AgUiClient`: its run goes on for as
+  long as each round ends in an answered approval. Count the answers there.
 - A run joined again under `data-detach-runs` and a run continued from a checkpoint count their
   own rounds and end the same way. A sub-agent runs on the server, inside a round, and has no limit
   here.
@@ -623,6 +624,9 @@ concurrently**, so a host that can only ask one thing at a time should queue ins
 chat.approvalRenderer = (request, { signal }) =>
   myConfirmDialog(request.message ?? `Run ${request.toolName}?`, { signal });
 ```
+
+A renderer that answers without asking a person is not held by the round limit: see
+[A run that meets the round limit](#a-run-that-meets-the-round-limit).
 
 **A renderer that throws or rejects falls back to the built-in card** for that interrupt, with a
 `console.warn` naming it. The renderer decides how the question looks, not whether it is asked, so

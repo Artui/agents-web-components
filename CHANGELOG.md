@@ -68,9 +68,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **An approval given in the last round a run may take is sent.** The answer was dropped at the limit and the approved
   call was shown as not finished. Answers to an approval or a question now go out whatever `data-max-tool-rounds` says.
 
-  Host opt-in: none. **A host that answers approvals in code, without a person, is not held by the limit**: with such a
-  `resolveInterrupts` on `AgUiClient`, a run goes on for as long as each round ends in an answered approval. Count the
-  answers yourself.
+  Host opt-in: nothing to turn it on. **A host that answers approvals in code, without a person, has something to do, as
+  the limit does not hold it**: with such an `approvalRenderer` on `<ag-ui-chat>` (`async () => true`, for one), or such
+  a `resolveInterrupts` on `AgUiClient`, a run goes on for as long as each round ends in an answered approval. Count the
+  answers there yourself.
 - **Something at the foot of the answer moves for as long as a run goes on.** The dots left at the first word of an answer
   and came back only after a tool's result, so an agent that wrote a sentence and then a long tool call looked finished
   until the call was complete. The same happened after a skill was loaded and after the reasoning ended. The dots now

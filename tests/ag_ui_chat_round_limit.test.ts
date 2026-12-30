@@ -301,4 +301,34 @@ describe("an approval given in the last allowed round", () => {
     expect(notices(chat.el)).toHaveLength(0);
     expect(shadow(chat.el).textContent).toContain("Booked.");
   });
+
+  it("is sent each time in a chain longer than the limit, when the host's code gives it", async () => {
+    const chat = mount(
+      (at) =>
+        at < 5
+          ? [
+              ...pageCall(`g${at}`, "book"),
+              {
+                type: "RUN_FINISHED",
+                outcome: {
+                  type: "interrupt",
+                  interrupts: [{ id: `i${at}`, reason: "tool_call", toolCallId: `g${at}` }],
+                },
+              },
+            ]
+          : says("All booked."),
+      { "data-max-tool-rounds": "3" },
+      (el) => {
+        el.approvalRenderer = async () => true;
+      },
+    );
+    await chat.el.sendMessage("Book them.");
+    await settle();
+
+    const answered = chat.asked.flatMap(({ input }) => input.resume ?? []);
+    expect(answered.map(({ interruptId }) => interruptId)).toEqual(["i0", "i1", "i2", "i3", "i4"]);
+    expect(chat.asked).toHaveLength(6);
+    expect(notices(chat.el)).toHaveLength(0);
+    expect(shadow(chat.el).textContent).toContain("All booked.");
+  });
 });
