@@ -107,6 +107,7 @@ export class AgUiAgents extends HTMLElement {
   /** The status the last inbox read failed with, `0` for no answer; `null` when it did not fail. */
   #inboxFailure: number | null = null;
   #unwatch: (() => void) | null = null;
+  #watching: ThreadsWatch | null = null;
   /** The chat whose open-thread requests this provider answers. */
   #listeningOn: AgentsChat | null = null;
 
@@ -362,7 +363,7 @@ export class AgUiAgents extends HTMLElement {
     }
     const transport: InboxTransport =
       this.getAttribute("data-inbox-transport") === "stream" ? "stream" : "poll";
-    this.#unwatch = new ThreadsWatch({
+    const watch = new ThreadsWatch({
       url,
       transport,
       headers: () => this.#headers(),
@@ -381,13 +382,16 @@ export class AgUiAgents extends HTMLElement {
       // After a failure none is named: the server sends no frame for the list a reconnect names,
       // so an inbox that had not changed would never be heard to be readable again.
       etag: () => (this.#inboxFailure === null ? this.#inboxEtag : null),
-    }).start();
+    });
+    this.#watching = watch;
+    this.#unwatch = watch.start();
   }
 
   #stopInbox(): void {
     this.#reading += 1;
     this.#unwatch?.();
     this.#unwatch = null;
+    this.#watching = null;
   }
 
   /** One inbox read; an answer that a later read, a frame or a stop overtook is dropped. */
@@ -417,6 +421,11 @@ export class AgUiAgents extends HTMLElement {
         this.#takeInbox(this.#inbox);
       }
     } else if (rows === null) {
+      // A stream that stays open sends no list it named before, so it is reopened for the whole
+      // one. A stream that already failed keeps its own wait.
+      if (this.#watching?.streaming === true && this.#inboxFailure === null) {
+        this.#watchInbox();
+      }
       this.#failInbox(response?.status ?? 0);
     } else {
       this.#inboxEtag = (response as Response).headers.get("ETag");

@@ -57,6 +57,11 @@ export class ThreadsWatch {
     this.#transport = config.transport;
   }
 
+  /** Whether a stream is in use: `false` once a JSON answer to it left this watch polling. */
+  get streaming(): boolean {
+    return this.#transport === "stream";
+  }
+
   /** Begin watching; the function returned stops it. */
   start(): () => void {
     this.#lookIn(0);

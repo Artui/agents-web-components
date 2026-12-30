@@ -34,7 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   for the inbox once for an outage and again when its status changes. `inboxState` is `loading`, `read` or `failed`.
   A polled inbox and a streamed one (`data-inbox-transport="stream"`) both say so: a stream that is refused, cannot be
   reached or breaks off has failed, and one the server ends has not. After a failure a stream asks for the whole list,
-  with no `Last-Event-ID`. `refresh()` reads the inbox again too, which is one more conditional `GET` where you call it.
+  with no `Last-Event-ID`. `refresh()` reads the inbox again too, which is one more conditional `GET` where you call it,
+  and one that fails while the stream is open reopens the stream for the whole list.
 
   Host opt-in: listen for the event to tell the person, or to send them to sign in on a `401`. Nothing on the page
   changes without it:

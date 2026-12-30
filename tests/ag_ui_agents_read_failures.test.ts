@@ -429,4 +429,105 @@ describe("<ag-ui-agents> inbox stream that fails", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  const accepted = (): (string | null)[] =>
+    fetchMock.mock.calls.map(([, init]) => new Headers(init?.headers).get("Accept"));
+
+  it("reopens an open stream for the whole list when a refresh could not read it", async () => {
+    const first = open();
+    const second = open();
+    answers(first.answer, status(502), second.answer);
+    const { home, events } = await watching();
+    first.send(frame('"a"', ROW));
+    await vi.advanceTimersByTimeAsync(0);
+    await home.refresh();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+    expect(accepted()).toEqual(["text/event-stream", null, "text/event-stream"]);
+    expect(named()).toEqual([null, null, null]);
+    expect(home.inboxState).toBe("failed");
+    second.send(frame('"a"', ROW));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect([home.inboxState, home.inbox.length]).toEqual(["read", 1]);
+    expect(events).toEqual(["change", { during: "inbox", status: 502 }, "change"]);
+  });
+
+  it("leaves a stream that has failed to its own wait, whatever a refresh hears", async () => {
+    answers(status(500), offline, status(500), status(500));
+    const { home, events } = await watching();
+    await home.refresh();
+    await home.refresh();
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(accepted()).toEqual(["text/event-stream", null, null, "text/event-stream"]);
+    expect(events).toEqual([
+      { during: "inbox", status: 500 },
+      { during: "inbox", status: 0 },
+      { during: "inbox", status: 500 },
+    ]);
+  });
+
+  it("restarts once where the reopened stream fails too, then waits as before", async () => {
+    const first = open();
+    answers(first.answer, status(500), status(500));
+    const { home, events } = await watching();
+    first.send(frame('"a"', ROW));
+    await vi.advanceTimersByTimeAsync(0);
+    await home.refresh();
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(events).toEqual(["change", { during: "inbox", status: 500 }]);
+  });
+
+  it("opens no stream for a watch that fell back to polling", async () => {
+    answers(async () => json({ threads: [ROW] }), status(500));
+    const { home } = await watching();
+    await home.refresh();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(accepted()).toEqual(["text/event-stream", null]);
+    expect(home.inboxState).toBe("failed");
+  });
+
+  it.each<[string, (home: AgUiAgents) => void, string[]]>([
+    ["taken off the page", (home) => home.remove(), []],
+    [
+      "pointed at another inbox",
+      (home) => home.setAttribute("data-inbox-url", "/other/inbox/"),
+      ["/other/inbox/"],
+    ],
+  ])("does nothing more for a refresh that failed after it was %s", async (_, move, opened) => {
+    const first = open();
+    const late = held();
+    answers(first.answer, () => late.answer);
+    const { home, events } = await watching();
+    first.send(frame('"a"', ROW));
+    await vi.advanceTimersByTimeAsync(0);
+    const refreshed = home.refresh();
+    move(home);
+    await vi.advanceTimersByTimeAsync(0);
+    late.give(new Response("no", { status: 500 }));
+    await refreshed;
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(fetchMock.mock.calls.slice(2).map(([url]) => url)).toEqual(opened);
+    expect(events.filter((event) => event !== "change")).toEqual([]);
+  });
+
+  it("opens no stream for a refresh that fails off the page", async () => {
+    answers(status(500));
+    const home = provider({ "data-inbox-url": INBOX, "data-inbox-transport": "stream" });
+    await home.refresh();
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(home.inboxState).toBe("failed");
+  });
 });
