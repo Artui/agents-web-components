@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The routines list says when a last run failed.** It read *Finished* however the run ended. It now reads *Failed*,
+  *Cancelled*, *Timed out* or *Waiting for an answer*, in the row and in the line announced when a *Run now* ends. A
+  failed one is drawn in the danger colour too, and has the part `routine-last-failed`. A row that waits changes when
+  the list is next loaded, not while it is open.
+
+  Host opt-in: none on the page, but the server has to say how a run ended: django-ag-ui 0.139.0 or later, with a queue
+  that has an `outcome` method. Without both, a run that ended reads *Finished* as before. **A translated host adds four
+  strings**: `routineLastFailed`, `routineLastCancelled`, `routineLastTimedOut` and `routineLastWaiting`. A server of
+  your own sends the optional `outcome` on a finished run:
+  [Run now and the firings](https://artui.github.io/agents-web-components/contract/routines/#pause-run-now-and-the-firings).
+
 ## [0.82.0] — 2026-12-29
 
 ### Changed

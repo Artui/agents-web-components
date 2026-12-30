@@ -19,6 +19,8 @@ const DEFS: Record<string, string | null> = {
   runsNever: "runs",
   runsPending: "runs",
   runsFinished: "runs",
+  runsFailed: "runs",
+  runsWaiting: "runs",
   dutyRuns: "runs",
   dutyList: "list",
   threads: null,
@@ -59,6 +61,16 @@ describe("routines.schema.json against the recorded django-ag-ui bodies", () => 
     const sent = (answers["created"] as { body: object }).body;
     expect(check("routine", sent)).toBeNull();
     expect(check("routine", { ...sent, [key]: wrong })).not.toBeNull();
+  });
+
+  it("takes each outcome of the contract on a firing, and refuses another", () => {
+    const check = validatorFor(schema);
+    const [firing] = (answers["runsFailed"] as { body: { runs: object[] } }).body.runs;
+    for (const outcome of ["completed", "waiting", "cancelled", "timed_out", "error"]) {
+      expect(check("runs", { runs: [{ ...firing, outcome }] })).toBeNull();
+    }
+    expect(check("runs", { runs: [{ ...firing, outcome: "failed" }] })).not.toBeNull();
+    expect(check("runs", { runs: [{ ...firing, outcome: null }] })).not.toBeNull();
   });
 
   it.each([
@@ -107,12 +119,13 @@ describe("the component's parser accepts the recorded bodies", () => {
   it.each(cases.filter((entry) => entry.def === "runs"))(
     "$key reads every firing",
     async ({ body }) => {
-      const sent = body as { runs: { threadId: string; state: string }[] };
+      const sent = body as { runs: { threadId: string; state: string; outcome?: string }[] };
       const result = await client(body).runs("1");
       expect(result.ok && result.value).toEqual(
-        sent.runs.map(({ threadId, state }) => ({
+        sent.runs.map(({ threadId, state, outcome = null }) => ({
           threadId,
           state,
+          outcome,
           startedAt: null,
           finishedAt: null,
         })),

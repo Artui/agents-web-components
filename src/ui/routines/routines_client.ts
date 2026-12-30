@@ -52,6 +52,8 @@ export interface RoutineRun {
   readonly threadId: string | null;
   /** `pending`, `lapsed`, `finished`, or `null` when the queue cannot say. */
   readonly state: string | null;
+  /** How a finished firing ended, such as `error` or `waiting`; `null` when the server does not say. */
+  readonly outcome: string | null;
   /** When the firing started (ISO), `null` when the server does not say or sends no date. */
   readonly startedAt: string | null;
   /** When it ended (ISO), `null` while it runs or when the server does not know. */
@@ -140,10 +142,14 @@ export class RoutinesClient {
         return null;
       }
       return runs.map((run: unknown) => {
-        const { threadId, state, startedAt, finishedAt } = (run ?? {}) as Record<string, unknown>;
+        const { threadId, state, outcome, startedAt, finishedAt } = (run ?? {}) as Record<
+          string,
+          unknown
+        >;
         return {
           threadId: parseString(threadId),
           state: parseString(state),
+          outcome: parseString(outcome),
           startedAt: parseDate(startedAt),
           finishedAt: parseDate(finishedAt),
         };

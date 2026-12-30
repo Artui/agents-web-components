@@ -2685,11 +2685,46 @@ function seedRoutines() {
       lastRunId: null,
       lastThreadId: null,
     },
+    {
+      id: "5",
+      name: "Invoice export",
+      agentId: null,
+      prompt: "Export the month's invoices, and fail when one has no customer.",
+      schedule: { kind: "weekly", weekdays: [0], at: "06:00" },
+      timezone: "UTC",
+      enabled: true,
+      pausedReason: "",
+      preapprovedTools: [],
+      lastRunId: null,
+      lastThreadId: null,
+    },
+    {
+      id: "6",
+      name: "Refund queue",
+      agentId: null,
+      prompt: "Draft the refunds, and wait for a person before sending any.",
+      schedule: { kind: "weekly", weekdays: [0, 1, 2, 3, 4], at: "17:00" },
+      timezone: "UTC",
+      enabled: true,
+      pausedReason: "",
+      preapprovedTools: [],
+      lastRunId: null,
+      lastThreadId: null,
+    },
   );
-  // Yesterday's, so the standup's row shows a last run with the time it started.
-  fire(routineRows[0], Date.now() - 86_400_000);
-  fire(routineRows[3], Date.now() - 86_400_000);
+  // Yesterday's, so these rows show a last run with the time it started.
+  for (const row of [0, 3, 4, 5]) {
+    fire(routineRows[row], Date.now() - 86_400_000);
+  }
 }
+
+// How a firing ends, by a word in the prompt it was fired with.
+const ROUTINE_ENDINGS = [
+  [/\bfail/i, "error"],
+  [/\bcancel/i, "cancelled"],
+  [/\btime(?:s|d)? out\b/i, "timed_out"],
+  [/\bwait/i, "waiting"],
+];
 
 function fire(routine, at = Date.now()) {
   const threadId = `routine-thread-${routineFirings.size + 1}`;
@@ -2705,7 +2740,8 @@ function fire(routine, at = Date.now()) {
       routine: { id: routine.id, name: routine.name },
     });
   }
-  routineFirings.set(runId, { routineId: routine.id, threadId, at });
+  const outcome = ROUTINE_ENDINGS.find(([word]) => word.test(routine.prompt))?.[1] ?? "completed";
+  routineFirings.set(runId, { routineId: routine.id, threadId, at, outcome });
   routine.lastRunId = runId;
   routine.lastThreadId = threadId;
   return threadId;
@@ -2716,18 +2752,28 @@ function firingState(runId) {
   return Date.now() - firing.at < ROUTINE_RUN_MS ? "pending" : "finished";
 }
 
+// A last firing still running, or waiting on a person: django-ag-ui refuses Run now and Delete then.
+function routineBusy({ lastRunId }) {
+  return (
+    lastRunId !== null &&
+    (firingState(lastRunId) === "pending" || routineFirings.get(lastRunId).outcome === "waiting")
+  );
+}
+
 // startedAt and finishedAt, the optional times a server may send on each firing. They are null for a
-// caller who may not open its thread, as django-ag-ui sends them.
+// caller who may not open its thread, as django-ag-ui sends them. outcome is on the newest firing only.
 function firingBody(runId) {
   const firing = routineFirings.get(runId);
   const state = firingState(runId);
-  const timed = routineRows.find(({ id }) => id === firing.routineId)?.canOpenThread !== false;
+  const routine = routineRows.find(({ id }) => id === firing.routineId);
+  const timed = routine?.canOpenThread !== false;
   const ended =
     timed && state === "finished" ? new Date(firing.at + ROUTINE_RUN_MS).toISOString() : null;
   return {
     runId,
     threadId: firing.threadId,
     state,
+    ...(state === "finished" && routine?.lastRunId === runId ? { outcome: firing.outcome } : {}),
     startedAt: timed ? new Date(firing.at).toISOString() : null,
     finishedAt: ended,
   };
@@ -2831,7 +2877,7 @@ function routinesRoute(req, res, path) {
     json(200, { runs });
   } else if (req.method === "DELETE") {
     // The conversations its firings started stay in the thread list.
-    if (routine.lastRunId !== null && firingState(routine.lastRunId) === "pending") {
+    if (routineBusy(routine)) {
       json(409, { error: "Its last firing has not finished yet." });
     } else {
       routineRows.splice(routineRows.indexOf(routine), 1);
@@ -2839,7 +2885,7 @@ function routinesRoute(req, res, path) {
       res.end();
     }
   } else if (action === "run/") {
-    if (routine.lastRunId !== null && firingState(routine.lastRunId) === "pending") {
+    if (routineBusy(routine)) {
       json(409, { error: "Its last firing has not finished yet." });
     } else if (!(req.headers["content-type"] ?? "").startsWith("application/json")) {
       json(415, { error: "Send the request as application/json." });

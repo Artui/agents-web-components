@@ -5,7 +5,7 @@ Every body is written by the released ``RoutineEditorView``, mounted by ``AGUISe
 a real routine model. The clock and the thread ids are fixed, so a second run writes the same
 file. Run it from the repository root::
 
-    uv run --no-project --with 'django-ag-ui==0.123.0' --with django-service-specs \
+    uv run --no-project --with 'django-ag-ui==0.140.0' --with django-service-specs \
         python scripts/record_routines_fixture.py
 """
 
@@ -45,6 +45,7 @@ from django_spec_agents.headless.types.firing_state import FiringState  # noqa: 
 from django_spec_agents.named_agents.abstract_named_agent import (  # noqa: E402
     AbstractNamedAgent,
 )
+from django_spec_agents.persistence.types.run_outcome import RunOutcome  # noqa: E402
 from django_spec_agents.registry.decorator import tool  # noqa: E402
 from django_spec_agents.registry.tool_registry import ToolRegistry  # noqa: E402
 from django_spec_agents.routines import (  # noqa: E402
@@ -70,6 +71,7 @@ THREADS = [
 class Queue:
     def __init__(self) -> None:
         self.states: dict[str, FiringState] = {}
+        self.outcomes: dict[str, RunOutcome] = {}
 
     def enqueue(self, spec_name: str, params: Mapping[str, Any], *, actor: Any) -> str:
         run_id = f"run-{len(self.states) + 1}"
@@ -79,8 +81,12 @@ class Queue:
     def state(self, run_id: str | None) -> FiringState | None:
         return self.states.get(run_id or "")
 
+    def outcome(self, run_id: str) -> RunOutcome | None:
+        return self.outcomes.get(run_id)
+
 
 QUEUE = Queue()
+WAITING_THREADS: set[str | None] = set()
 
 
 class Routine(AbstractRoutine):
@@ -101,7 +107,7 @@ class Routine(AbstractRoutine):
 
     @classmethod
     def thread_waits(cls, thread_id: str | None, principal: Any) -> bool:
-        return False
+        return thread_id in WAITING_THREADS
 
 
 class Policy(RoutinePolicy[Routine]):
@@ -245,6 +251,14 @@ def record() -> None:
     answers["busy"] = answer("routine_run", "post", {}, routine_id=routine_id)
     QUEUE.states["run-1"] = FiringState.FINISHED
     answers["runsFinished"] = answer("routine_runs", routine_id=routine_id)
+    QUEUE.outcomes["run-1"] = RunOutcome.ERROR
+    answers["runsFailed"] = answer("routine_runs", routine_id=routine_id)
+    # The queue says a firing waits only while its thread still does.
+    QUEUE.outcomes["run-1"] = RunOutcome.WAITING
+    WAITING_THREADS.add(answers["ranNow"]["body"]["threadId"])
+    answers["runsWaiting"] = answer("routine_runs", routine_id=routine_id)
+    WAITING_THREADS.clear()
+    del QUEUE.outcomes["run-1"]
     answers["list"] = answer("routines")
     answers["badSchedule"] = answer(
         "routines", "post", {**draft, "schedule": {"kind": "weekly", "weekdays": []}}

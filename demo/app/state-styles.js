@@ -22,6 +22,7 @@ const MARK = {
   "skill-scope-personal": "#059669",
   "skill-scope-shared": "#2563eb",
   "routine-delete-status-failed": "#dc2626",
+  "routine-last-failed": "#dc2626",
   "connector-status-connected": "#059669",
   "connector-status-attention": "#d97706",
   "connector-status-refused": "#dc2626",

@@ -290,12 +290,14 @@ export class RoutinesView {
     const last = this.#last.get(routine.id);
     const lastText = lastInWords(routine, last, strings, locale);
     const threadId = routine.canOpenThread ? (last?.threadId ?? routine.lastThreadId) : null;
+    const failed = last?.state === "finished" && last.outcome === "error";
     const result = partElement(
       threadId === null ? "span" : "button",
       "routine-last",
-      "routine-last",
+      failed ? "routine-last routine-last-failed" : "routine-last",
       lastText,
     );
+    result.toggleAttribute("data-failed", failed);
     if (result instanceof HTMLButtonElement && threadId !== null) {
       result.type = "button";
       result.addEventListener("click", () => this.#host.onOpenThread(threadId));
@@ -565,6 +567,7 @@ export class RoutinesView {
     this.#last.set(routine.id, {
       threadId: result.value,
       state: "pending",
+      outcome: null,
       startedAt: null,
       finishedAt: null,
     });
@@ -740,9 +743,25 @@ function stateInWords(
     return strings.routineLastLapsed;
   }
   if (state === "finished") {
-    return strings.routineLastFinished;
+    return outcomeInWords(last?.outcome ?? null, strings);
   }
   return (last ?? null) === null && routine.lastThreadId === null
     ? strings.routineLastNever
     : strings.routineLastUnknown;
+}
+
+/** How a finished firing ended; an outcome that is absent or unknown reads as finished. */
+function outcomeInWords(outcome: string | null, strings: RoutinesStrings): string {
+  switch (outcome) {
+    case "error":
+      return strings.routineLastFailed;
+    case "cancelled":
+      return strings.routineLastCancelled;
+    case "timed_out":
+      return strings.routineLastTimedOut;
+    case "waiting":
+      return strings.routineLastWaiting;
+    default:
+      return strings.routineLastFinished;
+  }
 }

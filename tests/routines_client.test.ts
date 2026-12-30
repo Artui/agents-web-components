@@ -201,6 +201,7 @@ describe("RoutinesClient", () => {
         {
           threadId: answers.ranNow.body.threadId,
           state: "finished",
+          outcome: null,
           startedAt: null,
           finishedAt: null,
         },
@@ -215,11 +216,26 @@ describe("RoutinesClient", () => {
     ).toEqual({
       ok: true,
       value: [
-        { threadId: null, state: null, startedAt: null, finishedAt: null },
-        { threadId: null, state: null, startedAt: null, finishedAt: null },
+        { threadId: null, state: null, outcome: null, startedAt: null, finishedAt: null },
+        { threadId: null, state: null, outcome: null, startedAt: null, finishedAt: null },
       ],
     });
     expect(await client({ status: 200, body: {} }).routines.runs("1")).toMatchObject({ ok: false });
+  });
+
+  it.each([
+    ["runsFailed", "error"],
+    ["runsWaiting", "waiting"],
+    ["runsFinished", null],
+  ] as const)("reads how a recorded firing ended, from %s", async (key, outcome) => {
+    const result = await client(answers[key]).routines.runs("1");
+    expect(result.ok && result.value.map((run) => run.outcome)).toEqual([outcome]);
+  });
+
+  it("reads an outcome that is no string as absent", async () => {
+    const runs = [{ threadId: "t", state: "finished", outcome: 7 }];
+    const result = await client({ status: 200, body: { runs } }).routines.runs("1");
+    expect(result.ok && result.value[0]?.outcome).toBeNull();
   });
 
   it("reads when a firing started and ended, and drops a date the browser cannot read", async () => {

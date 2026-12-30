@@ -624,12 +624,20 @@ export interface UiStrings extends ConnectorsStrings {
   routinePausedBecause: string;
   /** Last result: never fired. */
   routineLastNever: string;
-  /** Last result: the firing is still running or waiting. */
+  /** Last result: the firing is still running. */
   routineLastPending: string;
   /** Last result: the firing lapsed before it ran. */
   routineLastLapsed: string;
-  /** Last result: the firing finished. */
+  /** Last result: the firing finished, or the server does not say how it ended. */
   routineLastFinished: string;
+  /** Last result: the firing failed. */
+  routineLastFailed: string;
+  /** Last result: the firing was cancelled. */
+  routineLastCancelled: string;
+  /** Last result: the firing ran out of time. */
+  routineLastTimedOut: string;
+  /** Last result: the firing stopped to ask a person, and its thread still waits. */
+  routineLastWaiting: string;
   /** Last result: it fired, and the queue no longer says how it went. */
   routineLastUnknown: string;
   /** A last result with the time its firing started. Tokens: `{state}`, `{time}`. */
@@ -1128,6 +1136,10 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   routineLastPending: "Running",
   routineLastLapsed: "Lapsed",
   routineLastFinished: "Finished",
+  routineLastFailed: "Failed",
+  routineLastCancelled: "Cancelled",
+  routineLastTimedOut: "Timed out",
+  routineLastWaiting: "Waiting for an answer",
   routineLastUnknown: "Ran",
   routineLastAt: "{state}, {time}",
   pause: "Pause",

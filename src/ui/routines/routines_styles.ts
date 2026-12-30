@@ -52,6 +52,10 @@ button.routine-last {
   cursor: pointer;
 }
 
+.routine-last[data-failed] {
+  color: var(--_danger-text);
+}
+
 @media (pointer: coarse) {
   button.routine-last {
     min-height: var(--_control-size-sm);

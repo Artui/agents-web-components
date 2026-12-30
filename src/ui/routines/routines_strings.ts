@@ -30,11 +30,15 @@ export type RoutinesStrings = Pick<
   | "routineDeleted"
   | "routineDeleting"
   | "routineLastAt"
+  | "routineLastCancelled"
+  | "routineLastFailed"
   | "routineLastFinished"
   | "routineLastLapsed"
   | "routineLastNever"
   | "routineLastPending"
+  | "routineLastTimedOut"
   | "routineLastUnknown"
+  | "routineLastWaiting"
   | "routineName"
   | "routineNext"
   | "routineNextYours"
@@ -98,11 +102,15 @@ export const DEFAULT_ROUTINES_STRINGS: RoutinesStrings = {
   routineDeleted: "Deleted {name}",
   routineDeleting: "Deleting…",
   routineLastAt: "{state}, {time}",
+  routineLastCancelled: "Cancelled",
+  routineLastFailed: "Failed",
   routineLastFinished: "Finished",
   routineLastLapsed: "Lapsed",
   routineLastNever: "Not run yet",
   routineLastPending: "Running",
+  routineLastTimedOut: "Timed out",
   routineLastUnknown: "Ran",
+  routineLastWaiting: "Waiting for an answer",
   routineName: "Name",
   routineNext: "Next {time}",
   routineNextYours: "Next {time}, your time",

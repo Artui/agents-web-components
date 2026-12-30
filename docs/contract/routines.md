@@ -181,7 +181,9 @@ A schedule that is neither shape is `400`:
 {
   "status": 400,
   "body": {
-    "error": "A schedule is {'kind': 'weekly', 'weekdays', 'at'} or {'kind': 'interval', 'every_hours'}, and nothing else."
+    "error": "A schedule is {'kind': 'weekly', 'weekdays', 'at'} or {'kind': 'interval', 'every_hours'}, and nothing else.",
+    "field": "schedule",
+    "code": "schedule_malformed"
   }
 }
 ```
@@ -230,6 +232,40 @@ its runs, which sends both as `null`.
         "runId": "run-1",
         "threadId": "b410a72b0f63455b988d1b30af25b8e0",
         "state": "pending",
+        "startedAt": null,
+        "finishedAt": null
+      }
+    ]
+  }
+}
+```
+
+A firing whose `state` is `finished` may also carry `outcome`, how it ended. The key is optional, and
+was added within contract version 1:
+
+| `outcome` | The firing | The row reads |
+| --- | --- | --- |
+| `completed` | ended with an answer | Finished |
+| `error` | failed | Failed |
+| `cancelled` | was cancelled | Cancelled |
+| `timed_out` | ran out of time | Timed out |
+| `waiting` | stopped to ask a person, and its thread still waits | Waiting for an answer |
+
+A server leaves it out when it does not know, and sends `waiting` only while the thread still waits: once
+the person has answered, the key is absent. A client treats a value it does not know as absent, which
+reads Finished, and ignores an `outcome` beside any other `state`. The component does not ask again about
+a firing that waits, so its row changes when the list is next loaded. As recorded, a firing that failed:
+
+```json
+{
+  "status": 200,
+  "body": {
+    "runs": [
+      {
+        "runId": "run-1",
+        "threadId": "b410a72b0f63455b988d1b30af25b8e0",
+        "state": "finished",
+        "outcome": "error",
         "startedAt": null,
         "finishedAt": null
       }

@@ -96,7 +96,7 @@
       "additionalProperties": true
     },
     "runs": {
-      "description": "GET <url><id>/runs/: the firings, newest first; startedAt and finishedAt are optional, an ISO 8601 date or null.",
+      "description": "GET <url><id>/runs/: the firings, newest first; outcome is optional, how a finished firing ended; startedAt and finishedAt are optional, an ISO 8601 date or null.",
       "type": "object",
       "required": ["runs"],
       "properties": {
@@ -108,6 +108,7 @@
               "runId": { "type": "string" },
               "threadId": { "type": ["string", "null"] },
               "state": { "enum": ["pending", "lapsed", "finished"] },
+              "outcome": { "enum": ["completed", "waiting", "cancelled", "timed_out", "error"] },
               "startedAt": { "type": ["string", "null"] },
               "finishedAt": { "type": ["string", "null"] }
             },
