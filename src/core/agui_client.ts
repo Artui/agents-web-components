@@ -737,6 +737,34 @@ export class AgUiClient {
   }
 
   /**
+   * Drop the reply a failed run left after the last question, tool call or
+   * result, so that {@link resume} goes on from there rather than from half an
+   * answer. Returns the history that is left.
+   *
+   * No result is dropped, so no call that has one runs again, and a surface the
+   * run drew stays. A call the run did not get to is answered as not finished,
+   * as ahead of any request, which saves the history.
+   */
+  truncateToLastResult(): readonly Message[] {
+    const messages = this.#agent.messages;
+    // Forward, keeping the last match, as in truncateToLastUser.
+    let last = -1;
+    for (const [index, message] of messages.entries()) {
+      const called = message.role === "assistant" && toolCallIds(message.toolCalls).length > 0;
+      if (called || message.role === "user" || message.role === "tool") {
+        last = index;
+      }
+    }
+    this.#agent.setMessages(
+      messages.filter(
+        ({ role }, at) => at <= last || (role !== "assistant" && role !== "reasoning"),
+      ),
+    );
+    this.#answerUnansweredCalls(new Set());
+    return this.#agent.messages;
+  }
+
+  /**
    * Resume the run loop after a navigating tool's result was supplied
    * post-reload (via {@link addToolResult}). Unlike {@link send}, adds no user
    * message; it continues the conversation already in history.

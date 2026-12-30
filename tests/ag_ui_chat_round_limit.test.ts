@@ -1,79 +1,18 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { RUN_FINISHED_EVENT } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
-import type { RunFinishedDetail } from "../src/core/events/run_finished_detail.js";
 import {
-  pageCall,
-  type Round,
-  type ScriptedRounds,
-  says,
-  scriptedRounds,
-} from "./helpers/scripted_rounds.js";
+  FILLED,
+  fillsUntil,
+  mountFilling as mount,
+  notices,
+  results,
+  settle,
+  shadow,
+} from "./helpers/filling_chat.js";
+import { pageCall, says } from "./helpers/scripted_rounds.js";
 
 /** What a run that used every tool round it may leaves on screen, and what Continue sends. */
-
-interface Mounted extends ScriptedRounds {
-  /** The ids of the calls the page's tool ran, in order. */
-  readonly filled: string[];
-  /** Everything the screen-reader status region said, in order. */
-  readonly announced: string[];
-  readonly finished: RunFinishedDetail[];
-}
-
-/** Every round calls the page's tool, until `rounds` of them have. */
-const fillsUntil =
-  (rounds: number): Round =>
-  (at) =>
-    at < rounds ? pageCall(`c${at + 1}`) : says("All filled.");
-
-/** Three results, as the requests carry them. */
-const FILLED = ['c1: "filled"', 'c2: "filled"', 'c3: "filled"'];
-
-const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 30));
-
-function shadow(el: AgUiChat): ShadowRoot {
-  return el.shadowRoot as ShadowRoot;
-}
-
-function mount(
-  round: Round,
-  attributes: Readonly<Record<string, string>> = { "data-max-tool-rounds": "3" },
-  prepare: (el: AgUiChat) => void = () => {},
-): Mounted {
-  const filled: string[] = [];
-  const announced: string[] = [];
-  const finished: RunFinishedDetail[] = [];
-  const mounted = scriptedRounds(
-    (fetch) => vi.stubGlobal("fetch", fetch),
-    round,
-    attributes,
-    (el) => {
-      el.registerTool({
-        name: "fill_field",
-        description: "Fill a field",
-        parameters: { type: "object" },
-        handler: () => {
-          filled.push(`c${filled.length + 1}`);
-          return "filled";
-        },
-      });
-      prepare(el);
-    },
-  );
-  mounted.el.addEventListener(RUN_FINISHED_EVENT, (event) => {
-    finished.push((event as CustomEvent<RunFinishedDetail>).detail);
-  });
-  const region = shadow(mounted.el).querySelector(".sr-only[role=status]") as HTMLElement;
-  new MutationObserver(() => {
-    announced.push(region.textContent as string);
-  }).observe(region, { childList: true });
-  return { ...mounted, filled, announced, finished };
-}
-
-function notices(el: AgUiChat): Element[] {
-  return [...shadow(el).querySelectorAll(".run-notice--round-limit")];
-}
 
 function continueButton(el: AgUiChat): HTMLButtonElement {
   const button = notices(el)[0]?.querySelector("button");
@@ -81,13 +20,6 @@ function continueButton(el: AgUiChat): HTMLButtonElement {
     throw new Error("expected the notice's button");
   }
   return button;
-}
-
-/** The results `asked` carries, as `id: content`. */
-function results({ asked }: Mounted, at: number): string[] {
-  return (asked[at]?.input.messages ?? []).flatMap((message) =>
-    message.role === "tool" ? [`${message.toolCallId}: ${String(message.content)}`] : [],
-  );
 }
 
 beforeAll(() => {
@@ -157,9 +89,11 @@ describe("Continue, under a run that met the limit", () => {
     const chat = mount(fillsUntil(4));
     await chat.el.sendMessage("Fill the form.");
     await settle();
+    const card = shadow(chat.el).querySelector(".tool-call");
     continueButton(chat.el).click();
     await settle();
 
+    expect(card?.isConnected).toBe(true);
     // The next run has rounds of its own: the fourth call, then the answer.
     expect(chat.asked).toHaveLength(5);
     expect(results(chat, 3)).toEqual(FILLED);
@@ -200,14 +134,11 @@ describe("Continue, under a run that met the limit", () => {
 });
 
 describe("Continue, when no run could start", () => {
-  it("can be pressed again when the host's getContext throws", async () => {
+  it("can be pressed again when the chat had no endpoint", async () => {
     const chat = mount(fillsUntil(3));
     await chat.el.sendMessage("Fill the form.");
     await settle();
-    const context = chat.el.getContext;
-    chat.el.getContext = () => {
-      throw new Error("no page");
-    };
+    chat.el.removeAttribute("endpoint");
     continueButton(chat.el).click();
     await settle();
 
@@ -215,7 +146,7 @@ describe("Continue, when no run could start", () => {
     expect(notices(chat.el)).toHaveLength(1);
     expect(continueButton(chat.el).disabled).toBe(false);
 
-    chat.el.getContext = context;
+    chat.el.setAttribute("endpoint", "/agent/");
     continueButton(chat.el).click();
     await settle();
 

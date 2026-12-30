@@ -16,8 +16,20 @@ export interface ScriptedRounds {
   readonly asked: readonly Asked[];
 }
 
-/** The events of round `at`, counted from 0, between its `RUN_STARTED` and `RUN_FINISHED`. */
-export type Round = (at: number, input: RunAgentInput) => readonly unknown[];
+/**
+ * The events of round `at`, counted from 0, between its `RUN_STARTED` and `RUN_FINISHED`, or the
+ * response that takes the place of its stream.
+ */
+export type Round = (at: number, input: RunAgentInput) => readonly unknown[] | Response;
+
+/** As a round's last event: the stream closes there, with nothing to say that the run ended. */
+export const DROPPED = { type: "DROPPED" };
+
+/** As a round's last event: the stream stays open there, and nothing more comes. */
+export const SILENT = { type: "SILENT" };
+
+/** The server's answer when it fails before the run starts. */
+export const refused = (): Response => new Response("Server Error", { status: 500 });
 
 /** A call of `name` with no arguments, under `id`. */
 export function pageCall(id: string, name = "fill_field"): readonly unknown[] {
@@ -39,7 +51,7 @@ export function says(text: string): readonly unknown[] {
 
 /**
  * Mount a chat whose `fetch`, replaced through `stub`, plays `round`. A last event of
- * type `RUN_FINISHED` in the script stands in place of the plain one. Every other
+ * type `RUN_FINISHED` or `RUN_ERROR` in the script stands in place of the plain one. Every other
  * request gets an empty list. `prepare` is given the element before it connects.
  */
 export function scriptedRounds(
@@ -60,14 +72,33 @@ export function scriptedRounds(
     const run = { threadId: body.threadId, runId: body.runId };
     const events = round(asked.length, body);
     asked.push({ url, input: body });
-    const last = events.at(-1) as { readonly type?: string } | undefined;
-    const finished = last?.type === "RUN_FINISHED" ? [] : [{ type: "RUN_FINISHED" }];
-    const stream = [{ type: "RUN_STARTED" }, ...events, ...finished].map((event) => {
+    if (events instanceof Response) {
+      return events;
+    }
+    const last = events.at(-1);
+    const cut = last === DROPPED || last === SILENT;
+    const { type } = (last ?? {}) as { readonly type?: string };
+    const ended = cut || type === "RUN_FINISHED" || type === "RUN_ERROR";
+    const sent = [
+      ...(cut ? events.slice(0, -1) : events),
+      ...(ended ? [] : [{ type: "RUN_FINISHED" }]),
+    ];
+    const stream = [{ type: "RUN_STARTED" }, ...sent].map((event) => {
       const { type } = event as { readonly type: string };
       const named = type === "RUN_STARTED" || type === "RUN_FINISHED" ? run : {};
       return `data: ${JSON.stringify({ ...(event as object), ...named })}\n\n`;
     });
-    return new Response(stream.join(""), { headers: { "Content-Type": "text/event-stream" } });
+    const unended = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(stream.join("")));
+        init.signal?.addEventListener("abort", () => {
+          controller.error(new DOMException("aborted", "AbortError"));
+        });
+      },
+    });
+    return new Response(last === SILENT ? unended : stream.join(""), {
+      headers: { "Content-Type": "text/event-stream" },
+    });
   }) as typeof globalThis.fetch);
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
   el.setAttribute("endpoint", "/agent/");
