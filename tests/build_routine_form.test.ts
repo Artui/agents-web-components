@@ -165,7 +165,6 @@ describe("buildRoutineForm's refusals", () => {
     const { form: built, host } = await form(weekly);
     const name = built.form.querySelector("#routine-field-name") as HTMLInputElement;
     const prompt = built.form.querySelector("#routine-field-prompt") as HTMLTextAreaElement;
-    prompt.setAttribute("aria-describedby", "its-hint");
     /** The text of each description of `control` that the form holds. */
     const said = (control: Element): (string | null | undefined)[] =>
       (control.getAttribute("aria-describedby")?.split(" ") ?? []).map(
@@ -183,13 +182,13 @@ describe("buildRoutineForm's refusals", () => {
     expect(shown(built)).toEqual([["prompt", "Two."]]);
     expect(marked(built).map(([id]) => id)).toEqual(["routine-field-prompt"]);
     expect(name.hasAttribute("aria-describedby")).toBe(false);
-    expect(prompt.getAttribute("aria-describedby")).toBe("its-hint routine-error-prompt");
+    expect(prompt.getAttribute("aria-describedby")).toBe("routine-error-prompt");
     built.showError("Again.", "prompt");
-    expect(prompt.getAttribute("aria-describedby")).toBe("its-hint routine-error-prompt");
+    expect(prompt.getAttribute("aria-describedby")).toBe("routine-error-prompt");
     built.showError("Three.", null);
     expect(shown(built)).toEqual([[undefined, "Three."]]);
     expect(marked(built)).toEqual([]);
-    expect(prompt.getAttribute("aria-describedby")).toBe("its-hint");
+    expect(prompt.hasAttribute("aria-describedby")).toBe(false);
     built.showError("Four.", "name");
     expect(shown(built)).toEqual([["name", "Four."]]);
     expect(said(name)).toEqual(["Four."]);

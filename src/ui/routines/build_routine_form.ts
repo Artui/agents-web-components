@@ -11,9 +11,6 @@ import { buildTimeField } from "./time_field.js";
 import { buildTimezoneField } from "./timezone_field.js";
 import { weekdayName } from "./utils.js";
 
-/** Starts the id of each field's refusal line, unique in the form. */
-const ERROR_ID = "routine-error-";
-
 /** The routine form, what it holds now, and where a refusal is shown. */
 export interface RoutineForm {
   readonly form: HTMLFormElement;
@@ -65,7 +62,7 @@ export function buildRoutineForm(
   const refusedFields = new Map<string, RefusedField>();
   const errorLine = (key: string, control: RefusedField["control"]): HTMLElement => {
     const line = partElement("div", "skill-field-error", "editor-error routine-field-error");
-    line.id = `${ERROR_ID}${key}`;
+    line.id = `routine-error-${key}`;
     line.setAttribute("role", "alert");
     line.hidden = true;
     refusedFields.set(key, { line, control });
@@ -270,10 +267,11 @@ export function buildRoutineForm(
         const invalid = each === control;
         if (invalid) {
           each.setAttribute("aria-invalid", "true");
+          each.setAttribute("aria-describedby", line.id);
         } else {
           each.removeAttribute("aria-invalid");
+          each.removeAttribute("aria-describedby");
         }
-        describeByError(each, invalid ? line.id : null);
         nameState(each, "routine-input-invalid", invalid);
       }
       formError.hidden = refused !== undefined;
@@ -283,21 +281,6 @@ export function buildRoutineForm(
       line.scrollIntoView({ block: "nearest" });
     },
   };
-}
-
-/** Point `control` at the refusal under `id` beside its own descriptions, or at none. */
-function describeByError(control: HTMLElement, id: string | null): void {
-  const ids = (control.getAttribute("aria-describedby")?.split(" ") ?? []).filter(
-    (each) => !each.startsWith(ERROR_ID),
-  );
-  if (id !== null) {
-    ids.push(id);
-  }
-  if (ids.length > 0) {
-    control.setAttribute("aria-describedby", ids.join(" "));
-  } else {
-    control.removeAttribute("aria-describedby");
-  }
 }
 
 /** What names a field: its label, or the legend of a group. */
