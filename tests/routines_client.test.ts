@@ -4,6 +4,9 @@ import recorded from "./fixtures/routines.json";
 
 const { answers } = recorded;
 
+/** What a refusal that names no field reads as. */
+const UNNAMED = { field: null, code: null, params: {} };
+
 function reply(answer: { status: number; body: unknown }): Response {
   return new Response(JSON.stringify(answer.body), {
     status: answer.status,
@@ -125,12 +128,14 @@ describe("RoutinesClient", () => {
       ok: false,
       status: 200,
       message: null,
+      ...UNNAMED,
       destructive: [],
     });
     expect(await client({ status: 401, body: { error: "Log in." } }).routines.list()).toEqual({
       ok: false,
       status: 401,
       message: "Log in.",
+      ...UNNAMED,
       destructive: [],
     });
   });
@@ -147,7 +152,51 @@ describe("RoutinesClient", () => {
       ok: false,
       status: 409,
       message: answers.destructiveUnconfirmed.body.error,
+      ...UNNAMED,
       destructive: ["drop_table"],
+    });
+  });
+
+  it("reads the field, the code and the values of a recorded 400, a list as one text", async () => {
+    expect(await client(answers.nameTooLong).routines.create(DRAFT)).toEqual({
+      ok: false,
+      status: 400,
+      message: answers.nameTooLong.body.error,
+      field: "name",
+      code: "name_too_long",
+      params: { limit: 120 },
+      destructive: [],
+    });
+    expect(await client(answers.toolUnknown).routines.create(DRAFT)).toMatchObject({
+      field: "preapprovedTools",
+      code: "tool_unknown",
+      params: { tools: "missing, retired" },
+    });
+    expect(await client(answers.badSchedule).routines.create(DRAFT)).toMatchObject({
+      field: "schedule",
+      code: "schedule_malformed",
+      params: {},
+    });
+  });
+
+  it.each([
+    [{ field: 1, code: {}, params: ["limit"] }, {}],
+    [{ params: "limit" }, {}],
+    [{ field: null, code: null, params: null }, {}],
+    [
+      { params: { limit: 5, on: true, none: null, deep: { a: 1 }, of: ["a", 2, null] } },
+      { limit: 5, of: "a, 2" },
+    ],
+  ])("reads what it can of a refusal shaped %j", async (sent, params) => {
+    const refused = { status: 400, body: { error: "e", ...sent } };
+    expect(await client(refused).routines.create(DRAFT)).toEqual({
+      ok: false,
+      status: 400,
+      message: "e",
+      field: null,
+      code: null,
+      params,
+      destructive: [],
     });
   });
 
@@ -298,6 +347,7 @@ describe("RoutinesClient", () => {
       ok: false,
       status: 409,
       message: "Its last firing has not finished yet.",
+      ...UNNAMED,
       destructive: [],
     });
   });
@@ -307,6 +357,7 @@ describe("RoutinesClient", () => {
       ok: false,
       status: 0,
       message: null,
+      ...UNNAMED,
       destructive: [],
     });
     const html = vi.fn(async () => new Response("<html>", { status: 200 }));
@@ -316,6 +367,7 @@ describe("RoutinesClient", () => {
       ok: false,
       status: 500,
       message: null,
+      ...UNNAMED,
       destructive: [],
     });
   });

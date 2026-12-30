@@ -263,6 +263,10 @@ def record() -> None:
     answers["badSchedule"] = answer(
         "routines", "post", {**draft, "schedule": {"kind": "weekly", "weekdays": []}}
     )
+    answers["nameTooLong"] = answer("routines", "post", {**draft, "name": "standup " * 40})
+    answers["toolUnknown"] = answer(
+        "routines", "post", {**draft, "preapprovedTools": ["look", "retired", "missing"]}
+    )
     STORE.metas = [
         ConversationMeta(thread_id="fired", title="standup", routine_id=routine_id),
         ConversationMeta(thread_id="typed", title="hello"),

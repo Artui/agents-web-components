@@ -119,11 +119,14 @@
       "additionalProperties": true
     },
     "error": {
-      "description": "A refusal of any routines route; a 409 for an unconfirmed destructive grant names the tools.",
+      "description": "A refusal of any routines route; a 400 may name the draft's field at fault, the rule's code and the values its text needs, and a 409 for an unconfirmed destructive grant names the tools.",
       "type": "object",
       "required": ["error"],
       "properties": {
         "error": { "type": "string" },
+        "field": { "type": "string" },
+        "code": { "type": "string" },
+        "params": { "type": "object" },
         "destructive": { "type": "array", "items": { "type": "string" } }
       },
       "additionalProperties": true

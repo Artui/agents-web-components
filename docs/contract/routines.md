@@ -25,7 +25,7 @@ Every example below is quoted from `tests/fixtures/routines.json`, recorded by
 | `GET <url><id>/runs/` | `200 {"runs": [...]}`, newest first | the last firings |
 | `DELETE <url><id>/` | `204`; `404`; `409` while its firing runs | optional: delete, offered only when the list [says so](#deleting) |
 
-A refusal carries `{"error": "<message>"}`; an auth refusal is the server's own `401` or `403`.
+A refusal carries `{"error": "<message>"}`, and may [name its field](#a-refusal-and-its-field); an auth refusal is the server's own `401` or `403`.
 
 ## A routine
 
@@ -187,6 +187,64 @@ A schedule that is neither shape is `400`:
   }
 }
 ```
+
+### A refusal and its field
+
+A `400` may also say which field broke which rule. All three keys are optional, and were added within
+contract version 1:
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `field` | string | The key of the draft at fault: `name`, `prompt`, `schedule`, `timezone`, `preapprovedTools` or `confirmDestructive`. Absent when no one field is. |
+| `code` | string | The rule that was broken, such as `name_too_long`. |
+| `params` | object | The values a text for that rule needs, such as `limit`. |
+
+The form shows the message under the field. It shows it above the fields when `field` is absent or is one
+the form does not have, such as `agentId`. The message is the server's `error`, unless the host has a
+string for the `code`, named `routineRefused:<code>`: the values in `params` fill its tokens, a list
+joined with commas. The strings hold no text for any code, so a code no host has worded, a new one
+included, shows `error`. As recorded, a name that is too long, and a grant of tools the agent does not
+have:
+
+```json
+{
+  "status": 400,
+  "body": {
+    "error": "A routine needs a name of at most 120 characters.",
+    "field": "name",
+    "code": "name_too_long",
+    "params": {
+      "limit": 120
+    }
+  }
+}
+```
+
+```json
+{
+  "status": 400,
+  "body": {
+    "error": "The agent offers no tool named missing, retired.",
+    "field": "preapprovedTools",
+    "code": "tool_unknown",
+    "params": {
+      "tools": [
+        "missing",
+        "retired"
+      ]
+    }
+  }
+}
+```
+
+A host words the first with its limit:
+
+```js
+chat.strings = { "routineRefused:name_too_long": "Keep the name to {limit} characters." };
+```
+
+The same string words a refused pause, run now or delete that carries the code, where there is no form
+to show it in.
 
 ## Pause, run now, and the firings
 

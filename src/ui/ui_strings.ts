@@ -570,6 +570,11 @@ export interface UiStrings extends ConnectorsStrings {
   routinesUnavailable: string;
   /** Shown for a refused write whose answer carried no message. */
   routineSaveFailed: string;
+  /**
+   * What a refused write says for the server's `code`, such as `routineRefused:name_too_long`, in
+   * place of the server's own message. Tokens: the values the server sends with it, such as `{limit}`.
+   */
+  [code: `routineRefused:${string}`]: string | undefined;
   /** Opens the form with the prompt taken from the conversation on screen. */
   makeRoutine: string;
   /** Name field label. */

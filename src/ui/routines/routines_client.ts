@@ -66,6 +66,12 @@ export interface RoutinesRefusal {
   /** The HTTP status, or `0` when the request never got an answer. */
   readonly status: number;
   readonly message: string | null;
+  /** The key of the draft at fault, `null` when the server names none. */
+  readonly field: string | null;
+  /** The rule that was broken, `null` when the server does not say. */
+  readonly code: string | null;
+  /** The values a message of the host's own fills in, a list written as one text. */
+  readonly params: Readonly<Record<string, string | number>>;
   /** The destructive tools a 409 says were granted unconfirmed. */
   readonly destructive: readonly string[];
 }
@@ -184,7 +190,15 @@ export class RoutinesClient {
     try {
       response = await this.#request(url, init);
     } catch {
-      return { ok: false, status: 0, message: null, destructive: [] };
+      return {
+        ok: false,
+        status: 0,
+        message: null,
+        field: null,
+        code: null,
+        params: {},
+        destructive: [],
+      };
     }
     const body: unknown = await response.json().catch(() => null);
     if (response.ok) {
@@ -193,11 +207,14 @@ export class RoutinesClient {
         return { ok: true, value };
       }
     }
-    const { error, destructive } = (body ?? {}) as Record<string, unknown>;
+    const { error, field, code, params, destructive } = (body ?? {}) as Record<string, unknown>;
     return {
       ok: false,
       status: response.status,
       message: parseString(error),
+      field: parseString(field),
+      code: parseString(code),
+      params: parseParams(params),
       destructive: Array.isArray(destructive)
         ? destructive.filter((name): name is string => typeof name === "string")
         : [],
@@ -208,6 +225,24 @@ export class RoutinesClient {
 /** A string as sent, else `null`. */
 function parseString(raw: unknown): string | null {
   return typeof raw === "string" ? raw : null;
+}
+
+/** The values a refusal carries that text can hold: a string, a number, or a list of them. */
+function parseParams(raw: unknown): Record<string, string | number> {
+  const params: Record<string, string | number> = {};
+  const sent = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? raw : {};
+  for (const [name, value] of Object.entries(sent)) {
+    if (Array.isArray(value)) {
+      params[name] = value.filter(isWritable).join(", ");
+    } else if (isWritable(value)) {
+      params[name] = value;
+    }
+  }
+  return params;
+}
+
+function isWritable(value: unknown): value is string | number {
+  return typeof value === "string" || typeof value === "number";
 }
 
 /** An ISO date the browser can read, else `null`: a date it cannot would throw when formatted. */

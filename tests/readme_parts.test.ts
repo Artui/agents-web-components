@@ -215,6 +215,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "skill-input-invalid",
     "routine-row",
     "routine-row-paused",
+    "routine-input-invalid",
     "connector-seg-button",
     "connector-seg-button-pressed",
     "connector-input-invalid",

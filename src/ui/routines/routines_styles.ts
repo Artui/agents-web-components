@@ -145,6 +145,11 @@ button.routine-last {
   max-width: 12em;
 }
 
+/* A refused field; the form is there for weight, over the line the field has at rest. */
+.routine-form .skill-field [aria-invalid="true"] {
+  border-color: var(--_danger);
+}
+
 /* The time is two selects drawn by the panel's tokens, not the browser's
    time popup; they size to their two digits. */
 .routine-time select {

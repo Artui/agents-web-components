@@ -19,6 +19,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   strings**: `routineLastFailed`, `routineLastCancelled`, `routineLastTimedOut` and `routineLastWaiting`. A server of
   your own sends the optional `outcome` on a finished run:
   [Run now and the firings](https://artui.github.io/agents-web-components/contract/routines/#pause-run-now-and-the-firings).
+- **A refused routine says why under the field at fault, in your words if you have some.** The message always stood above
+  the form, in the server's words. It now stands under the name, the prompt, the schedule, the timezone or the tools,
+  and that field takes focus; a refusal about no one field stays above the form. A refused text field is marked with
+  the part `routine-input-invalid`, and the message under a field has the part `routine-field-error`.
+
+  Host opt-in: none for the place, with django-ag-ui 0.139.0 or later; an older server's message stays above the form.
+  **To word a refusal yourself, add a string for its code**: `routineRefused:<code>` in `strings` or `data-strings`,
+  on `<ag-ui-chat>` and on `<ag-ui-routines>`, such as
+  `"routineRefused:name_too_long": "Keep the name to {limit} characters."`. The component ships no text for any code,
+  so one you do not word shows the server's own message:
+  [A refusal and its field](https://artui.github.io/agents-web-components/contract/routines/#a-refusal-and-its-field).
 
 ## [0.82.0] — 2026-12-29
 

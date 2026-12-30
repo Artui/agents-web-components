@@ -462,6 +462,62 @@ describe("routines (real browser)", () => {
     },
   );
 
+  it.each([
+    ["nameTooLong", "[part~='routine-name-input']", "375px", "light"],
+    ["nameTooLong", "[part~='routine-name-input']", "240px", "dark"],
+    ["nameTooLong", "[part~='routine-name-input']", "375px", "ledger"],
+    ["nameTooLong", "[part~='routine-name-input']", "375px", "code"],
+    ["badSchedule", ".routine-weekly", "375px", "light"],
+    ["badSchedule", ".routine-weekly", "240px", "dark"],
+    ["toolUnknown", ".routine-tool:nth-last-child(2)", "375px", "light"],
+  ] as const)(
+    "shows the refusal %s right under %s, inside the form, at %s in %s",
+    async (key, above, width, theme) => {
+      const { status, body } = recorded.answers[key];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string, init: RequestInit = {}) =>
+          init.method === "PUT"
+            ? new Response(JSON.stringify(body), {
+                status,
+                headers: { "content-type": "application/json" },
+              })
+            : answer(String(url)),
+        ),
+      );
+      const el = mount(width);
+      el.setAttribute("theme", theme);
+      await settle();
+      part(el, ".header-btn--routines").click();
+      await expect.poll(() => all(el, ".routine-row").length).toBe(2);
+      part(el, ".routine-row .skill-row-open").click();
+      await settle();
+      part(el, "[part~='routine-save']").click();
+      const said = () => all(el, ".routine-form [role='alert']").filter((line) => !line.hidden);
+      await expect.poll(() => said().map((line) => line.textContent)).toEqual([body.error]);
+      await settle();
+      const line = (said()[0] as HTMLElement).getBoundingClientRect();
+      const control = part(el, above).getBoundingClientRect();
+      expect(line.top).toBeGreaterThanOrEqual(control.bottom - 0.5);
+      expect(line.top - control.bottom).toBeLessThan(16);
+      const form = part(el, ".routine-form").getBoundingClientRect();
+      expect(line.left).toBeGreaterThanOrEqual(form.left - 0.5);
+      expect(line.right).toBeLessThanOrEqual(form.right + 0.5);
+      // Scrolled to, whatever the field it stands under.
+      expect(inside(line, part(el, ".panel-view").getBoundingClientRect())).toBe(true);
+      if (key === "nameTooLong") {
+        const name = part(el, above);
+        const danger = document.createElement("span");
+        danger.style.color = "var(--_danger)";
+        name.after(danger);
+        expect(bytes(getComputedStyle(name).borderTopColor)).toEqual(
+          bytes(getComputedStyle(danger).color),
+        );
+        expect(el.shadowRoot?.activeElement).toBe(name);
+      }
+    },
+  );
+
   it("keeps the hour and minute selects and the timezone input inside the form at 240px", async () => {
     vi.stubGlobal(
       "fetch",

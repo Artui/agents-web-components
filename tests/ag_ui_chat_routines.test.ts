@@ -571,16 +571,84 @@ describe("the routines view in <ag-ui-chat>", () => {
     el.openRoutines();
     await flush();
     q<HTMLButtonElement>(el, ".header-btn--new-routine").click();
-    server.refuse = answers.badSchedule;
+    server.refuse = answers.destructiveUnconfirmed;
     button(el, "Create").click();
     await flush();
     const error = q<HTMLElement>(el, ".routine-form .skill-form-error");
-    expect([error.hidden, error.textContent]).toEqual([false, answers.badSchedule.body.error]);
+    expect([error.hidden, error.textContent]).toEqual([
+      false,
+      answers.destructiveUnconfirmed.body.error,
+    ]);
     server.refuse = { status: 400, body: {} };
     button(el, "Create").click();
     await flush();
     expect(error.textContent).toBe("The routine could not be saved.");
     expect(q(el, ".panel-view-title").textContent).toBe("New routine");
+  });
+
+  describe("a refusal that names its field", () => {
+    async function refused(
+      answer: { status: number; body: unknown },
+      own?: Record<string, string>,
+    ) {
+      const el = mount({
+        "data-routines-url": ROUTINES_URL,
+        ...(own === undefined ? {} : { "data-strings": JSON.stringify(own) }),
+      });
+      await flush();
+      el.openRoutines();
+      await flush();
+      q<HTMLButtonElement>(el, ".header-btn--new-routine").click();
+      server.refuse = answer;
+      button(el, "Create").click();
+      await flush();
+      return [...shadow(el).querySelectorAll<HTMLElement>(".routine-form [role='alert']")]
+        .filter((line) => !line.hidden)
+        .map((line) => [
+          line.closest<HTMLElement>("[data-field]")?.dataset["field"],
+          line.textContent,
+        ]);
+    }
+    const OWN = { "routineRefused:name_too_long": "Höchstens {limit} Zeichen." };
+
+    it("shows the recorded refusal of a name under the name, in the server's words", async () => {
+      expect(await refused(answers.nameTooLong)).toEqual([
+        ["name", answers.nameTooLong.body.error],
+      ]);
+    });
+
+    it("reads the host's string for the code, with the limit filled in", async () => {
+      expect(await refused(answers.nameTooLong, OWN)).toEqual([["name", "Höchstens 120 Zeichen."]]);
+    });
+
+    it("reads an answer with only an error above the fields, as before", async () => {
+      const { error } = answers.nameTooLong.body;
+      expect(await refused({ status: 400, body: { error } }, OWN)).toEqual([[undefined, error]]);
+    });
+
+    it("words a refused pause, run and delete by its code too", async () => {
+      server.routines = [{ ...STANDUP }];
+      server.canDelete = true;
+      server.refuse = { status: 400, body: { error: "No.", code: "held", params: { by: "Ana" } } };
+      const own = { "routineRefused:held": "{by} hält sie." };
+      const el = mount({
+        "data-routines-url": ROUTINES_URL,
+        "data-strings": JSON.stringify(own),
+      });
+      await flush();
+      el.openRoutines();
+      await flush();
+      for (const label of ["Pause", "Run now"]) {
+        q(el, ".panel-view-status").textContent = "";
+        button(el, label).click();
+        await flush();
+        expect(q(el, ".panel-view-status").textContent, label).toBe("Ana hält sie.");
+      }
+      button(el, "Delete").click();
+      q<HTMLButtonElement>(el, "[part~='routine-delete-agree']").click();
+      await flush();
+      expect(all(el, ".routine-delete-status")).toEqual(["Ana hält sie."]);
+    });
   });
 
   it("says when the agent has no tool to pre-approve", async () => {

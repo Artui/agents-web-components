@@ -2593,19 +2593,41 @@ function routineBody(routine) {
   };
 }
 
+function knownZone(timeZone) {
+  try {
+    return Boolean(new Intl.DateTimeFormat("en", { timeZone }));
+  } catch {
+    return false;
+  }
+}
+
+// Shaped as django-ag-ui 0.139.0 and later answer: the field at fault, the rule's code, and its values.
 function routineRefusal(draft) {
   const { schedule } = draft;
-  const weekly =
-    schedule?.kind === "weekly" &&
-    Array.isArray(schedule.weekdays) &&
-    schedule.weekdays.length > 0 &&
-    /^\d{1,2}:\d{2}$/.test(schedule.at ?? "");
-  const interval = schedule?.kind === "interval" && schedule.every_hours >= 1;
-  if (typeof draft.name !== "string" || draft.name.trim() === "") {
-    return [400, { error: "A routine needs a name." }];
+  const refused = (error, field, code, params) => [400, { error, field, code, ...(params ? { params } : {}) }];
+  const name = typeof draft.name === "string" ? draft.name.trim() : "";
+  if (name === "" || name.length > 120) {
+    const code = name === "" ? "name_required" : "name_too_long";
+    return refused("A routine needs a name of at most 120 characters.", "name", code, { limit: 120 });
   }
-  if (!weekly && !interval) {
-    return [400, { error: "A schedule is weekly with days and a time, or every so many hours." }];
+  if (!(draft.prompt ?? "").trim()) {
+    const error = "A routine needs a prompt of at most 20000 characters.";
+    return refused(error, "prompt", "prompt_required", { limit: 20000 });
+  }
+  if (!knownZone(draft.timezone || "UTC")) {
+    const { timezone } = draft;
+    return refused(`'${timezone}' is not an IANA timezone.`, "timezone", "timezone_unknown", { timezone });
+  }
+  if (schedule?.kind === "interval") {
+    const { every_hours: every } = schedule;
+    if (!Number.isInteger(every) || every < 1 || every > 8784) {
+      const error = "An interval is a whole number of hours, from 1 to 8784.";
+      return refused(error, "schedule", "interval_out_of_range", { min_hours: 1, max_hours: 8784 });
+    }
+  } else if (schedule?.kind !== "weekly" || !Array.isArray(schedule.weekdays) || !/^\d{1,2}:\d{2}$/.test(schedule.at ?? "")) {
+    return refused("A schedule is weekly with days and a time, or every so many hours.", "schedule", "schedule_malformed");
+  } else if (schedule.weekdays.length === 0) {
+    return refused("A weekly schedule needs at least one weekday.", "schedule", "weekday_required");
   }
   const confirmed = draft.confirmDestructive ?? [];
   const unconfirmed = (draft.preapprovedTools ?? []).filter(

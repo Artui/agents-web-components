@@ -49,6 +49,7 @@ export type RoutinesStrings = Pick<
   | "routinePausedStatus"
   | "routinePrompt"
   | "routinePromptHint"
+  | `routineRefused:${string}`
   | "routineResumedStatus"
   | "routineSaveFailed"
   | "routineSaved"

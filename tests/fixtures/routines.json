@@ -321,6 +321,31 @@
         "code": "schedule_malformed"
       }
     },
+    "nameTooLong": {
+      "status": 400,
+      "body": {
+        "error": "A routine needs a name of at most 120 characters.",
+        "field": "name",
+        "code": "name_too_long",
+        "params": {
+          "limit": 120
+        }
+      }
+    },
+    "toolUnknown": {
+      "status": 400,
+      "body": {
+        "error": "The agent offers no tool named missing, retired.",
+        "field": "preapprovedTools",
+        "code": "tool_unknown",
+        "params": {
+          "tools": [
+            "missing",
+            "retired"
+          ]
+        }
+      }
+    },
     "threads": {
       "status": 200,
       "body": {

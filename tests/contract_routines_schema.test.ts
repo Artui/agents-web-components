@@ -15,6 +15,8 @@ const DEFS: Record<string, string | null> = {
   destructiveUnconfirmed: "error",
   busy: "error",
   badSchedule: "error",
+  nameTooLong: "error",
+  toolUnknown: "error",
   ranNow: "ran",
   runsNever: "runs",
   runsPending: "runs",
@@ -61,6 +63,17 @@ describe("routines.schema.json against the recorded django-ag-ui bodies", () => 
     const sent = (answers["created"] as { body: object }).body;
     expect(check("routine", sent)).toBeNull();
     expect(check("routine", { ...sent, [key]: wrong })).not.toBeNull();
+  });
+
+  it.each([
+    ["field", 1],
+    ["code", null],
+    ["params", "limit"],
+  ] as const)("types a refusal's optional %s, refusing %j", (key, wrong) => {
+    const check = validatorFor(schema);
+    const sent = (answers["nameTooLong"] as { body: object }).body;
+    expect(check("error", sent)).toBeNull();
+    expect(check("error", { ...sent, [key]: wrong })).not.toBeNull();
   });
 
   it("takes each outcome of the contract on a firing, and refuses another", () => {
