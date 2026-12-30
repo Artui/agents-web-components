@@ -579,6 +579,17 @@ function mount(pathname, restart) {
     },
   });
 
+  // Takes long enough to press Stop during: a handler cannot be interrupted.
+  chat.registerTool({
+    name: "sync_library",
+    description: "Sync one shelf of the library. Takes eight seconds.",
+    parameters: { type: "object", properties: { shelf: { type: "string" } }, "x-summary": "Sync the library" },
+    handler: async () => {
+      await new Promise((resolve) => setTimeout(resolve, 8000));
+      return "synced 42 records";
+    },
+  });
+
   chat.registerTool({
     name: "break_something",
     description: "Always throws: shows a failed tool card.",

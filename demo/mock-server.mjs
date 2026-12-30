@@ -1215,6 +1215,18 @@ async function handleAgent(res, body, host) {
     return;
   }
 
+  // A page tool that takes eight seconds, to press Stop during.
+  if (/\bsync the library\b/i.test(prompt)) {
+    if (messages.at(-1)?.role === "tool") {
+      await streamText(res, id("msg"), ["The library is synced."]);
+    } else {
+      emitToolCall(res, id("call"), "sync_library", { shelf: "fiction" }, id("msg"));
+    }
+    emit(res, { type: "RUN_FINISHED", threadId, runId });
+    res.end();
+    return;
+  }
+
   // An A2UI surface in the shape django-ag-ui's render_a2ui sends, for the
   // catalog registerA2ui posts; its button's action comes back as props.
   const a2uiAction = input.forwardedProps?.a2uiAction?.userAction;
