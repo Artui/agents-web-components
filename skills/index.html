@@ -2490,6 +2490,12 @@ conversation opened with a bare <code>/name</code> is named by that skill's titl
 when the chat does not know the skill. The prompt keeps the command itself: a routine whose
 prompt opens with <code>/name</code> runs that skill, which the server expands on each run, so the skill's
 wording never passes through the browser.</p>
+<p>A finished run that failed, was cancelled, ran out of time or waits for an answer says so in the row,
+where the server and its queue say how it ended (django-ag-ui 0.139.0 or later; see
+<a href="../contract/routines/#pause-run-now-and-the-firings">the firings</a>); any other reads Finished. A
+refused save shows its message under the field the server names, and above the form when it names
+none. The words are the server's, unless you set a string for its code, such as
+<code>routineRefused:name_too_long</code> (see <a href="../contract/routines/#a-refusal-and-its-field">a refusal and its field</a>).</p>
 <p>Writes are JSON and carry <code>getHeaders()</code>, so a CSRF header reaches them as it reaches the skill
 editor. With <code>data-threads-url</code> on the same mount, a thread a routine started carries a badge with
 the routine's name in the thread list. <code>openRoutines()</code> and <code>closeRoutines()</code> open and close the

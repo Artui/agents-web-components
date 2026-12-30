@@ -30,7 +30,11 @@
         "editable": { "const": true },
         "allowedTools": { "type": "array", "items": { "type": "string" } },
         "approvedTools": { "type": "array", "items": { "$ref": "#/$defs/approvedTool" } },
-        "alwaysAllowedTools": { "type": "array", "items": { "type": "string" } }
+        "alwaysAllowedTools": { "type": "array", "items": { "type": "string" } },
+        "unavailableReason": {
+          "description": "Why the connector may not be used; absent when it may (django-ag-ui 0.140.0).",
+          "type": "string"
+        }
       },
       "additionalProperties": true
     },
@@ -47,7 +51,11 @@
         "sharedCredential": { "type": "boolean" },
         "authorized": { "type": "boolean" },
         "tools": { "type": "array", "items": { "type": "string" } },
-        "appTools": { "type": "array", "items": { "type": "string" } }
+        "appTools": { "type": "array", "items": { "type": "string" } },
+        "unavailableReason": {
+          "description": "Why the connector may not be used; absent when it may (django-ag-ui 0.140.0).",
+          "type": "string"
+        }
       },
       "additionalProperties": true
     },
@@ -118,7 +126,11 @@
               "allowed": { "type": "boolean" },
               "alwaysAllowed": { "type": "boolean" },
               "viewUri": { "type": ["string", "null"] },
-              "appOnly": { "type": "boolean" }
+              "appOnly": { "type": "boolean" },
+              "newAlwaysAllow": {
+                "description": "true marks the tool the person has just chosen to always allow, and comes with alwaysAllowed true (django-ag-ui 0.139.0).",
+                "type": "boolean"
+              }
             },
             "additionalProperties": true
           }
@@ -196,7 +208,7 @@
       "additionalProperties": true
     },
     "authorizedMessage": {
-      "description": "What the sign-in popup's callback page posts to its opener.",
+      "description": "What the sign-in popup's callback page posts to its opener, and on the BroadcastChannel named as its type.",
       "type": "object",
       "required": ["type", "id", "ok"],
       "properties": {

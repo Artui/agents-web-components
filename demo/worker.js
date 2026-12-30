@@ -2,7 +2,7 @@
 (() => {
   // demo:demo:published
   var BASE = "/agents-web-components/demo";
-  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget-changes/index.html", "/scenarios/widget-changes/", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/subagent-stop/index.html", "/scenarios/subagent-stop/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/nested-arguments/index.html", "/scenarios/nested-arguments/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/approval-elsewhere/index.html", "/scenarios/approval-elsewhere/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/page-lang.js", "/app/scenarios.js", "/app/state-styles.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-IUXTTBNP.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-5CDMPMZS.js", "/agents-web-components.chunks/chunk-C5ERIUYE.js", "/agents-web-components.chunks/chunk-CRUN7YWC.js", "/agents-web-components.chunks/chunk-CSQ6YAKU.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-FEQJXQSE.js", "/agents-web-components.chunks/chunk-GUIRY6TA.js", "/agents-web-components.chunks/chunk-HIGFN6EO.js", "/agents-web-components.chunks/chunk-JS3B2WLE.js", "/agents-web-components.chunks/chunk-JTKD7UXF.js", "/agents-web-components.chunks/chunk-LC3AYXWL.js", "/agents-web-components.chunks/chunk-M3PT6CL2.js", "/agents-web-components.chunks/chunk-N56AOA6C.js", "/agents-web-components.chunks/chunk-PM67SLFD.js", "/agents-web-components.chunks/chunk-RJUR73ZQ.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-VL5M5WLX.js", "/agents-web-components.chunks/chunk-WTI3HE3K.js", "/agents-web-components.chunks/chunk-XHEJVUKJ.js", "/agents-web-components.chunks/chunk-Y3R2EJLS.js", "/agents-web-components.chunks/chunk-YBQYN4LJ.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/chunk-ZFM7RDSA.js", "/agents-web-components.chunks/connectors_panel-WACVDCXP.js", "/agents-web-components.chunks/mentions_menu_view-5JPTN6KJ.js", "/agents-web-components.chunks/routines_panel-OGOPUZKL.js", "/agents-web-components.chunks/skill_editor_panel-RX5GIT4O.js", "/agents-web-components.chunks/skills_menu_view-LP2TQABI.js", "/agents-web-components.chunks/subagent_feed-GOCVV7PR.js", "/agents-web-components.chunks/upload_tray-KEJEIXLR.js", "/agents-web-components.chunks/voice_mic-WVUPVFKQ.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
+  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget-changes/index.html", "/scenarios/widget-changes/", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/subagent-stop/index.html", "/scenarios/subagent-stop/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/nested-arguments/index.html", "/scenarios/nested-arguments/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/approval-elsewhere/index.html", "/scenarios/approval-elsewhere/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/page-lang.js", "/app/scenarios.js", "/app/state-styles.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-IUXTTBNP.js", "/agents-web-components.chunks/chunk-2LR5ZLIK.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-5CDMPMZS.js", "/agents-web-components.chunks/chunk-C5ERIUYE.js", "/agents-web-components.chunks/chunk-CSQ6YAKU.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-FEQJXQSE.js", "/agents-web-components.chunks/chunk-GUIRY6TA.js", "/agents-web-components.chunks/chunk-HGQN26P5.js", "/agents-web-components.chunks/chunk-HIGFN6EO.js", "/agents-web-components.chunks/chunk-JNZYVXQS.js", "/agents-web-components.chunks/chunk-JS3B2WLE.js", "/agents-web-components.chunks/chunk-JTKD7UXF.js", "/agents-web-components.chunks/chunk-JVKOAYZP.js", "/agents-web-components.chunks/chunk-M3PT6CL2.js", "/agents-web-components.chunks/chunk-N56AOA6C.js", "/agents-web-components.chunks/chunk-PM67SLFD.js", "/agents-web-components.chunks/chunk-RJUR73ZQ.js", "/agents-web-components.chunks/chunk-UA3J6CMR.js", "/agents-web-components.chunks/chunk-WTI3HE3K.js", "/agents-web-components.chunks/chunk-Y3R2EJLS.js", "/agents-web-components.chunks/chunk-YBQYN4LJ.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/chunk-ZFM7RDSA.js", "/agents-web-components.chunks/connectors_panel-NM4KTRB2.js", "/agents-web-components.chunks/mentions_menu_view-5JPTN6KJ.js", "/agents-web-components.chunks/routines_panel-DTDKBMII.js", "/agents-web-components.chunks/skill_editor_panel-MKHQMCHY.js", "/agents-web-components.chunks/skills_menu_view-LP2TQABI.js", "/agents-web-components.chunks/subagent_feed-TBSOE7BX.js", "/agents-web-components.chunks/upload_tray-6S3LAPVF.js", "/agents-web-components.chunks/voice_mic-UJQC6QXF.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
 
   // demo/remote-images.mjs
   var REMOTE_ORIGIN = "https://images.example";
@@ -2932,7 +2932,8 @@ data: ${body3}
     ],
     "api.github.example": [
       ["list_pull_requests", "List open pull requests.", true],
-      ["merge_pull_request", "Merge a pull request.", false]
+      ["merge_pull_request", "Merge a pull request.", false],
+      ["get_check_runs", "Read a pull request's checks, and rerun the failed ones.", true]
     ],
     "wiki.example": [["read_page", "Read a wiki page by its title.", true]],
     "mcp.sentry.example": [
@@ -2956,14 +2957,16 @@ data: ${body3}
       host: "api.github.example",
       enabled: true,
       authorized: true,
-      allowedTools: ["list_pull_requests", "merge_pull_request", "approve_pull_request"],
+      allowedTools: ["list_pull_requests", "merge_pull_request", "get_check_runs", "approve_pull_request"],
       approvedTools: [
         { name: "list_pull_requests", schemaHash: "h-list-v1" },
         { name: "merge_pull_request", schemaHash: "h-merge_pull_request-v1" },
+        { name: "get_check_runs", schemaHash: "h-get_check_runs-v1" },
         { name: "close_issue", schemaHash: "h-close_issue-v1" },
         { name: "approve_pull_request", schemaHash: "h-approve_pull_request-v1", appOnly: true }
       ],
-      alwaysAllowedTools: [],
+      alwaysAllowedTools: ["get_check_runs"],
+      endedTools: ["get_check_runs"],
       editable: true,
       sharedCredential: false
     },
@@ -3039,11 +3042,56 @@ data: ${body3}
       alwaysAllowedTools: [],
       editable: false,
       sharedCredential: true
+    },
+    {
+      id: "7",
+      name: "Asana",
+      url: "https://mcp.asana.example/mcp",
+      host: "mcp.asana.example",
+      enabled: true,
+      authorized: true,
+      allowedTools: [],
+      approvedTools: [],
+      alwaysAllowedTools: [],
+      editable: true,
+      sharedCredential: false,
+      unavailableReason: "The plan of Acme ended on 1 March. <b>Renew it</b> to use this connector."
+    },
+    {
+      id: "8",
+      name: "Team CRM",
+      url: "https://mcp.crm.example/mcp",
+      host: "mcp.crm.example",
+      enabled: true,
+      authorized: false,
+      allowedTools: ["find_customer"],
+      approvedTools: [{ name: "find_customer", schemaHash: "h-find_customer-v1" }],
+      alwaysAllowedTools: [],
+      editable: false,
+      sharedCredential: false,
+      unavailableReason: "Your administrator paused this connector while its data moves to the new region. It comes back on its own: see https://status.example/incidents/crm-move-to-the-new-region-in-progress."
+    },
+    {
+      id: "9",
+      name: "Figma",
+      url: "https://mcp.figma.example/mcp",
+      host: "mcp.figma.example",
+      enabled: false,
+      authorized: true,
+      allowedTools: [],
+      approvedTools: [],
+      alwaysAllowedTools: [],
+      editable: true,
+      sharedCredential: false,
+      endsOnUse: "The plan of Acme ended while this list was open."
     }
   ];
-  var connectorIds = 6;
-  function editorEntry({ editable, approvedViews, signInGone, ...entry }) {
+  var connectorIds = 9;
+  function editorEntry({ editable, approvedViews, signInGone, endsOnUse, endedTools, ...entry }) {
     return entry;
+  }
+  function alwaysAllows(connector, name) {
+    return connector.alwaysAllowedTools.includes(name) && !connector.endedTools?.includes(name);
   }
   function availableEntry(connector) {
     if (connector.editable) {
@@ -3053,7 +3101,8 @@ data: ${body3}
     const held = connector.approvedTools.filter((tool) => allowedTools.includes(tool.name));
     const named = (appOnly) => held.filter((tool) => tool.appOnly === true === appOnly).map((tool) => tool.name).sort();
     const tools = named(false);
-    return { id: id2, name, host, enabled, editable: false, sharedCredential, authorized, tools, appTools: named(true) };
+    const reason = connector.unavailableReason === void 0 ? {} : { unavailableReason: connector.unavailableReason };
+    return { id: id2, name, host, enabled, editable: false, sharedCredential, authorized, tools, appTools: named(true), ...reason };
   }
   function connectorTools(connector) {
     const approved = new Map(connector.approvedTools.map((tool) => [tool.name, tool.schemaHash]));
@@ -3071,7 +3120,7 @@ data: ${body3}
         schemaHash,
         status,
         allowed: connector.allowedTools.includes(name),
-        alwaysAllowed: connector.alwaysAllowedTools.includes(name),
+        alwaysAllowed: alwaysAllows(connector, name),
         canAlwaysAllow
       };
     });
@@ -3135,6 +3184,10 @@ data: ${body3}
       json4(404, { error: "not found" });
       return;
     }
+    if (req.method === "GET" && action === "authorize" && connector.unavailableReason !== void 0) {
+      json4(409, { error: connector.unavailableReason });
+      return;
+    }
     if (req.method === "GET" && action === "authorize") {
       res.writeHead(302, { Location: `${base}${id2}/consent/` });
       res.end();
@@ -3145,7 +3198,7 @@ data: ${body3}
       connectorPage(
         res,
         `Sign in to ${connector.name}`,
-        `<h1>${connector.name} wants access</h1><p>A stand-in for the provider's consent page${coop ? ", sent with Cross-Origin-Opener-Policy, so the callback cannot reach the chat" : ""}.</p><a href="${back}">Allow</a><a href="${back}?error=denied">Deny</a>`,
+        `<h1>${connector.name} wants access</h1><p>A stand-in for the provider's consent page${coop ? ", sent with Cross-Origin-Opener-Policy, so the callback reaches the chat by the channel alone" : ""}.</p><a href="${back}">Allow</a><a href="${back}?error=denied">Deny</a>`,
         coop
       );
       return;
@@ -3159,7 +3212,7 @@ data: ${body3}
       connectorPage(
         res,
         title,
-        `<p>${title}. You can close this window.</p><script>if (window.opener) { window.opener.postMessage(${message}, location.origin); }window.close();<\/script>`,
+        `<p>${title}. You can close this window.</p><script>new BroadcastChannel("ag_ui.connector_authorized").postMessage(${message});if (window.opener) { window.opener.postMessage(${message}, location.origin); }window.close();<\/script>`,
         false
       );
       return;
@@ -3223,6 +3276,14 @@ data: ${body3}
         json4(200, { id: id2, authorized: connector.authorized });
         return;
       }
+      const turningOn = req.method === "PATCH" && body3.enabled === true;
+      if (turningOn && connector.endsOnUse !== void 0) {
+        connector.unavailableReason = connector.endsOnUse;
+      }
+      if ((action === "test" || turningOn) && connector.unavailableReason !== void 0) {
+        json4(409, { error: connector.unavailableReason });
+        return;
+      }
       if ((action === "test" || req.method === "PUT") && connector.signInGone) {
         json4(409, { error: "Sign in to this connector again.", status: "needs_sign_in" });
         return;
@@ -3243,10 +3304,18 @@ data: ${body3}
         return;
       }
       const tools = Array.isArray(body3.tools) ? body3.tools : [];
+      const badMark = tools.some(
+        ({ alwaysAllowed, newAlwaysAllow = false }) => typeof newAlwaysAllow !== "boolean" || newAlwaysAllow && alwaysAllowed !== true
+      );
+      if (badMark) {
+        const shape = "{name, schemaHash, allowed, alwaysAllowed[, viewUri, appOnly, newAlwaysAllow]}";
+        json4(400, { error: `'tools' is a list of ${shape}.`, field: "tools" });
+        return;
+      }
       const listed = connectorTools(connector);
       const offered = [...listed.tools, ...listed.appTools];
       const refused = tools.find(
-        (tool) => tool.alwaysAllowed && !offered.find((one) => one.name === tool.name)?.canAlwaysAllow
+        (tool) => tool.alwaysAllowed && offered.find((one) => one.name === tool.name)?.canAlwaysAllow === false
       );
       if (refused !== void 0) {
         json4(403, { error: `You may not always allow ${refused.name}.`, field: "tools" });
@@ -3261,6 +3330,14 @@ data: ${body3}
         json4(409, { error: `${stale.name} changed on the server since it was reviewed: test again.`, field: "tools" });
         return;
       }
+      const newYes = (tool) => tool.alwaysAllowed && (tool.newAlwaysAllow === true || !connector.alwaysAllowedTools.includes(tool.name));
+      const gone = tools.find((tool) => newYes(tool) && !offered.some((one) => one.name === tool.name));
+      if (gone !== void 0) {
+        json4(409, { error: `${gone.name} is no longer listed by the server: test again.`, field: "tools" });
+        return;
+      }
+      const renewed = new Set(tools.filter((tool) => newYes(tool) || "viewUri" in tool).map((tool) => tool.name));
+      connector.endedTools = connector.endedTools?.filter((name) => !renewed.has(name));
       const modelViews = viewed.filter((tool) => tool.appOnly !== true);
       if (modelViews.length > 0) {
         connector.approvedViews = Object.fromEntries(modelViews.map((tool) => [tool.name, tool.viewUri]));
@@ -3709,20 +3786,22 @@ data: ${body3}
       return;
     }
     const alwaysAsks = /\bask about a connector's call that always asks\b/i.test(prompt);
-    if (resume.length === 0 && (alwaysAsks || /\b(approve|merge with) a connector's\b/i.test(prompt))) {
-      const tool = alwaysAsks || /\bmerge\b/i.test(prompt) ? "merge_pull_request" : "list_pull_requests";
+    const ended = /\bcheck with a connector's call\b/i.test(prompt);
+    if (resume.length === 0 && (alwaysAsks || ended || /\b(approve|merge with) a connector's\b/i.test(prompt))) {
+      const merge = alwaysAsks || /\bmerge\b/i.test(prompt);
+      const tool = ended ? "get_check_runs" : merge ? "merge_pull_request" : "list_pull_requests";
       const github = CONNECTORS.find((one) => one.id === "1");
       const connector = { id: "1", name: "GitHub", host: "api.github.example", editable: true, sharedCredential: false };
       if (alwaysAsks) connector.canAlwaysAllow = false;
       const parent = id("msg");
       const call = id("call");
-      const args = tool === "merge_pull_request" ? { number: 42 } : { state: "open" };
+      const args = tool === "list_pull_requests" ? { state: "open" } : { number: 42 };
       emit3(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: `github__${tool}`, parentMessageId: parent, metadata: { connector } });
       emit3(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify(args) });
       emit3(res, { type: "TOOL_CALL_END", toolCallId: call });
-      if (github?.alwaysAllowedTools.includes(tool)) {
-        emitToolResult(res, call, "2 open pull requests");
-        await streamText(res, id("msg"), ["Listed without asking: you always allow it."]);
+      if (github !== void 0 && alwaysAllows(github, tool)) {
+        emitToolResult(res, call, ended ? "12 checks passed" : "2 open pull requests");
+        await streamText(res, id("msg"), [`${ended ? "Checked" : "Listed"} without asking: you always allow it.`]);
         emit3(res, { type: "RUN_FINISHED", threadId, runId });
       } else {
         const message = `Approve github__${tool}(${JSON.stringify(args)})?`;
@@ -4879,19 +4958,43 @@ data: ${body3}
       preapprovedTools: GRANTABLE.filter((tool) => routine.preapprovedTools.includes(tool.name))
     };
   }
+  function knownZone(timeZone) {
+    try {
+      return Boolean(new Intl.DateTimeFormat("en", { timeZone }));
+    } catch {
+      return false;
+    }
+  }
   function routineRefusal(draft) {
     const { schedule } = draft;
-    const weekly = schedule?.kind === "weekly" && Array.isArray(schedule.weekdays) && schedule.weekdays.length > 0 && /^\d{1,2}:\d{2}$/.test(schedule.at ?? "");
-    const interval = schedule?.kind === "interval" && schedule.every_hours >= 1;
-    if (typeof draft.name !== "string" || draft.name.trim() === "") {
-      return [400, { error: "A routine needs a name." }];
+    const refused = (error, field, code, params) => [400, { error, field, code, ...params ? { params } : {} }];
+    const name = typeof draft.name === "string" ? draft.name.trim() : "";
+    if (name === "" || name.length > 120) {
+      const code = name === "" ? "name_required" : "name_too_long";
+      return refused("A routine needs a name of at most 120 characters.", "name", code, { limit: 120 });
     }
-    if (!weekly && !interval) {
-      return [400, { error: "A schedule is weekly with days and a time, or every so many hours." }];
+    if (!(draft.prompt ?? "").trim()) {
+      const error = "A routine needs a prompt of at most 20000 characters.";
+      return refused(error, "prompt", "prompt_required", { limit: 2e4 });
+    }
+    if (!knownZone(draft.timezone || "UTC")) {
+      const { timezone } = draft;
+      return refused(`'${timezone}' is not an IANA timezone.`, "timezone", "timezone_unknown", { timezone });
+    }
+    if (schedule?.kind === "interval") {
+      const { every_hours: every } = schedule;
+      if (!Number.isInteger(every) || every < 1 || every > 8784) {
+        const error = "An interval is a whole number of hours, from 1 to 8784.";
+        return refused(error, "schedule", "interval_out_of_range", { min_hours: 1, max_hours: 8784 });
+      }
+    } else if (schedule?.kind !== "weekly" || !Array.isArray(schedule.weekdays) || !/^\d{1,2}:\d{2}$/.test(schedule.at ?? "")) {
+      return refused("A schedule is weekly with days and a time, or every so many hours.", "schedule", "schedule_malformed");
+    } else if (schedule.weekdays.length === 0) {
+      return refused("A weekly schedule needs at least one weekday.", "schedule", "weekday_required");
     }
     const confirmed = draft.confirmDestructive ?? [];
     const unconfirmed = (draft.preapprovedTools ?? []).filter(
-      (name) => GRANTABLE.find((tool) => tool.name === name)?.destructive && !confirmed.includes(name)
+      (name2) => GRANTABLE.find((tool) => tool.name === name2)?.destructive && !confirmed.includes(name2)
     );
     if (unconfirmed.length > 0) {
       return [
@@ -4965,11 +5068,44 @@ data: ${body3}
         preapprovedTools: [],
         lastRunId: null,
         lastThreadId: null
+      },
+      {
+        id: "5",
+        name: "Invoice export",
+        agentId: null,
+        prompt: "Export the month's invoices, and fail when one has no customer.",
+        schedule: { kind: "weekly", weekdays: [0], at: "06:00" },
+        timezone: "UTC",
+        enabled: true,
+        pausedReason: "",
+        preapprovedTools: [],
+        lastRunId: null,
+        lastThreadId: null
+      },
+      {
+        id: "6",
+        name: "Refund queue",
+        agentId: null,
+        prompt: "Draft the refunds, and wait for a person before sending any.",
+        schedule: { kind: "weekly", weekdays: [0, 1, 2, 3, 4], at: "17:00" },
+        timezone: "UTC",
+        enabled: true,
+        pausedReason: "",
+        preapprovedTools: [],
+        lastRunId: null,
+        lastThreadId: null
       }
     );
-    fire(routineRows[0], Date.now() - 864e5);
-    fire(routineRows[3], Date.now() - 864e5);
+    for (const row2 of [0, 3, 4, 5]) {
+      fire(routineRows[row2], Date.now() - 864e5);
+    }
   }
+  var ROUTINE_ENDINGS = [
+    [/\bfail/i, "error"],
+    [/\bcancel/i, "cancelled"],
+    [/\btime(?:s|d)? out\b/i, "timed_out"],
+    [/\bwait/i, "waiting"]
+  ];
   function fire(routine, at3 = Date.now()) {
     const threadId = `routine-thread-${routineFirings.size + 1}`;
     const runId = `routine-run-${routineFirings.size + 1}`;
@@ -4983,7 +5119,8 @@ data: ${body3}
         routine: { id: routine.id, name: routine.name }
       });
     }
-    routineFirings.set(runId, { routineId: routine.id, threadId, at: at3 });
+    const outcome = ROUTINE_ENDINGS.find(([word]) => word.test(routine.prompt))?.[1] ?? "completed";
+    routineFirings.set(runId, { routineId: routine.id, threadId, at: at3, outcome });
     routine.lastRunId = runId;
     routine.lastThreadId = threadId;
     return threadId;
@@ -4992,15 +5129,20 @@ data: ${body3}
     const firing = routineFirings.get(runId);
     return Date.now() - firing.at < ROUTINE_RUN_MS ? "pending" : "finished";
   }
+  function routineBusy({ lastRunId }) {
+    return lastRunId !== null && (firingState(lastRunId) === "pending" || routineFirings.get(lastRunId).outcome === "waiting");
+  }
   function firingBody(runId) {
     const firing = routineFirings.get(runId);
     const state = firingState(runId);
-    const timed = routineRows.find(({ id: id2 }) => id2 === firing.routineId)?.canOpenThread !== false;
+    const routine = routineRows.find(({ id: id2 }) => id2 === firing.routineId);
+    const timed = routine?.canOpenThread !== false;
     const ended = timed && state === "finished" ? new Date(firing.at + ROUTINE_RUN_MS).toISOString() : null;
     return {
       runId,
       threadId: firing.threadId,
       state,
+      ...state === "finished" && routine?.lastRunId === runId ? { outcome: firing.outcome } : {},
       startedAt: timed ? new Date(firing.at).toISOString() : null,
       finishedAt: ended
     };
@@ -5098,7 +5240,7 @@ data: ${body3}
       const runs2 = [...routineFirings.entries()].filter(([, firing]) => firing.routineId === routine.id).reverse().map(([runId]) => firingBody(runId));
       json4(200, { runs: runs2 });
     } else if (req.method === "DELETE") {
-      if (routine.lastRunId !== null && firingState(routine.lastRunId) === "pending") {
+      if (routineBusy(routine)) {
         json4(409, { error: "Its last firing has not finished yet." });
       } else {
         routineRows.splice(routineRows.indexOf(routine), 1);
@@ -5106,7 +5248,7 @@ data: ${body3}
         res.end();
       }
     } else if (action === "run/") {
-      if (routine.lastRunId !== null && firingState(routine.lastRunId) === "pending") {
+      if (routineBusy(routine)) {
         json4(409, { error: "Its last firing has not finished yet." });
       } else if (!(req.headers["content-type"] ?? "").startsWith("application/json")) {
         json4(415, { error: "Send the request as application/json." });
