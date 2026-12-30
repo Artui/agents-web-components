@@ -280,6 +280,20 @@ describe("Stop while a page tool is running", () => {
     expect(notes(el)).toEqual([]);
   });
 
+  it("holds no card for a skill load, which draws none", async () => {
+    const { el } = await running([
+      { type: "TOOL_CALL_START", toolCallId: "k1", toolCallName: "load_capability" },
+      { type: "TOOL_CALL_ARGS", toolCallId: "k1", delta: '{"id":"triage"}' },
+      { type: "TOOL_CALL_END", toolCallId: "k1" },
+      ...pageCall("c1"),
+    ]);
+
+    button(el).click();
+    await tick();
+
+    expect(words(el)).toEqual([`fill_field: ${WORDS}`]);
+  });
+
   it("leaves the card of a call it has not run without the words", async () => {
     const { el, held } = await running([...pageCall("c1"), ...pageCall("s1", "server_search")]);
 

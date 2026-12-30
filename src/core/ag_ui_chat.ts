@@ -5991,11 +5991,11 @@ export class AgUiChat extends HTMLElement {
   #showRunning(running: boolean): void {
     this.#running = running;
     this.#syncMakeRoutine();
-    if (!running && this.#stopButton.busy) {
+    // The run a Stop was waiting for has ended, or given way to another one.
+    if (this.#stopButton.busy) {
       this.#stopButton.busy = false;
     }
-    const stop = this.#stopButton.busy ? this.#strings.stopping : this.#strings.stop;
-    const label = running ? stop : this.#strings.send;
+    const label = running ? this.#strings.stop : this.#strings.send;
     this.#send.title = label;
     this.#send.setAttribute("aria-label", label);
     this.#send.dataset["state"] = running ? "running" : "idle";

@@ -208,7 +208,7 @@ export interface UiStrings extends ConnectorsStrings {
    * panel's Stop, and the name of the folded row's for an unnamed sub-agent.
    */
   stop: string;
-  /** The composer's Stop from a press that has to wait for a page tool's handler to return. */
+  /** The composer's Stop, and what is announced, from a press that has to wait for a page tool's handler. */
   stopping: string;
   /** Length counter shown near the composer's `maxlength`. Tokens: `{count}`, `{max}`. */
   composerCount: string;
