@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A connector its host says may not be used gives the reason in its row and on its screen.** The row reads *Cannot be
+  used*, before off, sign-in and unreachable, with the host's text under it; it and the connector's screen offer no
+  *Connect*, *Test again* or *Turn on*, and *Remove*, *Turn off* and *Sign out* stay. A read-only row does the same. The
+  reason is set as text and wraps. A test or a *Turn on* refused with a reason the list had not carried yet shows it too.
+
+  Host opt-in: none in the page. It needs django-ag-ui 0.140.0, whose policy gives the reason in
+  `unavailable_reason(request, connector)`; an older server sends none and nothing changes. New string:
+  `connectorCannotBeUsed`. The reason is in the existing part `connector-reason`, and the row's `data-status` is
+  `unavailable`. `ConnectorEntry` has a new `unavailableReason`, `null` when there is none.
+
 ### Fixed
 
 - **Connect finishes as soon as the sign-in does, even when the browser cut the popup off.** A page or a provider that

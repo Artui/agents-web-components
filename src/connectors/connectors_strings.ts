@@ -14,6 +14,7 @@ export const DEFAULT_CONNECTORS_STRINGS: ConnectorsStrings = {
   connectorViewChanged: "View changed",
   connectorSignInAgain: "Sign in again",
   connectorRefused: "Refused by the URL policy",
+  connectorCannotBeUsed: "Cannot be used",
   connectorUnreachable: "Not reachable",
   connectorOff: "Off",
   connectorConnect: "Connect",

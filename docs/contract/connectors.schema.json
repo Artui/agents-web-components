@@ -30,7 +30,11 @@
         "editable": { "const": true },
         "allowedTools": { "type": "array", "items": { "type": "string" } },
         "approvedTools": { "type": "array", "items": { "$ref": "#/$defs/approvedTool" } },
-        "alwaysAllowedTools": { "type": "array", "items": { "type": "string" } }
+        "alwaysAllowedTools": { "type": "array", "items": { "type": "string" } },
+        "unavailableReason": {
+          "description": "Why the connector may not be used; absent when it may (django-ag-ui 0.140.0).",
+          "type": "string"
+        }
       },
       "additionalProperties": true
     },
@@ -47,7 +51,11 @@
         "sharedCredential": { "type": "boolean" },
         "authorized": { "type": "boolean" },
         "tools": { "type": "array", "items": { "type": "string" } },
-        "appTools": { "type": "array", "items": { "type": "string" } }
+        "appTools": { "type": "array", "items": { "type": "string" } },
+        "unavailableReason": {
+          "description": "Why the connector may not be used; absent when it may (django-ag-ui 0.140.0).",
+          "type": "string"
+        }
       },
       "additionalProperties": true
     },

@@ -296,6 +296,8 @@ function editorRoute(req, res, path) {
 // Sentry's search now declares an app view nobody approved, so it tests as View
 // changed (0.96.0); its credential is everyone's, so its Sign out asks first; Notion's stored sign-in cannot be used, so it answers 409
 // needs_sign_in until Connect signs in again. A tool's fourth item is its view.
+// Asana and Team CRM may not be used, and say why (0.140.0); Figma says so only once it is turned on,
+// as a plan that ended while the list was open does.
 const CONNECTOR_TOOLS = {
   "mcp.linear.app": [
     ["search", "Search issues.", true],
@@ -413,11 +415,54 @@ const CONNECTORS = [
     editable: false,
     sharedCredential: true,
   },
+  {
+    id: "7",
+    name: "Asana",
+    url: "https://mcp.asana.example/mcp",
+    host: "mcp.asana.example",
+    enabled: true,
+    authorized: true,
+    allowedTools: [],
+    approvedTools: [],
+    alwaysAllowedTools: [],
+    editable: true,
+    sharedCredential: false,
+    unavailableReason: "The plan of Acme ended on 1 March. <b>Renew it</b> to use this connector.",
+  },
+  {
+    id: "8",
+    name: "Team CRM",
+    url: "https://mcp.crm.example/mcp",
+    host: "mcp.crm.example",
+    enabled: true,
+    authorized: false,
+    allowedTools: ["find_customer"],
+    approvedTools: [{ name: "find_customer", schemaHash: "h-find_customer-v1" }],
+    alwaysAllowedTools: [],
+    editable: false,
+    sharedCredential: false,
+    unavailableReason:
+      "Your administrator paused this connector while its data moves to the new region. It comes back on its own: see https://status.example/incidents/crm-move-to-the-new-region-in-progress.",
+  },
+  {
+    id: "9",
+    name: "Figma",
+    url: "https://mcp.figma.example/mcp",
+    host: "mcp.figma.example",
+    enabled: false,
+    authorized: true,
+    allowedTools: [],
+    approvedTools: [],
+    alwaysAllowedTools: [],
+    editable: true,
+    sharedCredential: false,
+    endsOnUse: "The plan of Acme ended while this list was open.",
+  },
 ];
-let connectorIds = 6;
+let connectorIds = 9;
 
-/** The editor's entry: every field but editable, the approved views and the lost sign-in, which it keeps. */
-function editorEntry({ editable, approvedViews, signInGone, ...entry }) {
+/** The editor's entry: every field but editable and what the demo keeps to itself. */
+function editorEntry({ editable, approvedViews, signInGone, endsOnUse, ...entry }) {
   return entry;
 }
 
@@ -431,7 +476,8 @@ function availableEntry(connector) {
   const named = (appOnly) =>
     held.filter((tool) => (tool.appOnly === true) === appOnly).map((tool) => tool.name).sort();
   const tools = named(false);
-  return { id, name, host, enabled, editable: false, sharedCredential, authorized, tools, appTools: named(true) };
+  const reason = connector.unavailableReason === undefined ? {} : { unavailableReason: connector.unavailableReason };
+  return { id, name, host, enabled, editable: false, sharedCredential, authorized, tools, appTools: named(true), ...reason };
 }
 
 function connectorTools(connector) {
@@ -523,6 +569,10 @@ function connectorsRoute(req, res, match) {
   if (connector !== undefined && !connector.editable && action !== "authorize" && action !== "consent" && action !== "callback") {
     // The editor's routes touch only what the caller may write.
     json(404, { error: "not found" });
+    return;
+  }
+  if (req.method === "GET" && action === "authorize" && connector.unavailableReason !== undefined) {
+    json(409, { error: connector.unavailableReason });
     return;
   }
   if (req.method === "GET" && action === "authorize") {
@@ -617,6 +667,14 @@ function connectorsRoute(req, res, match) {
     if (action === "authorize") {
       connector.authorized = typeof body.token === "string" && body.token !== "";
       json(200, { id, authorized: connector.authorized });
+      return;
+    }
+    const turningOn = req.method === "PATCH" && body.enabled === true;
+    if (turningOn && connector.endsOnUse !== undefined) {
+      connector.unavailableReason = connector.endsOnUse;
+    }
+    if ((action === "test" || turningOn) && connector.unavailableReason !== undefined) {
+      json(409, { error: connector.unavailableReason });
       return;
     }
     if ((action === "test" || req.method === "PUT") && connector.signInGone) {

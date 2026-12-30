@@ -57,11 +57,11 @@ conversation, and Escape or the back arrow steps back one screen at a time.
 
 **The list.** The panel reads `GET connectors/available/`: every connector the caller sees,
 each marked `editable` by the host's policy. Writes still go to the editor's routes. Each row the
-caller may edit is a connector with one of seven statuses, plus off: connected (with how many of
+caller may edit is a connector with one of eight statuses, plus off: connected (with how many of
 its tools are on), Needs authorization (Connect), Tools changed (Review), View changed (Review),
 Sign in again (Connect), Refused by the URL policy (with the server's reason), Not reachable, and
-Off (Turn on). Opening the list tests each
-enabled, signed-in connector the caller may edit once, which makes one connection to each server.
+Off (Turn on), and before all of them Cannot be used (with the host's reason). Opening the list tests
+each enabled, signed-in connector the caller may edit once, which makes one connection to each server.
 
 **A row the caller may not edit** is read only. It shows the name, the host (never the URL,
 which the server leaves out), On or Off with no toggle, and the caller's own sign-in: Needs
@@ -72,6 +72,17 @@ button: only an editor connects or signs out the shared credential. Opening the 
 On or Off and sign-in as a line under the host, then lists, under Tools, the names of the tools
 an editor turned on, read only, with no Edit, Remove, Test or Review. Nothing on a read-only row
 writes the connector.
+
+**Cannot be used.** A host may say why a connector may not be used, a plan that has ended for one:
+django-ag-ui sends the text as `unavailableReason` from 0.140.0, on both lists and on the answer to
+every editor write. The row reads Cannot be used (`connectorCannotBeUsed`), whether it is on, off or
+not signed in, with the reason under it, and the connector's screen shows the reason too. Both offer
+no Connect, no Test again and no Turn on, and the panel does not test it; Remove, Turn off and Sign
+out stay. A read-only row is the same, with Sign out alone. The reason is set as text and wraps, and an
+empty one leaves the status alone. A test, a Turn on or a token that the server refuses with a reason
+the list had not carried yet (`409` `{"error": "<the reason>"}`) shows it in the same places, and the
+next read of the list says whether the connector may be used again. A server that sends no reason
+changes nothing. Nothing to opt into.
 
 **Adding.** Name and URL, or a preset, and optionally "One credential for everyone"
 (`sharedCredential: true` on the create): the credential you then connect is the connector's,
@@ -245,13 +256,13 @@ The `data-*` attributes named here are for scripts and tests: a page's CSS reach
 | Part | What it is |
 | --- | --- |
 | `connector-rows` | The list. |
-| `connector-row` | One connector; `data-status` is `connected`, `auth`, `changed`, `view-changed`, `sign-in`, `refused`, `unreachable` or `off`, and on a read-only row (`data-read-only`, with `data-enabled`) `connected`, `auth`, `team` or `team-missing`. |
+| `connector-row` | One connector; `data-status` is `connected`, `auth`, `changed`, `view-changed`, `sign-in`, `refused`, `unreachable`, `unavailable` or `off`, and on a read-only row (`data-read-only`, with `data-enabled`) `connected`, `auth`, `team`, `team-missing` or `unavailable`. |
 | `connector-row-off` | Beside `connector-row`, while the connector is off. |
 | `connector-row-button` | The row's main button, which opens the connector. |
 | `connector-name`, `connector-host`, `connector-meta` | A row's name, its host, and the line around its status. |
 | `connector-status` | The row's status line. |
-| `connector-status-connected`, `connector-status-attention`, `connector-status-refused`, `connector-status-unreachable`, `connector-status-team-missing` | Beside `connector-status`: connected, by the caller's sign-in or the team's; asking for something (to connect, to review, to sign in again); its server refused; its server not answering; and waiting for an editor to connect the team's credential. A connector you may edit has none while it is off: its row is `connector-row-off`. |
-| `connector-reason` | Why the server was refused, in its row and on the connector's screen. |
+| `connector-status-connected`, `connector-status-attention`, `connector-status-refused`, `connector-status-unreachable`, `connector-status-team-missing` | Beside `connector-status`: connected, by the caller's sign-in or the team's; asking for something (to connect, to review, to sign in again); its server refused; its server not answering; and waiting for an editor to connect the team's credential. A connector you may edit has none while it is off: its row is `connector-row-off`. One that may not be used has none either: its row holds a `connector-reason`. |
+| `connector-reason` | Why the server was refused, or why the host says the connector may not be used, in its row and on the connector's screen. |
 | `connector-state` | A read-only row's On or Off. |
 | `connector-detail-status` | A read-only connector's screen: its On or Off and sign-in, as a line under the host; carries the row's `data-status`. |
 | `connector-action` | The row's own button: Connect, Review or Turn on, and on a read-only row Connect or Sign out. Also Connect, and a read-only connector's Sign out, on the connector's own screen. |
@@ -302,7 +313,7 @@ The `data-*` attributes named here are for scripts and tests: a page's CSS reach
 
 Every label is a key of the strings table, overridable like the chat's
 ([Internationalization](i18n.md)): `connectors`, `connectorAdd`, `connectorConnected`,
-`connectorNeedsAuth`, `connectorChanged`, `connectorRefused`, `connectorUnreachable`,
+`connectorNeedsAuth`, `connectorChanged`, `connectorRefused`, `connectorCannotBeUsed`, `connectorUnreachable`,
 `connectorOff`, `connectorAsk`, `connectorAlwaysAllow`, `connectorAsksEveryTime`,
 `connectorTurnAllOn`, Sign out's question `connectorSignOutPrompt` and `connectorSignOutShared`,
 Remove's `connectorRemovePrompt` and `connectorRemoveBody`, with `connectorRemoveSharedPrompt` and

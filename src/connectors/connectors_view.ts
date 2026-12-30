@@ -251,6 +251,12 @@ export class ConnectorsView {
       const add = headerButton("new-connector", strings.connectorAdd, ICON_PLUS);
       add.addEventListener("click", () => this.#showAdd());
       this.#rows.clear();
+      for (const { id: listed } of answer.value) {
+        // The list says anew whether each may be used.
+        if (this.#tests.get(listed)?.kind === "unavailable") {
+          this.#forget(listed);
+        }
+      }
       const rows = element("div", "skill-rows");
       rows.setAttribute("part", "connector-rows");
       for (const entry of answer.value) {
@@ -274,7 +280,7 @@ export class ConnectorsView {
         if (readOnly(entry)) {
           continue;
         }
-        if (entry.enabled && entry.authorized && !this.#tests.has(entry.id)) {
+        if (testable(entry) && !this.#tests.has(entry.id)) {
           this.#then(this.#test(entry), () => {
             const fresh = this.#row(entry);
             (this.#rows.get(entry.id) as HTMLElement).replaceWith(fresh);
@@ -286,11 +292,11 @@ export class ConnectorsView {
   }
 
   /** A connector's own screen: read-only for one the caller only connects to. */
-  #showEntry(entry: ListedConnector): void {
+  #showEntry(entry: ListedConnector, announce = ""): void {
     if (readOnly(entry)) {
-      this.#showReadOnly(entry);
+      this.#showReadOnly(entry, announce);
     } else {
-      this.#showDetail(entry);
+      this.#showDetail(entry, announce);
     }
   }
 
@@ -313,10 +319,14 @@ export class ConnectorsView {
     return wrap;
   }
 
-  /** A row's status, its text, and the refusal's reason when there is one. */
+  /** A row's status, its text, and the host's or the refusal's reason when there is one. */
   #status(entry: ConnectorEntry): readonly [string, string, string?] {
     const strings = this.#strings;
     const test = this.#tests.get(entry.id);
+    const reason = unavailable(entry, test);
+    if (reason !== null) {
+      return ["unavailable", strings.connectorCannotBeUsed, reason];
+    }
     if (!entry.enabled) {
       return ["off", strings.connectorOff];
     }
@@ -332,20 +342,21 @@ export class ConnectorsView {
     if (test?.kind === "signIn") {
       return ["sign-in", strings.connectorSignInAgain];
     }
-    if (test !== undefined && changed(entry, test)) {
+    const tools = test?.kind === "tools" ? test : undefined;
+    if (tools !== undefined && changed(entry, tools)) {
       return ["changed", strings.connectorChanged];
     }
-    if (test !== undefined && viewChanged(test)) {
+    if (tools !== undefined && viewChanged(tools)) {
       return ["view-changed", strings.connectorViewChanged];
     }
     const forView = new Set([
       ...entry.approvedTools.filter((tool) => tool.appOnly).map((tool) => tool.name),
-      ...(test === undefined ? [] : test.appTools.map((tool) => tool.name)),
+      ...(tools === undefined ? [] : tools.appTools.map((tool) => tool.name)),
     ]);
     const count =
-      test === undefined
+      tools === undefined
         ? entry.approvedTools.filter((tool) => !tool.appOnly).length
-        : test.tools.length;
+        : tools.tools.length;
     const on = entry.allowedTools.filter((name) => !forView.has(name)).length;
     return ["connected", fill(strings.connectorConnected, { on, count })];
   }
@@ -360,10 +371,8 @@ export class ConnectorsView {
     meta.setAttribute("part", "connector-meta");
     meta.append(statusBadge(status, text));
     open.append(...rowTexts(entry), meta);
-    if (reason !== undefined) {
-      const why = element("span", "connector-reason", reason);
-      why.setAttribute("part", "connector-reason");
-      open.append(why);
+    if (reason) {
+      open.append(reasonLine(reason));
     }
     open.addEventListener("click", () => this.#showDetail(entry));
     row.append(open);
@@ -400,6 +409,9 @@ export class ConnectorsView {
     const meta = this.#stateLine("span", "skill-row-meta", entry, status, text);
     meta.setAttribute("part", "connector-meta");
     open.append(...rowTexts(entry), meta);
+    if (entry.unavailableReason) {
+      open.append(reasonLine(entry.unavailableReason));
+    }
     open.addEventListener("click", () => this.#showReadOnly(entry));
     row.append(open);
     if (action !== undefined) {
@@ -434,22 +446,24 @@ export class ConnectorsView {
   /**
    * A read-only connector's sign-in, its text, and the caller's one action: a
    * shared credential is the team's, which only an editor connects, so it has none.
+   * One that may not be used says so in the sign-in's place, and only signs out.
    */
   #memberStatus(
     entry: ReadOnlyConnector,
   ): readonly [string, string, (readonly [string, () => void])?] {
     const strings = this.#strings;
+    const signOut = [strings.connectorSignOut, () => this.#signOut(entry)] as const;
+    if (entry.unavailableReason !== null) {
+      const said = ["unavailable", strings.connectorCannotBeUsed] as const;
+      return entry.authorized && !entry.sharedCredential ? [...said, signOut] : said;
+    }
     if (entry.sharedCredential) {
       return entry.authorized
         ? ["team", strings.connectorTeamConnected]
         : ["team-missing", strings.connectorTeamNotConnected];
     }
     return entry.authorized
-      ? [
-          "connected",
-          strings.connectorMemberConnected,
-          [strings.connectorSignOut, () => this.#signOut(entry)],
-        ]
+      ? ["connected", strings.connectorMemberConnected, signOut]
       : [
           "auth",
           strings.connectorNeedsAuth,
@@ -490,6 +504,9 @@ export class ConnectorsView {
     state.setAttribute("part", "connector-detail-status");
     state.dataset["status"] = status;
     const body: Node[] = [address(entry.host), state];
+    if (entry.unavailableReason) {
+      body.push(reasonNotice(entry.unavailableReason));
+    }
     if (entry.tools.length === 0) {
       body.push(notice(strings.connectorReadOnlyNoTools));
     } else {
@@ -522,11 +539,25 @@ export class ConnectorsView {
       (answer) => {
         if (answer.ok) {
           this.#showList(enabled ? "" : fill(strings.connectorIsOff, entry));
+        } else if (notUsable(answer)) {
+          this.#sayNotUsable(entry, this.#refused(answer));
         } else {
           this.#host.view.announce(this.#refused(answer));
         }
       },
     );
+  }
+
+  /** A write refused with the host's reason, which the list did not carry yet: show it where the person is. */
+  #sayNotUsable(entry: ConnectorEntry, reason: string): void {
+    if (this.#screen === "list") {
+      this.#showList(reason);
+    } else {
+      this.#showDetail(
+        { ...entry, unavailableReason: reason },
+        this.#strings.connectorCannotBeUsed,
+      );
+    }
   }
 
   // The add form.
@@ -633,7 +664,10 @@ export class ConnectorsView {
             }
             return;
           }
-          if (tokenValue === null) {
+          if (answer.value.unavailableReason !== null) {
+            popup?.close();
+            this.#showDetail(answer.value, fill(strings.connectorSaved, answer.value));
+          } else if (tokenValue === null) {
             this.#wait(answer.value, popup, true);
           } else {
             this.#authorizeWith(answer.value, tokenValue);
@@ -656,6 +690,8 @@ export class ConnectorsView {
     this.#then(this.#api.authorize(entry.id, token), (answer) => {
       if (answer.ok) {
         this.#showDetail({ ...entry, authorized: true });
+      } else if (notUsable(answer)) {
+        this.#sayNotUsable(entry, this.#refused(answer));
       } else {
         this.#showDetail(entry, this.#refused(answer));
       }
@@ -805,7 +841,7 @@ export class ConnectorsView {
     window.removeEventListener("focus", this.#recheck);
   }
 
-  /** Complete the wait if the list now says the connector is signed in. */
+  /** Complete the wait if the list now says the connector is signed in, or that it may not be used. */
   readonly #recheck = (): void => {
     const { id } = (this.#waiting as Waiting).entry;
     if (this.#tests.get(id)?.kind === "signIn") {
@@ -816,6 +852,8 @@ export class ConnectorsView {
       const entry = answer.ok ? answer.value.find((one) => one.id === id) : undefined;
       if (entry?.authorized === true) {
         this.#signedIn(entry);
+      } else if (entry !== undefined && entry.unavailableReason !== null) {
+        this.#showEntry(entry, this.#strings.connectorCannotBeUsed);
       }
     });
   };
@@ -827,7 +865,9 @@ export class ConnectorsView {
   #retest(id: string): void {
     const entry = (this.#waiting as Waiting).entry as ConnectorEntry;
     this.#then(this.#api.test(id), (test) => {
-      if (test.kind !== "signIn") {
+      if (test.kind === "unavailable") {
+        this.#sayNotUsable(entry, test.reason);
+      } else if (test.kind !== "signIn") {
         this.#host.onSignedIn?.(id);
         this.#tests.set(id, test);
         this.#showDetail(entry, fill(this.#strings.connectorSignedIn, entry));
@@ -843,7 +883,7 @@ export class ConnectorsView {
     const cached = this.#tests.get(entry.id);
     this.#drawDetail(entry, cached);
     this.#host.view.announce(announce);
-    if (cached === undefined && entry.enabled && entry.authorized) {
+    if (cached === undefined && testable(entry)) {
       this.#then(this.#test(entry), (test) => {
         const draw = (): void => {
           this.#drawDetail(entry, test);
@@ -1091,6 +1131,7 @@ export class ConnectorsView {
     const strings = this.#strings;
     const body: Node[] = [address(entry.url)];
     const footer: Node[] = [];
+    const unusable = unavailable(entry, test);
     const toggle = button(
       "skill-editor-btn skill-editor-btn--ghost",
       entry.enabled ? strings.connectorTurnOff : strings.connectorTurnOn,
@@ -1100,14 +1141,20 @@ export class ConnectorsView {
     this.#afterEnding = [toggle];
     this.#endControls.clear();
     const remove = this.#removeOf(entry);
-    footer.push(remove.button, toggle);
+    footer.push(remove.button);
+    // Turning it off is never refused; turning it on is.
+    if (unusable === null || entry.enabled) {
+      footer.push(toggle);
+    }
     if (entry.authorized) {
       const signOut = this.#signOutOf(entry);
       this.#endControls.set("sign-out", signOut);
       footer.push(signOut.button);
     }
     this.#endControls.set("remove", remove);
-    if (!entry.authorized) {
+    if (unusable !== null) {
+      body.push(reasonNotice(unusable || strings.connectorCannotBeUsed));
+    } else if (!entry.authorized) {
       const connect = button(
         "skill-editor-btn skill-editor-btn--primary",
         strings.connectorConnect,
@@ -1132,12 +1179,12 @@ export class ConnectorsView {
       if (test === undefined) {
         body.push(notice(strings.connectorTesting));
       } else if (test.kind === "refused") {
-        const why = notice(test.reason, "connector-notice connector-reason");
-        why.setAttribute("part", "connector-notice connector-reason");
-        body.push(why);
+        body.push(reasonNotice(test.reason));
       } else if (test.kind === "unreachable") {
         body.push(notice(strings.connectorUnreachableBody));
-      } else if (test.kind === "signIn") {
+      } else if (test.kind === "tools") {
+        end.append(this.#tools(entry, test, body));
+      } else {
         const connect = button(
           "skill-editor-btn skill-editor-btn--primary",
           strings.connectorConnect,
@@ -1147,8 +1194,6 @@ export class ConnectorsView {
         body.push(notice(fill(strings.connectorSignInAgainBody, entry)));
         this.#afterEnding.push(connect);
         end.append(connect);
-      } else {
-        end.append(this.#tools(entry, test, body));
       }
     }
     for (const { question } of this.#endControls.values()) {
@@ -1405,6 +1450,26 @@ function signInGone(answer: Refusal): boolean {
   return answer.condition === "needs_sign_in";
 }
 
+/** A refusal with the host's reason why the connector may not be used: a `409` that names no field and no status (0.140.0). */
+function notUsable(answer: Refusal): boolean {
+  return (
+    answer.status === 409 &&
+    answer.error !== null &&
+    answer.field === null &&
+    answer.condition === null
+  );
+}
+
+/** Why the connector may not be used, by its entry or by a test since; `null` when it may. */
+function unavailable(entry: ConnectorEntry, test: ConnectorTest | undefined): string | null {
+  return entry.unavailableReason ?? (test?.kind === "unavailable" ? test.reason : null);
+}
+
+/** Whether the server would test it: a run would not offer it otherwise. */
+function testable(entry: ConnectorEntry): boolean {
+  return entry.enabled && entry.authorized && entry.unavailableReason === null;
+}
+
 /** A save the server refused because a tool changed since its test (0.96.0). */
 function staleReview(answer: Refusal): boolean {
   return answer.status === 409 && answer.field === "tools";
@@ -1449,6 +1514,19 @@ function element(tag: string, className: string, text = ""): HTMLElement {
 function notice(text: string, className = "connector-notice"): HTMLElement {
   const node = element("p", `skill-notice ${className}`, text);
   node.setAttribute("part", "connector-notice");
+  return node;
+}
+
+/** The host's or the URL policy's words, as text: in a row, and as a notice on the connector's screen. */
+function reasonLine(text: string): HTMLElement {
+  const node = element("span", "connector-reason", text);
+  node.setAttribute("part", "connector-reason");
+  return node;
+}
+
+function reasonNotice(text: string): HTMLElement {
+  const node = notice(text, "connector-notice connector-reason");
+  node.setAttribute("part", "connector-notice connector-reason");
   return node;
 }
 
@@ -1702,7 +1780,8 @@ class ConnectorsClient {
 
   /**
    * The server's tools against the approved snapshot; `422` is a refused URL, a
-   * credential the server cannot use (0.96.0) a sign-in, anything else no answer.
+   * credential the server cannot use (0.96.0) a sign-in, a `409` with only a reason
+   * a connector that may not be used (0.140.0), anything else no answer.
    */
   async test(id: string): Promise<ConnectorTest> {
     const answer = await this.#write(`${this.#item(id)}test/`, "POST", {}, parseTest);
@@ -1711,6 +1790,9 @@ class ConnectorsClient {
     }
     if (signInGone(answer)) {
       return { kind: "signIn" };
+    }
+    if (notUsable(answer)) {
+      return { kind: "unavailable", reason: answer.error as string };
     }
     return answer.status === 422
       ? { kind: "refused", reason: answer.error ?? "" }
@@ -1767,6 +1849,10 @@ function strings(raw: unknown): readonly string[] {
   return Array.isArray(raw) ? raw.filter((item) => typeof item === "string") : [];
 }
 
+function textOrNull(raw: unknown): string | null {
+  return typeof raw === "string" ? raw : null;
+}
+
 function rows<T>(body: unknown, parse: (raw: unknown) => T[]): T[] | null {
   const listed = (body as { connectors?: unknown } | null)?.connectors;
   return Array.isArray(listed) ? listed.flatMap(parse) : null;
@@ -1793,6 +1879,7 @@ function parseListed(raw: unknown): ListedConnector[] {
       authorized: row["authorized"] === true,
       tools: strings(row["tools"]),
       appTools: strings(row["appTools"]),
+      unavailableReason: textOrNull(row["unavailableReason"]),
     },
   ];
 }
@@ -1821,6 +1908,7 @@ function parseEntry(raw: unknown): ConnectorEntry[] {
           : [];
       }),
       alwaysAllowedTools: strings(row["alwaysAllowedTools"]),
+      unavailableReason: textOrNull(row["unavailableReason"]),
     },
   ];
 }

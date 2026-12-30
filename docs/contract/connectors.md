@@ -9,8 +9,9 @@ django-ag-ui ([its profile](django-ag-ui-profile.md)). Its schema is
 the panel draws, and its attributes, parts and strings, are on [Connectors](../connectors.md).
 
 Every example below, except one marked as not recorded, is quoted from `tests/fixtures/connectors.json`,
-`tests/fixtures/connector_views.json` and `tests/fixtures/connectors_need_connect.json`, recorded
-by `scripts/record_connectors_fixture.py`, `scripts/record_connector_views.py` and the
+`tests/fixtures/connector_views.json`, `tests/fixtures/connector_states.json` and
+`tests/fixtures/connectors_need_connect.json`, recorded by `scripts/record_connectors_fixture.py`,
+`scripts/record_connector_views.py`, `scripts/record_connector_states.py` and the
 `ag_ui.connectors_need_connect` encoder of django-ag-ui installed from PyPI.
 
 ## Routes
@@ -27,7 +28,7 @@ host's [headers and credentials](../authentication.md); every write is a JSON bo
 | `POST <url>` with `{"name", "url", "sharedCredential"?}` | `201` an entry; `400` `{"error", "field"}`; `403` | add |
 | `GET <url>available/` | `200 {"connectors": [...]}`: every connector the caller sees | yes: the panel's list (django-ag-ui 0.94.0) |
 | `PUT <url><id>/` with `{"name", "tools"}` | `200` an entry; `403`; `409` | save the tool choices |
-| `PATCH <url><id>/` with `{"enabled"}` | `200` an entry; `400` | turn off and on |
+| `PATCH <url><id>/` with `{"enabled"}` | `200` an entry; `400`; `409` when turning on one that may not be used | turn off and on |
 | `DELETE <url><id>/` | `204`; `404` | remove |
 | `POST <url><id>/test/` with `{}` | `200` a test; `409`, `422` or `502` with a condition word | tools screen |
 | `GET <url><id>/authorize/` | `302` to the provider; the popup is pointed here | Connect |
@@ -64,6 +65,7 @@ A connector the caller may edit, from the editor's list, `available/` and every 
 | `allowedTools` | `[string]` | The tools turned on. |
 | `approvedTools` | `[{"name", "schemaHash", "appOnly"?}]` | The reviewed snapshot; a tool without a `schemaHash` is dropped. |
 | `alwaysAllowedTools` | `[string]` | The tools whose calls skip the question. |
+| `unavailableReason` | string | Why the connector may not be used, on a read-only row too; [absent](#a-connector-that-may-not-be-used) when it may. |
 
 ```json
 {
@@ -116,6 +118,41 @@ editor turned on.
     "create_issue",
     "search"
   ]
+}
+```
+
+### A connector that may not be used
+
+A host may say why a connector the caller sees may not be used. `unavailableReason` carries the text,
+on both lists and on the answer to every write of the editor (django-ag-ui 0.140.0). Absent, or no
+string, it may be used; an empty string is a reason too. The component shows it as text, offers no
+Connect, test or turning on, and sends no test.
+
+```json
+{
+  "id": "2",
+  "name": "Shared wiki",
+  "host": "mcp.wiki.example",
+  "enabled": true,
+  "editable": false,
+  "sharedCredential": false,
+  "authorized": false,
+  "tools": [],
+  "appTools": [],
+  "unavailableReason": "The plan of Acme ended on 1 March: <b>renew it</b> to use this connector."
+}
+```
+
+A test, `GET` and `POST` of `authorize/`, and a `PATCH` that turns the connector on answer `409` with
+the reason as `error`, and **neither `field` nor `status`**: that is how the component tells it from
+the other `409`s. Removing, turning off, signing out and saving the tool choices are not refused.
+
+```json
+{
+  "status": 409,
+  "body": {
+    "error": "The plan of Acme ended on 1 March: <b>renew it</b> to use this connector."
+  }
 }
 ```
 

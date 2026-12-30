@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import schema from "../docs/contract/connectors.schema.json";
 import { defineConnectors } from "../src/connectors/define_connectors.js";
 import { CONNECTORS_TAG } from "../src/constants.js";
+import states from "./fixtures/connector_states.json";
 import views from "./fixtures/connector_views.json";
 import recorded from "./fixtures/connectors.json";
 import needConnect from "./fixtures/connectors_need_connect.json";
@@ -10,6 +11,7 @@ import { type Case, validatorFor, withRequired } from "./helpers/contract_schema
 type Answer = { status: number; body: unknown };
 const answers = recorded.answers as unknown as Record<string, Answer>;
 const viewAnswers = views as unknown as Record<string, Answer>;
+const stateAnswers = states.answers as unknown as Record<string, Answer>;
 const check = validatorFor(schema);
 
 const DEFS: Record<string, string | null> = {
@@ -48,6 +50,24 @@ const VIEW_DEFS: Record<string, string> = {
   needsSignInTest: "error",
   staleReview: "error",
 };
+const STATE_DEFS: Record<string, string> = {
+  neverSignedInTest: "error",
+  endedList: "available",
+  endedTest: "test",
+  endedSavedUnmarked: "entry",
+  endedTestStill: "test",
+  renewed: "entry",
+  renewedTest: "test",
+  renewedWithoutAlways: "error",
+  renewedNotBoolean: "error",
+  renewedNotListed: "error",
+  unavailableEditorList: "list",
+  unavailable: "available",
+  unavailableTest: "error",
+  unavailableAuthorize: "error",
+  unavailableTurnedOff: "entry",
+  unavailableTurnedOn: "error",
+};
 
 const cases: Case[] = [
   ...Object.entries(DEFS).flatMap(([key, def]) =>
@@ -57,6 +77,11 @@ const cases: Case[] = [
     key,
     def,
     body: (viewAnswers[key] as Answer).body,
+  })),
+  ...Object.entries(STATE_DEFS).map(([key, def]) => ({
+    key,
+    def,
+    body: (stateAnswers[key] as Answer).body,
   })),
   { key: "viewSavedRequest", def: "save", body: views.viewSavedRequest },
   { key: "appToolsSavedRequest", def: "save", body: views.appToolsSavedRequest },
@@ -85,6 +110,7 @@ const cases: Case[] = [
 describe("connectors.schema.json against the recorded django-ag-ui bodies", () => {
   it("names every recorded answer, so a newly recorded body cannot go unchecked", () => {
     expect(Object.keys(DEFS).sort()).toEqual(Object.keys(answers).sort());
+    expect(Object.keys(STATE_DEFS).sort()).toEqual(Object.keys(stateAnswers).sort());
   });
 
   it.each(cases)("$key validates as $def", ({ def, body }) => {
@@ -105,6 +131,22 @@ describe("connectors.schema.json against the recorded django-ag-ui bodies", () =
     expect(check("connectorRef", { ...connector, canAlwaysAllow: false })).toBeNull();
     expect(check("connectorRef", { ...connector, canAlwaysAllow: true })).toBeNull();
     expect(check("connectorRef", { ...connector, canAlwaysAllow: "false" })).not.toBeNull();
+  });
+
+  it("takes the reason a connector may not be used as text only, on every kind of entry", () => {
+    const [mine, shared] = (stateAnswers["unavailable"] as { body: { connectors: object[] } }).body
+      .connectors;
+    for (const [def, entry] of [
+      ["entry", mine],
+      ["readOnly", shared],
+    ] as const) {
+      expect(entry).toHaveProperty("unavailableReason", states.reason);
+      expect(check(def, { ...entry, unavailableReason: "" })).toBeNull();
+      expect(check(def, { ...entry, unavailableReason: null })).not.toBeNull();
+    }
+    for (const key of ["unavailableTest", "unavailableAuthorize", "unavailableTurnedOn"]) {
+      expect(stateAnswers[key]).toEqual({ status: 409, body: { error: states.reason } });
+    }
   });
 
   it("holds the stale-review and sign-in refusals apart by field and status word", () => {
