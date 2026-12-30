@@ -1,7 +1,8 @@
 import type { Interrupt } from "@ag-ui/core";
-import type { InboxRow } from "../agents/types.js";
+import type { InboxRow, InboxState } from "../agents/types.js";
 import {
   AGENTS_CHANGE_EVENT,
+  AGENTS_ERROR_EVENT,
   AGENTS_TAG,
   INBOX_ANSWER_EVENT,
   INBOX_CHANGE_EVENT,
@@ -36,8 +37,14 @@ interface Held {
   readonly control: string;
 }
 
-/** The provider events the inbox redraws on: new rows, and new agent names for them. */
-const LISTEN_TO = [INBOX_CHANGE_EVENT, AGENTS_CHANGE_EVENT] as const;
+/** An answer given in place: the run it was for, and the string that says what came of it. */
+interface Answer {
+  readonly runId: string;
+  said: "approved" | "denied" | "answeredElsewhere" | "answerFailed";
+}
+
+/** The provider events the inbox redraws on: new rows, new agent names, and a read that failed. */
+const LISTEN_TO = [INBOX_CHANGE_EVENT, AGENTS_CHANGE_EVENT, AGENTS_ERROR_EVENT] as const;
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -65,8 +72,12 @@ const SVG_NS = "http://www.w3.org/2000/svg";
  * Bound to the provider named by `agents="<provider id>"`, else the nearest one
  * around it, or to the one set as {@link provider}.
  *
- * A host's node in the `icon` slot replaces the badge's tray, one in `empty`
- * the empty text, and one in `footer` sits under the list in both variants.
+ * "Nothing needs you" is said only of an inbox that was read. One not read yet
+ * says so, and one that could not be read offers Try again, over the rows it had.
+ *
+ * A host's node in the `icon` slot replaces the badge's tray, one in `empty`,
+ * `loading` or `failed` that text, and one in `footer` sits under the list in
+ * both variants.
  * Under `data-row-detail` a row adds its time, which
  * {@link formatRelativeTime} can word; {@link renderRow} replaces a row's
  * content.
@@ -87,7 +98,10 @@ export class AgUiInbox extends HTMLElement {
   readonly #heading: HTMLParagraphElement;
   readonly #list: HTMLUListElement;
   readonly #empty: HTMLParagraphElement;
-  readonly #emptyText: HTMLSlotElement;
+  readonly #loading: HTMLParagraphElement;
+  readonly #failed: HTMLParagraphElement;
+  readonly #stale: HTMLParagraphElement;
+  readonly #retry: HTMLButtonElement;
   #renderRow: InboxRowRenderer | null = null;
   #provider: InboxProvider | null = null;
   /** The provider set by property, which wins over `agents` and the nearest one. */
@@ -98,10 +112,10 @@ export class AgUiInbox extends HTMLElement {
   #root: Node | null = null;
   /** Set on first connect: a constructor may not write its host's attributes. */
   #upgraded = false;
-  /** Threads with an answer sent and their row still listed, so it cannot be sent twice. */
-  readonly #answering = new Set<string>();
-  /** Threads whose last in-place answer failed. */
-  readonly #failed = new Set<string>();
+  /** The last in-place answer of each listed thread; only one that failed can be sent again. */
+  readonly #answers = new Map<string, Answer>();
+  /** Set while a Try again pressed here is out. */
+  #retrying = false;
   /** The formatter last warned about, so that one set is warned about once. */
   #warnedFormat: unknown;
   /** Fits each drawn wording again when its width changes: that wraps it anew. */
@@ -137,15 +151,20 @@ export class AgUiInbox extends HTMLElement {
     this.#heading = made("p", "heading", "heading");
     this.#heading.id = "heading";
     this.#list = made("ul", "list", "list");
-    this.#empty = made("p", "empty", "empty");
-    this.#emptyText = document.createElement("slot");
-    this.#emptyText.name = "empty";
-    this.#empty.append(this.#emptyText);
+    this.#empty = slotted("empty");
+    this.#loading = slotted("loading");
+    this.#failed = slotted("failed");
+    this.#stale = made("p", "stale", "stale");
+    const messages = document.createElement("div");
+    messages.setAttribute("role", "status");
+    messages.append(this.#loading, this.#failed, this.#stale);
+    this.#retry = made("button", "action retry", "retry-button");
+    this.#retry.addEventListener("click", () => void this.#tryAgain());
     const footer = made("div", "footer", "footer");
     const footerSlot = document.createElement("slot");
     footerSlot.name = "footer";
     footer.append(footerSlot);
-    this.#panel.append(this.#heading, this.#list, this.#empty, footer);
+    this.#panel.append(this.#heading, messages, this.#retry, this.#list, this.#empty, footer);
     this.#panel.addEventListener("keydown", this.#onPanelKey);
     this.#panel.setAttribute("aria-labelledby", "heading");
     root.addEventListener("focusout", this.#onFocusOut);
@@ -299,14 +318,30 @@ export class AgUiInbox extends HTMLElement {
 
   #read(): void {
     this.#items = (this.#provider?.inbox ?? []).filter(needsYou);
-    const listed = new Set(this.#items.map((item) => item.threadId));
-    for (const pending of [this.#answering, this.#failed]) {
-      for (const threadId of pending) {
-        if (!listed.has(threadId)) {
-          pending.delete(threadId);
-        }
+    const runs = new Map(this.#items.map((item) => [item.threadId, item.runId]));
+    for (const [threadId, { runId }] of this.#answers) {
+      // Gone, or parked again on another run, which nobody has answered.
+      if (runs.get(threadId) !== runId) {
+        this.#answers.delete(threadId);
       }
     }
+    this.#render();
+  }
+
+  /** What the provider says of its inbox; one that keeps no state has read it once it has an `inbox`. */
+  #state(): InboxState {
+    const provider = this.#provider;
+    return provider?.inboxState ?? (provider?.inbox === undefined ? "loading" : "read");
+  }
+
+  async #tryAgain(): Promise<void> {
+    if (this.#retrying) {
+      return;
+    }
+    this.#retrying = true;
+    this.#render();
+    await this.#provider?.refresh?.();
+    this.#retrying = false;
     this.#render();
   }
 
@@ -418,15 +453,25 @@ export class AgUiInbox extends HTMLElement {
     const strings = this.#strings;
     const badge = this.variant === "badge";
     const count = this.#items.length;
+    const state = this.#state();
+    const failed = state === "failed";
+    const said = failed && this.#retrying ? "loading" : state;
+    const empty = count === 0 && state === "read";
     if (this.#upgraded) {
-      this.toggleAttribute("data-empty", count === 0);
+      this.toggleAttribute("data-empty", empty);
       this.setAttribute("data-count", String(count));
     }
     this.#badge.hidden = !badge;
-    this.#badge.setAttribute("aria-label", strings.badge.replace("{count}", String(count)));
+    this.#badge.setAttribute(
+      "aria-label",
+      count === 0 && said !== "read"
+        ? strings[said]
+        : strings.badge.replace("{count}", String(count)),
+    );
     this.#badge.setAttribute("aria-expanded", String(this.#open));
-    this.#count.hidden = count === 0;
-    this.#count.textContent = count > 99 ? "99+" : String(count);
+    // A closed badge with no mark reads as nothing waiting, which a failed read does not know.
+    this.#count.hidden = count === 0 && !failed;
+    this.#count.textContent = count === 0 ? "!" : count > 99 ? "99+" : String(count);
     this.#panel.hidden = badge && !this.#open;
     this.#panel.setAttribute("role", badge ? "dialog" : "group");
     if (badge) {
@@ -438,6 +483,7 @@ export class AgUiInbox extends HTMLElement {
     this.#heading.textContent = strings.label;
     this.#list.setAttribute("aria-label", strings.label);
     const held = this.#held();
+    const retryHeld = (this.shadowRoot as ShadowRoot).activeElement === this.#retry;
     const read = this.#readTo();
     this.#times.clear();
     this.#fits.disconnect();
@@ -449,10 +495,27 @@ export class AgUiInbox extends HTMLElement {
     }
     this.#times.follow(this.isConnected);
     this.#list.hidden = count === 0;
-    this.#empty.hidden = count !== 0;
-    this.#emptyText.textContent = strings.empty;
+    for (const [line, text, shown] of [
+      [this.#empty, strings.empty, empty],
+      [this.#loading, strings.loading, said === "loading"],
+      [this.#failed, strings.failed, said === "failed" && count === 0],
+      [this.#stale, strings.stale, said === "failed" && count > 0],
+    ] as const) {
+      line.hidden = !shown;
+      const words = line.firstElementChild ?? line;
+      // Written again, a live region is read out again.
+      if (words.textContent !== text) {
+        words.textContent = text;
+      }
+    }
+    this.#retry.textContent = strings.retry;
+    this.#retry.hidden = !failed || this.#provider?.refresh === undefined;
+    // Not disabled, which would drop the focus of whoever pressed it.
+    this.#retry.setAttribute("aria-disabled", String(this.#retrying));
     if (held !== null) {
       this.#refocus(held);
+    } else if (retryHeld && this.#retry.hidden) {
+      (this.#open && count === 0 ? this.#badge : this.#neighbour(0)).focus();
     }
   }
 
@@ -582,21 +645,24 @@ export class AgUiInbox extends HTMLElement {
     main.append(this.#summary(item.interrupts, worded));
   }
 
-  /** Approve and Deny, and the line saying the last answer failed. */
+  /** Approve and Deny, and what was answered, or that the answer failed. */
   #actions(item: InboxItem & { runId: string }): HTMLDivElement {
     const strings = this.#strings;
     const actions = made("div", "actions", "actions");
-    const busy = this.#answering.has(item.threadId);
+    const said = this.#answers.get(item.threadId)?.said;
+    const failed = said === "answerFailed";
+    const busy = said !== undefined && !failed;
     const approve = this.#action("approve", strings.approve, busy);
     approve.addEventListener("click", () => void this.#answer(item, true));
     const deny = this.#action("deny", strings.deny, busy);
     deny.addEventListener("click", () => void this.#answer(item, false));
     actions.append(approve, deny);
-    if (this.#failed.has(item.threadId)) {
-      const error = made("p", "answer-error", "answer-error");
-      error.setAttribute("role", "status");
-      error.textContent = strings.answerFailed;
-      actions.append(error);
+    if (said !== undefined) {
+      const name = failed ? "answer-error" : "decision";
+      const line = made("p", name, name);
+      line.setAttribute("role", "status");
+      line.textContent = strings[said];
+      actions.append(line);
     }
     return actions;
   }
@@ -612,11 +678,13 @@ export class AgUiInbox extends HTMLElement {
   async #answer(item: InboxItem & { runId: string }, approved: boolean): Promise<void> {
     const provider = this.#provider;
     const entry = provider?.agents.find((agent) => agent.id === item.agentId);
-    if (provider === null || entry === undefined || this.#answering.has(item.threadId)) {
+    const last = this.#answers.get(item.threadId);
+    const sent = last !== undefined && last.said !== "answerFailed";
+    if (provider === null || entry === undefined || sent) {
       return;
     }
-    this.#answering.add(item.threadId);
-    this.#failed.delete(item.threadId);
+    const answer: Answer = { runId: item.runId, said: approved ? "approved" : "denied" };
+    this.#answers.set(item.threadId, answer);
     this.#render();
     const status = await this.#post(provider, entry.endpoint, item, approved);
     const outcome: InboxAnswerOutcome =
@@ -625,9 +693,8 @@ export class AgUiInbox extends HTMLElement {
         : status === 404 || status === 409
           ? "elsewhere"
           : "failed";
-    if (outcome === "failed") {
-      this.#answering.delete(item.threadId);
-      this.#failed.add(item.threadId);
+    if (outcome !== "answered") {
+      answer.said = outcome === "failed" ? "answerFailed" : "answeredElsewhere";
     }
     this.#render();
     this.dispatchEvent(
@@ -831,6 +898,15 @@ function made<K extends "button" | "div" | "li" | "p" | "span" | "ul">(
   element.className = className;
   element.setAttribute("part", part);
   return element;
+}
+
+/** A line of text a host can replace: its slot, whose fallback holds the inbox's own words. */
+function slotted(name: "empty" | "loading" | "failed"): HTMLParagraphElement {
+  const line = made("p", name, name);
+  const slot = document.createElement("slot");
+  slot.name = name;
+  line.append(slot);
+  return line;
 }
 
 /** An inbox tray, drawn rather than a glyph so it follows `currentColor` and the font size. */

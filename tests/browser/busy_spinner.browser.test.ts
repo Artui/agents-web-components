@@ -4,6 +4,7 @@ import { defineConnectors } from "../../src/connectors/define_connectors.js";
 import { CONNECTORS_TAG, ELEMENT_TAG, WIDGET_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
+import { defineInbox, INBOX_TAG } from "../../src/inbox.js";
 import { busyLine } from "../../src/ui/busy/busy_line.js";
 import { defineWidget } from "../../src/widget/define_widget.js";
 import recorded from "../fixtures/connectors.json";
@@ -18,6 +19,7 @@ beforeAll(() => {
   defineChat();
   defineConnectors();
   defineWidget();
+  defineInbox();
 });
 
 afterEach(async () => {
@@ -142,6 +144,7 @@ describe("the disabled opacity", () => {
   it.each([
     [CONNECTORS_TAG, "editor-retry"],
     [WIDGET_TAG, "frame-button"],
+    [INBOX_TAG, "action"],
   ])("is the same token in %s", (tag, name) => {
     const el = document.createElement(tag);
     document.body.append(el);

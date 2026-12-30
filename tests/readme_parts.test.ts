@@ -254,6 +254,8 @@ const DYNAMIC: Record<string, readonly string[]> = {
   "#row state": ["row", "row-active", "row-child"],
   // ag_ui_inbox #action(name, …): the two answers to an approval.
   "inbox #action": ["approve-button", "deny-button"],
+  // ag_ui_inbox slotted(name) and #actions: a line named by what it says.
+  "inbox lines": ["empty", "loading", "failed", "decision", "answer-error"],
   // widget/utils part(): the frame of the widget and of the list of them, one name per call.
   "widget part()": [
     "widget",

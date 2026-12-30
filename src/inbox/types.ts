@@ -1,5 +1,5 @@
 import type { Interrupt } from "@ag-ui/core";
-import type { AgentEntry, InboxRow } from "../agents/types.js";
+import type { AgentEntry, InboxRow, InboxState } from "../agents/types.js";
 
 /** A row as `<ag-ui-inbox>` lists it: an inbox row of `<ag-ui-agents>` that waits on the user. */
 export type InboxItem = InboxRow & { readonly interrupts: readonly Interrupt[] };
@@ -11,10 +11,14 @@ export type InboxItem = InboxRow & { readonly interrupts: readonly Interrupt[] }
 export type InboxProvider = HTMLElement & {
   readonly inbox: readonly InboxRow[];
   readonly agents: readonly AgentEntry[];
+  /** Whether the rows were read; without it, a provider that has an `inbox` has read it. */
+  readonly inboxState?: InboxState;
   readonly headers?: Record<string, string>;
   readonly getHeaders?: (() => Record<string, string> | Promise<Record<string, string>>) | null;
   readonly credentials?: RequestCredentials | null;
   openThread(agentId: string, threadId: string): Promise<void>;
+  /** Reads the inbox again, never rejecting; without it a failed read offers no Try again. */
+  refresh?(): Promise<void>;
 };
 
 /**
@@ -62,6 +66,14 @@ export interface InboxStrings {
   readonly badge: string;
   /** The list's text when nothing waits. */
   readonly empty: string;
+  /** In its place until the inbox is first read, and while Try again is out. */
+  readonly loading: string;
+  /** In its place when the inbox could not be read. */
+  readonly failed: string;
+  /** Over the rows when the inbox could not be read again. */
+  readonly stale: string;
+  /** The button that reads the inbox again. */
+  readonly retry: string;
   /** A row whose thread has no title yet. */
   readonly untitled: string;
   /** What an approval waits on. */
@@ -78,6 +90,12 @@ export interface InboxStrings {
   readonly approve: string;
   /** The in-place answer that declines them. */
   readonly deny: string;
+  /** On a row approved here, until it leaves the list. */
+  readonly approved: string;
+  /** On a row denied here, until it leaves the list. */
+  readonly denied: string;
+  /** On a row answered here too late: another answer, or the run's end, got there first. */
+  readonly answeredElsewhere: string;
   /** Under a row whose in-place answer failed. */
   readonly answerFailed: string;
   /** A row's time under `data-row-detail`, under a minute ago. */

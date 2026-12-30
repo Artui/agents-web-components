@@ -7,14 +7,17 @@ export type {
   AgentEntry,
   AgentsChangeDetail,
   AgentsChat,
+  AgentsErrorDetail,
   InboxChangeDetail,
   InboxRow,
   InboxServerRow,
+  InboxState,
   InboxTransport,
 } from "./agents/types.js";
 export {
   AGENT_CHANGE_EVENT,
   AGENTS_CHANGE_EVENT,
+  AGENTS_ERROR_EVENT,
   AGENTS_TAG,
   ATTACHMENT_EVENT,
   BAR_HEIGHT_EVENT,
