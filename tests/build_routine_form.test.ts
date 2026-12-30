@@ -162,16 +162,47 @@ describe("buildRoutineForm's refusals", () => {
   );
 
   it("takes the last refusal away when the next one comes, wherever each stood", async () => {
-    const { form: built } = await form(weekly);
+    const { form: built, host } = await form(weekly);
+    const name = built.form.querySelector("#routine-field-name") as HTMLInputElement;
+    const prompt = built.form.querySelector("#routine-field-prompt") as HTMLTextAreaElement;
+    prompt.setAttribute("aria-describedby", "its-hint");
+    /** The text of each description of `control` that the form holds. */
+    const said = (control: Element): (string | null | undefined)[] =>
+      (control.getAttribute("aria-describedby")?.split(" ") ?? []).map(
+        (id) => built.form.querySelector(`#${id}`)?.textContent,
+      );
+    let describedAtFocus: string | null = null;
+    name.addEventListener("focus", () => {
+      describedAtFocus = name.getAttribute("aria-describedby");
+    });
     built.showError("One.", "name");
+    expect(focused(host)).toBe(name);
+    expect(describedAtFocus).toBe("routine-error-name");
+    expect(said(name)).toEqual(["One."]);
     built.showError("Two.", "prompt");
     expect(shown(built)).toEqual([["prompt", "Two."]]);
     expect(marked(built).map(([id]) => id)).toEqual(["routine-field-prompt"]);
+    expect(name.hasAttribute("aria-describedby")).toBe(false);
+    expect(prompt.getAttribute("aria-describedby")).toBe("its-hint routine-error-prompt");
+    built.showError("Again.", "prompt");
+    expect(prompt.getAttribute("aria-describedby")).toBe("its-hint routine-error-prompt");
     built.showError("Three.", null);
     expect(shown(built)).toEqual([[undefined, "Three."]]);
     expect(marked(built)).toEqual([]);
+    expect(prompt.getAttribute("aria-describedby")).toBe("its-hint");
     built.showError("Four.", "name");
     expect(shown(built)).toEqual([["name", "Four."]]);
+    expect(said(name)).toEqual(["Four."]);
+    const ids = [...built.form.querySelectorAll("[id]")].map((each) => each.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("describes the hours by the schedule's message, which refused them", async () => {
+    const { form: built } = await form(interval);
+    built.showError("Too long.", "schedule");
+    const every = built.form.querySelector("#routine-field-every") as HTMLInputElement;
+    expect(every.getAttribute("aria-describedby")).toBe("routine-error-schedule");
+    expect(built.form.querySelector("#routine-error-schedule")?.textContent).toBe("Too long.");
   });
 
   it("focuses the control a host plugged in as the timezone", async () => {

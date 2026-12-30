@@ -715,10 +715,12 @@ export class ConnectorsView {
     if (navigate && popup !== null) {
       popup.location.href = this.#api.authorizeUrl(entry.id);
     }
-    const channel =
-      typeof BroadcastChannel === "undefined"
-        ? null
-        : new BroadcastChannel(CONNECTOR_AUTHORIZED_MESSAGE);
+    let channel: BroadcastChannel | null = null;
+    try {
+      channel = new BroadcastChannel(CONNECTOR_AUTHORIZED_MESSAGE);
+    } catch {
+      // Missing, or refused where storage is blocked: the popup's own message still completes.
+    }
     channel?.addEventListener("message", this.#onChannel);
     this.#waiting = { entry, popup, timer: undefined, channel };
     window.addEventListener("message", this.#onMessage);
@@ -915,14 +917,21 @@ export class ConnectorsView {
       strings.connectorSignOut,
     );
     out.setAttribute("part", "editor-button connector-sign-out");
-    const send = (): void =>
+    const send = (): void => {
+      let unavailableReason: string | null = null;
       this.#end(
         "sign-out",
         entry,
-        () => this.#api.signOut(entry.id),
+        async () => {
+          const answer = await this.#api.signOut(entry.id);
+          // Read before #end forgets the test, which may be all that knows the reason.
+          unavailableReason = unavailable(entry, this.#tests.get(entry.id));
+          return answer;
+        },
         strings.connectorSignedOut,
-        (said) => this.#showDetail({ ...entry, authorized: false }, said),
+        (said) => this.#showDetail({ ...entry, authorized: false, unavailableReason }, said),
       );
+    };
     if (!entry.sharedCredential) {
       out.addEventListener("click", send);
       return { button: out, question: null, waits: [out] };

@@ -22,7 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A refused routine says why under the field at fault, in your words if you have some.** The message always stood above
   the form, in the server's words. It now stands under the name, the prompt, the schedule, the timezone or the tools,
   and that field takes focus; a refusal about no one field stays above the form. A refused text field is marked with
-  the part `routine-input-invalid`, and the message under a field has the part `routine-field-error`.
+  the part `routine-input-invalid` and `aria-invalid`, and described by the message, which has the part
+  `routine-field-error`.
 
   Host opt-in: none for the place, with django-ag-ui 0.139.0 or later; an older server's message stays above the form.
   **To word a refusal yourself, add a string for its code**: `routineRefused:<code>` in `strings` or `data-strings`,
@@ -33,12 +34,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A connector its host says may not be used gives the reason in its row and on its screen.** The row reads *Cannot be
   used*, before off, sign-in and unreachable, with the host's text under it; it and the connector's screen offer no
   *Connect*, *Test again* or *Turn on*, and *Remove*, *Turn off* and *Sign out* stay. A read-only row does the same. The
-  reason is set as text and wraps. A test or a *Turn on* refused with a reason the list had not carried yet shows it too.
+  reason is set as text and wraps. A test or a *Turn on* refused with a reason the list had not carried yet shows it too,
+  and *Sign out* keeps it on the screen.
 
   Host opt-in: none in the page. It needs django-ag-ui 0.140.0, whose policy gives the reason in
   `unavailable_reason(request, connector)`; an older server sends none and nothing changes. New string:
   `connectorCannotBeUsed`. The reason is in the existing part `connector-reason`, and the row's `data-status` is
-  `unavailable`. `ConnectorEntry` has a new `unavailableReason`, `null` when there is none.
+  `unavailable`. `ConnectorEntry` and `ReadOnlyConnector` each have a new required `unavailableReason`, `null` when
+  there is none, so a TypeScript host that builds either as a literal has to add it.
 
 ### Fixed
 
@@ -60,7 +63,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reads the list again and completes only once the server says the connector is signed in.
 
   Host opt-in: none. It needs django-ag-ui 0.136.0, which sends it, and a callback on the page's own origin. With an
-  older server, or a callback on another origin, the panel completes when the page regains focus, as before.
+  older server, a callback on another origin, or a `BroadcastChannel` that is missing or refused, the panel completes
+  when the page regains focus, as before.
 
 - **A Connect after a sign-out elsewhere completes by the list.** A person who signed out in another tab could be asked to
   *Sign in again*, and after the list said that they were not signed in, a Connect whose popup was cut off went by a test
