@@ -402,6 +402,37 @@ describe("AgUiClient", () => {
     expect(runs).toBe(MAX_TOOL_ROUNDS);
   });
 
+  it("reports the round limit before it settles, and resumes from the results", async () => {
+    let runs = 0;
+    const sent: number[] = [];
+    const fake = makeFakeAgent({
+      script: (emit) => {
+        runs += 1;
+        sent.push(fake.messages.filter(({ role }) => role === "tool").length);
+        if (runs < 3) {
+          emit.toolCall(`tc${runs}`, "fill_field", {});
+        }
+      },
+    });
+    const heard: string[] = [];
+    const client = new AgUiClient({
+      agent: fake.agent,
+      handlers: {
+        ...recordingHandlers(),
+        onRoundLimit: (limit) => heard.push(`limit ${limit}`),
+        onSettled: () => heard.push("settled"),
+      },
+      executeTool: async () => ({ content: "ok" }),
+      maxToolRounds: 2.9,
+    });
+    await client.send("x");
+    expect(heard).toEqual(["limit 2", "settled"]);
+
+    await client.resume();
+    expect(heard).toEqual(["limit 2", "settled", "settled"]);
+    expect(sent).toEqual([0, 1, 2]);
+  });
+
   it("takes a configured round bound, and rejects one that would run nothing", async () => {
     // A page-driving deployment reaches ten rounds legitimately -- one per
     // field filled -- and the symptom is an answer that stops mid-task rather

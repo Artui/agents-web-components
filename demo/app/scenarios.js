@@ -258,8 +258,12 @@ export const SCENARIOS = [
     title: "Driving the page",
     since: "0.1.0",
     summary:
-      "Frontend tools fill a host form with the animated DOM primitives, and a destructive save stops for an inline confirmation.",
-    prompts: [["Fill and save", "Create an article titled \"Hello, AG-UI\", slug hello-ag-ui, status published and featured, then save."]],
+      "Frontend tools fill a host form with the animated DOM primitives, and a destructive save stops for an inline confirmation. This page allows a send three rounds of tools (data-max-tool-rounds), so a form filled one field at a time stops before its last field, says so and offers to continue (0.84.0).",
+    prompts: [
+      ["Fill and save", "Create an article titled \"Hello, AG-UI\", slug hello-ag-ui, status published and featured, then save."],
+      ["Meet the step limit", "fill the form one field at a time"],
+    ],
+    attrs: { "data-max-tool-rounds": "3" },
     skills: true,
   },
   {

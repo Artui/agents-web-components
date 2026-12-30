@@ -14,9 +14,9 @@ an AG-UI `AbstractAgent`. On the first send the element builds a client (via the
 4. This repeats until the agent stops calling frontend tools, bounded by `MAX_TOOL_ROUNDS`
    (10) — raise it with `data-max-tool-rounds`, or `AgUiClientConfig.maxToolRounds` when you
    drive the client yourself. The default suits a chat whose tools answer questions; a
-   page-driving deployment reaches it legitimately, one round per field filled, and the symptom
-   is not an error but an answer that stops mid-task. A value below 1 is ignored rather than
-   honoured — it would be a send that never runs the agent at all.
+   page-driving deployment reaches it legitimately, one round per field filled, and the run then
+   [stops at the limit](#a-run-that-meets-the-round-limit) mid-task. A value below 1 is ignored
+   rather than honoured — it would be a send that never runs the agent at all.
 
 Tool calls the client doesn't own (server-side tools the server already executed) are left alone —
 the loop doesn't re-run them, but their streamed `TOOL_CALL_RESULT` is rendered into the tool-call
@@ -294,6 +294,33 @@ what it found is drawn:
 Under `data-thread-status` it asks about the open thread only. The list is not read again, and
 `ag-ui-threads-change` does not fire for it.
 
+## A run that meets the round limit
+
+When the page's tools have run in the last round one send may take, the chat stops there and says
+so: *The agent stopped at its limit of 10 steps*, with a **Continue** button. The number is this
+chat's own limit, `data-max-tool-rounds`, and a round can hold more than one call. The notice has
+the part `run-notice-round-limit`, its button `run-notice-continue`, and the strings are
+`roundLimitReached` and `continueRun`. A screen reader hears the notice's words, not that the
+assistant answered.
+
+**Continue** starts the next run from the results already there. They are in the conversation and
+its store, so no call runs again and no message is added. That run may take as many rounds again.
+The notice goes when any run starts: from Continue, a message, or a checkpoint.
+
+- `ag-ui-run-finished` fires at the limit with `outcome: "round-limit"`, and again for the run
+  Continue starts.
+- The notice is not stored. After a reload or a switch of thread the calls and their results are
+  there, but nothing says that the run was cut short: send a message to go on.
+- An answer to an approval is sent even if the limit is reached, so an approved call is not lost.
+  That one request can go past the limit.
+- A run joined again under `data-detach-runs` and a run continued from a checkpoint count their
+  own rounds and end the same way. A sub-agent runs on the server, inside a round, and has no limit
+  here.
+
+A host that drives `AgUiClient` itself is told through the optional `onRoundLimit(limit)` handler,
+before `onSettled()`, and goes on with `resume()`. Interrupts it answers by itself, with nobody
+asked, are not bounded by the limit.
+
 ## A run the server stops
 
 A `RUN_FINISHED` whose outcome is `cancelled` is a run the server stopped, and it ends exactly as
@@ -356,7 +383,8 @@ with no offer.
 With `show-usage` set, a finished turn ends with a muted line such as `1,234 in · 567 out
 tokens` (part `usage-line`), the sums of `inputTokens` and `outputTokens` over every usage entry
 of every round in the turn. A side no entry carried is left out (`usageInput`, `usageOutput`);
-a turn with no usage, a failed turn and a stopped one (by you or by the server) draw nothing. The line is not stored, so a conversation restored from history has none. The digits
+a turn with no usage, a failed turn and a stopped one (by you or by the server) draw nothing, and one that
+meets the round limit draws its own. The line is not stored, so a conversation restored from history has none. The digits
 are grouped with commas whatever the locale; the three templates take `{input}` and
 `{output}`.
 

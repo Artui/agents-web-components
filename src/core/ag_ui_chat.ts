@@ -1433,6 +1433,7 @@ export class AgUiChat extends HTMLElement {
           void this.#history.drawFork();
         }
       },
+      continueRun: () => this.#continueRun(),
       newChat: () => this.newChat(),
       showUsage: () => readFlag(this, "show-usage"),
       formatRunError: () => this.formatRunError,
@@ -6227,6 +6228,18 @@ export class AgUiChat extends HTMLElement {
     return this.#startRun(message === undefined ? null : userTurn(message.content, []), (client) =>
       this.#runAction(client, request),
     );
+  }
+
+  /**
+   * Go on from the results a run left at the round limit: a run with no turn of its own,
+   * refused as a send is while anything is in flight.
+   */
+  #continueRun(): void {
+    // The run takes the button away, and focus with it. Only a keyboard's: a tap would open one.
+    if (this.#root.activeElement?.matches(":focus-visible") === true) {
+      this.focusComposer();
+    }
+    void this.#startRun(null, (client) => client.resume());
   }
 
   /**

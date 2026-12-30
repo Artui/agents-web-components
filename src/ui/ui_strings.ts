@@ -94,6 +94,10 @@ export interface UiStrings extends ConnectorsStrings {
   /** The thoughts region's header once reasoning has ended, naming how long it
    * took in whole seconds. Token: `{seconds}`. */
   thoughtFor: string;
+  /** The notice under a run that used all the tool rounds it may. Token: `{n}` (the limit). */
+  roundLimitReached: string;
+  /** The button in that notice, which starts the next run from the results already there. */
+  continueRun: string;
   /** The muted note after a cancelled run. */
   stopped: string;
   /** Error shown when the stream drops without a terminal AG-UI event. */
@@ -887,6 +891,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   stillWorking: "Still working",
   thoughts: "Thoughts",
   thoughtFor: "Thought for {seconds}s",
+  roundLimitReached: "The agent stopped at its limit of {n} steps.",
+  continueRun: "Continue",
   stopped: "⏹ Stopped",
   connectionLost: "Connection lost",
   runErrorFailed: "The response failed. Try again in a moment.",
