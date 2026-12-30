@@ -651,7 +651,19 @@ function refusalOf(req, header) {
   return { 401: 401, 403: 403, 404: 404, 503: 503 }[req.headers[header]];
 }
 
+/** How long the page's "Slow to check and to save" holds an answer. */
+const SLOW_MS = 4000;
+
+/** Answer the list and a save after a while when the page asks for that, and at once otherwise. */
 export function widgetsRoute(req, res, path) {
+  if (path === "/widgets/" && req.headers["x-demo-slow"] !== undefined) {
+    setTimeout(() => answerRoute(req, res, path), SLOW_MS);
+    return true;
+  }
+  return answerRoute(req, res, path);
+}
+
+function answerRoute(req, res, path) {
   // The chat's page sends no CSRF token, so these two ask for none.
   if (path === "/widgets/" && req.method === "GET") {
     const unlisted = refusalOf(req, "x-demo-refuse-list");

@@ -73,7 +73,7 @@ export const SKILL_ONLY_STYLES: string = `
 
 .skill-share-question .skill-editor-btn[aria-disabled="true"] {
   border-color: var(--_border);
-  opacity: 0.5;
+  opacity: var(--_disabled-opacity);
   cursor: default;
 }
 

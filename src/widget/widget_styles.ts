@@ -34,6 +34,7 @@ const HOST_STYLES = `
   --_text-xs: var(--ag-ui-text-xs, 11.5px);
   --_text-sm: var(--ag-ui-text-sm, 12.5px);
   --_control-size-md: var(--ag-ui-control-size-md, 30px);
+  --_disabled-opacity: var(--ag-ui-disabled-opacity, 0.5);
   --_control-size-lg: var(--ag-ui-control-size-lg, 36px);
   --_control-radius: var(--ag-ui-control-radius, calc(var(--ag-ui-radius, 12px) * 2 / 3));
   --_leading: var(--ag-ui-leading, 1.55);
@@ -350,7 +351,7 @@ const HOST_STYLES = `
   font-size: var(--_text-sm);
 }
 .frame-button[aria-disabled="true"] {
-  opacity: 0.6;
+  opacity: var(--_disabled-opacity);
   cursor: default;
 }
 .question-status[data-failed] {

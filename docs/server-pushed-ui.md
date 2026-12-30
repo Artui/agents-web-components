@@ -654,7 +654,10 @@ shared snapshot therefore appears only where the server allows one, and the form
 says that everyone will see the data as the saver sees it. The save and the list
 go through the chat's `request`, with its headers and credentials.
 
-A live save can take up to a minute, and nothing is posted twice meanwhile. Then
+While the list is read, and while a save is made, a line says so beside a
+[spinner](theming.md#the-spinner). The one for the list comes only after 300 ms, so a fast
+answer flashes nothing. *Save* has a spinner too, keeps its width and the focus, and takes no
+second press: a live save can take up to a minute, and nothing is posted twice meanwhile. Then
 the control lists the data that stays as it was saved and the buttons the widget
 cannot run, and its button reads "Save another widget", since each save makes one.
 
@@ -770,7 +773,8 @@ The control that [saves a surface](#saving-a-surface-as-a-widget) is an
 `a2ui-save-fields`, `a2ui-save-label`, `a2ui-save-input`, `a2ui-save-group`,
 `a2ui-save-option`, `a2ui-save-note`, `a2ui-save-error`, `a2ui-save-offer`,
 `a2ui-save-buttons`, `a2ui-save-submit`, `a2ui-save-close` and
-`a2ui-save-status` inside it; that last line, while it says why a save failed, is also
+`a2ui-save-status` inside it, and a `spinner` in the last line and in the submit button
+while it works; that last line, while it says why a save failed, is also
 `a2ui-save-status-failed`.
 
 The surfaces read the element's theme tokens, so a theme set on `<ag-ui-chat>`

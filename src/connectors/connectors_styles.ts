@@ -106,25 +106,10 @@ export const CONNECTORS_STYLES: string = `
   gap: 8px;
 }
 
-.connector-spinner {
-  width: 24px;
-  height: 24px;
-  border: 2px solid var(--_line);
-  border-top-color: var(--_fg);
-  border-radius: 50%;
-  animation: ag-ui-connector-spin var(--_tool-spin-duration) linear infinite;
-}
-
-@keyframes ag-ui-connector-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .connector-spinner {
-    animation: none;
-  }
+/* Over a screen of its own, larger than the one beside a line of text. */
+.busy-spinner.connector-spinner {
+  margin-inline-end: 0;
+  font-size: var(--_spinner-size-set, 24px);
 }
 
 .connector-tools-head {
@@ -273,7 +258,7 @@ export const CONNECTORS_STYLES: string = `
 .connector-sign-out[aria-disabled="true"],
 .connector-write[aria-disabled="true"],
 .connector-question .skill-editor-btn[aria-disabled="true"] {
-  opacity: 0.5;
+  opacity: var(--_disabled-opacity);
   cursor: default;
 }
 /* The control clips what is outside it, so the focus ring is drawn on the fill. */

@@ -303,7 +303,7 @@ The `data-*` attributes named here are for scripts and tests: a page's CSS reach
 | `connector-preset-input`, `connector-name-input`, `connector-url-input`, `connector-token-input` | Its fields; a name, address or token that is refused is also `connector-input-invalid`. |
 | `connector-notice` | A notice paragraph: on the add form, the waiting screen and a connector's screen. |
 | `connector-wait` | The waiting screen while the popup signs in; its spinner turns at `--ag-ui-tool-spin-duration`. |
-| `connector-spinner` | That spinner. |
+| `connector-spinner` | That spinner, which is also the [`spinner`](theming.md#the-spinner) every element has. |
 | `connector-url` | The server's address, on the waiting screen and the connector's own. |
 | `connector-tools` | A connector's tool list. |
 | `connector-tools-head`, `connector-count` | The line over that list, and its count of tools. |

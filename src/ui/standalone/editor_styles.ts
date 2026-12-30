@@ -27,6 +27,8 @@ const HOST_STYLES = `
   --_input-bg: var(--ag-ui-input-bg, var(--_bg));
   --_select-chevron: var(--ag-ui-select-chevron, currentColor);
   --_tool-spin-duration: var(--ag-ui-tool-spin-duration, 0.7s);
+  --_spinner-size-set: var(--ag-ui-spinner-size);
+  --_disabled-opacity: var(--ag-ui-disabled-opacity, 0.5);
   --_border: var(--ag-ui-border, var(--_line));
   --_muted: var(--ag-ui-muted, var(--_ink-3));
   --_danger: var(--ag-ui-danger, light-dark(#b91c1c, #f87171));
@@ -133,7 +135,7 @@ const HOST_STYLES = `
 }
 
 .editor-retry[aria-disabled="true"] {
-  opacity: 0.5;
+  opacity: var(--_disabled-opacity);
   cursor: default;
 }
 `;

@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Saving a widget shows that it is working.** *Checking what can be saved...* and *Saving. This can take up to a
+  minute.* were still text. Each now has a small spinner turning before it, and so has *Save*, which keeps its width, its
+  words, the focus and its full colour while it takes no second press. *Checking* comes only once the check has taken
+  300 ms, so a fast server's answer no longer flashes it. A connector's sign-in turns the same spinner. Under reduced
+  motion it stands still, and under forced colours it keeps the gap that shows it is one.
+
+  Host opt-in: none, and no new strings. The spinner has the part `spinner` in every element that draws one, and the
+  sign-in's keeps `connector-spinner` beside it. `--ag-ui-spinner-size` sets its size, and `0px`, with the unit, leaves
+  the words alone; `--ag-ui-tool-spin-duration` sets its speed:
+  [The spinner](https://artui.github.io/agents-web-components/theming/#the-spinner). If a `::part(a2ui-save-submit)`
+  rule of yours sets the inline padding, leave 16px of it for the spinner, which stands there.
+- **One token for how faint a disabled control is, `--ag-ui-disabled-opacity`.** It is read by the chat, the editors, the
+  connectors and a saved widget.
+
+  Host opt-in: none, but **some disabled controls are fainter**: the attach and voice buttons, a question's field and
+  the buttons of the approval, confirmation and question cards, a sub-agent's and a tool group's *Stop*, the inputs of a
+  surface, the fields of the save form and a saved widget's buttons were drawn at 0.6, and are now at 0.5 as Send and
+  the editors were. `--ag-ui-disabled-opacity: 0.6` gives them the old look, and Send and the editors with them.
+
 ## [0.83.0] — 2026-12-30
 
 ### Added
