@@ -408,7 +408,7 @@ A test that could not complete:
 `needs_sign_in` has two meanings, both ended by a sign-in: the server holds a sign-in it can no longer
 read or refresh, as above, or it holds no credential for the caller, on a connector whose credential
 is not shared. django-ag-ui answers the second from 0.136.0, on a test and on a save that approves
-views, and does not call the connector's server. `authorized` in the list tells the two apart: it is
+views or records a new always allow, and does not call the connector's server. `authorized` in the list tells the two apart: it is
 `false` for a caller who never signed in, or has signed out.
 
 ```json

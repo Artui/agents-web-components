@@ -80,8 +80,9 @@ not signed in, with the reason under it, and the connector's screen shows the re
 no Connect, no Test again and no Turn on, and the panel does not test it; Remove, Turn off and Sign
 out stay. A read-only row is the same, with Sign out alone. The reason is set as text and wraps, and an
 empty one leaves the status alone. A test, a Turn on or a token that the server refuses with a reason
-the list had not carried yet (`409` `{"error": "<the reason>"}`) shows it in the same places, and the
-next read of the list says whether the connector may be used again. A server that sends no reason
+the list had not carried yet (`409` `{"error": "<the reason>"}`) shows it in the same places, Sign
+out keeps it on the screen, and the next read of the list says whether the connector may be used
+again. A server that sends no reason
 changes nothing. Nothing to opt into.
 
 **Adding.** Name and URL, or a preset, and optionally "One credential for everyone"
@@ -90,8 +91,8 @@ used by everyone who sees it, rather than each person's own. The flag cannot cha
 the connector and add it again). A host whose policy forbids it refuses the create, and the form
 shows the server's message as it shows any refused create. Save and connect opens a popup in the same click (so the
 browser allows it), creates the connector, and points the popup at its `authorize/` route. The
-panel waits, with Open again (for a blocked or closed popup) and Cancel. The sign-in completes
-only on the callback page's message, and only when both hold:
+panel waits, with Open again (for a blocked or closed popup) and Cancel. The sign-in completes in
+one of three ways. By the popup's message, when both hold:
 
 - `event.origin` is the origin of `data-connectors-url` resolved against `document.baseURI`;
 - `event.source` is the popup this panel opened.
@@ -99,7 +100,7 @@ only on the callback page's message, and only when both hold:
 A message from another origin, or from another window on the right origin, is ignored. A
 provider page that sends `Cross-Origin-Opener-Policy` cuts the popup off from the panel, and so does
 the panel's own page where it sends `same-origin`, Django's default: its callback cannot post to the
-panel, and the popup reads closed at once. The panel then completes in one of two ways:
+panel, and the popup reads closed at once. The panel then completes in one of the other two ways:
 
 - **By the channel, as soon as the sign-in does.** While it waits it also listens on
   `new BroadcastChannel("ag_ui.connector_authorized")`, where django-ag-ui posts the same message from
@@ -107,7 +108,8 @@ panel, and the popup reads closed at once. The panel then completes in one of tw
   read the list again, and completes once the connector reads signed in. `ok: false` shows the line
   that it was not connected. The channel reaches pages of the callback's own origin only.
 - **By the list.** When the popup reads closed the panel reads the list, and again each time the page
-  regains focus. It is all there is with an older server, or with the callback on another origin.
+  regains focus. It is all there is with an older server, with the callback on another origin, or
+  where `BroadcastChannel` is missing or refused (Firefox refuses it where storage is blocked).
 
 Until then it keeps waiting, and it stops listening when the wait ends, on Cancel too. Nothing to opt
 into. With a

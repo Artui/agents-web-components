@@ -813,6 +813,23 @@ describe("<ag-ui-connectors>", () => {
       expect(title(el)).toBe("Linear");
     });
 
+    it("waits by the opener's message alone where a BroadcastChannel is refused", async () => {
+      vi.stubGlobal(
+        "BroadcastChannel",
+        class {
+          constructor() {
+            throw new DOMException("The operation is insecure.", "SecurityError");
+          }
+        },
+      );
+      const el = await mounted();
+      await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+      expect(title(el)).toBe("Connect Linear");
+      post(OK);
+      await flush();
+      expect(title(el)).toBe("Linear");
+    });
+
     it("connects from a row and from the connector's screen, opening the page inside the click", async () => {
       rows = [entry({ id: "2", name: "Unsigned" })];
       const el = await mounted();
@@ -2158,6 +2175,17 @@ describe("<ag-ui-connectors>", () => {
       expect(reasons(el)).toEqual([REASON]);
     });
 
+    it("keeps a reason only a test gave on the screen after Sign out, offering no Connect", async () => {
+      rows = [{ ...REVIEWED, editable: true }];
+      tests.set("1", S.unavailableTest);
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      byText(el, "Sign out").click();
+      await flush();
+      expect(reasons(el)).toEqual([REASON]);
+      expect(labels(el, ".panel-view-footer")).toEqual(["Remove", "Turn off"]);
+    });
+
     it("shows the reason a Turn on is refused with, in the list and on the screen", async () => {
       rows = [{ ...REVIEWED, enabled: false }];
       replies.set("PATCH /c/1/", S.unavailableTurnedOn);
@@ -2333,6 +2361,24 @@ describe("<ag-ui-connectors>", () => {
       await flush();
       return el;
     }
+
+    it("keeps the reason of a test that answers while the sign-out is on its way", async () => {
+      const release = hold("POST /c/1/test/");
+      const answer = hold("DELETE /c/1/authorize/");
+      tests.set("1", STATES.answers.unavailableTest);
+      rows = [entry(PERSONAL)];
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      q<HTMLButtonElement>(el, OUT).click();
+      release();
+      await flush();
+      answer();
+      await flush();
+      expect(all(el, "[part~='connector-reason']").map((one) => one.textContent)).toEqual([
+        STATES.reason,
+      ]);
+      expect(labels(el)).toEqual(["Remove", "Turn off"]);
+    });
 
     it("signs out of a personal credential with no question, and offers Connect again", async () => {
       const el = await screen(PERSONAL);
