@@ -324,3 +324,50 @@ describe("<ag-ui-inbox> row answered in place", () => {
     expect(find<HTMLButtonElement>(inbox, ".approve").disabled).toBe(false);
   });
 });
+
+describe("<ag-ui-inbox> over a stream that fails", () => {
+  const refused = status(500);
+  const said = (rows: object[]) => async (): Promise<Response> =>
+    new Response(`id: "1"\ndata: ${JSON.stringify({ threads: rows })}\n\n`, {
+      status: 200,
+      headers: { "content-type": "text/event-stream" },
+    });
+
+  async function streamed(): Promise<{ inbox: AgUiInbox; told: unknown[] }> {
+    const home = document.createElement(AGENTS_TAG) as AgUiAgents;
+    home.setAttribute("data-inbox-url", "/inbox/");
+    home.setAttribute("data-inbox-transport", "stream");
+    const told: unknown[] = [];
+    home.addEventListener("ag-ui-agents-error", (event) =>
+      told.push((event as CustomEvent).detail),
+    );
+    const inbox = document.createElement(INBOX_TAG) as AgUiInbox;
+    home.append(inbox);
+    document.body.append(home);
+    await vi.advanceTimersByTimeAsync(0);
+    return { inbox, told };
+  }
+
+  it("says it could not check, not that it is still checking", async () => {
+    readInbox = refused;
+    const { inbox, told } = await streamed();
+    await poll();
+
+    expect(says(inbox)).toEqual([FAILED]);
+    expect(told).toEqual([{ during: "inbox", status: 500 }]);
+  });
+
+  it("keeps its rows under the out-of-date line until the next frame", async () => {
+    readInbox = said([waiting("t1")]);
+    const { inbox } = await streamed();
+    expect(says(inbox)).toEqual([]);
+
+    readInbox = refused;
+    await poll();
+    expect([says(inbox), threads(inbox)]).toEqual([[STALE], ["t1"]]);
+
+    readInbox = said([waiting("t1")]);
+    await poll();
+    expect([says(inbox), threads(inbox)]).toEqual([[], ["t1"]]);
+  });
+});

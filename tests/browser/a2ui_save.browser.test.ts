@@ -5,7 +5,16 @@ import { registerA2ui } from "../../src/a2ui.js";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
+import { looks } from "../helpers/control_looks.js";
 import { type Emit, makeFakeAgent } from "../helpers/fake_agent.js";
+import {
+  expectHover,
+  expectToldApart,
+  forceColours,
+  isClear,
+  PALETTES,
+  system,
+} from "../helpers/forced_colours.js";
 
 /**
  * Saving a surface from a real chat: its own requests, its focus, its layout.
@@ -591,5 +600,41 @@ describe("saving a surface from the chat", () => {
       expect(transcript.scrollTop).toBe(200);
       expect(window.scrollY).toBe(page);
     });
+  });
+
+  describe("under forced colours", () => {
+    afterEach(async () => {
+      await forceColours();
+    });
+
+    it.each(PALETTES)("draws Save as the main button, beside Close, %s", async (palette) => {
+      const { find, finish, open } = await drawn();
+      await finish();
+      await open();
+      await forceColours(palette);
+      expectToldApart(find("-submit"), find("-close"));
+      await expectHover(find("-submit"));
+    });
+
+    it.each(PALETTES)(
+      "keeps Save its pair while busy, with a gap in the spinner, %s",
+      async (palette) => {
+        const { find, finish, open } = await drawn({ unanswered: true });
+        await finish();
+        await open();
+        await forceColours(palette);
+        const save = find("-submit");
+        await userEvent.click(save);
+        expect(looks(save)).toMatchObject({
+          fill: system("Highlight"),
+          ink: system("HighlightText"),
+        });
+        const ring = getComputedStyle(save.querySelector(".busy-spinner") as HTMLElement);
+        expect(isClear(ring.borderTopColor)).toBe(true);
+        expect([ring.borderRightColor, ring.borderBottomColor, ring.borderLeftColor]).toEqual(
+          Array(3).fill(system("HighlightText")),
+        );
+      },
+    );
   });
 });

@@ -6,6 +6,7 @@ import { showLate } from "../ui/busy/show_late.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
 import { prettifyToolName } from "../ui/progress/prettify_tool_name.js";
 import { BUTTON_BOX, HOVER_LOOK, PRIMARY_LOOK } from "../ui/shell/button_parts.js";
+import { FORCED_CHOSEN, FORCED_HOVER } from "../ui/shell/forced_styles.js";
 import { inTime, pointerTokens } from "../widget/utils.js";
 import type { A2uiStrings } from "./a2ui_options.js";
 import { canonicalJson } from "./canonical_json.js";
@@ -898,5 +899,17 @@ const SAVE_STYLES: string = `
 [part~="a2ui-save"][hidden],
 [part~="a2ui-save"] [hidden] {
   display: none;
+}
+@media (forced-colors: active) {
+  [part~="a2ui-save-submit"]:not(:disabled) {${FORCED_CHOSEN}
+  }
+  [part~="a2ui-save-submit"]:hover:not(:disabled, [aria-disabled="true"]) {${FORCED_HOVER}
+  }
+  /* A busy Save keeps the pair, so its spinner is drawn in the text's colour and the gap shows the
+     fill: the ground's colour, which the gap has elsewhere, is not what is behind it here. */
+  [part~="a2ui-save-submit"] > .busy-spinner {
+    border-color: currentColor;
+    border-top-color: transparent;
+  }
 }
 `;

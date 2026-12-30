@@ -377,7 +377,10 @@ export class AgUiAgents extends HTMLElement {
       changed: (rows) => {
         this.#takeInbox((rows as readonly InboxServerRow[]).map(toInboxRow));
       },
-      etag: () => this.#inboxEtag,
+      failed: (status) => this.#failInbox(status),
+      // After a failure none is named: the server sends no frame for the list a reconnect names,
+      // so an inbox that had not changed would never be heard to be readable again.
+      etag: () => (this.#inboxFailure === null ? this.#inboxEtag : null),
     }).start();
   }
 
@@ -428,7 +431,7 @@ export class AgUiAgents extends HTMLElement {
     this.#emit<InboxChangeDetail>(INBOX_CHANGE_EVENT, { threads: rows });
   }
 
-  /** Told once for an outage and again when its status changes, not at each poll. */
+  /** Told once for an outage and again when its status changes, not at each poll or reconnect. */
   #failInbox(status: number): void {
     if (status !== this.#inboxFailure) {
       this.#inboxFailure = status;
