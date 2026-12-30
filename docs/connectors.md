@@ -136,7 +136,11 @@ none. When a tool changed on the server after its test, the server refuses the S
 
 **Sign in again.** When the server holds a sign-in it can no longer read or refresh, a test or a
 Save answers `409` with `status: "needs_sign_in"`: the row reads Sign in again, its screen says
-so, and Connect signs in through the same popup.
+so, and Connect signs in through the same popup. From django-ag-ui 0.136.0 the same answer also means
+that no credential is stored for the caller, on a connector whose credential is not shared. The panel
+tests a connector only while the list says the caller is signed in, so it draws that answer as Sign in
+again only for someone who signed out elsewhere, in another tab for one. Once the list says they are
+not signed in, and for a person who never was, the row reads Needs authorization.
 
 **Off, Sign out and Remove.** Turn off keeps the sign-in and the choices. Sign out is on the screen of a connector the caller edits while it is
 signed in, on or off, and sends `DELETE connectors/<id>/authorize/`: the connector and its tool

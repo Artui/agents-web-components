@@ -89,7 +89,10 @@ export type ConnectorTest =
   | { readonly kind: "unreachable" }
   /** The host says the connector may not be used, since the list was read. */
   | { readonly kind: "unavailable"; readonly reason: string }
-  /** The server holds a credential it cannot read or could not refresh: sign in again. */
+  /**
+   * The server holds a credential it cannot read or could not refresh, or, on a connector whose
+   * credential is not shared, none for the caller (django-ag-ui 0.136.0): sign in again.
+   */
   | { readonly kind: "signIn" };
 
 /**

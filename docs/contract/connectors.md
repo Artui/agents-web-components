@@ -37,8 +37,8 @@ host's [headers and credentials](../authentication.md); every write is a JSON bo
 
 A refusal carries `{"error": "<message>"}`, plus `field` when it is about one request field and
 `status`, a **condition word** (not the HTTP status): `needs_sign_in` (`409`: the server holds a
-sign-in it can no longer read or refresh), `unreachable` (`502`), `refused` (`422`: the URL
-policy). A save refused because a tool changed since its test is `409` with `field: "tools"`.
+sign-in it can no longer read or refresh, or holds [none for the caller](#the-test)), `unreachable`
+(`502`), `refused` (`422`: the URL policy). A save refused because a tool changed since its test is `409` with `field: "tools"`.
 An auth refusal is the server's own `401` or `403`.
 
 ```json
@@ -394,6 +394,22 @@ A test that could not complete:
   "status": 409,
   "body": {
     "error": "Sign in to this connector again.",
+    "status": "needs_sign_in"
+  }
+}
+```
+
+`needs_sign_in` has two meanings, both ended by a sign-in: the server holds a sign-in it can no longer
+read or refresh, as above, or it holds no credential for the caller, on a connector whose credential
+is not shared. django-ag-ui answers the second from 0.136.0, on a test and on a save that approves
+views, and does not call the connector's server. `authorized` in the list tells the two apart: it is
+`false` for a caller who never signed in, or has signed out.
+
+```json
+{
+  "status": 409,
+  "body": {
+    "error": "Sign in to this connector first.",
     "status": "needs_sign_in"
   }
 }

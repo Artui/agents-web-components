@@ -30,6 +30,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none. It needs django-ag-ui 0.136.0, which sends it, and a callback on the page's own origin. With an
   older server, or a callback on another origin, the panel completes when the page regains focus, as before.
 
+- **A Connect after a sign-out elsewhere completes by the list.** A person who signed out in another tab could be asked to
+  *Sign in again*, and after the list said that they were not signed in, a Connect whose popup was cut off went by a test
+  of the connector: it ended on a screen that still offered Connect, and an older server could take it for signed in
+  before it was. Host opt-in: none.
+
+### Documentation
+
+- **The connectors contract gives both meanings of `needs_sign_in`.** The server holds a sign-in it can no longer read or
+  refresh, or it holds no credential for the caller on a connector whose credential is not shared, which django-ag-ui
+  answers from 0.136.0. A person who never signed in reads *Needs authorization* in the panel, as before. Host opt-in: none.
+
 ## [0.82.0] — 2026-12-29
 
 ### Changed

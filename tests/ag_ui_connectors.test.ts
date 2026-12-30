@@ -1454,6 +1454,69 @@ describe("<ag-ui-connectors>", () => {
       expect(byText(el, "Save").textContent).toBe("Save");
     });
 
+    describe("a caller the server holds no credential for", () => {
+      const needsSignIn = STATES.answers.neverSignedInTest;
+      const unsigned = { ...VIEWED, authorized: false };
+      /** To the connector's screen and back, which keeps what its test answered. */
+      const readAgain = async (el: Element): Promise<void> => {
+        q<HTMLButtonElement>(el, ".skill-row-open").click();
+        q<HTMLButtonElement>(el, "[part~='back-button']").click();
+        await flush();
+      };
+
+      it("reads as needing a sign-in, not one again, and is not tested", async () => {
+        rows = [unsigned];
+        tests.set("1", needsSignIn);
+        const el = await mounted();
+        expect(rowState(el)).toEqual(["auth", "Needs authorization", "Connect"]);
+        q<HTMLButtonElement>(el, ".skill-row-open").click();
+        await flush();
+        expect(q(el, ".connector-notice").textContent).toBe(
+          "Sign in to Linear to choose its tools.",
+        );
+        expect(tested()).toBe(0);
+      });
+
+      it("reads as needing one again while the list is out of date, and one once it is not", async () => {
+        rows = [VIEWED];
+        tests.set("1", needsSignIn);
+        const el = await mounted();
+        expect(rowState(el)).toEqual(["sign-in", "Sign in again", "Connect"]);
+        rows = [unsigned];
+        await readAgain(el);
+        expect(rowState(el)).toEqual(["auth", "Needs authorization", "Connect"]);
+        q<HTMLButtonElement>(el, ".skill-row-open").click();
+        await flush();
+        expect(q(el, ".connector-notice").textContent).toBe(
+          "Sign in to Linear to choose its tools.",
+        );
+      });
+
+      it("completes its Connect by the list, not by a test, once the popup is cut off", async () => {
+        rows = [VIEWED];
+        tests.set("1", needsSignIn);
+        const el = await mounted();
+        rows = [unsigned];
+        await readAgain(el);
+        vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+        byText(el, "Connect").click();
+        // What a server before 0.136.0 answers for a caller with no credential.
+        tests.set("1", A.unreachableTest);
+        (popups[0] as { closed: boolean }).closed = true;
+        vi.advanceTimersByTime(500);
+        await flush();
+        vi.useRealTimers();
+        expect(title(el)).toBe("Connect Linear");
+        expect(tested()).toBe(1);
+        rows = [VIEWED];
+        tests.set("1", VIEWS.viewApproved);
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(title(el)).toBe("Linear");
+        expect(all(el, ".connector-tools > .connector-tool")).toHaveLength(2);
+      });
+    });
+
     it("shows Sign in again on the connector's screen, naming it, with Connect", async () => {
       rows = [VIEWED];
       tests.set("1", VIEWS.needsSignInTest);

@@ -843,8 +843,8 @@ export class ConnectorsView {
 
   /** Complete the wait if the list now says the connector is signed in, or that it may not be used. */
   readonly #recheck = (): void => {
-    const { id } = (this.#waiting as Waiting).entry;
-    if (this.#tests.get(id)?.kind === "signIn") {
+    const { id, authorized } = (this.#waiting as Waiting).entry;
+    if (authorized && this.#tests.get(id)?.kind === "signIn") {
       this.#retest(id);
       return;
     }
@@ -1445,7 +1445,10 @@ function callbackSays(data: unknown, id: string): boolean | null {
     : null;
 }
 
-/** A credential the server holds but cannot read or refresh, on a test or a save (0.96.0). */
+/**
+ * A credential the server holds but cannot read or refresh (0.96.0), or none it holds for a caller
+ * who signs in on their own (0.136.0), on a test or a save.
+ */
 function signInGone(answer: Refusal): boolean {
   return answer.condition === "needs_sign_in";
 }
