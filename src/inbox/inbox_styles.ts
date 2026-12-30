@@ -188,9 +188,19 @@ button {
 }
 .action:hover:enabled {${HOVER_LOOK}
 }
-.action:disabled {
+.action:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.6;
   cursor: default;
+}
+.retry {
+  display: block;
+  margin: 0 10px 8px;
+}
+.decision {
+  align-self: center;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
 }
 .answer-error {
   flex-basis: 100%;
@@ -274,8 +284,10 @@ button:focus-visible,
   color: var(--_danger);
   font-weight: 600;
 }
-.empty {
-  display: block;
+.empty,
+.loading,
+.failed,
+.stale {
   margin: 0;
   padding: 8px 10px;
   color: var(--_ink-3);

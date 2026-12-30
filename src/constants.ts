@@ -905,8 +905,15 @@ export const AGENTS_TAG = "ag-ui-agents";
 export const AGENTS_CHANGE_EVENT = "ag-ui-agents-change";
 
 /**
+ * `<ag-ui-agents>` could not read its directory or its inbox. For the inbox it
+ * fires once for an outage, and again when the status changes, not at each
+ * poll. `detail` is {@link AgentsErrorDetail}.
+ */
+export const AGENTS_ERROR_EVENT = "ag-ui-agents-error";
+
+/**
  * The inbox `<ag-ui-agents>` watches (`data-inbox-url`) received the merged
- * thread rows of every agent, changed. `detail` is {@link InboxChangeDetail}.
+ * thread rows of every agent, changed, or can be read again. `detail` is {@link InboxChangeDetail}.
  */
 export const INBOX_CHANGE_EVENT = "ag-ui-inbox-change";
 

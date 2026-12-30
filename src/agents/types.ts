@@ -55,12 +55,23 @@ export interface InboxRow extends ThreadMeta {
 /** How the inbox is kept fresh: `poll` (the default) asks with the ETag, `stream` follows SSE. */
 export type InboxTransport = ThreadsTransport;
 
+/** Where the provider's inbox stands: not read yet, read, or its last read failed. */
+export type InboxState = "loading" | "read" | "failed";
+
 /** The part of `<ag-ui-chat>` the provider drives. */
 export type AgentsChat = HTMLElement & Pick<AgUiChat, "conversationStore" | "switchThread">;
 
 /** `detail` shape of the {@link AGENTS_CHANGE_EVENT} CustomEvent. */
 export interface AgentsChangeDetail {
   readonly agents: readonly AgentEntry[];
+}
+
+/** `detail` shape of the {@link AGENTS_ERROR_EVENT} CustomEvent. */
+export interface AgentsErrorDetail {
+  /** What could not be read. */
+  readonly during: "directory" | "inbox";
+  /** The HTTP status, a `200` whose body is no such list included; `0` when no answer came. */
+  readonly status: number;
 }
 
 /** `detail` shape of the {@link INBOX_CHANGE_EVENT} CustomEvent. */

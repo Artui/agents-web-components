@@ -33,8 +33,10 @@ paths.
 | `InboxRow` | type | An inbox row: a `ThreadMeta` plus `agentId`. |
 | `InboxServerRow` | type | An inbox row as the server lists it: a thread row plus `agent_id`. |
 | `InboxTransport` | type | How the inbox is watched: `poll` or `stream`. |
+| `InboxState` | type | Whether the provider's inbox was read: `loading`, `read` or `failed`. |
 | `AgentsChat` | type | The part of `<ag-ui-chat>` the provider drives. |
 | `AgentsChangeDetail` | type | `detail` shape of the `ag-ui-agents-change` event (`{ agents }`). |
+| `AgentsErrorDetail` | type | `detail` shape of the `ag-ui-agents-error` event (`{ during, status }`). |
 | `InboxChangeDetail` | type | `detail` shape of the `ag-ui-inbox-change` event (`{ threads }`). |
 | `AgentChangeDetail` | type | `detail` shape of the `ag-ui-agent-change` event (`{ agent }`). |
 | `AttachmentsDetail` | type | `detail` shape of the `ag-ui-attachments` event (`{ attachments, pending }`). |
@@ -248,6 +250,7 @@ paths.
 | `THREADS_CHANGE_EVENT` | The thread-list CustomEvent name (`ag-ui-threads-change`), fired by a chat watching its list under `data-thread-status`. |
 | `AGENTS_TAG` | The provider's tag name (`ag-ui-agents`). |
 | `AGENTS_CHANGE_EVENT` | The directory CustomEvent name (`ag-ui-agents-change`). |
+| `AGENTS_ERROR_EVENT` | The failed-read CustomEvent name (`ag-ui-agents-error`): the directory or the inbox could not be read. |
 | `INBOX_CHANGE_EVENT` | The inbox CustomEvent name (`ag-ui-inbox-change`). |
 | `AGENT_CHANGE_EVENT` | The agent-switch CustomEvent name (`ag-ui-agent-change`). |
 | `TOGGLE_EVENT` | The collapse-toggle CustomEvent name (`ag-ui-toggle`). |

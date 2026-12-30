@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`<ag-ui-agents>` says when it could not read its directory or its inbox.** A read that failed was dropped, and
+  `refresh()` returned with no event, so a page could not tell it from an empty list. It now fires
+  `ag-ui-agents-error` (`AGENTS_ERROR_EVENT`, detail `{ during, status }`): for each failed read of the directory, and
+  for the inbox once for an outage and again when its status changes. `inboxState` is `loading`, `read` or `failed`.
+  `refresh()` reads the inbox again too, which is one more conditional `GET` where you call it.
+
+  Host opt-in: listen for the event to tell the person, or to send them to sign in on a `401`. Nothing on the page
+  changes without it. An inbox watched by `data-inbox-transport="stream"` does not report a stream that cannot be
+  opened: [Several agents under one provider](https://artui.github.io/agents-web-components/agents/#several-agents-under-one-provider).
+
+### Fixed
+
+- **The inbox no longer says *Nothing needs you* before it was read, or when it could not be.** `<ag-ui-inbox>` showed
+  its empty text while the first read was out, and for good when the server answered 500, so an approval could be
+  missed. It now says that it is checking, or that it could not check, with a *Try again* button. Rows already on
+  screen stay, under a line saying they may be out of date. A closed badge says the same as its accessible name, and
+  shows *!* when the read failed with no rows.
+
+  Host opt-in: none. **A translated host adds four strings** to the inbox's `strings`: `loading`, `failed`, `stale` and
+  `retry`. The slots `loading` and `failed` take your own content, as `empty` does; the new parts are `loading`,
+  `failed`, `stale` and `retry-button`. **`data-empty` is now set only when the inbox was read and is empty**, so a style
+  or script that took it for "no rows" reads `data-count="0"`. A `provider` object of your own is taken as read, as
+  before; give it `inboxState` and `refresh()` to have these states. An inbox with no provider, or one with no
+  `data-inbox-url`, says it is checking.
+- **A row answered in the inbox says what was decided.** It stayed dimmed with no words until the next read. It reads
+  *Approved* or *Denied* from the press until it leaves, or *No longer waiting for an answer* when someone else answered
+  first. A conversation that stops on another approval before its row left can be answered again; its buttons stayed off.
+
+  Host opt-in: none. **A translated host adds three strings**: `approved`, `denied` and `answeredElsewhere`. The new
+  part is `decision`.
+- **`<ag-ui-agents>` no longer loses its inbox to a reconnect, a new URL or a `getHeaders` that throws.** Moved in the
+  page while a read was out, it was told *unchanged* from then on and had no rows. A new `data-inbox-url` kept the last
+  one's rows until it answered, and asked with their ETag. A `getHeaders` that threw ended the polling.
+
+  Host opt-in: none.
+
 ## [0.83.0] — 2026-12-30
 
 ### Added

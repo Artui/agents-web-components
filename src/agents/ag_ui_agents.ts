@@ -2,6 +2,7 @@ import type { AgentCapabilities } from "@ag-ui/core";
 import {
   AGENT_CHANGE_EVENT,
   AGENTS_CHANGE_EVENT,
+  AGENTS_ERROR_EVENT,
   ELEMENT_TAG,
   INBOX_CHANGE_EVENT,
   OPEN_THREAD_EVENT,
@@ -19,9 +20,11 @@ import type {
   AgentEntry,
   AgentsChangeDetail,
   AgentsChat,
+  AgentsErrorDetail,
   InboxChangeDetail,
   InboxRow,
   InboxServerRow,
+  InboxState,
   InboxTransport,
 } from "./types.js";
 
@@ -97,6 +100,12 @@ export class AgUiAgents extends HTMLElement {
   #inboxEtag: string | null = null;
   /** Bumped per directory listing and on disconnect, so a late answer is dropped. */
   #listing = 0;
+  /** Bumped per inbox read, stream frame and stop, for the same reason. */
+  #reading = 0;
+  /** Whether the inbox at this URL was ever read. */
+  #inboxRead = false;
+  /** The status the last inbox read failed with, `0` for no answer; `null` when it did not fail. */
+  #inboxFailure: number | null = null;
   #unwatch: (() => void) | null = null;
   /** The chat whose open-thread requests this provider answers. */
   #listeningOn: AgentsChat | null = null;
@@ -109,6 +118,17 @@ export class AgUiAgents extends HTMLElement {
   /** The inbox rows as last received, newest first. */
   get inbox(): readonly InboxRow[] {
     return this.#inbox;
+  }
+
+  /**
+   * Whether {@link inbox} can be believed: `loading` before the first answer,
+   * `read`, or `failed` while the last read did, the rows being the ones before it.
+   */
+  get inboxState(): InboxState {
+    if (this.#inboxFailure !== null) {
+      return "failed";
+    }
+    return this.#inboxRead ? "read" : "loading";
   }
 
   /**
@@ -155,7 +175,7 @@ export class AgUiAgents extends HTMLElement {
 
   connectedCallback(): void {
     this.#listen();
-    void this.refresh();
+    void this.#listDirectory();
     this.#watchInbox();
   }
 
@@ -165,21 +185,32 @@ export class AgUiAgents extends HTMLElement {
     this.#listen();
   }
 
-  attributeChangedCallback(name: string): void {
+  attributeChangedCallback(name: string, before: string | null, value: string | null): void {
     if (name === "agent") {
       this.#select();
     } else if (name === "data-agents-url") {
       this.#directoryEtag = null;
       if (this.isConnected) {
-        void this.refresh();
+        void this.#listDirectory();
       }
     } else {
+      if (name === "data-inbox-url" && value !== before) {
+        this.#forgetInbox();
+      }
       this.#watchInbox();
     }
   }
 
-  /** List the directory again, and mount the chat if the entry it should be on changed. */
+  /**
+   * Read the directory and the inbox again now, and mount the chat if the entry
+   * it should be on changed. A read that fails fires {@link AGENTS_ERROR_EVENT}
+   * and does not reject.
+   */
   async refresh(): Promise<void> {
+    await Promise.all([this.#listDirectory(), this.#readInbox()]);
+  }
+
+  async #listDirectory(): Promise<void> {
     const url = this.getAttribute("data-agents-url");
     if (url === null || url === "") {
       return;
@@ -195,7 +226,12 @@ export class AgUiAgents extends HTMLElement {
         agents = null;
       }
     }
-    if (agents === null || listing !== this.#listing) {
+    if (listing !== this.#listing || response?.status === 304) {
+      return;
+    }
+    if (agents === null) {
+      const status = response?.status ?? 0;
+      this.#emit<AgentsErrorDetail>(AGENTS_ERROR_EVENT, { during: "directory", status });
       return;
     }
     this.#directoryEtag = (response as Response).headers.get("ETag");
@@ -332,47 +368,91 @@ export class AgUiAgents extends HTMLElement {
       headers: () => this.#headers(),
       credentials: () => this.credentials ?? undefined,
       retryUnauthorized: () => this.retryUnauthorized,
-      poll: () => this.#pollInbox(url),
+      // Its rows are taken in there, with their ETag, so it hands the watch none.
+      poll: () => this.#readInbox().then(() => undefined),
       seen: (etag) => {
+        this.#reading += 1;
         this.#inboxEtag = etag;
       },
       changed: (rows) => {
-        this.#inbox = (rows as readonly InboxServerRow[]).map(toInboxRow);
-        this.#emit<InboxChangeDetail>(INBOX_CHANGE_EVENT, { threads: this.#inbox });
+        this.#takeInbox((rows as readonly InboxServerRow[]).map(toInboxRow));
       },
       etag: () => this.#inboxEtag,
     }).start();
   }
 
   #stopInbox(): void {
+    this.#reading += 1;
     this.#unwatch?.();
     this.#unwatch = null;
   }
 
-  /** One inbox listing: rows when changed, `undefined` when unchanged, `null` on failure. */
-  async #pollInbox(url: string): Promise<readonly InboxServerRow[] | null | undefined> {
+  /** One inbox read; an answer that a later read, a frame or a stop overtook is dropped. */
+  async #readInbox(): Promise<void> {
+    const url = this.getAttribute("data-inbox-url");
+    if (url === null || url === "") {
+      return;
+    }
+    this.#reading += 1;
+    const reading = this.#reading;
     const response = await this.#get(url, this.#inboxEtag);
+    let rows: readonly InboxRow[] | null = null;
+    if (response?.ok === true) {
+      try {
+        const body = (await response.json()) as { threads?: readonly InboxServerRow[] };
+        rows = (body.threads ?? []).map(toInboxRow);
+      } catch {
+        rows = null;
+      }
+    }
+    if (reading !== this.#reading) {
+      return;
+    }
     if (response?.status === 304) {
-      return undefined;
+      // Unchanged is no news, but that the inbox can be read again is.
+      if (this.#inboxFailure !== null) {
+        this.#takeInbox(this.#inbox);
+      }
+    } else if (rows === null) {
+      this.#failInbox(response?.status ?? 0);
+    } else {
+      this.#inboxEtag = (response as Response).headers.get("ETag");
+      this.#takeInbox(rows);
     }
-    if (response?.ok !== true) {
-      return null;
+  }
+
+  #takeInbox(rows: readonly InboxRow[]): void {
+    this.#inbox = rows;
+    this.#inboxRead = true;
+    this.#inboxFailure = null;
+    this.#emit<InboxChangeDetail>(INBOX_CHANGE_EVENT, { threads: rows });
+  }
+
+  /** Told once for an outage and again when its status changes, not at each poll. */
+  #failInbox(status: number): void {
+    if (status !== this.#inboxFailure) {
+      this.#inboxFailure = status;
+      this.#emit<AgentsErrorDetail>(AGENTS_ERROR_EVENT, { during: "inbox", status });
     }
-    try {
-      const body = (await response.json()) as { threads?: readonly InboxServerRow[] };
-      this.#inboxEtag = response.headers.get("ETag");
-      return body.threads ?? [];
-    } catch {
-      return null;
+  }
+
+  /** Another URL is another inbox: neither the rows nor the ETag of the last one hold for it. */
+  #forgetInbox(): void {
+    const told = this.inboxState !== "loading";
+    this.#inboxEtag = null;
+    this.#inbox = [];
+    this.#inboxRead = false;
+    this.#inboxFailure = null;
+    if (told) {
+      this.#emit<InboxChangeDetail>(INBOX_CHANGE_EVENT, { threads: [] });
     }
   }
 
   /** GET with the live headers and the ETag last seen, or `null` on a network error. */
   async #get(url: string, etag: string | null): Promise<Response | null> {
-    const source = this.#headers();
     try {
       return await retryUnauthorized(
-        source,
+        this.#headers(),
         () => this.#headers(),
         (live) => {
           const headers = { ...live, ...(etag === null ? {} : { "If-None-Match": etag }) };
