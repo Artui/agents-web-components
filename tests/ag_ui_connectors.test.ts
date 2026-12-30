@@ -17,6 +17,7 @@ import {
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
+import STATES from "./fixtures/connector_states.json";
 import VIEWS from "./fixtures/connector_views.json";
 import recorded from "./fixtures/connectors.json";
 
@@ -740,6 +741,95 @@ describe("<ag-ui-connectors>", () => {
       expect(title(el)).toBe("Linear");
     });
 
+    describe("a callback that says it to the opener and on the channel", () => {
+      const heard: BroadcastChannel[] = [];
+      let channel: { onmessage: (data: unknown) => void; close: () => void };
+
+      beforeEach(() => {
+        heard.length = 0;
+        vi.stubGlobal(
+          "BroadcastChannel",
+          class {
+            readonly close = vi.fn();
+            constructor(readonly name: string) {
+              heard.push(this as unknown as BroadcastChannel);
+            }
+            addEventListener(_: string, listener: (event: unknown) => void): void {
+              channel = { onmessage: (data) => listener({ data }), close: this.close };
+            }
+          },
+        );
+      });
+
+      it.each(["the opener first", "the channel first"])("signs in once with %s", async (order) => {
+        const el = await mounted();
+        await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+        expect(heard.map((one) => one.name)).toEqual([OK.type]);
+        (rows[0] as Record<string, unknown>)["authorized"] = true;
+        if (order === "the channel first") {
+          channel.onmessage(OK);
+        }
+        post(OK);
+        expect(channel.close).toHaveBeenCalledTimes(1);
+        await flush();
+        expect(title(el)).toBe("Linear");
+        expect(seen.filter((one) => one.url === "/c/1/test/")).toHaveLength(1);
+      });
+
+      it("says a refused sign-in once, and again after another try", async () => {
+        const el = await mounted();
+        await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+        const line = q(el, ".connector-wait [role=alert]");
+        const says = vi.spyOn(line, "textContent", "set");
+        post(FAILED);
+        channel.onmessage(FAILED);
+        expect(says).toHaveBeenCalledTimes(1);
+        expect(line.hidden).toBe(false);
+        byText(el, "Open again").click();
+        expect(line.hidden).toBe(true);
+        channel.onmessage(FAILED);
+        expect(line.hidden).toBe(false);
+        expect(line.textContent).toBe("Linear was not connected. Open again to retry, or cancel.");
+        expect(heard).toHaveLength(1);
+      });
+
+      it("takes the place of the line that says the popup was blocked", async () => {
+        blocked = true;
+        const el = await mounted();
+        await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+        channel.onmessage(FAILED);
+        expect(q(el, ".connector-wait [role=alert]").textContent).toBe(
+          "Linear was not connected. Open again to retry, or cancel.",
+        );
+      });
+    });
+
+    it("waits by the opener's message alone where there is no BroadcastChannel", async () => {
+      vi.stubGlobal("BroadcastChannel", undefined);
+      const el = await mounted();
+      await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+      post(OK);
+      await flush();
+      expect(title(el)).toBe("Linear");
+    });
+
+    it("waits by the opener's message alone where a BroadcastChannel is refused", async () => {
+      vi.stubGlobal(
+        "BroadcastChannel",
+        class {
+          constructor() {
+            throw new DOMException("The operation is insecure.", "SecurityError");
+          }
+        },
+      );
+      const el = await mounted();
+      await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+      expect(title(el)).toBe("Connect Linear");
+      post(OK);
+      await flush();
+      expect(title(el)).toBe("Linear");
+    });
+
     it("connects from a row and from the connector's screen, opening the page inside the click", async () => {
       rows = [entry({ id: "2", name: "Unsigned" })];
       const el = await mounted();
@@ -1010,8 +1100,11 @@ describe("<ag-ui-connectors>", () => {
       tests.set("1", approved(false));
       const el = await mounted();
       rows = [entry({ ...REVIEWED, alwaysAllowedTools: ["search"] })];
-      el.reload();
+      // Back to the list, which keeps the test: only a new one tells an older answer from an end.
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      q<HTMLButtonElement>(el, "[part~='back-button']").click();
       await flush();
+      tests.set("1", approved(true));
       q<HTMLButtonElement>(el, ".skill-row-open").click();
       await flush();
       byText(el, "Save").click();
@@ -1020,6 +1113,118 @@ describe("<ag-ui-connectors>", () => {
         tools: { name: string; alwaysAllowed: boolean }[];
       };
       expect(put.tools.find((tool) => tool.name === "search")?.alwaysAllowed).toBe(true);
+    });
+
+    describe("a tool whose always-allow ended", () => {
+      const S = STATES.answers;
+      const [ENDED] = S.endedList.body.connectors as Record<string, unknown>[];
+
+      type Sent = { name: string; schemaHash: string }[];
+
+      async function opened(test: Reply = S.endedTest): Promise<AgUiConnectors> {
+        rows = [{ ...ENDED, alwaysAllowedTools: ["search", "other"] }];
+        tests.set("1", test);
+        const el = await mounted();
+        q<HTMLButtonElement>(el, ".skill-row-open").click();
+        await flush();
+        return el;
+      }
+
+      async function saved(el: Element): Promise<Sent> {
+        byText(el, "Save").click();
+        await flush();
+        const put = seen.find((one) => one.method === "PUT")?.body as { tools: Sent };
+        return put.tools;
+      }
+
+      const choose = (el: Element, at: number, label: string): void =>
+        [...(all(el, ".connector-tool")[at]?.querySelectorAll("button") ?? [])]
+          .find((one) => one.textContent === label)
+          ?.click();
+
+      it("starts on Ask though it is stored, and saving for another reason does not renew it", async () => {
+        const el = await opened();
+        expect(choicesDrawn(el)[0]).toEqual([true, "true", "false"]);
+        all(el, ".connector-tool")[1]?.querySelector<HTMLInputElement>("input")?.click();
+        const [search, other] = await saved(el);
+        expect(search).toEqual({
+          name: "search",
+          schemaHash: S.endedTest.body.tools[0]?.schemaHash,
+          allowed: true,
+          alwaysAllowed: false,
+          viewUri: null,
+        });
+        expect(other).toMatchObject({ allowed: false, alwaysAllowed: false });
+        expect(other).not.toHaveProperty("newAlwaysAllow");
+      });
+
+      it("says it is new on that tool alone when the person always allows it again", async () => {
+        const [search, other] = S.endedTest.body.tools;
+        const el = await opened({
+          status: 200,
+          body: {
+            tools: [
+              search,
+              { ...other, name: "other", canAlwaysAllow: true, alwaysAllowed: true },
+              { ...other, name: "third", canAlwaysAllow: true, alwaysAllowed: false },
+            ],
+            appTools: [],
+            removed: [],
+          },
+        });
+        choose(el, 0, "Always allow");
+        choose(el, 2, "Always allow");
+        const sent = await saved(el);
+        expect(sent.map((one) => "newAlwaysAllow" in one)).toEqual([true, false, false]);
+        expect(sent[0]).toMatchObject({ alwaysAllowed: true, newAlwaysAllow: true });
+        expect(sent[2]).toMatchObject({ name: "third" });
+      });
+
+      it("never says so where it was chosen and taken back, or the tool turned off", async () => {
+        for (const undo of [
+          (el: Element) => choose(el, 0, "Ask"),
+          (el: Element) => all(el, ".connector-tool")[0]?.querySelector("input")?.click(),
+        ]) {
+          document.body.replaceChildren();
+          seen = [];
+          const el = await opened();
+          choose(el, 0, "Always allow");
+          undo(el);
+          const [search] = await saved(el);
+          expect(search).toMatchObject({ alwaysAllowed: false });
+          expect(search).not.toHaveProperty("newAlwaysAllow");
+        }
+      });
+
+      it.each([
+        ["still stands", S.renewedTest as Reply],
+        [
+          "is not said to have ended, by a test without the key",
+          {
+            status: 200,
+            body: {
+              ...S.endedTest.body,
+              tools: S.endedTest.body.tools.map(({ alwaysAllowed, ...tool }) => tool),
+            },
+          },
+        ],
+      ])("keeps one that %s, and says nothing of it", async (_, test) => {
+        const el = await opened(test);
+        expect(choicesDrawn(el)[0]).toEqual([true, "false", "true"]);
+        const [search] = await saved(el);
+        expect(search).toMatchObject({ alwaysAllowed: true });
+        expect(search).not.toHaveProperty("newAlwaysAllow");
+      });
+
+      it("tests again and shows the server's words when it refuses the renewal", async () => {
+        const el = await opened();
+        choose(el, 0, "Always allow");
+        replies.set("PUT /c/1/", S.renewedNotListed);
+        await saved(el);
+        expect(title(el)).toBe("Linear");
+        expect(status(el)).toBe(S.renewedNotListed.body.error);
+        expect(choicesDrawn(el)[0]).toEqual([true, "true", "false"]);
+      });
     });
 
     it("turns a tool off that another view turned off since the cached test", async () => {
@@ -1379,6 +1584,69 @@ describe("<ag-ui-connectors>", () => {
       expect(status(el)).toBe("Signed in to Linear; choose its tools");
       expect(tested()).toBe(2);
       expect(byText(el, "Save").textContent).toBe("Save");
+    });
+
+    describe("a caller the server holds no credential for", () => {
+      const needsSignIn = STATES.answers.neverSignedInTest;
+      const unsigned = { ...VIEWED, authorized: false };
+      /** To the connector's screen and back, which keeps what its test answered. */
+      const readAgain = async (el: Element): Promise<void> => {
+        q<HTMLButtonElement>(el, ".skill-row-open").click();
+        q<HTMLButtonElement>(el, "[part~='back-button']").click();
+        await flush();
+      };
+
+      it("reads as needing a sign-in, not one again, and is not tested", async () => {
+        rows = [unsigned];
+        tests.set("1", needsSignIn);
+        const el = await mounted();
+        expect(rowState(el)).toEqual(["auth", "Needs authorization", "Connect"]);
+        q<HTMLButtonElement>(el, ".skill-row-open").click();
+        await flush();
+        expect(q(el, ".connector-notice").textContent).toBe(
+          "Sign in to Linear to choose its tools.",
+        );
+        expect(tested()).toBe(0);
+      });
+
+      it("reads as needing one again while the list is out of date, and one once it is not", async () => {
+        rows = [VIEWED];
+        tests.set("1", needsSignIn);
+        const el = await mounted();
+        expect(rowState(el)).toEqual(["sign-in", "Sign in again", "Connect"]);
+        rows = [unsigned];
+        await readAgain(el);
+        expect(rowState(el)).toEqual(["auth", "Needs authorization", "Connect"]);
+        q<HTMLButtonElement>(el, ".skill-row-open").click();
+        await flush();
+        expect(q(el, ".connector-notice").textContent).toBe(
+          "Sign in to Linear to choose its tools.",
+        );
+      });
+
+      it("completes its Connect by the list, not by a test, once the popup is cut off", async () => {
+        rows = [VIEWED];
+        tests.set("1", needsSignIn);
+        const el = await mounted();
+        rows = [unsigned];
+        await readAgain(el);
+        vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+        byText(el, "Connect").click();
+        // What a server before 0.136.0 answers for a caller with no credential.
+        tests.set("1", A.unreachableTest);
+        (popups[0] as { closed: boolean }).closed = true;
+        vi.advanceTimersByTime(500);
+        await flush();
+        vi.useRealTimers();
+        expect(title(el)).toBe("Connect Linear");
+        expect(tested()).toBe(1);
+        rows = [VIEWED];
+        tests.set("1", VIEWS.viewApproved);
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(title(el)).toBe("Linear");
+        expect(all(el, ".connector-tools > .connector-tool")).toHaveLength(2);
+      });
     });
 
     it("shows Sign in again on the connector's screen, naming it, with Connect", async () => {
@@ -1792,6 +2060,262 @@ describe("<ag-ui-connectors>", () => {
     });
   });
 
+  describe("a connector that may not be used", () => {
+    const S = STATES.answers;
+    const REASON = STATES.reason;
+    const [MINE, SHARED] = S.unavailable.body.connectors as Record<string, unknown>[];
+    const reasons = (el: Element): (string | null)[] =>
+      all(el, "[part~='connector-reason']").map((one) => one.textContent);
+    const labels = (el: Element, scope: string): (string | null)[] =>
+      all(el, `${scope} button:not(.skill-row-open)`)
+        .filter((one) => one.closest("[hidden]") === null)
+        .map((one) => one.textContent);
+    const tested = (): number => seen.filter((one) => one.url.endsWith("/test/")).length;
+
+    it("shows the host's reason in its row, as typed, and offers it nothing", async () => {
+      rows = [
+        MINE as Record<string, unknown>,
+        { ...MINE, id: "3", name: "Off", enabled: false },
+        { ...MINE, id: "4", name: "Unsigned", authorized: false },
+        SHARED as Record<string, unknown>,
+        { ...SHARED, id: "5", name: "Signed in", authorized: true },
+        { ...SHARED, id: "6", name: "Team", authorized: true, sharedCredential: true },
+      ];
+      const el = await mounted();
+      expect(reasons(el)).toEqual(rows.map(() => REASON));
+      expect(all(el, "[part~='connector-reason'] *")).toEqual([]);
+      expect(all(el, ".connector-status").map((one) => one.textContent)).toEqual(
+        rows.map(() => "Cannot be used"),
+      );
+      expect(all(el, ".skill-row").map((one) => one.dataset["status"])).toEqual(
+        rows.map(() => "unavailable"),
+      );
+      expect(labels(el, ".skill-row")).toEqual(["Sign out"]);
+      expect(row(el, "Signed in").querySelector("[part~='connector-action']")).not.toBeNull();
+      expect(tested()).toBe(0);
+    });
+
+    it("says so on the caller's own connector's screen, leaving Remove, Turn off and Sign out", async () => {
+      rows = [MINE as Record<string, unknown>];
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      await flush();
+      expect(reasons(el)).toEqual([REASON]);
+      expect(labels(el, ".panel-view-footer")).toEqual(["Remove", "Turn off", "Sign out"]);
+      expect(tested()).toBe(0);
+      byText(el, "Turn off").click();
+      await flush();
+      expect(seen.find((one) => one.method === "PATCH")?.body).toEqual({ enabled: false });
+      expect(title(el)).toBe("Connectors");
+    });
+
+    it("offers no Turn on where it is off, and no Connect where the caller is not signed in", async () => {
+      rows = [{ ...MINE, enabled: false, authorized: false }];
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      await flush();
+      expect(reasons(el)).toEqual([REASON]);
+      expect(labels(el, ".panel-view-footer")).toEqual(["Remove"]);
+    });
+
+    it("says so on a read-only connector's screen, leaving Sign out and the tools' names", async () => {
+      rows = [{ ...SHARED, authorized: true, tools: ["search"] }];
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      expect(reasons(el)).toEqual([REASON]);
+      expect(q(el, ".connector-detail-status").textContent).toBe("OnCannot be used");
+      expect(labels(el, ".panel-view-footer")).toEqual(["Sign out"]);
+      expect(all(el, ".connector-tool-name").map((one) => one.textContent)).toEqual(["search"]);
+      byText(el, "Sign out").click();
+      await flush();
+      expect(seen.some((one) => one.method === "DELETE")).toBe(true);
+    });
+
+    it("reads an empty reason as one, and a value that is no text as none", async () => {
+      rows = [
+        { ...MINE, unavailableReason: "" },
+        { ...SHARED, unavailableReason: "" },
+        { ...MINE, id: "3", name: "Usable", enabled: false, unavailableReason: null },
+      ];
+      const el = await mounted();
+      expect(row(el, "Linear").textContent).toContain("Cannot be used");
+      expect(row(el, "Shared wiki").textContent).toContain("Cannot be used");
+      expect(row(el, "Usable").dataset["status"]).toBe("off");
+      expect(reasons(el)).toEqual([]);
+      row(el, "Linear").querySelector<HTMLButtonElement>(".skill-row-open")?.click();
+      expect(reasons(el)).toEqual(["Cannot be used"]);
+      byText(el, "Remove");
+      q<HTMLButtonElement>(el, "[part~='back-button']").click();
+      await flush();
+      row(el, "Shared wiki").querySelector<HTMLButtonElement>(".skill-row-open")?.click();
+      expect(reasons(el)).toEqual([]);
+      expect(q(el, ".connector-detail-status").textContent).toBe("OnCannot be used");
+    });
+
+    it("shows a test's refusal with the reason, until the list says again that it may be used", async () => {
+      const usable = { ...REVIEWED, editable: true };
+      rows = [usable];
+      tests.set("1", S.unavailableTest);
+      const el = await mounted();
+      expect(row(el, "Linear").dataset["status"]).toBe("unavailable");
+      expect(reasons(el)).toEqual([REASON]);
+      expect(labels(el, ".skill-row")).toEqual([]);
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      expect(reasons(el)).toEqual([REASON]);
+      expect(labels(el, ".panel-view-footer")).toEqual(["Remove", "Turn off", "Sign out"]);
+      expect(tested()).toBe(1);
+      tests.set("1", S.renewedTest);
+      q<HTMLButtonElement>(el, "[part~='back-button']").click();
+      await flush();
+      expect(row(el, "Linear").dataset["status"]).toBe("connected");
+      tests.set("1", S.unavailableTest);
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      byText(el, "Test again").click();
+      await flush();
+      expect(reasons(el)).toEqual([REASON]);
+    });
+
+    it("keeps a reason only a test gave on the screen after Sign out, offering no Connect", async () => {
+      rows = [{ ...REVIEWED, editable: true }];
+      tests.set("1", S.unavailableTest);
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      byText(el, "Sign out").click();
+      await flush();
+      expect(reasons(el)).toEqual([REASON]);
+      expect(labels(el, ".panel-view-footer")).toEqual(["Remove", "Turn off"]);
+    });
+
+    it("shows the reason a Turn on is refused with, in the list and on the screen", async () => {
+      rows = [{ ...REVIEWED, enabled: false }];
+      replies.set("PATCH /c/1/", S.unavailableTurnedOn);
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      byText(el, "Turn on").click();
+      await flush();
+      expect(title(el)).toBe("Linear");
+      expect(reasons(el)).toEqual([REASON]);
+      expect(status(el)).toBe("Cannot be used");
+      expect(labels(el, ".panel-view-footer")).toEqual(["Remove", "Sign out"]);
+      q<HTMLButtonElement>(el, "[part~='back-button']").click();
+      await flush();
+      byText(el, "Turn on").click();
+      rows = [{ ...MINE, enabled: false }];
+      await flush();
+      expect(title(el)).toBe("Connectors");
+      expect(status(el)).toBe(REASON);
+      expect(reasons(el)).toEqual([REASON]);
+      expect(labels(el, ".skill-row")).toEqual([]);
+    });
+
+    it("signs in to nothing it just created when the answer carries the reason", async () => {
+      replies.set("POST /c/", {
+        status: 201,
+        body: { ...A.created.body, unavailableReason: "No" },
+      });
+      const el = await mounted();
+      await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+      expect(popups[0]?.close).toHaveBeenCalledTimes(1);
+      expect(title(el)).toBe("Linear");
+      expect(status(el)).toBe("Saved Linear");
+      expect(reasons(el)).toEqual(["No"]);
+    });
+
+    it("posts no token of a preset for it, and shows the reason where the token is refused with it", async () => {
+      const preset = { name: "Wiki", url: "https://wiki.example/mcp", token: true };
+      const el = await mounted({
+        "data-connectors-url": URL_BASE,
+        "data-connector-presets": JSON.stringify([preset]),
+      });
+      const add = async (): Promise<void> => {
+        byText(el, "Add a connector").click();
+        setField(el, "preset", "0");
+        setField(el, "token", "secret");
+        byText(el, "Save and test").click();
+        await flush();
+      };
+      replies.set("POST /c/1/authorize/", S.unavailableAuthorize);
+      await add();
+      expect(reasons(el)).toEqual([REASON]);
+      expect(status(el)).toBe("Cannot be used");
+      q<HTMLButtonElement>(el, "[part~='back-button']").click();
+      await flush();
+      replies.set("POST /c/", {
+        status: 201,
+        body: { ...A.created.body, unavailableReason: "No" },
+      });
+      seen = [];
+      await add();
+      expect(reasons(el)).toEqual(["No"]);
+      expect(seen.some((one) => one.url.endsWith("/authorize/"))).toBe(false);
+    });
+
+    it("ends a wait whose connector the list now says may not be used", async () => {
+      vi.stubGlobal("BroadcastChannel", undefined);
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      const shut = async (): Promise<void> => {
+        (popups.at(-1) as { closed: boolean }).closed = true;
+        vi.advanceTimersByTime(500);
+        await flush();
+      };
+      for (const [usable, reasoned] of [
+        [
+          { ...REVIEWED, authorized: false },
+          { ...MINE, authorized: false },
+        ],
+        [{ ...SHARED, unavailableReason: null }, SHARED],
+      ] as [Record<string, unknown>, Record<string, unknown>][]) {
+        document.body.replaceChildren();
+        rows = [usable];
+        const el = await mounted();
+        byText(el, "Connect").click();
+        rows = [reasoned];
+        await shut();
+        expect(title(el)).toBe(reasoned["name"]);
+        expect(reasons(el)).toEqual([REASON]);
+        expect(status(el)).toBe("Cannot be used");
+      }
+      vi.useRealTimers();
+    });
+
+    it("takes no Sign in again for done when its test is refused with the reason", async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      rows = [VIEWED];
+      tests.set("1", VIEWS.needsSignInTest);
+      const el = await mounted();
+      byText(el, "Connect").click();
+      tests.set("1", S.unavailableTest);
+      (popups[0] as { closed: boolean }).closed = true;
+      vi.advanceTimersByTime(500);
+      await flush();
+      vi.useRealTimers();
+      expect(status(el)).toBe("Cannot be used");
+      expect(reasons(el)).toEqual([REASON]);
+    });
+
+    it.each([
+      ["another condition", { error: "No.", status: "other" }],
+      ["a field", { error: "No.", field: "tools" }],
+      ["no words", {}],
+    ])("reads a test's 409 with %s as no answer, as before", async (_, body) => {
+      rows = [REVIEWED];
+      tests.set("1", { status: 409, body });
+      const el = await mounted();
+      expect(row(el, "Linear").dataset["status"]).toBe("unreachable");
+    });
+
+    it("reads no reason in another status with words alone", async () => {
+      rows = [{ ...REVIEWED, enabled: false }];
+      replies.set("PATCH /c/1/", { status: 404, body: { error: "not found" } });
+      const el = await mounted();
+      byText(el, "Turn on").click();
+      await flush();
+      expect(reasons(el)).toEqual([]);
+      expect(status(el)).toBe("not found");
+      expect(byText(el, "Turn on")).toBeTruthy();
+    });
+  });
+
   describe("signing out where the caller edits", () => {
     const FOOTER = ".panel-view-footer button";
     const OUT = "[part~='connector-sign-out']";
@@ -1837,6 +2361,24 @@ describe("<ag-ui-connectors>", () => {
       await flush();
       return el;
     }
+
+    it("keeps the reason of a test that answers while the sign-out is on its way", async () => {
+      const release = hold("POST /c/1/test/");
+      const answer = hold("DELETE /c/1/authorize/");
+      tests.set("1", STATES.answers.unavailableTest);
+      rows = [entry(PERSONAL)];
+      const el = await mounted();
+      q<HTMLButtonElement>(el, ".skill-row-open").click();
+      q<HTMLButtonElement>(el, OUT).click();
+      release();
+      await flush();
+      answer();
+      await flush();
+      expect(all(el, "[part~='connector-reason']").map((one) => one.textContent)).toEqual([
+        STATES.reason,
+      ]);
+      expect(labels(el)).toEqual(["Remove", "Turn off"]);
+    });
 
     it("signs out of a personal credential with no question, and offers Connect again", async () => {
       const el = await screen(PERSONAL);

@@ -387,6 +387,23 @@ describe("<ag-ui-routines>", () => {
     expect(el.strings.newRoutine).toBe("New routine");
   });
 
+  it("words a refused save by its code, under the field, from its own strings", async () => {
+    const el = routines({ "data-routines-url": URL_A });
+    el.strings = { "routineRefused:name_too_long": "Keep it to {limit}." };
+    document.body.append(el);
+    await flush();
+    q<HTMLButtonElement>(el, ".header-btn--new-routine").click();
+    const { status, body } = recorded.answers.nameTooLong;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json(status, body)),
+    );
+    q<HTMLButtonElement>(el, "[part~='routine-save']").click();
+    await flush();
+    expect(q(el, "[data-field='name'] [role='alert']").textContent).toBe("Keep it to 120.");
+    expect(q(el, "[data-field='name'] [role='alert']").hidden).toBe(false);
+  });
+
   it("writes a routine into the controls slotted on it, reads them back, and takes its minute step", async () => {
     const el = routines({ "data-routines-url": URL_A, "data-routine-minute-step": "15" });
     const time = document.createElement("select");

@@ -284,7 +284,16 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
     refuse = REFUSED;
     press(el, "Save");
     await expect.poll(() => reached(el, "routine-form-error")).toEqual([REFUSED.error]);
-    expect(reached(el, "editor-error")).toEqual([REFUSED.error]);
+    expect(reached(el, "editor-error")).toContain(REFUSED.error);
+    expect(reached(el, "routine-input-invalid")).toEqual([]);
+
+    refuse = routines.answers.nameTooLong.body;
+    press(el, "Save");
+    await expect.poll(() => reached(el, "routine-input-invalid")).toEqual(["routine-field-name"]);
+    expect(reached(el, "routine-field-error")).toContain("routine-error-name");
+    expect(all(el, "#routine-error-name").map((line) => line.textContent)).toEqual([
+      routines.answers.nameTooLong.body.error,
+    ]);
   });
 
   it("says which days of a routine are chosen", async () => {

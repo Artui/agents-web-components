@@ -1026,7 +1026,9 @@ export const GUIDES_OFFERED_CUSTOM_NAME = "ag_ui.guides_offered";
  * The `type` of the message a server's connector callback page (django-ag-ui's is one) posts to
  * the window that opened it (`CONNECTOR_AUTHORIZED_MESSAGE`), with `id` and
  * `ok`. The connectors panel completes a Connect on it only from the popup it
- * opened and only on the origin of its connectors URL.
+ * opened and only on the origin of its connectors URL. It is also the name of the
+ * `BroadcastChannel` the page posts the same message on (django-ag-ui 0.136.0),
+ * where the panel takes it as a reason to ask the server.
  */
 export const CONNECTOR_AUTHORIZED_MESSAGE = "ag_ui.connector_authorized";
 

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildRoutineForm, type RoutineForm } from "../src/ui/routines/build_routine_form.js";
 import type { RoutineDraft } from "../src/ui/routines/routines_client.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
@@ -64,6 +64,155 @@ function plugged(slot: string, values: string[]): HTMLSelectElement {
 
 const build = (at: string, timezone?: string) => () =>
   buildRoutineForm(draft(at, timezone), [], DEFAULT_UI_STRINGS, () => {});
+
+describe("buildRoutineForm's refusals", () => {
+  beforeEach(() => {
+    // happy-dom keeps the control the last test focused, which has left the page.
+    const other = document.createElement("button");
+    document.body.append(other);
+    other.focus();
+    other.blur();
+    other.remove();
+  });
+
+  const TOOLS = [
+    { name: "look", destructive: false },
+    { name: "drop_table", destructive: true },
+  ];
+
+  /** The messages on show, each with the data-field it stands in or its fieldset's class. */
+  function shown(form: RoutineForm): [string | undefined, string | null][] {
+    return [...form.form.querySelectorAll<HTMLElement>("[role='alert']")]
+      .filter((line) => !line.hidden)
+      .map((line) => {
+        const field = line.closest<HTMLElement>(".skill-field");
+        return [field?.dataset["field"] ?? field?.className, line.textContent];
+      });
+  }
+  const marked = (form: RoutineForm) =>
+    [...form.form.querySelectorAll("[aria-invalid]")].map((control) => [
+      control.id,
+      control.getAttribute("part"),
+    ]);
+  const focused = (host: HTMLElement) => host.shadowRoot?.activeElement;
+
+  const interval: RoutineDraft = {
+    ...draft("08:00"),
+    schedule: { kind: "interval", every_hours: 6 },
+  };
+  const weekly = draft("08:00");
+  const form = (of: RoutineDraft, tools = TOOLS) =>
+    mounted(() => buildRoutineForm(of, tools, DEFAULT_UI_STRINGS, () => {}));
+
+  it.each(["name", "prompt", "timezone"])(
+    "shows a refusal of the %s under it, marked and focused",
+    async (key) => {
+      const { form: built, host } = await form(weekly);
+      built.showError("No.", key);
+      expect(shown(built)).toEqual([[key, "No."]]);
+      expect(marked(built)).toEqual([
+        [`routine-field-${key}`, `routine-${key}-input routine-input-invalid`],
+      ]);
+      expect(focused(host)?.id).toBe(`routine-field-${key}`);
+    },
+  );
+
+  it("shows a refused schedule after its controls, on the days or the hours in use", async () => {
+    const days = await form(weekly);
+    days.form.showError("No day.", "schedule");
+    expect(shown(days.form)).toEqual([["skill-field routine-when", "No day."]]);
+    expect(marked(days.form)).toEqual([]);
+    expect((focused(days.host) as HTMLInputElement).type).toBe("checkbox");
+    const hours = await form(interval);
+    hours.form.showError("Too long.", "schedule");
+    expect(shown(hours.form)).toEqual([["skill-field routine-when", "Too long."]]);
+    expect(marked(hours.form)).toEqual([
+      ["routine-field-every", "routine-every-input routine-input-invalid"],
+    ]);
+    expect(focused(hours.host)?.id).toBe("routine-field-every");
+  });
+
+  it.each(["preapprovedTools", "confirmDestructive"])(
+    "shows a refusal of %s with the tools",
+    async (key) => {
+      const { form: built, host } = await form(weekly);
+      built.showError("Not that one.", key);
+      expect(shown(built)).toEqual([["skill-field routine-tools", "Not that one."]]);
+      expect((focused(host) as HTMLInputElement).name).toBe("look");
+    },
+  );
+
+  it("shows a refusal of the tools with none listed, focusing nothing", async () => {
+    const { form: built, host } = await form(weekly, []);
+    built.showError("Not that one.", "preapprovedTools");
+    expect(shown(built)).toEqual([["skill-field routine-tools", "Not that one."]]);
+    expect(focused(host)).toBeNull();
+  });
+
+  it.each([null, "agentId", "enabled"])(
+    "shows a refusal of %s above the fields, moving no focus",
+    async (key) => {
+      const { form: built, host } = await form(weekly);
+      built.showError("No.", key);
+      expect(shown(built)).toEqual([[undefined, "No."]]);
+      expect(built.form.firstElementChild?.textContent).toBe("No.");
+      expect(marked(built)).toEqual([]);
+      expect(focused(host)).toBeNull();
+    },
+  );
+
+  it("takes the last refusal away when the next one comes, wherever each stood", async () => {
+    const { form: built, host } = await form(weekly);
+    const name = built.form.querySelector("#routine-field-name") as HTMLInputElement;
+    const prompt = built.form.querySelector("#routine-field-prompt") as HTMLTextAreaElement;
+    /** The text of each description of `control` that the form holds. */
+    const said = (control: Element): (string | null | undefined)[] =>
+      (control.getAttribute("aria-describedby")?.split(" ") ?? []).map(
+        (id) => built.form.querySelector(`#${id}`)?.textContent,
+      );
+    let describedAtFocus: string | null = null;
+    name.addEventListener("focus", () => {
+      describedAtFocus = name.getAttribute("aria-describedby");
+    });
+    built.showError("One.", "name");
+    expect(focused(host)).toBe(name);
+    expect(describedAtFocus).toBe("routine-error-name");
+    expect(said(name)).toEqual(["One."]);
+    built.showError("Two.", "prompt");
+    expect(shown(built)).toEqual([["prompt", "Two."]]);
+    expect(marked(built).map(([id]) => id)).toEqual(["routine-field-prompt"]);
+    expect(name.hasAttribute("aria-describedby")).toBe(false);
+    expect(prompt.getAttribute("aria-describedby")).toBe("routine-error-prompt");
+    built.showError("Again.", "prompt");
+    expect(prompt.getAttribute("aria-describedby")).toBe("routine-error-prompt");
+    built.showError("Three.", null);
+    expect(shown(built)).toEqual([[undefined, "Three."]]);
+    expect(marked(built)).toEqual([]);
+    expect(prompt.hasAttribute("aria-describedby")).toBe(false);
+    built.showError("Four.", "name");
+    expect(shown(built)).toEqual([["name", "Four."]]);
+    expect(said(name)).toEqual(["Four."]);
+    const ids = [...built.form.querySelectorAll("[id]")].map((each) => each.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("describes the hours by the schedule's message, which refused them", async () => {
+    const { form: built } = await form(interval);
+    built.showError("Too long.", "schedule");
+    const every = built.form.querySelector("#routine-field-every") as HTMLInputElement;
+    expect(every.getAttribute("aria-describedby")).toBe("routine-error-schedule");
+    expect(built.form.querySelector("#routine-error-schedule")?.textContent).toBe("Too long.");
+  });
+
+  it("focuses the control a host plugged in as the timezone", async () => {
+    const zone = plugged("routine-timezone", ["UTC", "Europe/Paris"]);
+    const { form: built } = await mounted(build("08:00"), {}, [zone]);
+    built.showError("No such zone.", "timezone");
+    expect(shown(built)).toEqual([["timezone", "No such zone."]]);
+    expect(document.activeElement).toBe(zone);
+    expect(marked(built)).toEqual([]);
+  });
+});
 
 describe("buildRoutineForm's time and timezone fields", () => {
   afterEach(() => {

@@ -332,6 +332,24 @@ function mount(pathname, restart) {
     },
     { signal },
   );
+  // Strings are read once while connecting, so wording a refusal remounts.
+  if (on("routines") && sessionStorage.getItem("demo:routine-refusals") === "1") {
+    const own = {
+      "routineRefused:name_too_long": "Keep the name to {limit} characters.",
+      "routineRefused:weekday_required": "Tick a day, or the routine never runs.",
+    };
+    const given = JSON.parse(chat.getAttribute("data-strings") ?? "{}");
+    chat.setAttribute("data-strings", JSON.stringify({ ...given, ...own }));
+    $("rt-refusals").checked = true;
+  }
+  $("rt-refusals").addEventListener(
+    "change",
+    (event) => {
+      sessionStorage.setItem("demo:routine-refusals", event.target.checked ? "1" : "0");
+      show(pathname);
+    },
+    { signal },
+  );
   if (on("a2ui") && sessionStorage.getItem("demo:a2ui-cap") === "1") {
     chat.setAttribute("data-capabilities-url", "/capabilities/?cap=12000");
     $("a2ui-cap").checked = true;

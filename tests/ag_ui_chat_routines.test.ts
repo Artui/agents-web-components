@@ -279,6 +279,65 @@ describe("the routines view in <ag-ui-chat>", () => {
     expect(all(el, ".routine-last")).toEqual(["Lapsed", "Running", "Ran"]);
   });
 
+  describe("how the last run ended", () => {
+    async function rowFor(run: Record<string, unknown>, routine: Entry = STANDUP) {
+      server.routines = [{ ...routine, id: "1" }];
+      server.runs.set("1", [run]);
+      const el = mount();
+      await flush();
+      el.openRoutines();
+      await flush();
+      return q<HTMLElement>(el, ".routine-last");
+    }
+    const [failed] = answers.runsFailed.body.runs;
+    const [waiting] = answers.runsWaiting.body.runs;
+
+    it.each([
+      ["runsFailed", failed, "Failed"],
+      ["runsWaiting", waiting, "Waiting for an answer"],
+    ])("reads the recorded %s in words", async (_, run, text) => {
+      expect((await rowFor({ ...run })).textContent).toBe(text);
+    });
+
+    it.each([
+      ["cancelled", "Cancelled"],
+      ["timed_out", "Timed out"],
+      ["waiting", "Waiting for an answer"],
+      ["completed", "Finished"],
+      ["exploded", "Finished"],
+      [undefined, "Finished"],
+    ])("reads %s as %s, and names no failed part", async (outcome, text) => {
+      const last = await rowFor({ runId: "r", threadId: "t", state: "finished", outcome });
+      expect(last.textContent).toBe(text);
+      expect(last.getAttribute("part")).toBe("routine-last");
+      expect(last.hasAttribute("data-failed")).toBe(false);
+    });
+
+    it.each([
+      ["pending", "Running"],
+      ["lapsed", "Lapsed"],
+      [undefined, "Ran"],
+    ])("ignores an outcome beside the state %s", async (state, text) => {
+      const last = await rowFor({ runId: "r", threadId: "t", state, outcome: "error" });
+      expect(last.textContent).toBe(text);
+      expect(last.getAttribute("part")).toBe("routine-last");
+      expect(last.hasAttribute("data-failed")).toBe(false);
+    });
+
+    it.each([
+      [true, "BUTTON"],
+      [false, "SPAN"],
+    ])(
+      "names the failed part when its thread may be opened: %s, a %s",
+      async (canOpenThread, tag) => {
+        const last = await rowFor({ ...failed }, { ...STANDUP, canOpenThread });
+        expect(last.tagName).toBe(tag);
+        expect(last.getAttribute("part")).toBe("routine-last routine-last-failed");
+        expect(last.hasAttribute("data-failed")).toBe(true);
+      },
+    );
+  });
+
   it("opens the thread of the last run, leaving the view", async () => {
     server.routines = [{ ...STANDUP }];
     server.runs.set("1", answers.runsFinished.body.runs);
@@ -512,16 +571,84 @@ describe("the routines view in <ag-ui-chat>", () => {
     el.openRoutines();
     await flush();
     q<HTMLButtonElement>(el, ".header-btn--new-routine").click();
-    server.refuse = answers.badSchedule;
+    server.refuse = answers.destructiveUnconfirmed;
     button(el, "Create").click();
     await flush();
     const error = q<HTMLElement>(el, ".routine-form .skill-form-error");
-    expect([error.hidden, error.textContent]).toEqual([false, answers.badSchedule.body.error]);
+    expect([error.hidden, error.textContent]).toEqual([
+      false,
+      answers.destructiveUnconfirmed.body.error,
+    ]);
     server.refuse = { status: 400, body: {} };
     button(el, "Create").click();
     await flush();
     expect(error.textContent).toBe("The routine could not be saved.");
     expect(q(el, ".panel-view-title").textContent).toBe("New routine");
+  });
+
+  describe("a refusal that names its field", () => {
+    async function refused(
+      answer: { status: number; body: unknown },
+      own?: Record<string, string>,
+    ) {
+      const el = mount({
+        "data-routines-url": ROUTINES_URL,
+        ...(own === undefined ? {} : { "data-strings": JSON.stringify(own) }),
+      });
+      await flush();
+      el.openRoutines();
+      await flush();
+      q<HTMLButtonElement>(el, ".header-btn--new-routine").click();
+      server.refuse = answer;
+      button(el, "Create").click();
+      await flush();
+      return [...shadow(el).querySelectorAll<HTMLElement>(".routine-form [role='alert']")]
+        .filter((line) => !line.hidden)
+        .map((line) => [
+          line.closest<HTMLElement>("[data-field]")?.dataset["field"],
+          line.textContent,
+        ]);
+    }
+    const OWN = { "routineRefused:name_too_long": "Höchstens {limit} Zeichen." };
+
+    it("shows the recorded refusal of a name under the name, in the server's words", async () => {
+      expect(await refused(answers.nameTooLong)).toEqual([
+        ["name", answers.nameTooLong.body.error],
+      ]);
+    });
+
+    it("reads the host's string for the code, with the limit filled in", async () => {
+      expect(await refused(answers.nameTooLong, OWN)).toEqual([["name", "Höchstens 120 Zeichen."]]);
+    });
+
+    it("reads an answer with only an error above the fields, as before", async () => {
+      const { error } = answers.nameTooLong.body;
+      expect(await refused({ status: 400, body: { error } }, OWN)).toEqual([[undefined, error]]);
+    });
+
+    it("words a refused pause, run and delete by its code too", async () => {
+      server.routines = [{ ...STANDUP }];
+      server.canDelete = true;
+      server.refuse = { status: 400, body: { error: "No.", code: "held", params: { by: "Ana" } } };
+      const own = { "routineRefused:held": "{by} hält sie." };
+      const el = mount({
+        "data-routines-url": ROUTINES_URL,
+        "data-strings": JSON.stringify(own),
+      });
+      await flush();
+      el.openRoutines();
+      await flush();
+      for (const label of ["Pause", "Run now"]) {
+        q(el, ".panel-view-status").textContent = "";
+        button(el, label).click();
+        await flush();
+        expect(q(el, ".panel-view-status").textContent, label).toBe("Ana hält sie.");
+      }
+      button(el, "Delete").click();
+      q<HTMLButtonElement>(el, "[part~='routine-delete-agree']").click();
+      await flush();
+      expect(all(el, ".routine-delete-status")).toEqual(["Ana hält sie."]);
+    });
   });
 
   it("says when the agent has no tool to pre-approve", async () => {
@@ -1217,6 +1344,15 @@ describe("the routines view in <ag-ui-chat>", () => {
       await tick();
       await tick();
       expect(asked("1")).toBe(4);
+    });
+
+    it("announces that a firing Run now started failed", async () => {
+      const el = await ranNow();
+      const [failed] = answers.runsFailed.body.runs;
+      server.runs.set("1", [{ ...failed, threadId: "fired-1" }]);
+      await tick();
+      expect(all(el, ".routine-last")).toEqual(["Failed"]);
+      expect(q(el, ".panel-view-status").textContent).toBe("standup: Failed");
     });
 
     it("asks as often as data-poll-interval says, a wait already running included", async () => {

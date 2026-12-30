@@ -28,6 +28,8 @@ export interface ConnectorEntry {
   readonly approvedTools: readonly ApprovedConnectorTool[];
   /** The tools whose calls skip the question. */
   readonly alwaysAllowedTools: readonly string[];
+  /** Why the host says it may not be used, or `null`; an empty one is a reason too (django-ag-ui 0.140.0). */
+  readonly unavailableReason: string | null;
 }
 
 /**
@@ -47,6 +49,8 @@ export interface ReadOnlyConnector {
   readonly tools: readonly string[];
   /** The tools an editor let only its view call (django-ag-ui 0.98.0). */
   readonly appTools: readonly string[];
+  /** Why the host says it may not be used, as on a {@link ConnectorEntry}. */
+  readonly unavailableReason: string | null;
 }
 
 /** A row of the panel's list: one the caller edits, or one it only connects to. */
@@ -60,7 +64,11 @@ export interface ConnectorTool {
   /** In the snapshot as listed, in it under another hash, or not in it. */
   readonly status: "approved" | "changed" | "new";
   readonly allowed: boolean;
-  readonly alwaysAllowed: boolean;
+  /**
+   * Whether a run may skip the question: `false` too for an always-allow that is stored but ended,
+   * since the tool no longer only reads. `null` where the test does not say.
+   */
+  readonly alwaysAllowed: boolean | null;
   /** Whether the host's policy lets the caller always allow it. */
   readonly canAlwaysAllow: boolean;
   /** The `ui://` view the server declares for it, or `null` (django-ag-ui 0.96.0). */
@@ -71,7 +79,7 @@ export interface ConnectorTool {
   readonly viewListed: boolean;
 }
 
-/** What a connector's test answered: its tools, a refused URL, no answer, or a stale sign-in. */
+/** What a connector's test answered: its tools, or why it has none. */
 export type ConnectorTest =
   | {
       readonly kind: "tools";
@@ -83,7 +91,12 @@ export type ConnectorTest =
     }
   | { readonly kind: "refused"; readonly reason: string }
   | { readonly kind: "unreachable" }
-  /** The server holds a credential it cannot read or could not refresh: sign in again. */
+  /** The host says the connector may not be used, since the list was read. */
+  | { readonly kind: "unavailable"; readonly reason: string }
+  /**
+   * The server holds a credential it cannot read or could not refresh, or, on a connector whose
+   * credential is not shared, none for the caller (django-ag-ui 0.136.0): sign in again.
+   */
   | { readonly kind: "signIn" };
 
 /**
@@ -114,6 +127,8 @@ export interface ConnectorsStrings {
   /** A row whose credential the server cannot use. */
   connectorSignInAgain: string;
   connectorRefused: string;
+  /** A connector the host says may not be used, with its reason beside it; alone where the reason is empty. */
+  connectorCannotBeUsed: string;
   connectorUnreachable: string;
   connectorOff: string;
   connectorConnect: string;

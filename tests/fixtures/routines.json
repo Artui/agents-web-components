@@ -1,6 +1,6 @@
 {
   "recordedBy": "record_routines_fixture.py",
-  "djangoAgUi": "0.123.0",
+  "djangoAgUi": "0.140.0",
   "answers": {
     "listEmpty": {
       "status": 200,
@@ -208,6 +208,36 @@
         ]
       }
     },
+    "runsFailed": {
+      "status": 200,
+      "body": {
+        "runs": [
+          {
+            "runId": "run-1",
+            "threadId": "b410a72b0f63455b988d1b30af25b8e0",
+            "state": "finished",
+            "outcome": "error",
+            "startedAt": null,
+            "finishedAt": null
+          }
+        ]
+      }
+    },
+    "runsWaiting": {
+      "status": 200,
+      "body": {
+        "runs": [
+          {
+            "runId": "run-1",
+            "threadId": "b410a72b0f63455b988d1b30af25b8e0",
+            "state": "finished",
+            "outcome": "waiting",
+            "startedAt": null,
+            "finishedAt": null
+          }
+        ]
+      }
+    },
     "list": {
       "status": 200,
       "body": {
@@ -286,7 +316,34 @@
     "badSchedule": {
       "status": 400,
       "body": {
-        "error": "A schedule is {'kind': 'weekly', 'weekdays', 'at'} or {'kind': 'interval', 'every_hours'}, and nothing else."
+        "error": "A schedule is {'kind': 'weekly', 'weekdays', 'at'} or {'kind': 'interval', 'every_hours'}, and nothing else.",
+        "field": "schedule",
+        "code": "schedule_malformed"
+      }
+    },
+    "nameTooLong": {
+      "status": 400,
+      "body": {
+        "error": "A routine needs a name of at most 120 characters.",
+        "field": "name",
+        "code": "name_too_long",
+        "params": {
+          "limit": 120
+        }
+      }
+    },
+    "toolUnknown": {
+      "status": 400,
+      "body": {
+        "error": "The agent offers no tool named missing, retired.",
+        "field": "preapprovedTools",
+        "code": "tool_unknown",
+        "params": {
+          "tools": [
+            "missing",
+            "retired"
+          ]
+        }
       }
     },
     "threads": {

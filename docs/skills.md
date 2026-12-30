@@ -245,6 +245,13 @@ when the chat does not know the skill. The prompt keeps the command itself: a ro
 prompt opens with `/name` runs that skill, which the server expands on each run, so the skill's
 wording never passes through the browser.
 
+A finished run that failed, was cancelled, ran out of time or waits for an answer says so in the row,
+where the server and its queue say how it ended (django-ag-ui 0.139.0 or later; see
+[the firings](contract/routines.md#pause-run-now-and-the-firings)); any other reads Finished. A
+refused save shows its message under the field the server names, and above the form when it names
+none. The words are the server's, unless you set a string for its code, such as
+`routineRefused:name_too_long` (see [a refusal and its field](contract/routines.md#a-refusal-and-its-field)).
+
 Writes are JSON and carry `getHeaders()`, so a CSRF header reaches them as it reaches the skill
 editor. With `data-threads-url` on the same mount, a thread a routine started carries a badge with
 the routine's name in the thread list. `openRoutines()` and `closeRoutines()` open and close the

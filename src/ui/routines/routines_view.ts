@@ -8,12 +8,14 @@ import { editorButton } from "../skill_editor/editor_button.js";
 import { footerEnd } from "../skill_editor/footer_end.js";
 import { buildRoutineForm } from "./build_routine_form.js";
 import { partElement } from "./part_element.js";
+import { refusalInWords } from "./refusal_in_words.js";
 import type {
   GrantableTool,
   Routine,
   RoutineDraft,
   RoutineRun,
   RoutinesClient,
+  RoutinesRefusal,
 } from "./routines_client.js";
 import type { RoutinesStrings } from "./routines_strings.js";
 import { scheduleInWords } from "./schedule_in_words.js";
@@ -43,7 +45,8 @@ export interface RoutinesViewHost {
  * A firing still running is asked after every few seconds until it settles,
  * never while the tab is hidden or once the view has closed.
  *
- * The server owns every rule; a refusal is shown as it was worded. A
+ * The server owns every rule; a refusal is shown as it was worded, unless the
+ * host has a string for its code. A
  * generation number drops any answer that lands after the view was reset or
  * reopened, so a slow list for one principal never paints for the next.
  */
@@ -290,12 +293,14 @@ export class RoutinesView {
     const last = this.#last.get(routine.id);
     const lastText = lastInWords(routine, last, strings, locale);
     const threadId = routine.canOpenThread ? (last?.threadId ?? routine.lastThreadId) : null;
+    const failed = last?.state === "finished" && last.outcome === "error";
     const result = partElement(
       threadId === null ? "span" : "button",
       "routine-last",
-      "routine-last",
+      failed ? "routine-last routine-last-failed" : "routine-last",
       lastText,
     );
+    result.toggleAttribute("data-failed", failed);
     if (result instanceof HTMLButtonElement && threadId !== null) {
       result.type = "button";
       result.addEventListener("click", () => this.#host.onOpenThread(threadId));
@@ -435,7 +440,8 @@ export class RoutinesView {
     this.#asking = null;
     const strings = this.#host.strings();
     if (!result.ok) {
-      this.#refused.set(routine.id, result.message ?? strings.routineDeleteFailed);
+      const said = refusalInWords(result, strings, strings.routineDeleteFailed);
+      this.#refused.set(routine.id, said);
       this.#redrawRow(routine.id);
       this.#focusDelete(routine.id);
       return;
@@ -489,7 +495,10 @@ export class RoutinesView {
     const cancel = editorButton("routine-cancel", strings.cancel, "ghost");
     cancel.addEventListener("click", () => this.back());
     save.addEventListener("click", () => {
-      void this.#save(routine, form.read(), (message) => form.showError(message));
+      void this.#save(routine, form.read(), (refusal) => {
+        const said = refusalInWords(refusal, strings, strings.routineSaveFailed);
+        form.showError(said, refusal.field);
+      });
     });
     this.#host.view.show({
       title: routine === null ? strings.newRoutineTitle : strings.editRoutineTitle,
@@ -515,7 +524,7 @@ export class RoutinesView {
   async #save(
     routine: Routine | null,
     draft: RoutineDraft,
-    refused: (message: string) => void,
+    refused: (refusal: RoutinesRefusal) => void,
   ): Promise<void> {
     const client = this.#client as RoutinesClient;
     const generation = this.#generation;
@@ -525,7 +534,7 @@ export class RoutinesView {
       return;
     }
     if (!result.ok) {
-      refused(result.message ?? this.#host.strings().routineSaveFailed);
+      refused(result);
       return;
     }
     this.#landed(result.value, this.#host.strings().routineSaved);
@@ -540,7 +549,7 @@ export class RoutinesView {
     }
     const strings = this.#host.strings();
     if (!result.ok) {
-      this.#host.view.announce(result.message ?? strings.routineSaveFailed);
+      this.#host.view.announce(refusalInWords(result, strings, strings.routineSaveFailed));
       return;
     }
     this.#landed(
@@ -559,12 +568,13 @@ export class RoutinesView {
     }
     const strings = this.#host.strings();
     if (!result.ok) {
-      this.#host.view.announce(result.message ?? strings.routineSaveFailed);
+      this.#host.view.announce(refusalInWords(result, strings, strings.routineSaveFailed));
       return;
     }
     this.#last.set(routine.id, {
       threadId: result.value,
       state: "pending",
+      outcome: null,
       startedAt: null,
       finishedAt: null,
     });
@@ -740,9 +750,25 @@ function stateInWords(
     return strings.routineLastLapsed;
   }
   if (state === "finished") {
-    return strings.routineLastFinished;
+    return outcomeInWords(last?.outcome ?? null, strings);
   }
   return (last ?? null) === null && routine.lastThreadId === null
     ? strings.routineLastNever
     : strings.routineLastUnknown;
+}
+
+/** How a finished firing ended; an outcome that is absent or unknown reads as finished. */
+function outcomeInWords(outcome: string | null, strings: RoutinesStrings): string {
+  switch (outcome) {
+    case "error":
+      return strings.routineLastFailed;
+    case "cancelled":
+      return strings.routineLastCancelled;
+    case "timed_out":
+      return strings.routineLastTimedOut;
+    case "waiting":
+      return strings.routineLastWaiting;
+    default:
+      return strings.routineLastFinished;
+  }
 }

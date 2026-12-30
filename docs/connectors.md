@@ -57,11 +57,11 @@ conversation, and Escape or the back arrow steps back one screen at a time.
 
 **The list.** The panel reads `GET connectors/available/`: every connector the caller sees,
 each marked `editable` by the host's policy. Writes still go to the editor's routes. Each row the
-caller may edit is a connector with one of seven statuses, plus off: connected (with how many of
+caller may edit is a connector with one of eight statuses, plus off: connected (with how many of
 its tools are on), Needs authorization (Connect), Tools changed (Review), View changed (Review),
 Sign in again (Connect), Refused by the URL policy (with the server's reason), Not reachable, and
-Off (Turn on). Opening the list tests each
-enabled, signed-in connector the caller may edit once, which makes one connection to each server.
+Off (Turn on), and before all of them Cannot be used (with the host's reason). Opening the list tests
+each enabled, signed-in connector the caller may edit once, which makes one connection to each server.
 
 **A row the caller may not edit** is read only. It shows the name, the host (never the URL,
 which the server leaves out), On or Off with no toggle, and the caller's own sign-in: Needs
@@ -73,23 +73,46 @@ On or Off and sign-in as a line under the host, then lists, under Tools, the nam
 an editor turned on, read only, with no Edit, Remove, Test or Review. Nothing on a read-only row
 writes the connector.
 
+**Cannot be used.** A host may say why a connector may not be used, a plan that has ended for one:
+django-ag-ui sends the text as `unavailableReason` from 0.140.0, on both lists and on the answer to
+every editor write. The row reads Cannot be used (`connectorCannotBeUsed`), whether it is on, off or
+not signed in, with the reason under it, and the connector's screen shows the reason too. Both offer
+no Connect, no Test again and no Turn on, and the panel does not test it; Remove, Turn off and Sign
+out stay. A read-only row is the same, with Sign out alone. The reason is set as text and wraps, and an
+empty one leaves the status alone. A test, a Turn on or a token that the server refuses with a reason
+the list had not carried yet (`409` `{"error": "<the reason>"}`) shows it in the same places, Sign
+out keeps it on the screen, and the next read of the list says whether the connector may be used
+again. A server that sends no reason
+changes nothing. Nothing to opt into.
+
 **Adding.** Name and URL, or a preset, and optionally "One credential for everyone"
 (`sharedCredential: true` on the create): the credential you then connect is the connector's,
 used by everyone who sees it, rather than each person's own. The flag cannot change later (remove
 the connector and add it again). A host whose policy forbids it refuses the create, and the form
 shows the server's message as it shows any refused create. Save and connect opens a popup in the same click (so the
 browser allows it), creates the connector, and points the popup at its `authorize/` route. The
-panel waits, with Open again (for a blocked or closed popup) and Cancel. The sign-in completes
-only on the callback page's message, and only when both hold:
+panel waits, with Open again (for a blocked or closed popup) and Cancel. The sign-in completes in
+one of three ways. By the popup's message, when both hold:
 
 - `event.origin` is the origin of `data-connectors-url` resolved against `document.baseURI`;
 - `event.source` is the popup this panel opened.
 
 A message from another origin, or from another window on the right origin, is ignored. A
-provider page that sends `Cross-Origin-Opener-Policy` cuts the popup off from the panel, so its
-callback cannot post: when the popup reads closed with no message, the panel reads the list
-again, and again each time the page regains focus, and completes once the connector reads signed
-in. Until then it keeps waiting. With a
+provider page that sends `Cross-Origin-Opener-Policy` cuts the popup off from the panel, and so does
+the panel's own page where it sends `same-origin`, Django's default: its callback cannot post to the
+panel, and the popup reads closed at once. The panel then completes in one of the other two ways:
+
+- **By the channel, as soon as the sign-in does.** While it waits it also listens on
+  `new BroadcastChannel("ag_ui.connector_authorized")`, where django-ag-ui posts the same message from
+  0.136.0. Any script of the page's origin can post there, so the panel takes it only as a reason to
+  read the list again, and completes once the connector reads signed in. `ok: false` shows the line
+  that it was not connected. The channel reaches pages of the callback's own origin only.
+- **By the list.** When the popup reads closed the panel reads the list, and again each time the page
+  regains focus. It is all there is with an older server, with the callback on another origin, or
+  where `BroadcastChannel` is missing or refused (Firefox refuses it where storage is blocked).
+
+Until then it keeps waiting, and it stops listening when the wait ends, on Cancel too. Nothing to opt
+into. With a
 token preset the token is posted to `authorize/` as `{"token": "..."}`; the server's flow reads it.
 
 **The tools.** After the first test no tool is on, and Turn all on switches them all. Each tool
@@ -99,6 +122,16 @@ whether that is so for none, some or all of them (`connectorAskNotice`,
 `connectorAlwaysSomeForbidden`, `connectorAlwaysForbidden`).
 Saving writes `PUT connectors/<id>/`, and the next run uses the new choice without a reload: the
 server resolves the caller's connectors when each run starts.
+
+**An always allow that ended.** django-ag-ui, from 0.139.0, ends a tool's always allow when the
+connector's server called the tool read-only as it was approved and no longer does: a run asks before
+each call again. The server still has the choice stored, and its test answers `alwaysAllowed: false`
+for that tool. The tools screen starts such a row on Ask, so Save with it left there takes the stored
+choice back, and a save made for another change renews nothing. Choosing Always allow on the row
+renews it: Save sends that tool with `newAlwaysAllow: true`
+([the contract](contract/connectors.md#renewing-an-always-allow-that-ended)). Ticking the box on the
+approval card of its next call renews it the same way. An older server ends none and ignores the key,
+so nothing changes with one. Nothing to opt into.
 
 **Tools changed.** When a test finds new, changed or removed tools, only those leave the run until
 approved: a new tool comes in off, a changed one stays on or off as it was, and a removed one is
@@ -115,7 +148,11 @@ none. When a tool changed on the server after its test, the server refuses the S
 
 **Sign in again.** When the server holds a sign-in it can no longer read or refresh, a test or a
 Save answers `409` with `status: "needs_sign_in"`: the row reads Sign in again, its screen says
-so, and Connect signs in through the same popup.
+so, and Connect signs in through the same popup. From django-ag-ui 0.136.0 the same answer also means
+that no credential is stored for the caller, on a connector whose credential is not shared. The panel
+tests a connector only while the list says the caller is signed in, so it draws that answer as Sign in
+again only for someone who signed out elsewhere, in another tab for one. Once the list says they are
+not signed in, and for a person who never was, the row reads Needs authorization.
 
 **Off, Sign out and Remove.** Turn off keeps the sign-in and the choices. Sign out is on the screen of a connector the caller edits while it is
 signed in, on or off, and sends `DELETE connectors/<id>/authorize/`: the connector and its tool
@@ -178,11 +215,11 @@ and that card says "Every call to this tool asks you first." An older server's c
 
 Approving with the box ticked approves the call at once; the write runs beside the resumed
 run and never holds it. The write reads the list, finds the connector by id and puts its entry
-back whole, every approved tool as it was and this one always allowed, as the tools screen's
-Save does. A policy that refuses (a `403` whose JSON body has an `error` string, such as "You
-may not always allow delete_issue.") shows the server's rule in the box's place, or
-`approvalToolAsks` where the refusal names none; any other
-failure, a `403` that is not that JSON (a CSRF failure page, say: the write goes through
+back whole, every approved tool as it was and this one always allowed and marked
+`newAlwaysAllow: true`, which renews one that had
+ended (see *An always allow that ended*, above). A policy that refuses (a `403` whose JSON body
+has an `error` string, such as "You may not always allow delete_issue.") shows the server's rule
+in the box's place, or `approvalToolAsks` where the refusal names none; any other failure, a `403` that is not that JSON (a CSRF failure page, say: the write goes through
 the chat's `request()`, so it needs the CSRF header the chat's `headers` or `getHeaders` set,
 as [the editors do](editors.md)), or a tool the entry has not approved and
 allowed, shows "Always allow delete_issue was not saved, so it will ask again
@@ -191,8 +228,9 @@ ticked cards in one batch write one after the other, so the second keeps the fir
 chat's own connectors list reloads once a write is saved; an `<ag-ui-connectors>` elsewhere on
 the page shows it the next time it loads its list, since `ag_ui.connectors_changed` is the
 server's event and the chat does not forge one. A tools screen starts each tool's choices from
-the entry that list returned, never from an earlier test, so Save does not undo an Always
-allow saved here. A host's own `approvalRenderer` draws neither
+the entry that list returned, so Save does not undo an Always allow saved here. A test it kept
+that says `alwaysAllowed: false` for a tool the entry always allows may only be older than that
+save, so it is dropped and the connector tested again, which tells the two apart. A host's own `approvalRenderer` draws neither
 the line nor the box.
 
 **A connector's MCP App view is drawn only when both ends opt in.** An `mcp-apps` activity
@@ -235,13 +273,13 @@ The `data-*` attributes named here are for scripts and tests: a page's CSS reach
 | Part | What it is |
 | --- | --- |
 | `connector-rows` | The list. |
-| `connector-row` | One connector; `data-status` is `connected`, `auth`, `changed`, `view-changed`, `sign-in`, `refused`, `unreachable` or `off`, and on a read-only row (`data-read-only`, with `data-enabled`) `connected`, `auth`, `team` or `team-missing`. |
+| `connector-row` | One connector; `data-status` is `connected`, `auth`, `changed`, `view-changed`, `sign-in`, `refused`, `unreachable`, `unavailable` or `off`, and on a read-only row (`data-read-only`, with `data-enabled`) `connected`, `auth`, `team`, `team-missing` or `unavailable`. |
 | `connector-row-off` | Beside `connector-row`, while the connector is off. |
 | `connector-row-button` | The row's main button, which opens the connector. |
 | `connector-name`, `connector-host`, `connector-meta` | A row's name, its host, and the line around its status. |
 | `connector-status` | The row's status line. |
-| `connector-status-connected`, `connector-status-attention`, `connector-status-refused`, `connector-status-unreachable`, `connector-status-team-missing` | Beside `connector-status`: connected, by the caller's sign-in or the team's; asking for something (to connect, to review, to sign in again); its server refused; its server not answering; and waiting for an editor to connect the team's credential. A connector you may edit has none while it is off: its row is `connector-row-off`. |
-| `connector-reason` | Why the server was refused, in its row and on the connector's screen. |
+| `connector-status-connected`, `connector-status-attention`, `connector-status-refused`, `connector-status-unreachable`, `connector-status-team-missing` | Beside `connector-status`: connected, by the caller's sign-in or the team's; asking for something (to connect, to review, to sign in again); its server refused; its server not answering; and waiting for an editor to connect the team's credential. A connector you may edit has none while it is off: its row is `connector-row-off`. One that may not be used has none either: its row holds a `connector-reason`. |
+| `connector-reason` | Why the server was refused, or why the host says the connector may not be used, in its row and on the connector's screen. |
 | `connector-state` | A read-only row's On or Off. |
 | `connector-detail-status` | A read-only connector's screen: its On or Off and sign-in, as a line under the host; carries the row's `data-status`. |
 | `connector-action` | The row's own button: Connect, Review or Turn on, and on a read-only row Connect or Sign out. Also Connect, and a read-only connector's Sign out, on the connector's own screen. |
@@ -292,7 +330,7 @@ The `data-*` attributes named here are for scripts and tests: a page's CSS reach
 
 Every label is a key of the strings table, overridable like the chat's
 ([Internationalization](i18n.md)): `connectors`, `connectorAdd`, `connectorConnected`,
-`connectorNeedsAuth`, `connectorChanged`, `connectorRefused`, `connectorUnreachable`,
+`connectorNeedsAuth`, `connectorChanged`, `connectorRefused`, `connectorCannotBeUsed`, `connectorUnreachable`,
 `connectorOff`, `connectorAsk`, `connectorAlwaysAllow`, `connectorAsksEveryTime`,
 `connectorTurnAllOn`, Sign out's question `connectorSignOutPrompt` and `connectorSignOutShared`,
 Remove's `connectorRemovePrompt` and `connectorRemoveBody`, with `connectorRemoveSharedPrompt` and
@@ -320,5 +358,6 @@ transcript row for a connector a run left out, with `connectorConnect` on its bu
   `ag_ui.connectors_need_connect` (`CONNECTORS_NEED_CONNECT_CUSTOM_NAME`);
   the chat draws a row for each, as [above](#in-the-conversation).
 - The popup's callback page posts `{type: "ag_ui.connector_authorized", id, ok}`
-  (`CONNECTOR_AUTHORIZED_MESSAGE`) to its opener.
+  (`CONNECTOR_AUTHORIZED_MESSAGE`) to its opener, and from django-ag-ui 0.136.0 on the
+  `BroadcastChannel` of that name.
 - The element answers `ag-ui-open-editor` with `editor: "connectors"`, as the editor elements do.

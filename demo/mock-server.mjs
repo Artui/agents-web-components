@@ -289,13 +289,16 @@ function editorRoute(req, res, path) {
 // The connectors editor (django-ag-ui 0.94.0's connectors/ mount) in memory.
 // /connectors/ and /connectors-coop/ share it; the second's consent page sends
 // Cross-Origin-Opener-Policy, which cuts the popup off from the chat the way a
-// real provider's sign-in page does, so its callback cannot post. GitHub is the
+// real provider's sign-in page does, so its callback reaches it by the channel alone. GitHub is the
 // caller's to edit; Linear (team) and Team wiki an editor added, so the caller
 // sees them read only through available/, Team wiki with one shared credential
 // and Team drive with one no editor has connected yet.
 // Sentry's search now declares an app view nobody approved, so it tests as View
 // changed (0.96.0); its credential is everyone's, so its Sign out asks first; Notion's stored sign-in cannot be used, so it answers 409
 // needs_sign_in until Connect signs in again. A tool's fourth item is its view.
+// GitHub's get_check_runs was always allowed while it only read, which it no longer does (0.139.0).
+// Asana and Team CRM may not be used, and say why (0.140.0); Figma says so only once it is turned on,
+// as a plan that ended while the list was open does.
 const CONNECTOR_TOOLS = {
   "mcp.linear.app": [
     ["search", "Search issues.", true],
@@ -305,6 +308,7 @@ const CONNECTOR_TOOLS = {
   "api.github.example": [
     ["list_pull_requests", "List open pull requests.", true],
     ["merge_pull_request", "Merge a pull request.", false],
+    ["get_check_runs", "Read a pull request's checks, and rerun the failed ones.", true],
   ],
   "wiki.example": [["read_page", "Read a wiki page by its title.", true]],
   "mcp.sentry.example": [
@@ -329,14 +333,16 @@ const CONNECTORS = [
     host: "api.github.example",
     enabled: true,
     authorized: true,
-    allowedTools: ["list_pull_requests", "merge_pull_request", "approve_pull_request"],
+    allowedTools: ["list_pull_requests", "merge_pull_request", "get_check_runs", "approve_pull_request"],
     approvedTools: [
       { name: "list_pull_requests", schemaHash: "h-list-v1" },
       { name: "merge_pull_request", schemaHash: "h-merge_pull_request-v1" },
+      { name: "get_check_runs", schemaHash: "h-get_check_runs-v1" },
       { name: "close_issue", schemaHash: "h-close_issue-v1" },
       { name: "approve_pull_request", schemaHash: "h-approve_pull_request-v1", appOnly: true },
     ],
-    alwaysAllowedTools: [],
+    alwaysAllowedTools: ["get_check_runs"],
+    endedTools: ["get_check_runs"],
     editable: true,
     sharedCredential: false,
   },
@@ -413,12 +419,60 @@ const CONNECTORS = [
     editable: false,
     sharedCredential: true,
   },
+  {
+    id: "7",
+    name: "Asana",
+    url: "https://mcp.asana.example/mcp",
+    host: "mcp.asana.example",
+    enabled: true,
+    authorized: true,
+    allowedTools: [],
+    approvedTools: [],
+    alwaysAllowedTools: [],
+    editable: true,
+    sharedCredential: false,
+    unavailableReason: "The plan of Acme ended on 1 March. <b>Renew it</b> to use this connector.",
+  },
+  {
+    id: "8",
+    name: "Team CRM",
+    url: "https://mcp.crm.example/mcp",
+    host: "mcp.crm.example",
+    enabled: true,
+    authorized: false,
+    allowedTools: ["find_customer"],
+    approvedTools: [{ name: "find_customer", schemaHash: "h-find_customer-v1" }],
+    alwaysAllowedTools: [],
+    editable: false,
+    sharedCredential: false,
+    unavailableReason:
+      "Your administrator paused this connector while its data moves to the new region. It comes back on its own: see https://status.example/incidents/crm-move-to-the-new-region-in-progress.",
+  },
+  {
+    id: "9",
+    name: "Figma",
+    url: "https://mcp.figma.example/mcp",
+    host: "mcp.figma.example",
+    enabled: false,
+    authorized: true,
+    allowedTools: [],
+    approvedTools: [],
+    alwaysAllowedTools: [],
+    editable: true,
+    sharedCredential: false,
+    endsOnUse: "The plan of Acme ended while this list was open.",
+  },
 ];
-let connectorIds = 6;
+let connectorIds = 9;
 
-/** The editor's entry: every field but editable, the approved views and the lost sign-in, which it keeps. */
-function editorEntry({ editable, approvedViews, signInGone, ...entry }) {
+/** The editor's entry: every field but editable and what the demo keeps to itself. */
+function editorEntry({ editable, approvedViews, signInGone, endsOnUse, endedTools, ...entry }) {
   return entry;
+}
+
+/** Whether a run may skip the question: an always allow that ended is stored and does not count. */
+function alwaysAllows(connector, name) {
+  return connector.alwaysAllowedTools.includes(name) && !connector.endedTools?.includes(name);
 }
 
 /** A row of available/: the editor's entry for an editable one, no URL for the rest. */
@@ -431,7 +485,8 @@ function availableEntry(connector) {
   const named = (appOnly) =>
     held.filter((tool) => (tool.appOnly === true) === appOnly).map((tool) => tool.name).sort();
   const tools = named(false);
-  return { id, name, host, enabled, editable: false, sharedCredential, authorized, tools, appTools: named(true) };
+  const reason = connector.unavailableReason === undefined ? {} : { unavailableReason: connector.unavailableReason };
+  return { id, name, host, enabled, editable: false, sharedCredential, authorized, tools, appTools: named(true), ...reason };
 }
 
 function connectorTools(connector) {
@@ -454,7 +509,7 @@ function connectorTools(connector) {
       schemaHash,
       status,
       allowed: connector.allowedTools.includes(name),
-      alwaysAllowed: connector.alwaysAllowedTools.includes(name),
+      alwaysAllowed: alwaysAllows(connector, name),
       canAlwaysAllow,
     };
   });
@@ -525,6 +580,10 @@ function connectorsRoute(req, res, match) {
     json(404, { error: "not found" });
     return;
   }
+  if (req.method === "GET" && action === "authorize" && connector.unavailableReason !== undefined) {
+    json(409, { error: connector.unavailableReason });
+    return;
+  }
   if (req.method === "GET" && action === "authorize") {
     // The flow's redirect to the provider: here a consent page on this origin.
     res.writeHead(302, { Location: `${base}${id}/consent/` });
@@ -537,14 +596,14 @@ function connectorsRoute(req, res, match) {
       res,
       `Sign in to ${connector.name}`,
       `<h1>${connector.name} wants access</h1>` +
-        `<p>A stand-in for the provider's consent page${coop ? ", sent with Cross-Origin-Opener-Policy, so the callback cannot reach the chat" : ""}.</p>` +
+        `<p>A stand-in for the provider's consent page${coop ? ", sent with Cross-Origin-Opener-Policy, so the callback reaches the chat by the channel alone" : ""}.</p>` +
         `<a href="${back}">Allow</a><a href="${back}?error=denied">Deny</a>`,
       coop,
     );
     return;
   }
   if (req.method === "GET" && action === "callback") {
-    // django-ag-ui's callback page, posting to its opener from the mount's origin.
+    // django-ag-ui's callback page (0.136.0): on the channel, and to its opener from the mount's origin.
     const ok = !(req.url ?? "").includes("error=");
     connector.authorized = connector.authorized || ok;
     connector.signInGone = connector.signInGone && !ok;
@@ -554,6 +613,7 @@ function connectorsRoute(req, res, match) {
       res,
       title,
       `<p>${title}. You can close this window.</p><script>` +
+        `new BroadcastChannel("ag_ui.connector_authorized").postMessage(${message});` +
         `if (window.opener) { window.opener.postMessage(${message}, location.origin); }` +
         "window.close();</script>",
       false,
@@ -618,6 +678,14 @@ function connectorsRoute(req, res, match) {
       json(200, { id, authorized: connector.authorized });
       return;
     }
+    const turningOn = req.method === "PATCH" && body.enabled === true;
+    if (turningOn && connector.endsOnUse !== undefined) {
+      connector.unavailableReason = connector.endsOnUse;
+    }
+    if ((action === "test" || turningOn) && connector.unavailableReason !== undefined) {
+      json(409, { error: connector.unavailableReason });
+      return;
+    }
     if ((action === "test" || req.method === "PUT") && connector.signInGone) {
       json(409, { error: "Sign in to this connector again.", status: "needs_sign_in" });
       return;
@@ -638,10 +706,20 @@ function connectorsRoute(req, res, match) {
       return;
     }
     const tools = Array.isArray(body.tools) ? body.tools : [];
+    const badMark = tools.some(
+      ({ alwaysAllowed, newAlwaysAllow = false }) =>
+        typeof newAlwaysAllow !== "boolean" || (newAlwaysAllow && alwaysAllowed !== true),
+    );
+    if (badMark) {
+      const shape = "{name, schemaHash, allowed, alwaysAllowed[, viewUri, appOnly, newAlwaysAllow]}";
+      json(400, { error: `'tools' is a list of ${shape}.`, field: "tools" });
+      return;
+    }
     const listed = connectorTools(connector);
     const offered = [...listed.tools, ...listed.appTools];
+    // The policy refuses what the server lists and it will not always allow; an unlisted one is below.
     const refused = tools.find(
-      (tool) => tool.alwaysAllowed && !offered.find((one) => one.name === tool.name)?.canAlwaysAllow,
+      (tool) => tool.alwaysAllowed && offered.find((one) => one.name === tool.name)?.canAlwaysAllow === false,
     );
     if (refused !== undefined) {
       json(403, { error: `You may not always allow ${refused.name}.`, field: "tools" });
@@ -657,6 +735,17 @@ function connectorsRoute(req, res, match) {
       json(409, { error: `${stale.name} changed on the server since it was reviewed: test again.`, field: "tools" });
       return;
     }
+    // A new always allow is recorded as the server lists the tool now.
+    const newYes = (tool) =>
+      tool.alwaysAllowed && (tool.newAlwaysAllow === true || !connector.alwaysAllowedTools.includes(tool.name));
+    const gone = tools.find((tool) => newYes(tool) && !offered.some((one) => one.name === tool.name));
+    if (gone !== undefined) {
+      json(409, { error: `${gone.name} is no longer listed by the server: test again.`, field: "tools" });
+      return;
+    }
+    // So an ended one holds again when marked, newly chosen, or sent with its view.
+    const renewed = new Set(tools.filter((tool) => newYes(tool) || "viewUri" in tool).map((tool) => tool.name));
+    connector.endedTools = connector.endedTools?.filter((name) => !renewed.has(name));
     const modelViews = viewed.filter((tool) => tool.appOnly !== true);
     if (modelViews.length > 0) {
       connector.approvedViews = Object.fromEntries(modelViews.map((tool) => [tool.name, tool.viewUri]));
@@ -1248,20 +1337,22 @@ async function handleAgent(res, body, host) {
     return;
   }
   const alwaysAsks = /\bask about a connector's call that always asks\b/i.test(prompt);
-  if (resume.length === 0 && (alwaysAsks || /\b(approve|merge with) a connector's\b/i.test(prompt))) {
-    const tool = alwaysAsks || /\bmerge\b/i.test(prompt) ? "merge_pull_request" : "list_pull_requests";
+  const ended = /\bcheck with a connector's call\b/i.test(prompt);
+  if (resume.length === 0 && (alwaysAsks || ended || /\b(approve|merge with) a connector's\b/i.test(prompt))) {
+    const merge = alwaysAsks || /\bmerge\b/i.test(prompt);
+    const tool = ended ? "get_check_runs" : merge ? "merge_pull_request" : "list_pull_requests";
     const github = CONNECTORS.find((one) => one.id === "1");
     const connector = { id: "1", name: "GitHub", host: "api.github.example", editable: true, sharedCredential: false };
     if (alwaysAsks) connector.canAlwaysAllow = false;
     const parent = id("msg");
     const call = id("call");
-    const args = tool === "merge_pull_request" ? { number: 42 } : { state: "open" };
+    const args = tool === "list_pull_requests" ? { state: "open" } : { number: 42 };
     emit(res, { type: "TOOL_CALL_START", toolCallId: call, toolCallName: `github__${tool}`, parentMessageId: parent, metadata: { connector } });
     emit(res, { type: "TOOL_CALL_ARGS", toolCallId: call, delta: JSON.stringify(args) });
     emit(res, { type: "TOOL_CALL_END", toolCallId: call });
-    if (github?.alwaysAllowedTools.includes(tool)) {
-      emitToolResult(res, call, "2 open pull requests");
-      await streamText(res, id("msg"), ["Listed without asking: you always allow it."]);
+    if (github !== undefined && alwaysAllows(github, tool)) {
+      emitToolResult(res, call, ended ? "12 checks passed" : "2 open pull requests");
+      await streamText(res, id("msg"), [`${ended ? "Checked" : "Listed"} without asking: you always allow it.`]);
       emit(res, { type: "RUN_FINISHED", threadId, runId });
     } else {
       const message = `Approve github__${tool}(${JSON.stringify(args)})?`;
@@ -2593,19 +2684,41 @@ function routineBody(routine) {
   };
 }
 
+function knownZone(timeZone) {
+  try {
+    return Boolean(new Intl.DateTimeFormat("en", { timeZone }));
+  } catch {
+    return false;
+  }
+}
+
+// Shaped as django-ag-ui 0.139.0 and later answer: the field at fault, the rule's code, and its values.
 function routineRefusal(draft) {
   const { schedule } = draft;
-  const weekly =
-    schedule?.kind === "weekly" &&
-    Array.isArray(schedule.weekdays) &&
-    schedule.weekdays.length > 0 &&
-    /^\d{1,2}:\d{2}$/.test(schedule.at ?? "");
-  const interval = schedule?.kind === "interval" && schedule.every_hours >= 1;
-  if (typeof draft.name !== "string" || draft.name.trim() === "") {
-    return [400, { error: "A routine needs a name." }];
+  const refused = (error, field, code, params) => [400, { error, field, code, ...(params ? { params } : {}) }];
+  const name = typeof draft.name === "string" ? draft.name.trim() : "";
+  if (name === "" || name.length > 120) {
+    const code = name === "" ? "name_required" : "name_too_long";
+    return refused("A routine needs a name of at most 120 characters.", "name", code, { limit: 120 });
   }
-  if (!weekly && !interval) {
-    return [400, { error: "A schedule is weekly with days and a time, or every so many hours." }];
+  if (!(draft.prompt ?? "").trim()) {
+    const error = "A routine needs a prompt of at most 20000 characters.";
+    return refused(error, "prompt", "prompt_required", { limit: 20000 });
+  }
+  if (!knownZone(draft.timezone || "UTC")) {
+    const { timezone } = draft;
+    return refused(`'${timezone}' is not an IANA timezone.`, "timezone", "timezone_unknown", { timezone });
+  }
+  if (schedule?.kind === "interval") {
+    const { every_hours: every } = schedule;
+    if (!Number.isInteger(every) || every < 1 || every > 8784) {
+      const error = "An interval is a whole number of hours, from 1 to 8784.";
+      return refused(error, "schedule", "interval_out_of_range", { min_hours: 1, max_hours: 8784 });
+    }
+  } else if (schedule?.kind !== "weekly" || !Array.isArray(schedule.weekdays) || !/^\d{1,2}:\d{2}$/.test(schedule.at ?? "")) {
+    return refused("A schedule is weekly with days and a time, or every so many hours.", "schedule", "schedule_malformed");
+  } else if (schedule.weekdays.length === 0) {
+    return refused("A weekly schedule needs at least one weekday.", "schedule", "weekday_required");
   }
   const confirmed = draft.confirmDestructive ?? [];
   const unconfirmed = (draft.preapprovedTools ?? []).filter(
@@ -2685,11 +2798,46 @@ function seedRoutines() {
       lastRunId: null,
       lastThreadId: null,
     },
+    {
+      id: "5",
+      name: "Invoice export",
+      agentId: null,
+      prompt: "Export the month's invoices, and fail when one has no customer.",
+      schedule: { kind: "weekly", weekdays: [0], at: "06:00" },
+      timezone: "UTC",
+      enabled: true,
+      pausedReason: "",
+      preapprovedTools: [],
+      lastRunId: null,
+      lastThreadId: null,
+    },
+    {
+      id: "6",
+      name: "Refund queue",
+      agentId: null,
+      prompt: "Draft the refunds, and wait for a person before sending any.",
+      schedule: { kind: "weekly", weekdays: [0, 1, 2, 3, 4], at: "17:00" },
+      timezone: "UTC",
+      enabled: true,
+      pausedReason: "",
+      preapprovedTools: [],
+      lastRunId: null,
+      lastThreadId: null,
+    },
   );
-  // Yesterday's, so the standup's row shows a last run with the time it started.
-  fire(routineRows[0], Date.now() - 86_400_000);
-  fire(routineRows[3], Date.now() - 86_400_000);
+  // Yesterday's, so these rows show a last run with the time it started.
+  for (const row of [0, 3, 4, 5]) {
+    fire(routineRows[row], Date.now() - 86_400_000);
+  }
 }
+
+// How a firing ends, by a word in the prompt it was fired with.
+const ROUTINE_ENDINGS = [
+  [/\bfail/i, "error"],
+  [/\bcancel/i, "cancelled"],
+  [/\btime(?:s|d)? out\b/i, "timed_out"],
+  [/\bwait/i, "waiting"],
+];
 
 function fire(routine, at = Date.now()) {
   const threadId = `routine-thread-${routineFirings.size + 1}`;
@@ -2705,7 +2853,8 @@ function fire(routine, at = Date.now()) {
       routine: { id: routine.id, name: routine.name },
     });
   }
-  routineFirings.set(runId, { routineId: routine.id, threadId, at });
+  const outcome = ROUTINE_ENDINGS.find(([word]) => word.test(routine.prompt))?.[1] ?? "completed";
+  routineFirings.set(runId, { routineId: routine.id, threadId, at, outcome });
   routine.lastRunId = runId;
   routine.lastThreadId = threadId;
   return threadId;
@@ -2716,18 +2865,28 @@ function firingState(runId) {
   return Date.now() - firing.at < ROUTINE_RUN_MS ? "pending" : "finished";
 }
 
+// A last firing still running, or waiting on a person: django-ag-ui refuses Run now and Delete then.
+function routineBusy({ lastRunId }) {
+  return (
+    lastRunId !== null &&
+    (firingState(lastRunId) === "pending" || routineFirings.get(lastRunId).outcome === "waiting")
+  );
+}
+
 // startedAt and finishedAt, the optional times a server may send on each firing. They are null for a
-// caller who may not open its thread, as django-ag-ui sends them.
+// caller who may not open its thread, as django-ag-ui sends them. outcome is on the newest firing only.
 function firingBody(runId) {
   const firing = routineFirings.get(runId);
   const state = firingState(runId);
-  const timed = routineRows.find(({ id }) => id === firing.routineId)?.canOpenThread !== false;
+  const routine = routineRows.find(({ id }) => id === firing.routineId);
+  const timed = routine?.canOpenThread !== false;
   const ended =
     timed && state === "finished" ? new Date(firing.at + ROUTINE_RUN_MS).toISOString() : null;
   return {
     runId,
     threadId: firing.threadId,
     state,
+    ...(state === "finished" && routine?.lastRunId === runId ? { outcome: firing.outcome } : {}),
     startedAt: timed ? new Date(firing.at).toISOString() : null,
     finishedAt: ended,
   };
@@ -2831,7 +2990,7 @@ function routinesRoute(req, res, path) {
     json(200, { runs });
   } else if (req.method === "DELETE") {
     // The conversations its firings started stay in the thread list.
-    if (routine.lastRunId !== null && firingState(routine.lastRunId) === "pending") {
+    if (routineBusy(routine)) {
       json(409, { error: "Its last firing has not finished yet." });
     } else {
       routineRows.splice(routineRows.indexOf(routine), 1);
@@ -2839,7 +2998,7 @@ function routinesRoute(req, res, path) {
       res.end();
     }
   } else if (action === "run/") {
-    if (routine.lastRunId !== null && firingState(routine.lastRunId) === "pending") {
+    if (routineBusy(routine)) {
       json(409, { error: "Its last firing has not finished yet." });
     } else if (!(req.headers["content-type"] ?? "").startsWith("application/json")) {
       json(415, { error: "Send the request as application/json." });
