@@ -1075,7 +1075,8 @@ See [Authenticating requests](authentication.md) for another origin.
 ## Text and styling
 
 `strings` takes any of the keys of `WidgetStrings` and keeps the English for the rest. Keep the
-`{time}`, `{name}`, `{names}`, `{count}`, `{seconds}`, `{tool}` and `{title}` a text holds.
+`{time}`, `{name}`, `{names}`, `{count}`, `{seconds}`, `{tool}`, `{title}`, `{catalog}`, `{component}` and
+`{id}` a text holds.
 
 ```js
 widget.strings = { refresh: "Atualizar", savedBy: "Guardado {time} por {name}" };
@@ -1086,6 +1087,9 @@ same keys: `toolPayloadViewRaw`, `toolPayloadHideRaw`, `toolPayloadYes`, `toolPa
 `toolPayloadEmpty`, `toolPayloadEmptyText`, `toolPayloadEmptyList`, `toolPayloadEmptyObject`,
 `toolPayloadItems`, `toolPayloadFields` and `toolPayloadItemOf`, whose `{index}` is an element's place
 in its list.
+
+Where part of a surface cannot be drawn, the words in its place are `noticeCatalog`, `noticeComponent`
+and `noticeCycle`, under [the keys a chat's surface has](i18n.md#the-words-of-an-a2ui-surface).
 
 The lines about a request that failed are `failed`, `retrying`, `signInExpired`, `forbidden` and
 `notFound` for loading, and `refreshFailed`, `refreshRetrying` and `refreshSignInExpired` for refreshing.

@@ -16,8 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The notices of an A2UI surface can be translated.** `registerA2ui`'s `strings` takes `noticeCatalog`,
   `noticeComponent`, `noticeCycle` and `noticeUnsent` beside the words of the save control:
   [The words of an A2UI surface](https://artui.github.io/agents-web-components/i18n/#the-words-of-an-a2ui-surface).
+  `<ag-ui-widget>` takes all of them but `noticeUnsent` in its own `strings`, which are keys of `WidgetStrings`.
 
-  Host opt-in: pass them in `strings`. Without them the notices are in English, as before.
+  Host opt-in: pass them in `strings`, to `registerA2ui` and to a widget or a list of widgets. Without them the
+  notices are in English, as before.
 
 ### Fixed
 
