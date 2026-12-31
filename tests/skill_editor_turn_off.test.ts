@@ -63,6 +63,8 @@ describe.each([
     expect(turnOff.disabled).toBe(true);
     expect(description(at, turnOff)).toBe(UNSAVED);
     expect(shown()).toHaveLength(1);
+    // Share's line stays in the form; without Share it is beside the button that is off.
+    expect(shown()[0]?.closest("form") !== null).toBe(share);
     turnOff.click();
     await settleEditor();
     expect(server.seen.filter((one) => one.startsWith("PATCH"))).toEqual([]);
@@ -71,6 +73,38 @@ describe.each([
     expect(turnOff.disabled).toBe(false);
     expect(turnOff.hasAttribute("aria-describedby")).toBe(false);
     expect(shown()).toHaveLength(0);
+  });
+});
+
+describe("the form while Turn off is on its way", () => {
+  async function pressed(): Promise<MountedEditor> {
+    const at = await open(true);
+    server.held.set("PATCH", []);
+    at.part("skill-turn-off").click();
+    return at;
+  }
+
+  async function answered(): Promise<void> {
+    server.release("PATCH");
+    await settleEditor();
+  }
+
+  it("takes no typing", async () => {
+    const at = await pressed();
+    expect(at.part("skill-body-input").closest("[inert]")).not.toBeNull();
+    await answered();
+  });
+
+  it("comes back with its text after a refusal", async () => {
+    server.refuse.set("PATCH", 403);
+    const at = await pressed();
+    const field = at.part<HTMLTextAreaElement>("skill-body-input");
+    const saved = field.value;
+    await answered();
+    expect(at.part("skill-body-input")).toBe(field);
+    expect(field.closest("[inert]")).toBeNull();
+    expect(field.value).toBe(saved);
+    expect(at.part("skill-form-error").textContent).toBe("No.");
   });
 });
 
