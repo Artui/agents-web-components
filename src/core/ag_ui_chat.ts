@@ -1725,6 +1725,7 @@ export class AgUiChat extends HTMLElement {
       readsServerThreads: () => this.#readsServerThreads(),
       threadsUnsure: () => this.#threadsUnsure(),
       readThreads: () => this.#readThreads(),
+      throughRemounts: (restore) => this.#throughRemounts(restore),
       askThreadsAgain: () => {
         if (this.#threadsUnsure()) {
           this.#rereadCapabilities();
@@ -2670,8 +2671,13 @@ export class AgUiChat extends HTMLElement {
    * startup requests authenticated, without removing and re-inserting the node.
    *
    * A reload, not a merge: the in-flight run is cancelled and the transcript is
-   * rebuilt from persisted history, so anything streamed since is dropped. Call
-   * it once, when configuration lands, not between turns.
+   * rebuilt from persisted history, so anything streamed since is dropped, and so
+   * is a message that waits to be sent. Call it once, when configuration lands,
+   * not between turns. Where only the capabilities document could not be read,
+   * {@link retryCapabilities} reads it again and keeps what waits.
+   *
+   * Resolves once the conversation on screen is loaded, or could not be, a
+   * document that lands meanwhile and changes where it is loaded from included.
    */
   async reload(): Promise<void> {
     this.#rereadCapabilities();
@@ -2682,8 +2688,21 @@ export class AgUiChat extends HTMLElement {
       this.#tools.fetchCatalog(),
       this.#skills.fetch(),
       this.#mentionsMenu.fetch(),
-      this.#history.rehydrate("restore"),
+      this.#throughRemounts(() => this.#history.rehydrate("restore")),
     ]);
+  }
+
+  /**
+   * Run `restore`, and wait too for each restore that connecting again meanwhile started in its
+   * place, so that what a host awaits ends with the conversation on screen.
+   */
+  async #throughRemounts(restore: () => Promise<void>): Promise<void> {
+    let connected = this.#restored;
+    await restore();
+    while (connected !== this.#restored) {
+      connected = this.#restored;
+      await connected;
+    }
   }
 
   /**
@@ -3643,17 +3662,21 @@ export class AgUiChat extends HTMLElement {
     return url === null || url === "" ? null : url;
   }
 
+  /** The read of the document the attribute names now, or `null` when it was not asked for yet. */
+  #heldCapabilities(): HeldCapabilities | null {
+    const held = this.#capabilities;
+    return held?.url === this.#capabilitiesUrl() ? held : null;
+  }
+
   /**
    * Whether `surface` may be used: always without a capabilities URL, and with
    * one only once its document has answered and names it (level 0 otherwise).
    */
   #declares(surface: SurfaceName): boolean {
-    const url = this.#capabilitiesUrl();
-    if (url === null) {
+    if (this.#capabilitiesUrl() === null) {
       return true;
     }
-    const held = this.#capabilities;
-    return held?.url === url && held.result?.surfaces.has(surface) === true;
+    return this.#heldCapabilities()?.result?.surfaces.has(surface) === true;
   }
 
   /** Each optional surface and the route its attribute names; `thread-runs` rides on threads. */
@@ -3701,7 +3724,7 @@ export class AgUiChat extends HTMLElement {
    */
   #readCapabilities(): void {
     const url = this.#capabilitiesUrl();
-    if (url === null || this.#capabilities?.url === url) {
+    if (url === null || this.#heldCapabilities() !== null) {
       return;
     }
     const held: HeldCapabilities = {
@@ -3759,7 +3782,7 @@ export class AgUiChat extends HTMLElement {
     ) {
       return false;
     }
-    const result = this.#capabilities?.result ?? null;
+    const result = this.#heldCapabilities()?.result ?? null;
     if (result === null) {
       return true;
     }
@@ -3768,9 +3791,12 @@ export class AgUiChat extends HTMLElement {
 
   /** Wait for the document; resolves {@link #threadsUnsure} as it then stands. */
   async #readThreads(): Promise<boolean> {
-    // Again after a failed read that a listener had made once more.
+    // The attribute may name a document nobody has asked for yet, set since the chat connected.
+    this.#readCapabilities();
+    // Again after a failed read that a listener had made once more, or for a URL set meanwhile.
     while (this.#capabilities?.result === null) {
       await this.#capabilities.read;
+      this.#readCapabilities();
     }
     // Applied by now, which stopped the restore that asks if it names the conversations: the read
     // applies it before this goes on, and one put off by a run was applied as that was cancelled.

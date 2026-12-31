@@ -1246,11 +1246,11 @@ describe("a reload that resumes, while the store is still answering", () => {
     await settle();
     document.body.appendChild(el);
     answer(1);
-    await reloading;
     await settle();
     expect(sent).toEqual([]);
     expect(store.snapshot().checkpoint).toEqual({ toolCallId: "nav-1" });
     answer(2);
+    await reloading;
     await settle();
 
     expect(sent).toEqual([RESUMED]);

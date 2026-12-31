@@ -160,15 +160,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   conversation could not be loaded, and *Try again* reads the document first, then the conversation, as
   `retryCapabilities()` now does too. **A read that gives no answer within 10 seconds has failed**; nothing ended it
   before. New conversations send at once, and so does every one when the document answers `404` or does not name
-  `threads`: [A conversation that already exists](https://artui.github.io/agents-web-components/agents/#a-conversation-that-already-exists).
+  `threads`. `reload()` and `switchThread()` resolve once the conversation has then loaded, or could not be. A document
+  whose URL is set or changed after the chat connected is read by the load that needs it:
+  [A conversation that already exists](https://artui.github.io/agents-web-components/agents/#a-conversation-that-already-exists).
 
   Host opt-in: none, and it reaches every page that sets both attributes: while the document cannot be read, the people
   using it cannot continue a conversation that already exists. It used to switch only the optional features off. **A
   server without a document has to answer `404` for it**: another status, or a page in place of JSON, now holds those
-  conversations. A page that gets its token after the chat is on the page calls `retryCapabilities()` or `reload()` then.
+  conversations. A page that gets its token after the chat is on the page calls `retryCapabilities()` then: it keeps a
+  message that waits and sends it, while `reload()` clears it.
   A store of your own without `isUnsent` has every conversation it restores treated as existing. An
   `<ag-ui-routines>`, `<ag-ui-skills>` or `<ag-ui-connectors>` bound to the chat says after those 10 seconds that it could
   not be loaded, where it stayed blank.
+- **The run a navigating tool left is no longer lost when the chat is moved while its conversation loads.** With
+  `data-threads-url`, a move in the page during the load deleted what the run is resumed from. When the load that
+  followed failed, or the page was left before it answered, the tool's result was never sent and the agent stopped
+  halfway. It is now kept until the run is resumed, once, or the person starts a new chat or opens another conversation.
+
+  Host opt-in: none.
 - **A save that is answered late no longer closes the form opened since.** Save a routine or a skill, or turn a skill on or
   off, go back and open another form: the answer replaced that form with the list, and what was typed in it was lost. The
   form now stays, and the list has the write on the way back. A late refusal of a save, which was shown nowhere, is now in

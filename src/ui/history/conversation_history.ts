@@ -9,6 +9,7 @@ import {
   type ClientConversationStore,
   type ContinueRecord,
   type ForkRecord,
+  KEPT_UNDER,
   type NavigationCheckpoint,
   SessionStorageStore,
   type ThreadMeta,
@@ -142,6 +143,11 @@ export interface ConversationHistoryHost {
    * server's threads when it names them. Resolves {@link threadsUnsure} as it then stands.
    */
   readonly readThreads: () => Promise<boolean>;
+  /**
+   * Run `restore`, and wait too for the one that took its place if the element was put back on the
+   * page meanwhile, as taking up a capabilities document does.
+   */
+  readonly throughRemounts: (restore: () => Promise<void>) => Promise<void>;
   /** Ask for a capabilities document that could not be read again, while {@link threadsUnsure}. */
   readonly askThreadsAgain: () => void;
   /** The conversation's own client, or `null` until one is built. */
@@ -262,11 +268,11 @@ interface Fork extends Required<Pick<ClientSeed, "endpoint" | "earlier">> {
 
 /**
  * The conversation a restore set out to restore: which restore, by its
- * generation, and the store and thread it reads.
+ * generation, and the record and thread it reads.
  */
 interface RestoreClaim {
   readonly generation: number;
-  readonly store: ClientConversationStore;
+  readonly record: ClientConversationStore | string;
   readonly threadId: string;
 }
 
@@ -558,7 +564,7 @@ export class ConversationHistory {
     this.#threadId = threadId;
     this.#host.setRunning(false);
     try {
-      await this.rehydrate("switch");
+      await this.#host.throughRemounts(() => this.rehydrate("switch"));
     } catch (error) {
       // Only while this switch is still the one on screen: a newer switch, a
       // new chat or a delete has moved the thread on, and undoing that would
@@ -1200,14 +1206,14 @@ export class ConversationHistory {
     // thread can be a new chat's, and the store scoped to the next principal.
     const threadId = this.#threadId;
     const store = this.#host.conversationStore();
-    // Claimed with the generation, store and thread just taken, whether or not
+    // Claimed with the generation, record and thread just taken, whether or not
     // there is a checkpoint: a restore of the same conversation that finds none
     // has found it resumed or forgotten already, so an older one has nothing
     // left there to forget. Claiming only with a checkpoint would differ only
     // where one was written after this restore started, which an older restore
     // should not wipe either, so no test tells the two apart. See
     // `#claimedByCurrent`.
-    this.#claim = { generation, store, threadId };
+    this.#claim = { generation, record: recordOf(store), threadId };
     const checkpoint = store.loadCheckpoint(threadId);
     const kept = this.#tabStore()?.loadFork(threadId) ?? null;
     const seedFork = (): void => {
@@ -1582,15 +1588,17 @@ export class ConversationHistory {
    * has in two cases. It is this restore, when only the element left the page,
    * which moves no generation: a move or a framework re-render is not a
    * farewell, and the restore connecting starts has to find the checkpoint to
-   * resume from. Or it is a newer restore of the same thread in the same store
-   * -- `reload()`, switching away and back, or the element connecting again --
-   * which read the checkpoint as it started, or found it gone, and answers for
-   * it from then on: its resume clears it, and when it is stopped in turn this
-   * same rule decides.
+   * resume from. Or it is a newer restore of the same thread in the same record
+   * -- `reload()`, switching away and back, the element connecting again, or
+   * the remount onto what a capabilities document names -- which read the
+   * checkpoint as it started, or found it gone, and answers for it from then
+   * on: its resume clears it, and when it is stopped in turn this same rule
+   * decides.
    *
    * A newer restore's case does not forget it: if the element leaves the page
-   * while the newer one loads, that one stands down keeping the checkpoint for
-   * the reconnect, and a store that no longer held it would leave no run to resume.
+   * while the newer one loads, or that load fails, that one stands down keeping
+   * the checkpoint for the next, and a store that no longer held it would leave
+   * no run to resume.
    *
    * Written to the store and the thread it was read from. After a handover
    * that is the previous principal's: the built-in store's clear is a removal
@@ -1619,28 +1627,20 @@ export class ConversationHistory {
 
   /**
    * Whether the restore now current claimed the conversation a stopped restore
-   * read its checkpoint from: the same thread, in the same store.
+   * read its checkpoint from: the same thread, in the same record.
    *
    * A claim from an earlier generation speaks for nobody: the conversation was
    * cleared after it was made, so whatever it would have resumed was stopped,
    * and that holds of a stopped restore's own claim as much as of any other.
-   * The store is compared as an object, because a store the host assigned
-   * since is a different record of the conversation, and the one the
-   * checkpoint was read from still has to forget it.
-   *
-   * As an object, a store the element builds for itself -- the built-in one
-   * under a namespace, and the remote one `data-threads-url` wraps around it
-   * -- is a different one after a reconnect, which builds it afresh over the
-   * same storage, so a restore from before the reconnect forgets the
-   * checkpoint there once it answers. The reconnect's own restore read it as
-   * it started and resumes from that copy, as a newer restore always did here;
-   * what that copy cannot survive is the element leaving again before the
-   * load answers.
+   * The record is what {@link recordOf} answers rather than the store, because
+   * connecting builds the element's own stores afresh over the same storage. A
+   * store the host assigned since is a different record of the conversation, and
+   * the one the checkpoint was read from still has to forget it.
    *
    * One `&&` of three, so coverage cannot tell whether any is held. Dropping
    * the generation fails "forgets the checkpoint when New chat stops the
    * resume, so the call ends as not finished", where the claim is the stopped
-   * restore's own; dropping the store fails "still refuses a send for the newer
+   * restore's own; dropping the record fails "still refuses a send for the newer
    * restore once the older has stood down", whose host replaces the store
    * between the two; dropping the thread fails "forgets the checkpoint of a
    * thread switched away from, though the next has one of its own".
@@ -1648,7 +1648,9 @@ export class ConversationHistory {
   #claimedByCurrent(store: ClientConversationStore, threadId: string): boolean {
     const claim = this.#claim;
     return (
-      claim?.generation === this.#generation && claim.store === store && claim.threadId === threadId
+      claim?.generation === this.#generation &&
+      claim.record === recordOf(store) &&
+      claim.threadId === threadId
     );
   }
 
@@ -1968,6 +1970,15 @@ function isRestoredToolCall(value: unknown): value is RestoredToolCall {
   }
   const call = value as { id?: unknown; function?: { name?: unknown } };
   return typeof call.id === "string" && typeof call.function?.name === "string";
+}
+
+/**
+ * What `store` keeps its checkpoints in, to tell whether two stores are one record: the storage keys
+ * of the built-in one, any other itself, and under the server's threads the one they wrap.
+ */
+function recordOf(store: ClientConversationStore): ClientConversationStore | string {
+  const local = store instanceof RemoteConversationStore ? store.local : store;
+  return local instanceof SessionStorageStore ? local[KEPT_UNDER] : local;
 }
 
 const NO_APPROVALS: readonly Interrupt[] = [];

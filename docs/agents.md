@@ -168,7 +168,7 @@ object a directory entry carries as `capabilities` plus three keys of the server
   or none, still applies its surfaces, and the chat warns once in the console.
 - **Level 0.** A document that is missing, fails, is not a JSON object or has no `surfaces` list
   hides every optional surface's control and sends none of their requests: the chat runs on the
-  AG-UI run POST alone, and says why once in the console. With `data-threads-url` a read that failed does more:
+  AG-UI run POST alone, and says why once in the console. With `data-threads-url` a read that failed with anything but a `404` does more:
   [a conversation that already exists cannot be continued](#a-conversation-that-already-exists) until the
   document has been read. Otherwise nothing in the chat says that a read
   failed: the page can, and [can try again](#when-the-document-could-not-be-read). `"surfaces": []` is the same declared on
@@ -183,7 +183,8 @@ object a directory entry carries as `capabilities` plus three keys of the server
   [a conversation that already exists](#a-conversation-that-already-exists). Its
   answer is applied as connect-time attributes are, by taking the chat out and putting it back,
   and only when it changes what the chat uses. A run in flight is never cut short: the document
-  is applied once it settles. It is read once per URL and kept across remounts;
+  is applied once it settles. It is read once per URL and kept across remounts. A URL set or changed after connect is
+  read by the next load of a conversation that needs it, or by `getCapabilities()`;
   `retryCapabilities()`, `reload()` and `getCapabilities({ retry: true })` read it again only after a
   failed read.
 - **`getCapabilities()`** resolves the document (a `CapabilitiesDocument`, every key as served),
@@ -201,8 +202,8 @@ object a directory entry carries as `capabilities` plus three keys of the server
 ### When the document could not be read
 
 A document that could not be read hides history, attachments, routines and every other optional
-surface, and holds [a conversation that already exists](#a-conversation-that-already-exists), which is all the chat
-itself says about it. The page hears of it as **`ag-ui-capabilities-error`**
+surface. Unless the server answered `404`, it also holds
+[a conversation that already exists](#a-conversation-that-already-exists), which is all the chat itself says about it. The page hears of it as **`ag-ui-capabilities-error`**
 (`CAPABILITIES_ERROR_EVENT`) and tries again with **`retryCapabilities()`**:
 
 ```js
@@ -219,7 +220,7 @@ banner.querySelector("button").addEventListener("click", async () => {
 });
 ```
 
-- **The event** fires on the chat once for each read that failed, one a retry made included. It
+- **The event** fires on the chat once for each read that failed, a `404` and one a retry made included. It
   bubbles, is composed and cannot be cancelled. Its `detail` is `{ url, status }`: the document's
   URL, and the HTTP status, a `200` whose body is not a JSON object included, or `0` when no answer
   came within ten seconds. A document that was read but has no `surfaces` list is an answer, so it does not fire, and
@@ -243,6 +244,15 @@ banner.querySelector("button").addEventListener("click", async () => {
   placed in one of the chat's slots included. The chat fires `ag-ui-thread` with the reason
   `restore` again. [Save](server-pushed-ui.md#saving-a-surface-as-a-widget) is offered under a surface the next time
   that surface is drawn.
+- **A run in flight** goes on as it started: its turn is kept in the browser's own store, and the
+  controls the failed read hid stay hidden until it ends. Then they come back. The promise does not
+  wait for that.
+- **An editor element beside the chat** shares the document. When its own
+  [Try again](editors.md) fails, the chat fires the event; when that works, the chat takes up its
+  surfaces too. When the page calls `retryCapabilities()`, the editor opens as the chat takes up its
+  surfaces. If the chat has none to take up, because only the editor has the URL, or while a run
+  holds them back, the editor keeps its line until its own button is pressed, which then sends no
+  further request for the document.
 
 ### A conversation that already exists
 
@@ -256,8 +266,10 @@ sent until the document has been read:
   conversation has loaded. `sendMessage` and `run` wait the same way, and `retryLastTurn` resolves `false`.
 - **After a failed read** the chat says that [the conversation could not be
   loaded](durability.md#a-conversation-that-could-not-be-loaded), with **Try again**, which reads the document
-  first and then the conversation. What the person typed is kept. `retryCapabilities()`,
-  `getCapabilities({ retry: true })` and `reload()` do the same.
+  first and then the conversation. What the person typed is kept, a message in the row of waiting messages
+  included, which goes out once the conversation has loaded. `retryCapabilities()` and
+  `getCapabilities({ retry: true })` do the same. `reload()` reads both again too, but it starts the chat over and
+  clears that row, so **a page that tries again calls `retryCapabilities()`**.
 
 A new conversation sends at once, and goes on doing so on that page. So does every conversation when the document
 answers `404`, which says that the server has none, when it is read and does not name `threads`, and without
@@ -266,15 +278,6 @@ in place of JSON, is a failed read.
 
 A store of your own tells the two apart by `isUnsent`. Under one without it, every conversation the chat opens or
 comes back to counts as existing.
-- **A run in flight** goes on as it started: its turn is kept in the browser's own store, and the
-  controls the failed read hid stay hidden until it ends. Then they come back. The promise does not
-  wait for that.
-- **An editor element beside the chat** shares the document. When its own
-  [Try again](editors.md) fails, the chat fires the event; when that works, the chat takes up its
-  surfaces too. When the page calls `retryCapabilities()`, the editor opens as the chat takes up its
-  surfaces. If the chat has none to take up, because only the editor has the URL, or while a run
-  holds them back, the editor keeps its line until its own button is pressed, which then sends no
-  further request for the document.
 
 ## An agents home
 

@@ -92,9 +92,10 @@ conversation that already exists then waits for the document, and one whose docu
 within ten seconds, is a conversation that could not be loaded. Try again reads the document first. See
 [A conversation that already exists](agents.md#a-conversation-that-already-exists).
 
-Try again loads the conversation again, as `chat.reload()` does. So does a check for runs that finds
+Try again loads the conversation again. So does a check for runs that finds
 one on the thread, under `data-poll-runs`, `data-thread-status` or `checkRuns()`. Once it has loaded,
-all of it is drawn and the next message goes out with all of it.
+all of it is drawn and the next message goes out with all of it. `chat.reload()` loads it again too, but clears the
+messages that wait.
 
 The words are the strings `conversationUnavailable`, `conversationOutdated` (with an older copy) and
 `conversationTryAgain`, and the hint is `conversationNotLoaded`. The parts are `load-failure`,

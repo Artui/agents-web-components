@@ -18,6 +18,7 @@ import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 import { FakeAgUiServer } from "./helpers/fake_ag_ui_server.js";
 
 const DOC = "/agent/capabilities/";
+const OTHER_DOC = "/other/capabilities/";
 const {
   conversationUnavailable: UNAVAILABLE,
   conversationOutdated: OUTDATED,
@@ -52,6 +53,10 @@ beforeEach(() => {
     if (url === DOC) {
       asked.push("document");
       return answer();
+    }
+    if (url === OTHER_DOC) {
+      asked.push("other document");
+      return up();
     }
     if (/\/threads\/.+/.test(url)) {
       asked.push("conversation");
@@ -153,6 +158,30 @@ async function begun(attributes: Record<string, string> = {}): Promise<string> {
   asked = [];
   answer = before;
   return threadId;
+}
+
+/** A conversation left by a tool that moved the page, whose run is still to be resumed. */
+async function navigated(): Promise<{ threadId: string; toolCallId: string }> {
+  const before = answer;
+  answer = up;
+  const chat = await mount();
+  server.answers.push({ call: "go_there" });
+  chat.el.registerTool({
+    name: "go_there",
+    description: "Go",
+    parameters: { type: "object", properties: {} },
+    handler: () => new Promise(() => {}),
+  });
+  await chat.type("one");
+  const threadId = chat.el.threadId as string;
+  const call = server.threads.get(threadId)?.at(-1) as { toolCalls?: { id: string }[] };
+  const toolCallId = call.toolCalls?.[0]?.id as string;
+  chat.el.conversationStore.saveCheckpoint(threadId, { toolCallId });
+  chat.el.remove();
+  server.posts.length = 0;
+  asked = [];
+  answer = before;
+  return { threadId, toolCallId };
 }
 
 const last = (messages: readonly Message[] | undefined) => messages?.at(-1);
@@ -267,20 +296,7 @@ describe("while the document is unread", () => {
   });
 
   it("does not resume the run a navigating tool left, until the server's copy is there", async () => {
-    const before = await mount();
-    server.answers.push({ call: "go_there" });
-    before.el.registerTool({
-      name: "go_there",
-      description: "Go",
-      parameters: { type: "object", properties: {} },
-      handler: () => new Promise(() => {}),
-    });
-    await before.type("one");
-    const threadId = before.el.threadId as string;
-    const call = server.threads.get(threadId)?.at(-1) as { toolCalls?: { id: string }[] };
-    const toolCallId = call.toolCalls?.[0]?.id as string;
-    before.el.conversationStore.saveCheckpoint(threadId, { toolCallId });
-    server.posts.length = 0;
+    const { threadId, toolCallId } = await navigated();
     const land = held();
     const chat = await mount();
     expect(server.posts).toEqual([]);
@@ -423,6 +439,347 @@ describe("while the document is unread", () => {
     document.body.append(el);
     await settle();
     expect(el.hasAttribute("data-restoring")).toBe(false);
+  });
+});
+
+describe("the run a navigating tool left, while the document is unread", () => {
+  const refuse = () => new Response("down", { status: 500 });
+
+  /** Hold each read of a conversation until the returned function is called. */
+  function slowServer(): () => Promise<void> {
+    let open: () => void = () => {};
+    server.gate = new Promise((resolve) => {
+      open = resolve;
+    });
+    return async () => {
+      open();
+      await settle();
+      await settle();
+    };
+  }
+
+  function move(el: AgUiChat): void {
+    el.remove();
+    document.body.append(el);
+  }
+
+  /** That it is resumed, once, and that two loads of the page after it post nothing more. */
+  async function expectResumedOnce(toolCallId: string): Promise<void> {
+    expect(server.posts).toHaveLength(1);
+    expect(last(server.posts[0]?.messages)).toMatchObject({ role: "tool", toolCallId });
+    await mount();
+    await settle();
+    await mount();
+    await settle();
+    expect(server.posts).toHaveLength(1);
+  }
+
+  type Until = (el: AgUiChat) => void;
+  it.each<[string, Until]>([
+    ["at once", () => {}],
+    ["after a move in the page", move],
+    [
+      "after two moves in the page",
+      (el) => {
+        move(el);
+        move(el);
+      },
+    ],
+    ["after the page called reload()", (el) => void el.reload()],
+  ])("outlives a conversation that fails to load, the document read %s", async (_, meanwhile) => {
+    const { threadId, toolCallId } = await navigated();
+    const land = held();
+    const chat = await mount();
+    meanwhile(chat.el);
+    await settle();
+    server.threadsRefuse = refuse;
+    await land(document_("threads", "runs"));
+    expect(chat.failure()).not.toBeNull();
+    expect(chat.el.conversationStore.loadCheckpoint(threadId)).toEqual({ toolCallId });
+    expect(server.posts).toEqual([]);
+
+    server.threadsRefuse = null;
+    await chat.tryAgain();
+    expect(chat.failure()).toBeNull();
+    await expectResumedOnce(toolCallId);
+  });
+
+  it("outlives a load of the page while the conversation loads", async () => {
+    const { threadId, toolCallId } = await navigated();
+    const land = held();
+    const chat = await mount();
+    const open = slowServer();
+    await land(document_("threads", "runs"));
+    expect(chat.el.conversationStore.loadCheckpoint(threadId)).toEqual({ toolCallId });
+
+    answer = up;
+    await mount();
+    expect(server.posts).toEqual([]);
+    await open();
+    await expectResumedOnce(toolCallId);
+  });
+
+  it("outlives a failed read, and then a Try again whose conversation fails to load", async () => {
+    answer = down;
+    const { threadId, toolCallId } = await navigated();
+    const chat = await mount();
+    answer = up;
+    server.threadsRefuse = refuse;
+    await chat.tryAgain();
+    expect(chat.failure()).not.toBeNull();
+    expect(chat.el.conversationStore.loadCheckpoint(threadId)).toEqual({ toolCallId });
+
+    server.threadsRefuse = null;
+    await chat.tryAgain();
+    await expectResumedOnce(toolCallId);
+  });
+
+  it("outlives a move in the page, when the read then fails", async () => {
+    const { threadId, toolCallId } = await navigated();
+    const land = held();
+    const chat = await mount();
+    move(chat.el);
+    await land(await down());
+    expect(chat.failure()).not.toBeNull();
+    expect(chat.el.conversationStore.loadCheckpoint(threadId)).toEqual({ toolCallId });
+
+    answer = up;
+    await chat.tryAgain();
+    await expectResumedOnce(toolCallId);
+  });
+
+  it("outlives a move in the page while the conversation loads, without a document", async () => {
+    const { threadId, toolCallId } = await navigated();
+    const open = slowServer();
+    server.threadsRefuse = refuse;
+    const chat = await mount({ "data-capabilities-url": "" });
+    move(chat.el);
+    await open();
+    expect(asked).toEqual(["conversation", "conversation"]);
+    expect(chat.failure()).not.toBeNull();
+    expect(chat.el.conversationStore.loadCheckpoint(threadId)).toEqual({ toolCallId });
+
+    server.threadsRefuse = null;
+    await chat.tryAgain();
+    await expectResumedOnce(toolCallId);
+  });
+
+  it("outlives a move over a store of the page's own, which the server's threads wrap", async () => {
+    const { toolCallId } = await navigated();
+    const store = new MemoryStore();
+    const [threadId] = [...server.threads.keys()] as [string];
+    store.setActiveThread(threadId);
+    store.saveMessages(threadId, server.threads.get(threadId) as Message[]);
+    store.saveCheckpoint(threadId, { toolCallId });
+    const land = held();
+    const el = create();
+    el.conversationStore = store;
+    document.body.append(el);
+    await settle();
+    server.threadsRefuse = refuse;
+    await land(document_("threads"));
+    expect(chatOf(el).failure()).not.toBeNull();
+    expect(store.loadCheckpoint(threadId)).toEqual({ toolCallId });
+  });
+
+  it("is there for the next page when the chat was taken off this one", async () => {
+    const { toolCallId } = await navigated();
+    const land = held();
+    const chat = await mount();
+    chat.el.remove();
+    await land(document_("threads", "runs"));
+    expect(server.posts).toEqual([]);
+
+    answer = up;
+    await mount();
+    await settle();
+    await expectResumedOnce(toolCallId);
+  });
+
+  type Leave = (el: AgUiChat) => void;
+  const LEAVING: readonly (readonly [string, Leave])[] = [
+    ["a new chat", (el) => el.newChat()],
+    ["another conversation", (el) => void el.switchThread("elsewhere")],
+  ];
+
+  it.each(LEAVING)("ends with %s begun while the document is unread", async (_, leave) => {
+    const { threadId } = await navigated();
+    const land = held();
+    const chat = await mount();
+    leave(chat.el);
+    move(chat.el);
+    await land(document_("threads", "runs"));
+    expect(chat.el.conversationStore.loadCheckpoint(threadId)).toBeNull();
+    await chat.el.switchThread(threadId);
+    await settle();
+    expect(server.posts).toEqual([]);
+  });
+
+  it.each(LEAVING)("ends with %s begun while the conversation loads", async (_, leave) => {
+    const { threadId } = await navigated();
+    const land = held();
+    const chat = await mount();
+    const open = slowServer();
+    await land(document_("threads", "runs"));
+    expect(chat.el.conversationStore.loadCheckpoint(threadId)).not.toBeNull();
+    leave(chat.el);
+    await open();
+    expect(chat.el.conversationStore.loadCheckpoint(threadId)).toBeNull();
+    await chat.el.switchThread(threadId);
+    await settle();
+    expect(server.posts).toEqual([]);
+  });
+
+  it("ends with a Stop once it is resumed", async () => {
+    const { threadId, toolCallId } = await navigated();
+    const land = held();
+    const chat = await mount();
+    server.answers.push({ hang: true, started: true });
+    await land(document_("threads", "runs"));
+    expect(server.posts).toHaveLength(1);
+    await chat.el.stop();
+    expect(chat.el.conversationStore.loadCheckpoint(threadId)).toBeNull();
+    answer = up;
+    await expectResumedOnce(toolCallId);
+  });
+});
+
+describe("a promise of the page's, when the document lands during it", () => {
+  type Open = (el: AgUiChat, threadId: string) => Promise<void>;
+  const OPEN: readonly (readonly [string, Open])[] = [
+    ["reload()", (el) => el.reload()],
+    [
+      "switchThread()",
+      (el, threadId) => {
+        el.newChat();
+        return el.switchThread(threadId);
+      },
+    ],
+  ];
+
+  /** The document has named the threads, and the conversation is still being read. */
+  async function opened(open: Open, refuse: (() => Response) | null = null) {
+    const threadId = await begun();
+    const land = held();
+    const chat = await mount();
+    let answerRead: () => void = () => {};
+    server.gate = new Promise((resolve) => {
+      answerRead = resolve;
+    });
+    server.threadsRefuse = refuse;
+    const settled = vi.fn();
+    const done = open(chat.el, threadId).finally(settled);
+    await land(document_("threads"));
+    expect(settled).not.toHaveBeenCalled();
+    expect(chat.el.hasAttribute("data-restoring")).toBe(true);
+    return { chat, done, answerRead, settled };
+  }
+
+  it.each(OPEN)("%s resolves with the server's copy on screen", async (_, open) => {
+    const { chat, done, answerRead } = await opened(open);
+    answerRead();
+    await done;
+    expect(chat.drawn()).toEqual(["one", "ok", "two", "second"]);
+    expect(chat.el.hasAttribute("data-restoring")).toBe(false);
+  });
+
+  it.each(OPEN)(
+    "%s resolves when that could not be loaded, and the chat says so",
+    async (_, open) => {
+      const { chat, done, answerRead } = await opened(
+        open,
+        () => new Response("down", { status: 500 }),
+      );
+      answerRead();
+      await done;
+      expect(chat.failure()).not.toBeNull();
+      expect(chat.el.hasAttribute("data-restoring")).toBe(false);
+    },
+  );
+
+  it.each(OPEN)("%s waits through a move that follows", async (_, open) => {
+    const { chat, done, answerRead, settled } = await opened(open);
+    let answerNext: () => void = () => {};
+    server.gate = new Promise((resolve) => {
+      answerNext = resolve;
+    });
+    chat.el.remove();
+    document.body.append(chat.el);
+    answerRead();
+    await settle();
+    expect(settled).not.toHaveBeenCalled();
+    answerNext();
+    await done;
+    expect(chat.drawn()).toEqual(["one", "ok", "two", "second"]);
+  });
+});
+
+describe("a document the page names after the chat connected", () => {
+  /** A chat that connected without either URL, and has both by now. */
+  async function mountThenName() {
+    const el = create();
+    el.removeAttribute("data-threads-url");
+    el.removeAttribute("data-capabilities-url");
+    document.body.append(el);
+    await settle();
+    el.setAttribute("data-threads-url", "/agent/threads/");
+    el.setAttribute("data-capabilities-url", DOC);
+    asked = [];
+    return chatOf(el);
+  }
+
+  it("is read, once, by the load that needs it", async () => {
+    const threadId = await begun();
+    const chat = await mountThenName();
+    await chat.el.reload();
+    expect(asked).toEqual(["document", "conversation"]);
+    expect(chat.failure()).toBeNull();
+    expect(chat.drawn()).toEqual(["one", "ok", "two", "second"]);
+    await chat.type("three");
+    expect(server.said(threadId)).toEqual(THEN_THREE);
+  });
+
+  it("is read again by Try again when that read failed", async () => {
+    await begun();
+    const chat = await mountThenName();
+    answer = down;
+    await chat.el.reload();
+    expect(chat.failure()).toBe(OUTDATED);
+    expect(asked).toEqual(["document"]);
+    answer = up;
+    await chat.tryAgain();
+    expect(asked).toEqual(["document", "document", "conversation"]);
+    expect(chat.drawn()).toEqual(["one", "ok", "two", "second"]);
+  });
+
+  it.each<[string, () => Promise<Response>]>([
+    ["names the threads", up],
+    ["names none", async () => document_("tools")],
+    ["could not be read", down],
+  ])("is waited for in place of one asked for already that %s", async (_, first) => {
+    const threadId = await begun();
+    const land = held();
+    const chat = await mount();
+    asked = [];
+    await chat.type("three");
+    chat.el.setAttribute("data-capabilities-url", OTHER_DOC);
+    await land(await first());
+    expect(asked).toEqual(["other document", "conversation"]);
+    expect(chat.failure()).toBeNull();
+    expect(server.posts).toHaveLength(1);
+    expect(server.said(threadId)).toEqual(THEN_THREE);
+  });
+
+  it("holds a conversation until it is read, though the one before named no threads", async () => {
+    const threadId = await begun();
+    answer = async () => document_("tools");
+    const chat = await mount();
+    chat.el.setAttribute("data-capabilities-url", OTHER_DOC);
+    asked = [];
+    await chat.el.reload();
+    expect(asked).toEqual(["other document", "conversation"]);
+    await chat.type("three");
+    expect(server.said(threadId)).toEqual(THEN_THREE);
   });
 });
 
