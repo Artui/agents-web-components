@@ -9,7 +9,10 @@ export interface RunErrorDetail {
    * bubble shows the chat's own string for a known code instead.
    */
   readonly message: string;
-  /** A `RUN_ERROR`'s code, or a refused POST's JSON `code`. */
+  /**
+   * A `RUN_ERROR`'s code, or a refused POST's JSON `code`; else one of the chat's own: `stalled`,
+   * `unreachable` (no answer to the request) or `disconnected` (lost before the run ended).
+   */
   readonly code?: string;
   /** The HTTP status of a run POST the server refused (non-2xx). */
   readonly status?: number;

@@ -413,7 +413,9 @@ export class RemoteConversationStore implements ClientConversationStore {
     const response = await this.#get(`${this.#url}${encodeURIComponent(threadId)}/`);
     if (response === null || !response.ok) {
       this.#unanswered = true;
-      if (response?.status !== 404) {
+      if (response?.status === 404) {
+        this.#failed.delete(threadId);
+      } else {
         this.#failed.add(threadId);
       }
       return null;
@@ -430,6 +432,8 @@ export class RemoteConversationStore implements ClientConversationStore {
       this.#failed.add(threadId);
       return null;
     }
+    // An earlier load of this thread may have failed while this one was out.
+    this.#failed.delete(threadId);
     // django-ag-ui 0.100.0 sends the union of the guides its runs offered; an older one, no key.
     if (Array.isArray(body.guides_offered)) {
       this.#guides.set(

@@ -146,6 +146,13 @@ export interface AgUiClientHandlers {
   /** A request is about to go out. `joined` when it is for a run that had started before it. */
   onRunStart(joined: boolean): void;
   /**
+   * The interaction takes up a run that had started before it: one it joins, or one parked on
+   * approvals before this page loaded. Called before anything can end it, as a Stop does while
+   * the person decides, when no {@link onRunStart} follows. Optional, as a host's own table
+   * predates it.
+   */
+  onTakesUp?(): void;
+  /**
    * The server said the round's run started, and under which id. `goesOn` when it takes up a
    * run that had started before: one joined, or one parked on an approval. Optional, as
    * {@link onStreamEvent} is.
@@ -294,8 +301,9 @@ export interface AgUiClientHandlers {
    * event, carrying its `code` if the server sent one, and when a run POST was
    * refused (non-2xx), carrying its `status` and a JSON body's string `code`;
    * `message` is then the body's `error` when that is a string. A stream that
-   * stalled has the code `stalled`, and a request with no answer `unreachable`.
-   * Any other thrown error (a dropped stream) passes only the message.
+   * stalled has the code `stalled`, a request with no answer `unreachable`, and a
+   * stream or connection lost before the run ended `disconnected`. Any other thrown
+   * error passes only the message.
    */
   onError(message: string, runError?: RunErrorInfo): void;
   /**
@@ -1163,6 +1171,9 @@ export class AgUiClient {
     let resume: ResumeEntry[] | undefined;
     let resuming: ReadonlySet<string> = new Set();
     const parked = action?.parked;
+    if (connect || parked !== undefined) {
+      this.#handlers.onTakesUp?.();
+    }
     if (parked !== undefined) {
       const responses = await parked.answers();
       if (responses === null || this.#cancelled) {
@@ -1438,6 +1449,7 @@ export class AgUiClient {
         runId = event.runId;
         // A replay may hold several runs: the one before this one ending says nothing of it.
         runState.ended = false;
+        runState.terminal = false;
         started(runId);
         // The action's turn, kept where the server stored it: after the history
         // this request posted, before the reply that follows.

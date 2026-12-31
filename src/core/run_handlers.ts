@@ -111,6 +111,8 @@ const IDENTIFIER_TOO_LONG = "identifier_too_long";
 interface RunLedger {
   /** The run {@link RUN_STARTED_EVENT} named for this interaction, `null` until it fires. */
   runId: string | null;
+  /** The interaction takes up a run that had started before it: see `onTakesUp`. */
+  takesUp: boolean;
   /**
    * Tool calls made during the current interaction, in the order they started,
    * so {@link RUN_FINISHED_EVENT} can report them once the whole thing settles.
@@ -194,6 +196,7 @@ function saysWhatFailed(message: string): boolean {
 function emptyLedger(): RunLedger {
   return {
     runId: null,
+    takesUp: false,
     tools: [],
     serverSettled: new Set<string>(),
     invalidated: new Set<string>(),
@@ -291,19 +294,34 @@ export class RunHandlers {
 
   /** The `runId` the next end is to carry, forgotten here, or nothing when no start is owed one. */
   takeOwed(): { readonly runId?: string } {
-    const owed = this.#owed;
-    this.#owed = null;
+    const owed = this.#takeStart();
     return owed === null ? {} : { runId: owed.runId };
   }
 
   /** The conversation is being left: a start still owed its end is told it, as a switch tells a run's. */
   settleOwed(): void {
-    const owed = this.#owed;
-    this.#owed = null;
+    const owed = this.#takeStart();
     if (owed !== null) {
       // The caller is part-way through a reset, which a listener must not run inside.
       queueMicrotask(() => this.#tellStopped(owed));
     }
+  }
+
+  /**
+   * The element left the page, so as {@link settleOwed}. An interaction in flight that takes the
+   * run up is left to tell it: its own end still comes.
+   */
+  settleRemoved(): void {
+    if (!this.#ledger.takesUp) {
+      this.settleOwed();
+    }
+  }
+
+  /** The start still owed its end, forgotten here. */
+  #takeStart(): RunStartedDetail | null {
+    const owed = this.#owed;
+    this.#owed = null;
+    return owed;
   }
 
   /**
@@ -393,6 +411,9 @@ export class RunHandlers {
    */
   #tableFor(ledger: RunLedger, threadId: string, offers: ContinueOffers): AgUiClientHandlers {
     return {
+      onTakesUp: () => {
+        ledger.takesUp = true;
+      },
       onRunStart: (joined) => {
         // Per *round*, so guard on the turn: a run that calls three tools fires
         // this three times and the user needs telling once.
@@ -417,8 +438,7 @@ export class RunHandlers {
         if (ledger.runId !== null) {
           return;
         }
-        const owed = this.#owed;
-        this.#owed = null;
+        const owed = this.#takeStart();
         if (owed !== null && goesOn) {
           ledger.runId = owed.runId;
           return;
@@ -845,10 +865,16 @@ export class RunHandlers {
     ledger.tools.length = 0;
     ledger.serverSettled.clear();
     ledger.invalidated.clear();
-    const { runId, outcome, error } = ledger;
+    const { runId, takesUp, outcome, error } = ledger;
     ledger.runId = null;
+    ledger.takesUp = false;
     ledger.outcome = "completed";
     ledger.error = null;
+    // Something new that never started tells a run still owed its end first, as a start of it does.
+    const owed = takesUp ? null : this.#takeStart();
+    if (owed !== null) {
+      this.#tellStopped(owed);
+    }
     this.#emit<RunFinishedDetail>(RUN_FINISHED_EVENT, {
       threadId,
       ...(runId === null ? this.takeOwed() : { runId }),
