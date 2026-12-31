@@ -1,7 +1,7 @@
-import { randomUUID } from "@ag-ui/client";
 import { ATTACHMENT_STATUS, ICON_CLOSE, ICON_RETRY } from "../../constants.js";
 import type { AttachmentRef } from "../../core/attachment.js";
 import type { UploadHandler } from "../../core/upload_attachment.js";
+import { UploadRefused } from "../../core/upload_refused.js";
 import { commaTokens } from "../../core/utils.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { formatBytes } from "../transcript/format_bytes.js";
@@ -19,20 +19,31 @@ export interface AttachmentTrayConfig {
   readonly maxBytes: number;
   /** Client-side accept list (`<input accept>` syntax; `""` = any). */
   readonly accept: string;
-  /** Fired when the set of attachments changes (add / settle / remove). */
+  /** Fired when the set of attachments changes (add / settle / remove / retry). */
   readonly onChange?: () => void;
   /** Localized strings; defaults to the English {@link DEFAULT_UI_STRINGS}. */
   readonly strings?: UiStrings;
 }
 
+/** What a chip names of its file, picked here or uploaded before. */
+interface TrayFile {
+  readonly name: string;
+  readonly mime: string;
+  readonly size: number;
+}
+
 /** One pending file in the tray, from pick to ready/error. */
 interface TrayItem {
-  readonly localId: string;
-  readonly file: File;
+  readonly shown: TrayFile;
+  /** The bar's fill, kept across renders so that its width moves instead of being drawn anew. */
+  readonly fill: HTMLDivElement;
   status: AttachmentStatus;
-  progress: number;
   ref: AttachmentRef | null;
   error: string;
+  /** The picked file, while it still has to be uploaded or could be. */
+  file: File | null;
+  /** Upload again, for a failure that can pass; `null` for a file that is refused. */
+  retry: (() => void) | null;
   /** Aborts the in-flight upload when the chip is removed / the tray cleared. */
   controller: AbortController | null;
 }
@@ -40,7 +51,7 @@ interface TrayItem {
 /**
  * The composer's pending-attachments tray: a chip per picked file with a
  * progress bar while it uploads, settling to a ready chip holding the durable
- * ref or an error chip with retry. A stateful view like {@link ThreadDrawer}:
+ * ref or an error chip, with retry unless the file is refused. A stateful view like {@link ThreadDrawer}:
  * the host appends {@link element}, calls {@link add} on pick or drop, reads
  * {@link readyRefs} on send, and clears it.
  *
@@ -66,15 +77,8 @@ export class AttachmentTray {
 
   /** Queue a file: reject oversize/disallowed into an error chip, else upload. */
   add(file: File): void {
-    const item: TrayItem = {
-      localId: randomUUID(),
-      file,
-      status: ATTACHMENT_STATUS.UPLOADING,
-      progress: 0,
-      ref: null,
-      error: "",
-      controller: null,
-    };
+    const item = trayItem({ name: file.name, mime: file.type, size: file.size });
+    item.file = file;
     this.#items.push(item);
     const rejection = this.#reject(file);
     if (rejection !== null) {
@@ -86,7 +90,17 @@ export class AttachmentTray {
     }
     this.#render();
     this.#config.onChange?.();
-    this.#upload(item);
+    this.#upload(item, file);
+  }
+
+  /** Hold a file that is uploaded already: one of a turn that was not sent. */
+  restore(ref: AttachmentRef): void {
+    const item = trayItem(ref);
+    item.status = ATTACHMENT_STATUS.READY;
+    item.ref = ref;
+    this.#items.push(item);
+    this.#render();
+    this.#config.onChange?.();
   }
 
   /** The durable refs of every chip that finished uploading. */
@@ -110,33 +124,40 @@ export class AttachmentTray {
     return this.#items.filter((item) => item.status === ATTACHMENT_STATUS.UPLOADING).length;
   }
 
+  /** How many chips hold a file that did not upload, refused ones included. */
+  failedCount(): number {
+    return this.#items.filter((item) => item.status === ATTACHMENT_STATUS.ERROR).length;
+  }
+
+  /** The files that are not uploaded: on their way, failed or refused. */
+  unsettled(): readonly File[] {
+    return this.#items.flatMap(({ file }) => file ?? []);
+  }
+
   /** Whether the tray holds no chips. */
   isEmpty(): boolean {
     return this.#items.length === 0;
   }
 
-  /** Drop the settled (ready / error) chips, leaving any still uploading. */
+  /** Drop the ready chips once a message carries them, leaving what it did not carry. */
   clearReady(): void {
-    this.#items = this.#items.filter((item) => item.status === ATTACHMENT_STATUS.UPLOADING);
+    this.#items = this.#items.filter((item) => item.status !== ATTACHMENT_STATUS.READY);
     this.#render();
   }
 
-  /** Drop every chip (a reset / new-chat), aborting any in-flight upload. */
+  /** Drop every chip, aborting any in-flight upload. */
   clear(): void {
-    for (const item of this.#items) {
-      item.controller?.abort();
-    }
-    this.#items = [];
+    this.dispose();
     this.#render();
   }
 
   /**
-   * Abort every in-flight upload without touching the rendered chips — the
+   * Let go of every file, aborting its upload, without touching the rendered chips: the
    * teardown path when the host element is removed mid-upload, so a cancelled
    * transfer doesn't orphan a server-side file.
    */
   dispose(): void {
-    for (const item of this.#items) {
+    for (const item of this.#items.splice(0)) {
       item.controller?.abort();
     }
   }
@@ -152,45 +173,44 @@ export class AttachmentTray {
     return null;
   }
 
-  #upload(item: TrayItem): void {
-    // Re-apply the client guard on every attempt, not just the first `add` — an
-    // ERROR chip always renders retry, so without this a size/type-rejected file
-    // would upload in full on ↻.
-    const rejection = this.#reject(item.file);
-    if (rejection !== null) {
-      item.status = ATTACHMENT_STATUS.ERROR;
-      item.error = rejection;
-      this.#render();
-      this.#config.onChange?.();
-      return;
-    }
+  #upload(item: TrayItem, file: File): void {
     item.status = ATTACHMENT_STATUS.UPLOADING;
-    item.progress = 0;
+    item.fill.style.width = "0%";
     item.error = "";
     const controller = new AbortController();
     item.controller = controller;
     this.#render();
     this.#config
       .upload(
-        item.file,
+        file,
         (fraction) => {
-          item.progress = fraction;
-          this.#render();
+          item.fill.style.width = `${Math.round(fraction * 100)}%`;
         },
         controller.signal,
       )
       .then((ref) => {
         item.status = ATTACHMENT_STATUS.READY;
         item.ref = ref;
+        item.file = null;
       })
       .catch((error: unknown) => {
         item.status = ATTACHMENT_STATUS.ERROR;
         item.error = error instanceof Error ? error.message : this.#strings.uploadFailed;
+        item.retry =
+          error instanceof UploadRefused
+            ? null
+            : () => {
+                this.#upload(item, file);
+                this.#config.onChange?.();
+              };
       })
       .finally(() => {
         item.controller = null;
-        this.#render();
-        this.#config.onChange?.();
+        // Not for a file let go of meanwhile, whose abort is what ended it.
+        if (this.#items.includes(item)) {
+          this.#render();
+          this.#config.onChange?.();
+        }
       });
   }
 
@@ -219,20 +239,20 @@ export class AttachmentTray {
     icon.className = "attachment-chip-icon";
     icon.setAttribute("part", "attachment-chip-icon");
     // Author-written glyph markup, selected by MIME family — see iconFor.
-    icon.innerHTML = iconFor(item.file.type);
+    icon.innerHTML = iconFor(item.shown.mime);
     icon.setAttribute("aria-hidden", "true");
 
     const name = document.createElement("span");
     name.className = "attachment-chip-name";
     name.setAttribute("part", "attachment-chip-name");
-    name.textContent = item.file.name;
-    name.title = item.file.name;
+    name.textContent = item.shown.name;
+    name.title = item.shown.name;
 
     const meta = document.createElement("span");
     meta.className = "attachment-chip-size";
     meta.setAttribute("part", "attachment-chip-size");
     meta.textContent =
-      item.status === ATTACHMENT_STATUS.ERROR ? item.error : formatBytes(item.file.size);
+      item.status === ATTACHMENT_STATUS.ERROR ? item.error : formatBytes(item.shown.size);
 
     chip.append(icon, name, meta);
 
@@ -240,15 +260,11 @@ export class AttachmentTray {
       const bar = document.createElement("div");
       bar.className = "attachment-chip-bar";
       bar.setAttribute("part", "attachment-chip-bar");
-      const fill = document.createElement("div");
-      fill.className = "attachment-chip-bar-fill";
-      fill.setAttribute("part", "attachment-chip-bar-fill");
-      fill.style.width = `${Math.round(item.progress * 100)}%`;
-      bar.appendChild(fill);
+      bar.appendChild(item.fill);
       chip.appendChild(bar);
     }
 
-    if (item.status === ATTACHMENT_STATUS.ERROR) {
+    if (item.status === ATTACHMENT_STATUS.ERROR && item.retry !== null) {
       const retry = document.createElement("button");
       retry.type = "button";
       retry.className = "attachment-chip-retry";
@@ -256,7 +272,7 @@ export class AttachmentTray {
       retry.title = this.#strings.retry;
       retry.setAttribute("aria-label", this.#strings.retryUpload);
       retry.innerHTML = ICON_RETRY;
-      retry.addEventListener("click", () => this.#upload(item));
+      retry.addEventListener("click", item.retry);
       chip.appendChild(retry);
     }
 
@@ -272,6 +288,23 @@ export class AttachmentTray {
 
     return chip;
   }
+}
+
+/** An item for `shown`, uploading until it is said to be anything else. */
+function trayItem(shown: TrayFile): TrayItem {
+  const fill = document.createElement("div");
+  fill.className = "attachment-chip-bar-fill";
+  fill.setAttribute("part", "attachment-chip-bar-fill");
+  return {
+    shown,
+    fill,
+    status: ATTACHMENT_STATUS.UPLOADING,
+    ref: null,
+    error: "",
+    file: null,
+    retry: null,
+    controller: null,
+  };
 }
 
 /** Whether `file` matches an `<input accept>` list (`""` accepts anything). */

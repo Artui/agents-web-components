@@ -181,7 +181,7 @@ export interface UiStrings extends ConnectorsStrings {
   runInterrupted: string;
   /** Tool-result content (and card text) when the page moved mid-run. */
   pageMoved: string;
-  /** Notice when Send ran while a file was still uploading. Token: `{n}`. */
+  /** Notice under a message sent while a file was still uploading. Token: `{n}`. */
   attachmentsStillUploading: string;
   /** Notice shown when a message was typed at an element with no `endpoint`. */
   notConnected: string;
@@ -711,6 +711,12 @@ export interface UiStrings extends ConnectorsStrings {
   remove: string;
   /** Remove-attachment button `aria-label`. */
   removeAttachment: string;
+  /** Line under the tray while the chat is busy, when no file can be sent. */
+  filesWaitForRun: string;
+  /** Line under the tray after Send with no text, while no file has finished uploading. */
+  filesStillUploading: string;
+  /** Line under the tray after Send with no text, when no file in it uploaded. */
+  filesNotUploaded: string;
 
   // ── Code blocks ─────────────────────────────────────────────────────────────
   /** Label on a code block's copy button. */
@@ -944,8 +950,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   runInterrupted: "The previous response didn’t finish — the page changed before it arrived.",
   pageMoved:
     "The page changed since you last looked at it. Call read_page to see the current page, then retry.",
-  attachmentsStillUploading:
-    "{n} file still uploading — it was not sent with this message and is still attached.",
+  attachmentsStillUploading: "Not in this message: files that were still uploading ({n}).",
   notConnected: "This chat isn’t connected to an agent, so the message wasn’t sent.",
   continueNeedsTurn: "Type the next turn in the composer first, then pick a run to continue.",
   continueWhileRunning: "Wait for the current answer or stop it, then pick a run to continue.",
@@ -1195,6 +1200,9 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   retryUpload: "Retry upload",
   remove: "Remove",
   removeAttachment: "Remove attachment",
+  filesWaitForRun: "Files stay here for now. Send them when the chat has finished.",
+  filesStillUploading: "Wait for the upload to finish, then send.",
+  filesNotUploaded: "Files that did not upload can't be sent.",
 
   justNow: "just now",
   minutesAgo: "{n}m ago",

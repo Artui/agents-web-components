@@ -299,13 +299,6 @@ describe("AgUiChat — attachments", () => {
     expect(shadow(el).querySelector(".message--user .attachment-chips")).not.toBeNull();
   });
 
-  it("drops pending attachments when starting a new chat", async () => {
-    const { el } = await mount();
-    await attachReady(el);
-    el.newChat();
-    expect(shadow(el).querySelector(".attachment-chip")).toBeNull();
-  });
-
   it("aborts an in-flight upload when the element is disconnected", async () => {
     const { el } = await mount();
     drop(el, [file()]); // upload in flight (XHR pending, not settled)

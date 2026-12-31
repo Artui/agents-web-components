@@ -630,6 +630,16 @@
               ><span>Fill slot="above-composer"</span> <input type="checkbox" id="cfg-above"
             /></label>
             <div class="ctl"><span>Slot</span><output id="cfg-above-out">empty</output></div>
+            <div class="ctl wide">
+              <span>Attach a file that</span>
+              <span class="inline">
+                <button type="button" data-attach-file="report.pdf">uploads</button>
+                <button type="button" data-attach-file="slow scan.pdf">takes 8 seconds</button>
+                <button type="button" data-attach-file="fails once more.pdf">fails</button>
+                <button type="button" data-attach-file="refused contract.pdf">the server refuses</button>
+                <button type="button" data-attach-file="large archive.pdf">is too large</button>
+              </span>
+            </div>
           </div>
         </div>
         <div class="notes">
@@ -647,8 +657,21 @@
             </li>
             <li>
               <strong>Attachments and voice.</strong> The paperclip uploads to the mock server (or
-              paste an image), which refuses a file with <code>refused</code> in its name, so its chip
-              turns red and offers to try again; the microphone records and transcribes to a fixed sentence.
+              paste an image); the microphone records and transcribes to a fixed sentence.
+            </li>
+            <li>
+              <strong>Files that did not upload.</strong> <em>Fails</em> turns red and offers Retry
+              and Remove; <em>the server refuses</em> and <em>is too large</em> offer Remove alone,
+              since the same file cannot pass. Send some text: all of them stay in the tray, still
+              red.
+            </li>
+            <li>
+              <strong>Files that are not sent.</strong> Attach <em>takes 8 seconds</em> and press
+              Enter with nothing typed: a line under the tray says to wait, until the upload is
+              done. Send text while it uploads: a note under your message says the file is not in
+              it. Press <em>A run that goes on until you stop it</em> and attach <em>uploads</em>:
+              the line says files stay for now. Send text: it waits under <em>Waiting to send</em>,
+              and the file stays. Stop, and the line goes.
             </li>
             <li>
               <strong>Above the composer.</strong> Host markup directly above the composer, below

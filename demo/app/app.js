@@ -1129,6 +1129,17 @@ function mount(pathname, restart) {
     }
   }, { signal });
 
+  // Files whose upload ends each way: the mock server reads which from the name, and the
+  // largest is over the default limit, so the chat refuses it without an upload.
+  for (const button of document.querySelectorAll("[data-attach-file]")) {
+    button.addEventListener("click", () => {
+      const bytes = button.dataset.attachFile.includes("large") ? 11 * 1024 * 1024 : 2048;
+      chat.attachFile(
+        new File([new Uint8Array(bytes)], button.dataset.attachFile, { type: "application/pdf" }),
+      );
+    }, { signal });
+  }
+
   // ── Threads ──────────────────────────────────────────────────────────────────
 
   // A slow conversation store, for looking at what happens while a stored

@@ -34,6 +34,7 @@ import {
   Server,
   sse,
 } from "./helpers/detached_server.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
 useDetachedChat();
 
@@ -620,6 +621,29 @@ describe("a start refused because a run holds the thread", () => {
       content: "",
       metadata: { attachments: [{ id: "f1" }, { id: "f2" }] },
     });
+  });
+
+  it.each<[string, (el: AgUiChat) => void]>([
+    ["a Stop", (el) => void el.stop()],
+    ["a press on it", (el) => shadow(el).querySelector<HTMLElement>(".queued-chip")?.click()],
+  ])("puts the files of a refused turn back in the tray when %s ends its wait", async (_, end) => {
+    quietAgentErrors();
+    const { el, server } = mount({ "data-detach-runs": "", "data-attachments-url": "/uploads/" });
+    await settleChunks();
+    await el.switchThread("t1");
+    server.starts.push(() => json(409, recorded.busyStart.body));
+    const [head] = replayHalves();
+    server.replays.push((init) => live(init, head).response);
+    void el.sendMessage("", [{ id: "f1", name: "a.png", mime: "image/png", size: 1 }]);
+    await settle();
+    expect(shadow(el).querySelector(".queued-chip")?.textContent).toBe("a.png");
+    end(el);
+    await settle();
+
+    expect(shadow(el).querySelector(".queued-chip")).toBeNull();
+    expect(
+      shadow(el).querySelector(".attachment-tray .attachment-chip--ready")?.textContent,
+    ).toContain("a.png");
   });
 
   it("is an error for an agent that cannot connect", async () => {

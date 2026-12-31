@@ -286,6 +286,18 @@ ${THEME_HOST.named} .drawer-new {
   display: none;
 }
 
+:host([placement="page"]) .queued {
+  padding-inline: max(12px, calc((100% - var(--_content-max-width)) / 2));
+}
+
+/* What the chips after it wait for: a dashed line alone does not say. */
+.queued-label {
+  align-self: center;
+  color: var(--_muted);
+  font-size: var(--_text-sm);
+  line-height: 1.4;
+}
+
 .queued-chip {
   max-width: 100%;
   min-height: var(--_control-size-md);

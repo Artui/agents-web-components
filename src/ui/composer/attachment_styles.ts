@@ -62,6 +62,26 @@ export const ATTACHMENT_STYLES: string = `
   display: none;
 }
 
+/* Why the files above it are not being sent. Its row and the tray's share a
+   gutter, so the words start under the first chip. */
+.attachment-note {
+  padding: 0 12px 8px;
+  color: var(--_muted);
+  font-size: var(--_text-sm);
+  line-height: 1.4;
+}
+
+/* The reading column's gutter, which the page placement gives the composer. */
+:host([placement="page"]) .attachment-note {
+  padding-inline: max(12px, calc((100% - var(--_content-max-width)) / 2));
+}
+
+/* A collapsed embedded chat is its header bar alone, and has no composer for
+   what is waiting to stand over. */
+:host([collapsed][placement="embedded"]) :is(.attachment-tray, .attachment-note, .queued) {
+  display: none;
+}
+
 .attachment-chips {
   display: flex;
   flex-wrap: wrap;
