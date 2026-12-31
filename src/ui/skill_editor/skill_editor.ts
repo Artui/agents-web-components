@@ -432,11 +432,14 @@ export class SkillEditor {
   /** Turn a skill on or off, from its `form` or, without one, from its row. */
   async #setEnabled(skill: EditorSkill, enabled: boolean, form: SkillForm | null): Promise<void> {
     const client = this.#client as SkillEditorClient;
+    // What is typed while this is on its way would be lost with the form.
+    form?.hold(true);
     const result = await client.setEnabled(skill.id, enabled);
     const here = client === this.#client;
     const strings = this.#host.strings();
     if (!result.ok) {
       if (here) {
+        form?.hold(false);
         const message = result.message ?? strings.skillSaveFailed;
         this.#refused(form, skill.name, message, result.field);
       }

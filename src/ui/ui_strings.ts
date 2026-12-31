@@ -106,7 +106,7 @@ export interface UiStrings extends ConnectorsStrings {
   continueRun: string;
   /** The muted note after a cancelled run. */
   stopped: string;
-  /** Error shown when the stream drops without a terminal AG-UI event. */
+  /** Error shown when the server closes the stream without a terminal AG-UI event: the code `disconnected`. */
   connectionLost: string;
   /** A failed run's bubble for the server's `error` code, or a code not below. */
   runErrorFailed: string;
@@ -579,7 +579,7 @@ export interface UiStrings extends ConnectorsStrings {
   skillUnshared: string;
   /** Shown for a refused take back whose answer carried no message. */
   skillUnshareFailed: string;
-  /** Under Share or Stop sharing while the form holds changes, which turn the button off. */
+  /** Said by Share or Stop sharing and by Turn off, which are off while the form holds changes. */
   skillMoveUnsaved: string;
   /** Shown when the list will not load. */
   skillsUnavailable: string;
