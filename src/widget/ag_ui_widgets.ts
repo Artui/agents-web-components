@@ -9,6 +9,7 @@ import {
   WIDGET_TAG,
   WIDGETS_LOADED_EVENT,
 } from "../constants.js";
+import { earlyProperties } from "../core/early_properties.js";
 import type { MaybeAsync } from "../core/when_ready.js";
 import type { ClientTool } from "../tools/client_tool_registry.js";
 import type { ArgumentDisplays } from "../tools/parse_argument_displays.js";
@@ -42,6 +43,8 @@ import type {
 } from "./types.js";
 import {
   button,
+  emit,
+  hearOnPage,
   inTime,
   isOfMount,
   markFailed,
@@ -248,6 +251,8 @@ export class AgUiWidgets extends HTMLElement {
     ...PASSED,
   ];
 
+  /** What the page set before the class was defined. First, ahead of the defaults of the other fields. */
+  readonly #early = earlyProperties(this);
   readonly #root: ShadowRoot;
   readonly #print = button("widgets-print");
   readonly #grid = part("div", "widgets");
@@ -271,6 +276,8 @@ export class AgUiWidgets extends HTMLElement {
   #formatToolPayload: ToolPayloadFormatter | null = null;
   #argumentDisplays: ReadonlyMap<string, ArgumentDisplays> | null = null;
   #connected = false;
+  /** Ends what is heard of the widgets elsewhere on the page. */
+  #onPage = new AbortController();
   #scheduled = false;
   readonly #clock = new RefreshClock(() => void this.#load(true));
   readonly #tries = new ReadTries(this.#clock);
@@ -468,13 +475,20 @@ export class AgUiWidgets extends HTMLElement {
   }
 
   connectedCallback(): void {
+    this.#early.handOver();
     if (this.#connected) {
       return;
     }
     this.#connected = true;
-    document.addEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
-    document.addEventListener(WIDGET_DELETED_EVENT, this.#deletedOnPage);
-    document.addEventListener(WIDGET_SHARED_EVENT, this.#sharedOnPage);
+    this.#onPage = new AbortController();
+    hearOnPage(
+      {
+        [WIDGET_PINNED_EVENT]: this.#pinnedOnPage,
+        [WIDGET_DELETED_EVENT]: this.#deletedOnPage,
+        [WIDGET_SHARED_EVENT]: this.#sharedOnPage,
+      },
+      this.#onPage.signal,
+    );
     this.#clock.start();
     this.#schedule();
   }
@@ -485,9 +499,7 @@ export class AgUiWidgets extends HTMLElement {
       return;
     }
     this.#connected = false;
-    document.removeEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
-    document.removeEventListener(WIDGET_DELETED_EVENT, this.#deletedOnPage);
-    document.removeEventListener(WIDGET_SHARED_EVENT, this.#sharedOnPage);
+    this.#onPage.abort();
     this.#clock.stop();
     this.#clear();
   }
@@ -613,13 +625,10 @@ export class AgUiWidgets extends HTMLElement {
       this.#left = null;
     }
     this.#say();
-    this.dispatchEvent(
-      new CustomEvent<WidgetsLoadedDetail>(WIDGETS_LOADED_EVENT, {
-        detail: { count: this.#cards.size, widgets: this.widgets },
-        bubbles: true,
-        composed: true,
-      }),
-    );
+    emit<WidgetsLoadedDetail>(this, WIDGETS_LOADED_EVENT, {
+      count: this.#cards.size,
+      widgets: this.widgets,
+    });
   }
 
   /** A card's own pin was kept by the server: unpinned, it leaves the pinned list. */
@@ -679,9 +688,7 @@ export class AgUiWidgets extends HTMLElement {
       return;
     }
     const detail = { id: element.getAttribute("widget-id"), ...change };
-    (this.#cardOf(element) === undefined ? this : element).dispatchEvent(
-      new CustomEvent(type, { detail, bubbles: true, composed: true }),
-    );
+    emit(this.#cardOf(element) === undefined ? this : element, type, detail);
   }
 
   #cardOf(element: AgUiWidget): Card | undefined {

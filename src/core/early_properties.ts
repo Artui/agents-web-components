@@ -1,11 +1,15 @@
 /** Hands an element back what a page set on it before its class was defined. */
 export interface EarlyProperties {
-  /** At the end of the constructor: put back what the class's own fields wrote their defaults over. */
+  /**
+   * At the end of the constructor: put back what the class's own fields wrote their defaults
+   * over. An element with no public field has nothing to put back.
+   */
   readonly putBack: () => void;
   /**
-   * At the first connect: give each value that hides a setter of the class to that setter. Not
-   * in the constructor, where an attribute a setter writes is not reported to the element. One
-   * the setter refuses is said in the console, so that the element still connects.
+   * First thing in every `connectedCallback`; only the first does anything. Sets each value again,
+   * so that one that hides a setter of the class reaches it. Not in the constructor, where an
+   * attribute a setter writes is not reported to the element. One the class refuses is said in the
+   * console, so that the element still connects.
    */
   readonly handOver: () => void;
 }
@@ -16,25 +20,20 @@ export interface EarlyProperties {
  * the first field of the class, ahead of the defaults of the others.
  */
 export function earlyProperties(element: HTMLElement): EarlyProperties {
+  const own = element as unknown as Record<string, unknown>;
   // The names only: what an element holds under a symbol is not the page's.
-  const early: Readonly<Record<string, unknown>> = Object.fromEntries(Object.entries(element));
+  const early = Object.entries(own);
   return {
     putBack: () => {
-      Object.assign(element, early);
+      for (const [name, value] of early) {
+        own[name] = value;
+      }
     },
     handOver: () => {
-      const own = element as unknown as Record<string, unknown>;
-      for (const name of Object.keys(early)) {
-        const accessor = accessorOf(element, name);
-        if (accessor === null) {
-          continue;
-        }
+      for (const [name] of early.splice(0)) {
         // As it stands now: the page may have set it again since the upgrade.
         const value = own[name];
-        Reflect.deleteProperty(own, name);
-        if (accessor.set === undefined) {
-          continue;
-        }
+        delete own[name];
         try {
           own[name] = value;
         } catch (error) {
@@ -43,19 +42,4 @@ export function earlyProperties(element: HTMLElement): EarlyProperties {
       }
     },
   };
-}
-
-/** The getter or setter `name` has on the classes of `element`, or `null` for a field or a method. */
-function accessorOf(element: HTMLElement, name: string): PropertyDescriptor | null {
-  for (
-    let owner: unknown = Object.getPrototypeOf(element);
-    owner !== null;
-    owner = Object.getPrototypeOf(owner)
-  ) {
-    const found = Object.getOwnPropertyDescriptor(owner, name);
-    if (found !== undefined) {
-      return found.get === undefined ? null : found;
-    }
-  }
-  return null;
 }

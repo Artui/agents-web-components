@@ -22,6 +22,7 @@ import {
   WIDGET_REFRESHED_EVENT,
   WIDGET_SHARED_EVENT,
 } from "../constants.js";
+import { earlyProperties } from "../core/early_properties.js";
 import type { MaybeAsync } from "../core/when_ready.js";
 import { type ClientTool, ClientToolRegistry } from "../tools/client_tool_registry.js";
 import type { ArgumentDisplays } from "../tools/parse_argument_displays.js";
@@ -63,6 +64,8 @@ import type {
 } from "./types.js";
 import {
   button,
+  emit,
+  hearOnPage,
   inTime,
   isOfMount,
   markFailed,
@@ -202,6 +205,8 @@ export class AgUiWidget extends HTMLElement {
     HEADER_BUTTONS,
   ];
 
+  /** What the page set before the class was defined. First, ahead of the defaults of the other fields. */
+  readonly #early = earlyProperties(this);
   /** Static request headers, sent with every request. */
   headers: Record<string, string> = {};
   /** Live request headers, read per request and laid over {@link headers} (a rotating token). */
@@ -258,6 +263,8 @@ export class AgUiWidget extends HTMLElement {
   #catalog: A2uiHostCatalog | null = null;
   #renderers: OperationsOptions["catalogs"] = this.#renderersOf(null);
   #connected = false;
+  /** Ends what is heard of the other widgets on the page. */
+  #onPage = new AbortController();
   #scheduled = false;
   #offering = false;
   /** Cancels everything the widget on screen, or on its way, asked for; aborted is superseded. */
@@ -363,6 +370,7 @@ export class AgUiWidget extends HTMLElement {
     // Not the whole root: a link in what the host drew on a question is the host's.
     interceptLinks(this.#surface, this, () => null);
     this.#clear();
+    this.#early.putBack();
   }
 
   /**
@@ -517,14 +525,21 @@ export class AgUiWidget extends HTMLElement {
   }
 
   connectedCallback(): void {
+    this.#early.handOver();
     if (this.#connected) {
       return;
     }
     this.#connected = true;
-    document.addEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
-    document.addEventListener(WIDGET_DELETED_EVENT, this.#deletedOnPage);
-    document.addEventListener(WIDGET_SHARED_EVENT, this.#sharedOnPage);
-    document.addEventListener(WIDGET_ACTED_EVENT, this.#actedOnPage);
+    this.#onPage = new AbortController();
+    hearOnPage(
+      {
+        [WIDGET_PINNED_EVENT]: this.#pinnedOnPage,
+        [WIDGET_DELETED_EVENT]: this.#deletedOnPage,
+        [WIDGET_SHARED_EVENT]: this.#sharedOnPage,
+        [WIDGET_ACTED_EVENT]: this.#actedOnPage,
+      },
+      this.#onPage.signal,
+    );
     this.#clock.start();
     this.#schedule();
   }
@@ -535,10 +550,7 @@ export class AgUiWidget extends HTMLElement {
       return;
     }
     this.#connected = false;
-    document.removeEventListener(WIDGET_PINNED_EVENT, this.#pinnedOnPage);
-    document.removeEventListener(WIDGET_DELETED_EVENT, this.#deletedOnPage);
-    document.removeEventListener(WIDGET_SHARED_EVENT, this.#sharedOnPage);
-    document.removeEventListener(WIDGET_ACTED_EVENT, this.#actedOnPage);
+    this.#onPage.abort();
     this.#clock.stop();
     this.#clear();
   }
@@ -1403,7 +1415,7 @@ export class AgUiWidget extends HTMLElement {
   }
 
   #emit<T>(type: string, detail: T): void {
-    this.dispatchEvent(new CustomEvent<T>(type, { detail, bubbles: true, composed: true }));
+    emit(this, type, detail);
   }
 
   #fail(during: WidgetErrorDetail["during"], status: number | null): void {

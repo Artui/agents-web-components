@@ -90,6 +90,21 @@ export function isOfMount(event: Event, url: string): boolean {
   return its !== null && resolved(its) === resolved(url);
 }
 
+/** Tell the page of `type`, from `element` up and out of any shadow root around it. */
+export function emit<T>(element: HTMLElement, type: string, detail: T): void {
+  element.dispatchEvent(new CustomEvent<T>(type, { detail, bubbles: true, composed: true }));
+}
+
+/** Hear events by their type wherever on the page they come from, until `signal` is aborted. */
+export function hearOnPage(
+  heard: Readonly<Record<string, (event: Event) => void>>,
+  signal: AbortSignal,
+): void {
+  for (const [type, hear] of Object.entries(heard)) {
+    document.addEventListener(type, hear, { signal });
+  }
+}
+
 /** An element whose class and style hook are `name`. */
 export function part<K extends keyof HTMLElementTagNameMap>(
   tag: K,

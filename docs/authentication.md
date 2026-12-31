@@ -207,9 +207,10 @@ function Assistant() {
 }
 ```
 
-A property set on an `<ag-ui-chat>` that is on the page before `defineChat()` has run is kept: the
-element takes it when it is defined, before its first request. A method is not there to call until
-then, and the other elements lose a property set that early, so set theirs once they are defined.
+A property set on an element that is on the page before its `defineX()` has run is kept, on
+`<ag-ui-chat>` and every other element of the package: the element takes it when it is defined,
+before its first request. One it would refuse then is named in the console, and the element goes on
+without it. A method is not there to call until the element is defined.
 
 Writing it as `<ag-ui-chat ref={...} />` in JSX and configuring in the ref callback mostly works —
 the catalog requests are held back one microtask precisely so a ref assigned in the same commit is

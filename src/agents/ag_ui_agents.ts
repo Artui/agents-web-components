@@ -8,6 +8,7 @@ import {
   OPEN_THREAD_EVENT,
 } from "../constants.js";
 import { type ClientConversationStore, SessionStorageStore } from "../core/conversation_store.js";
+import { earlyProperties } from "../core/early_properties.js";
 import type { OpenThreadDetail } from "../core/events/open_thread_detail.js";
 import { readFlag } from "../core/read_flag.js";
 import { RemoteConversationStore } from "../core/remote_conversation_store.js";
@@ -81,6 +82,8 @@ export class AgUiAgents extends HTMLElement {
     "data-inbox-transport",
   ];
 
+  /** What the page set before the class was defined. First, ahead of the defaults of the other fields. */
+  readonly #early = earlyProperties(this);
   /** Static request headers for the directory and inbox requests. */
   headers: Record<string, string> = {};
   /**
@@ -112,6 +115,11 @@ export class AgUiAgents extends HTMLElement {
   #watching: ThreadsWatch | null = null;
   /** The chat whose open-thread requests this provider answers. */
   #listeningOn: AgentsChat | null = null;
+
+  constructor() {
+    super();
+    this.#early.putBack();
+  }
 
   /** The directory as last listed. */
   get agents(): readonly AgentEntry[] {
@@ -184,6 +192,7 @@ export class AgUiAgents extends HTMLElement {
   }
 
   connectedCallback(): void {
+    this.#early.handOver();
     this.#started = true;
     this.#listen();
     void this.#listDirectory();

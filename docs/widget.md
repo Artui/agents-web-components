@@ -897,8 +897,9 @@ defineWidget();
 document.querySelector("ag-ui-widget").catalog = myCatalog;
 ```
 
-Set it in the same task as `defineWidget()`, or before you insert the element: a later change
-fetches the widget again. It throws on a catalog `registerA2ui` would refuse. Keep the renderers of
+Set it before `defineWidget()` or in the same task, or before you insert the element: a later change
+fetches the widget again. It throws on a catalog `registerA2ui` would refuse; one set before
+`defineWidget()` is named in the console instead. Keep the renderers of
 every `catalogId` a widget was saved under; one saved under another id draws a notice.
 
 ### Charts

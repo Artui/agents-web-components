@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { earlyProperties } from "../src/core/early_properties.js";
+import { testEarlyProperties } from "./helpers/early_properties_suite.js";
 
 let tags = 0;
 
@@ -12,7 +12,6 @@ function pending(): { readonly el: HTMLElement; readonly define: () => void } {
     readonly #early = earlyProperties(this);
     field: string | null = null;
     #kept = "default";
-    #connected = false;
 
     constructor() {
       super();
@@ -47,10 +46,7 @@ function pending(): { readonly el: HTMLElement; readonly define: () => void } {
     }
 
     connectedCallback(): void {
-      if (!this.#connected) {
-        this.#connected = true;
-        this.#early.handOver();
-      }
+      this.#early.handOver();
     }
   }
   return { el: document.createElement(tag), define: () => customElements.define(tag, Late) };
@@ -80,6 +76,19 @@ describe("earlyProperties", () => {
     expect(el).toHaveProperty("heard", "heard set early");
   });
 
+  it("gives a setter its value once, however often the element connects", () => {
+    const { el, define } = pending();
+    document.body.append(el);
+    Object.assign(el, { reflected: "set early" });
+    define();
+    el.setAttribute("reflected", "changed since");
+    const set = vi.spyOn(el as HTMLElement & { reflected: string }, "reflected", "set");
+    el.remove();
+    document.body.append(el);
+    expect(set).not.toHaveBeenCalled();
+    expect(el).toHaveProperty("reflected", "changed since");
+  });
+
   it("gives the setter the last value when the page sets it again before the connect", () => {
     const { el, define } = pending();
     Object.assign(el, { reflected: "first", field: "first" });
@@ -91,12 +100,16 @@ describe("earlyProperties", () => {
     expect(el).toHaveProperty("field", "second");
   });
 
-  it("drops a value over a property the class only reads", () => {
+  it("drops a value over a property the class only reads, and says so", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const { el, define } = pending();
     document.body.append(el);
     Object.assign(el, { heard: "written over" });
     define();
     expect(el).toHaveProperty("heard", "default");
+    expect(error.mock.calls).toEqual([
+      [`<${el.localName}>: "heard" could not be set`, expect.any(TypeError)],
+    ]);
   });
 
   it("leaves alone what is not a property of the class, and a method the page replaced", () => {
@@ -123,17 +136,4 @@ describe("earlyProperties", () => {
   });
 });
 
-describe("<ag-ui-chat> found on the page before its class was defined", () => {
-  it("sends the getHeaders() set on it", async () => {
-    const fetched = vi
-      .spyOn(globalThis, "fetch")
-      .mockImplementation(async () => Response.json({ tools: [] }));
-    const el = document.createElement("early-chat") as AgUiChat;
-    el.setAttribute("data-tools-url", "/agent/tools/");
-    document.body.append(el);
-    el.getHeaders = () => ({ "X-CSRFToken": "set early" });
-    customElements.define("early-chat", class extends AgUiChat {});
-    await vi.waitFor(() => expect(fetched).toHaveBeenCalled());
-    expect(new Headers(fetched.mock.calls[0]?.[1]?.headers).get("X-CSRFToken")).toBe("set early");
-  });
-});
+testEarlyProperties();

@@ -80,10 +80,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The last words that arrived are on screen.** A streaming answer was drawn one delta behind, and only its end caught
   it up, so an answer cut off by a lost connection, a stall or a Stop never showed the last delta it received, though the
-  stored conversation held it. Each delta is now drawn as it arrives. With `data-text-animation="word"`, an answer that
+  stored conversation held it. Reasoning was drawn the same way. Each delta of both is now drawn as it arrives. With `data-text-animation="word"`, an answer that
   came in one delta and was already on screen is not animated again when it ends.
 
-  Host opt-in: none. `onTextDelta` of `AgUiClientHandlers` is now given the text with the current delta, as it says.
+  Host opt-in: none. `onTextDelta` of `AgUiClientHandlers` is now given the text with the current delta, as it says, and
+  `onReasoningDelta` the reasoning with it.
 - **A connection that fails after the run ended leaves the run as it ended.** A connection dropped, or gone silent past
   `data-stall-seconds`, after `RUN_FINISHED` but before the response closed drew a failed bubble saying the answer was
   not finished, and `ag-ui-run-finished` said `failed`. After `RUN_ERROR` it drew a second bubble, and the event carried
@@ -91,14 +92,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Host opt-in: none.
 
-- **A property set on `<ag-ui-chat>` before `defineChat()` has run is kept.** `getHeaders`, `headers`, `strings`,
-  `confirmPredicate` and every other public field went back to its default when the element was defined, so a page that
-  set `getHeaders` first had its writes refused with a `403`. A property with a setter (`endpoint`, `credentials`,
-  `userKey`, `maxLength`, ...) never reached the element, and later assignments did not either. The element now takes
-  each of them when it is defined, before its first request.
+- **A property set on an element before its `defineX()` has run is kept**, on `<ag-ui-chat>` and on `<ag-ui-agents>`,
+  `<ag-ui-answer>`, `<ag-ui-inbox>`, `<ag-ui-threads>`, `<ag-ui-routines>`, `<ag-ui-skills>`, `<ag-ui-connectors>`,
+  `<ag-ui-widget>` and `<ag-ui-widgets>`. `getHeaders`, `headers`, `confirmPredicate` and every other public field went
+  back to its default when the element was defined, so a page that set `getHeaders` first had its writes refused with a
+  `403`. A property with a setter (`endpoint`, `maxLength`, the `chat` of a list, the `catalog` of a widget, ...) never
+  reached the element, and later assignments did not either. The element now takes each of them when it is defined, before
+  its first request. One it refuses, or only reads, is named in the console.
 
-  Host opt-in: none. A page that waited for `customElements.whenDefined("ag-ui-chat")` to set them can stop, and works
-  as before. The other elements still need it.
+  Host opt-in: none. A page that waited for `customElements.whenDefined()` to set them can stop, and works as before.
 - **The reader's place and the focus survive the capabilities document.** Its answer is applied by a remount, which put
   a reader back at the foot of the conversation and dropped the focus from anything but the composer.
 
