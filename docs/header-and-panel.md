@@ -152,6 +152,9 @@ one on screen with the drawer's own paths:
   one it shows Stop for, across every tool round, a Retry and a checkpoint continuation as well
   as a send. Reflected on the element as the `data-running` attribute, written by the element
   rather than by you, as `data-empty` is, so the chrome around the chat can style on it.
+- `asking` *(read-only)* — whether the chat is waiting for the person: an approval, a question or
+  a confirmation is open, the built-in card or your own renderer's. `running` stays true
+  meanwhile. Reflected as the `data-asking` attribute, written by the element.
 - `stop()` — stop the run in flight, as the Stop button and Esc do: the run ends with outcome
   `stopped`. Returns a `Promise<void>` that resolves once the run has settled, after its
   `ag-ui-run-finished` event, so `await chat.stop()` leaves the composer idle. A send that has not started its run yet, or a

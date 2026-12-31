@@ -222,3 +222,78 @@ describe("a confirmation open on a card", () => {
     expect(left.hasAttribute("data-asking")).toBe(false);
   });
 });
+
+describe("the element while a prompt is open", () => {
+  it("is asking from a question's opening to its answer, and running throughout", async () => {
+    const el = mountCalling("ask_user");
+    el.askUser = true;
+    expect(el.asking).toBe(false);
+    await send(el);
+    expect(el.asking).toBe(true);
+    expect(el.hasAttribute("data-asking")).toBe(true);
+    expect(el.running).toBe(true);
+
+    answerQuestion(el);
+    await flush();
+    expect(el.asking).toBe(false);
+    expect(el.hasAttribute("data-asking")).toBe(false);
+  });
+
+  it("is asking while a confirmation is open, and not after a Stop", async () => {
+    const el = mountCalling("wipe");
+    destructive(el);
+    await send(el);
+    expect(el.hasAttribute("data-asking")).toBe(true);
+
+    stop(el);
+    await flush();
+    expect(el.asking).toBe(false);
+    expect(el.hasAttribute("data-asking")).toBe(false);
+  });
+
+  it("stops asking at a handover", async () => {
+    const el = mountCalling("wipe", "alice");
+    destructive(el);
+    await send(el);
+    expect(el.hasAttribute("data-asking")).toBe(true);
+
+    el.setAttribute("user-key", "bob");
+    expect(el.hasAttribute("data-asking")).toBe(false);
+    await flush();
+    expect(el.asking).toBe(false);
+  });
+
+  it("is asking until the last of two approvals is answered", async () => {
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    let round = 0;
+    const handle = makeFakeAgent({
+      script: (emit) => {
+        emit.runStart();
+        round += 1;
+        if (round > 1) {
+          emit.runEnd();
+          return;
+        }
+        emit.toolCall("call-1", "publish", {});
+        emit.toolCall("call-2", "publish", {});
+        emit.interrupt([
+          { id: "int-1", reason: "tool_call", toolCallId: "call-1" },
+          { id: "int-2", reason: "tool_call", toolCallId: "call-2" },
+        ]);
+      },
+    });
+    el.agentFactory = () => handle.agent;
+    document.body.appendChild(el);
+    await send(el);
+    await vi.waitFor(() => expect(el.asking).toBe(true));
+
+    const approve = shadow(el).querySelectorAll<HTMLButtonElement>(".approval-btn--approve");
+    expect(approve).toHaveLength(2);
+    approve[0]?.click();
+    await flush();
+    expect(el.hasAttribute("data-asking")).toBe(true);
+    approve[1]?.click();
+    await vi.waitFor(() => expect(el.hasAttribute("data-asking")).toBe(false));
+  });
+});

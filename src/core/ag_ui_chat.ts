@@ -1186,6 +1186,7 @@ export class AgUiChat extends HTMLElement {
   // the Send⇄Stop button: `agent.isRunning` is false between frontend-tool
   // rounds, but the user must still be able to stop there.
   #running = false;
+  #asking = false;
   /** Who called {@link stop} and waits for the run to settle; resolved by `#setRunning`. */
   #stopWaiters: (() => void)[] = [];
   /** The capabilities document, read once per URL and kept across remounts. */
@@ -1380,6 +1381,10 @@ export class AgUiChat extends HTMLElement {
       messages: this.#messages,
       emptyWrap: this.#emptyWrap,
       changed: () => this.#syncMakeRoutine(),
+      asking: (asking) => {
+        this.#asking = asking;
+        this.toggleAttribute("data-asking", asking);
+      },
       strings: () => this.#strings,
       allowImages: () => this.allowImages,
       resolveTool: (name) => this.#tools.resolve(name),
@@ -3928,6 +3933,15 @@ export class AgUiChat extends HTMLElement {
    */
   get running(): boolean {
     return this.#running;
+  }
+
+  /**
+   * Whether the chat is waiting for the person: an approval, a question or a
+   * confirmation is open. {@link running} stays true meanwhile, since the run
+   * goes on once it is answered. Reflected as `data-asking` on the element.
+   */
+  get asking(): boolean {
+    return this.#asking;
   }
 
   /**

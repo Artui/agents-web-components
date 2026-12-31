@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The chat says when it is waiting for the person.** `asking` is true, and `data-asking` is on the element, while an
+  approval, a question or a confirmation is open. `running` and `data-running` stay on meanwhile, as before.
+
+  Host opt-in: none. To mark the wait in your own page, style on `ag-ui-chat[data-asking]`.
+
 ## [0.84.0] — 2026-12-31
 
 ### Added

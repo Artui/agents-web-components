@@ -69,6 +69,8 @@ export interface TranscriptHost {
   readonly toolGroupDisplay: () => ToolGroupDisplayMode;
   /** Told after every change to what the list holds, which is when the empty state is re-read. */
   readonly changed: () => void;
+  /** Told whether any approval, question or confirmation is open, whenever that is read again. */
+  readonly asking: (asking: boolean) => void;
   /** The note under every finished answer (`data-answer-note`), or `null` for none. */
   readonly answerNote: () => string | null;
   /** The element's `renderMessageFooter`, asked per finished answer; `null` draws nothing. */
@@ -161,6 +163,7 @@ export class Transcript {
       group: () => this.ensureGroup(),
       strings: host.strings,
       grew: () => this.follow(),
+      asking: host.asking,
     });
     // A link in an answer or a drawn surface is offered to the host; one elsewhere (a footer, a card) is not.
     interceptLinks(host.messages, host.element, (anchor) => {

@@ -25,6 +25,8 @@ export interface PendingDotsHost {
   readonly strings: () => UiStrings;
   /** Told once the dots or their line were added, which grows the list. */
   readonly grew: () => void;
+  /** Told whether any prompt is open, each time one opens or closes and when the run is over. */
+  readonly asking: (asking: boolean) => void;
 }
 
 /**
@@ -74,6 +76,7 @@ export class PendingDots {
   stop(): void {
     this.#live = false;
     this.#asking.clear();
+    this.#host.asking(false);
     this.#release();
     clearTimeout(this.#untilQuiet);
     this.#hide();
@@ -113,6 +116,7 @@ export class PendingDots {
       this.#asking.delete(callId);
       this.heard();
     }
+    this.#host.asking(this.#asking.size > 0);
     this.#update();
   }
 
