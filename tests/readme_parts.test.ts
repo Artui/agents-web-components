@@ -53,6 +53,8 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "collapse-button",
     "more-button",
   ],
+  // waiting_mark waitingMark(control, name, …) — a collapsed chat that waits for the person.
+  waiting_mark: ["launcher-waiting", "sheet-strip-waiting"],
   // mark_payload markPayload(body, formatted) — a region's own part, then its state.
   mark_payload: [
     "tool-card-args-formatted",
@@ -194,6 +196,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "tool-card",
     "tool-card-pending",
     "tool-card-deferred",
+    "tool-card-held",
     "tool-card-done",
     "tool-card-error",
     "tool-card-declined",
@@ -201,6 +204,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "tool-card-status",
     "tool-card-status-pending",
     "tool-card-status-deferred",
+    "tool-card-status-held",
     "tool-card-status-done",
     "tool-card-status-error",
     "tool-card-status-declined",
@@ -313,7 +317,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * which is the point. `helper` counts the templates that reach one through the
  * inbox's `made()` or the thread list's `make()`.
  */
-const RUNTIME_ASSEMBLED = { template: 34, variable: 10, helper: 3 };
+const RUNTIME_ASSEMBLED = { template: 34, variable: 11, helper: 3 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

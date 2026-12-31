@@ -605,8 +605,8 @@ describe("a decline of an approval the server no longer waits for, with no run r
 
     expect(chat.server.posts.slice(1).map((body) => body["resume"])).toEqual([taken.resumeSent]);
     // The old card stays as the record of the answer, with nothing left to press.
-    expect(approve(chat.el, "delete_invoice")?.disabled).toBe(true);
-    expect(decline(chat.el, "delete_invoice")?.disabled).toBe(true);
+    expect(approve(chat.el, "delete_invoice")).toBeNull();
+    expect(decline(chat.el, "delete_invoice")).toBeNull();
     expect(card(chat.el, "delete_invoice")).toBe("declined");
   });
 

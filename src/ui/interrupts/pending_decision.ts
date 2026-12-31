@@ -14,9 +14,16 @@ export class PendingDecision {
   // Aborting this dismisses (declines) an open confirmation card when the run
   // is cancelled while the card awaits a decision. One controller per wait.
   #controller: AbortController | null = null;
+  #abandoned = false;
+
+  /** Whether the last wait opened was abandoned; a new one starts it over. */
+  get abandoned(): boolean {
+    return this.#abandoned;
+  }
 
   /** Start waiting on a person; aborting the returned signal abandons the wait. */
   open(): AbortSignal {
+    this.#abandoned = false;
     this.#controller = new AbortController();
     return this.#controller.signal;
   }
@@ -28,6 +35,9 @@ export class PendingDecision {
 
   /** Abandon whatever wait is open, resolving it as declined. A no-op when none is. */
   abort(): void {
-    this.#controller?.abort();
+    if (this.#controller !== null) {
+      this.#abandoned = true;
+      this.#controller.abort();
+    }
   }
 }

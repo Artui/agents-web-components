@@ -46,6 +46,7 @@ interface Step {
 /**
  * The attributes the row is drawn from: each card's `data-status`, its
  * `data-asking` while a question or a confirmation is open on it, its
+ * `data-held` while its approval waits for the run's others, its
  * `data-stopping` while a stopped run waits for it, its
  * `data-has-result` once a result with text arrived, `data-decision` or
  * `data-answered-by` once the card records who let the call through, and the
@@ -56,6 +57,7 @@ interface Step {
 const WATCHED_ATTRIBUTES: readonly string[] = [
   "data-status",
   "data-asking",
+  "data-held",
   "data-stopping",
   "data-has-result",
   "data-decision",
@@ -431,6 +433,8 @@ export class ToolStepGroup {
     // its status at running, so it is read off its own flag.
     const asking = steps.filter((step) => step.element.hasAttribute("data-asking")).length;
     const waiting = deferred + asking;
+    // Approved, and held until an approval in another group is answered: nothing works here either.
+    const held = open.length > 0 && open.every((step) => step.element.hasAttribute("data-held"));
     const total = steps.length;
 
     // Opens for a deferred step only. An approval renders inside its card, which
@@ -451,7 +455,7 @@ export class ToolStepGroup {
     }
 
     let state: GroupState = "done";
-    if (waiting > 0) {
+    if (waiting > 0 || held) {
       state = "waiting";
     } else if (open.length > 0) {
       state = "running";
@@ -485,6 +489,8 @@ export class ToolStepGroup {
     let named: Element | null = null;
     if (waiting > 0) {
       notes.push(fillUiString(strings.toolGroupWaiting, { count: waiting }));
+    } else if (held) {
+      notes.push(strings.toolHeld);
     } else if (delegating !== null) {
       named = delegating;
       notes.push(this.#delegationNote(delegating));

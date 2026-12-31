@@ -434,7 +434,7 @@ describe.each(LOOKING)("a run that waits for an approval, under $by", (way) => {
     await settle();
 
     expect(el.running).toBe(false);
-    expect(emailButton(el)?.disabled).toBe(true);
+    expect(emailButton(el)).toBeNull();
     expect(ends.map(({ outcome }) => outcome)).toEqual(["stopped"]);
     expect(names(calls)).toEqual(["add_note", "delete_invoice"]);
   });

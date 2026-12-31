@@ -255,7 +255,8 @@ describe("the approval card's arguments under approveWithEdits", () => {
     const host = document.createElement("div");
     // The card reads focus off its root, a shadow root in the chat.
     const root = host.attachShadow({ mode: "open" });
-    document.body.append(host);
+    // Alone on the page: happy-dom throws on a root's activeElement while another root has focus.
+    document.body.replaceChildren(host);
     const answer = requestApproval(root, request, { onEdit, formatPayload, ...options, ...seam });
     const find = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector) as T;
     return { root, answer, onEdit, find, redraw: (display: PayloadDisplay) => redraw(display) };

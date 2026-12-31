@@ -48,6 +48,14 @@ export const APPROVAL_STYLES: string = `
   justify-content: flex-end;
 }
 
+/* The decision, at the end of the card where the buttons were. */
+.approval-decision {
+  color: var(--_muted);
+  font-size: 0.85em;
+  font-style: italic;
+  text-align: end;
+}
+
 /* The approval form, under approveWithEdits with an argument projection: the
    call read as a labelled list, the two ways to edit it, and a field per
    argument. A field stacks its label over its control, which the column

@@ -33,7 +33,10 @@ export const SCENARIOS = [
     since: "0.1.0",
     summary:
       "Where the panel lives: floating, sidebar, page, embedded and the three undocumented placements, with resize, maximize and the host's own move. Narrow the panel to watch the header move its optional controls into the More menu (0.11.0). On a narrow screen the phone shape can be a bottom sheet (0.33.0).",
-    prompts: [["Send a turn", "echo hello"]],
+    prompts: [
+      ["Send a turn", "echo hello"],
+      ["An open question", "ask me something"],
+    ],
   },
   {
     slug: "collapse",
@@ -41,8 +44,8 @@ export const SCENARIOS = [
     title: "Collapse, launcher and bar",
     since: "0.1.0",
     summary:
-      "What a collapsed panel becomes: the round launcher, a bottom bar, or nothing behind the host's own button, plus the unread badge. Since 0.37.0 the host can move focus into the composer on every open (data-autofocus) or once (focusComposer()).",
-    prompts: [],
+      "What a collapsed panel becomes: the round launcher, a bottom bar, or nothing behind the host's own button, plus the unread badge. Since 0.37.0 the host can move focus into the composer on every open (data-autofocus) or once (focusComposer()). While a question or an approval is open, the collapsed chat says that it waits for you (0.85.0).",
+    prompts: [["An open question", "ask me something"]],
   },
   {
     slug: "greeting",
@@ -62,7 +65,10 @@ export const SCENARIOS = [
     since: "0.1.0",
     summary:
       "The five themes in light, dark and auto, density, the brand-accent recipe and the tokens a host sets on the element.",
-    prompts: [["A turn with tools", "delegate this"]],
+    prompts: [
+      ["A turn with tools", "delegate this"],
+      ["Three approvals", "import three rows"],
+    ],
     attrs: {
       // The full-panel views, to see their bar beside the header's buttons.
       "data-skill-editor-url": "/skills/editor/",
@@ -91,7 +97,10 @@ export const SCENARIOS = [
     since: "0.1.0",
     summary:
       "Every label comes from one string table. Swap it for German, and read the table back through chat.uiStrings (0.5.0).",
-    prompts: [["Fail a tool", "break something"]],
+    prompts: [
+      ["Fail a tool", "break something"],
+      ["Three approvals", "import three rows"],
+    ],
   },
   {
     slug: "host-content",
@@ -277,6 +286,7 @@ export const SCENARIOS = [
       "The five tool display modes, the step group a run's calls fold into, a failed tool, a call with nothing to open, records drawn as a readable list with View raw, a server tool's list result drawn as rows titled by the catalog's result roles (0.34.0), and the status parts a host styles. Press Stop while the eight-second page tool runs: it cannot be interrupted, so the button says Stopping and the card that it is finishing its last step (0.84.0). A call that hangs says Still working under its card after 30 seconds (0.84.0).",
     prompts: [
       ["A group of approvals", "import three rows"],
+      ["An open question", "ask me something"],
       ["A failing tool", "break something"],
       ["Nothing to open", "ping"],
       ["Readable arguments", "look up an invoice"],

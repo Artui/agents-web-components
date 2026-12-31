@@ -95,9 +95,11 @@ describe("a tool card restored from a reload mid-approval (real browser)", () =>
     input.value = "delete user 7";
     part(first, ".send").click();
     await settle();
-    // The control: at the open confirmation the card really is spinning, so the
-    // assertion below is about the restore and not about a rule that never
-    // applied to this card.
+    // The control: with nothing asked the card really spins, so the assertion
+    // below is about the restore and not about a rule that never applied to
+    // this card. While the confirmation is open it waits, and is still.
+    expect(getComputedStyle(part(first, ".tool-call-icon")).animationName).toBe("none");
+    part(first, ".tool-call").removeAttribute("data-asking");
     expect(getComputedStyle(part(first, ".tool-call-icon")).animationName).toBe("ag-ui-tool-spin");
 
     const reloaded = memoryStore();

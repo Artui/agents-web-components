@@ -187,12 +187,13 @@ const INTERNAL_ATTRIBUTES = new Set([
   // Which menu over the composer last named its active row there, read as one closes.
   "aria-controls",
   // Read by a step group off the nodes it holds: a card's status, whether a
-  // question or confirmation is open on it or a stopped run waits for it,
+  // question or confirmation is open on it, its approval waits for the others or a stopped run waits for it,
   // whether it has arguments or a result to show, the record of who let it through, the group's own
   // disclosure state, and the name, task, answerable question and stop a
   // sub-agent panel stamps on itself; the panel reads its own phase and stop back.
   "data-status",
   "data-asking",
+  "data-held",
   "data-stopping",
   "data-has-args",
   "data-has-result",

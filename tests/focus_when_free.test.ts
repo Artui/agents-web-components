@@ -57,6 +57,19 @@ describe("focusWhenFree", () => {
     expect(focus).toHaveBeenCalledOnce();
   });
 
+  it("takes focus from an approval that was answered, not from one still open", () => {
+    const approval = card();
+    approval.className = "approval";
+    approval.focus();
+    const next = card();
+    focusWhenFree(next);
+    expect(document.activeElement).toBe(approval);
+
+    approval.setAttribute("data-resolved", "approved");
+    focusWhenFree(next);
+    expect(document.activeElement).toBe(next);
+  });
+
   it("leaves focus with whatever else holds it", () => {
     const button = document.body.appendChild(document.createElement("button"));
     button.focus();

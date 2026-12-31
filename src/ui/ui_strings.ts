@@ -56,6 +56,11 @@ export interface UiStrings extends ConnectorsStrings {
    * order the two parts as its language needs.
    */
   expandUnread: string;
+  /**
+   * The words beside the still mark on the collapsed chat while it waits for the person: seen on
+   * the bottom bar and the sheet's strip, and read by a screen reader there and on the launcher.
+   */
+  chatWaiting: string;
   /** Built-in header theme toggle (light ⇄ dark). */
   toggleTheme: string;
 
@@ -255,8 +260,10 @@ export interface UiStrings extends ConnectorsStrings {
   // ── Tool-call card ──────────────────────────────────────────────────────────
   /** Status pill while the call runs. */
   toolRunning: string;
-  /** Status pill on a gated call the run deferred, waiting on a person. */
+  /** Status pill on a call waiting on a person: a gated one, or one with a question or a confirmation open. */
   toolDeferred: string;
+  /** Status pill on an approved call, and its row's note, while other approvals of the same run are open. */
+  toolHeld: string;
   /** Status pill on success. */
   toolDone: string;
   /** Status pill on error. */
@@ -872,6 +879,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   maximize: "Maximize",
   restore: "Restore",
   expandUnread: "Expand — {count} unread",
+  chatWaiting: "Waiting for you",
   toggleTheme: "Toggle theme",
   copyCode: "Copy",
   copied: "Copied",
@@ -975,6 +983,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
 
   toolRunning: "running…",
   toolDeferred: "waiting for you",
+  toolHeld: "waiting for the others",
   toolDone: "✓ done",
   toolError: "⚠ error",
   toolDeclined: "⊘ declined",

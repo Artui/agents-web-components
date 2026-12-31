@@ -296,6 +296,16 @@ export const COLLAPSE_STYLES: string = `
   animation: ag-ui-dock-running 1.2s ease-in-out infinite;
 }
 
+/* Waiting for the person goes on being a run, and nothing moves: the still mark
+   and its words, in the launcher's module, stand for both, after the badge. */
+:host([data-collapsed-to="bar"][data-asking]) .launcher::after {
+  content: none;
+}
+
+:host([data-collapsed-to="bar"][data-asking]) .launcher .waiting {
+  order: 1;
+}
+
 @keyframes ag-ui-dock-running {
   50% {
     opacity: 0.35;
