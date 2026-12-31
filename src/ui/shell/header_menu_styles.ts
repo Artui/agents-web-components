@@ -16,7 +16,7 @@ export const HEADER_MENU_STYLES: string = `
   border-radius: 8px;
   background: var(--_bg);
   color: var(--_fg);
-  box-shadow: 0 6px 24px rgb(0 0 0 / 16%);
+  box-shadow: var(--_shadow-set, var(--_frame-shadow));
 }
 
 /* The display above beats the user-agent rule for the hidden attribute. */

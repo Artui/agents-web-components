@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **An ellipsis is three dots in every default string**: `...`, never the single character. It was
+  mixed, so routines said `Deleting…` where widgets said `Deleting...`.
+
+  Host opt-in: none. A test or a script that matches a default string by its text, such as
+  `Ask anything…` or `running…`, matches it with three dots now.
+- **The header's menu, the `/` and `@` menus and the list of checkpoints follow the shadow tokens.**
+  Each had a shadow of its own. They now cast the frame's, `--ag-ui-frame-shadow` under
+  `--ag-ui-shadow`, which is deeper in the dark scheme. The dim behind the history drawer is a token,
+  `--ag-ui-drawer-backdrop`, and looks as before.
+
+  Host opt-in: none. A host that sets `--ag-ui-shadow` sees it on these too, `none` included.
+- **A 500 and a send that reached no server say so in words.** The bubble showed
+  `HTTP 500: Internal Server Error`, or a whole error page, and `Failed to fetch`,
+  `NetworkError when attempting to fetch resource.` or `Load failed` by browser. It reads *The server
+  ran into a problem. Try again in a moment.* (`runErrorServer`) and *Could not reach the server.
+  Check your connection and try again.* (`runErrorUnreachable`). A 500 whose JSON body has a `code`,
+  or an `error`, `detail` or `message` string, shows what it showed, as does every other failure.
+  A request with no answer now carries `code: "unreachable"` in `RunErrorDetail`, with the browser's
+  words still its `message`.
+
+  Host opt-in: none. Translate the two strings if you translate the others. A `formatRunError` or an
+  `ag-ui-run-finished` listener that took a missing `code` for a lost connection reads `unreachable`.
+
 ## [0.85.0] — 2026-12-31
 
 ### Added

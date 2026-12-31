@@ -1294,7 +1294,7 @@ describe("<ag-ui-connectors>", () => {
       expect(q(el, ".connector-reason").textContent).toBe("Resolves to a private address.");
       tests.set("4", A.unreachableTest);
       byText(el, "Test again").click();
-      expect(q(el, ".connector-notice").textContent).toBe("Asking the server for its tools…");
+      expect(q(el, ".connector-notice").textContent).toBe("Asking the server for its tools...");
       await flush();
       expect(q(el, ".connector-notice").textContent).toBe(
         "The server did not list its tools. Test again later.",

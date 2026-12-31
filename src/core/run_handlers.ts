@@ -165,6 +165,27 @@ function errorDetail(message: string, runError: RunErrorInfo | undefined): RunEr
   };
 }
 
+/**
+ * Whether a 500's `message` says what failed: it is other than `@ag-ui/client`'s status and
+ * body, or that body is a JSON object with words for it.
+ */
+function saysWhatFailed(message: string): boolean {
+  const prefix = "HTTP 500:";
+  if (!message.startsWith(prefix)) {
+    return true;
+  }
+  try {
+    const body: unknown = JSON.parse(message.slice(prefix.length));
+    return (
+      typeof body === "object" &&
+      body !== null &&
+      ["error", "detail", "message"].some((key) => typeof Reflect.get(body, key) === "string")
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** An empty ledger, for a conversation nothing has run in yet. */
 function emptyLedger(): RunLedger {
   return {
@@ -669,17 +690,19 @@ export class RunHandlers {
   }
 
   /**
-   * The failed bubble's words: a known `RUN_ERROR` code's string, the generic
-   * string for an unknown code, and the server's own message for an over-long
-   * identifier (it names the field and the limit), for a `RUN_ERROR` with no
-   * code (a server that never promised a code) and for a thrown error.
+   * The failed bubble's words: a known code's string, the generic string for an
+   * unknown one, a string for a 500 that says nothing of what failed, and else
+   * the message, as for an over-long identifier, which names the field and limit.
    */
   #errorText(message: string, runError: RunErrorInfo | undefined): string {
     const code = runError?.code;
+    const strings = this.#host.strings();
+    if (code === undefined && runError?.status === 500 && !saysWhatFailed(message)) {
+      return strings.runErrorServer;
+    }
     if (code === undefined || code === IDENTIFIER_TOO_LONG) {
       return message;
     }
-    const strings = this.#host.strings();
     switch (code) {
       case "timed_out":
         return strings.runErrorTimedOut;
@@ -687,6 +710,8 @@ export class RunHandlers {
         return strings.runErrorInterrupted;
       case "stalled":
         return strings.runErrorStalled;
+      case "unreachable":
+        return strings.runErrorUnreachable;
       default:
         return strings.runErrorFailed;
     }

@@ -344,7 +344,7 @@ row under it.
 **`ag-ui-run-finished`** tells a host why. On a failed run its detail carries
 `error: { message, code?, status? }` (typed `RunErrorDetail`), with each key present only when the
 failure carried it: `code` is the `RUN_ERROR` event's code, the JSON `code` of a run `POST` the
-server refused, or `stalled` when the run's stream sent no event for `data-stall-seconds`, and `status` is that refused `POST`'s HTTP status. `message` is the failure's own
+server refused, `stalled` when the run's stream sent no event for `data-stall-seconds`, or `unreachable` when a request got no answer from the server, and `status` is that refused `POST`'s HTTP status. `message` is the failure's own
 words, not the string the bubble shows. So a host can tell a refused sign-in from a timeout and
 show its own prompt:
 

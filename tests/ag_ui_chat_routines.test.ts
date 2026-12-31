@@ -1041,7 +1041,7 @@ describe("the routines view in <ag-ui-chat>", () => {
       const el = await listed();
       deleteOf(el, 0).click();
       q<HTMLButtonElement>(el, "[part~='routine-delete-agree']").click();
-      expect(all(el, "[part~='routine-delete-status']")).toEqual(["Deleting…"]);
+      expect(all(el, "[part~='routine-delete-status']")).toEqual(["Deleting..."]);
       expect(q(el, "[part~='routine-delete-agree']").getAttribute("aria-disabled")).toBe("true");
       q<HTMLButtonElement>(el, "[part~='routine-delete-agree']").click();
       q<HTMLButtonElement>(el, "[part~='routine-delete-cancel']").click();

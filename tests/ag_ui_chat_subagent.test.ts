@@ -2,7 +2,7 @@
  * A delegated sub-agent's progress, hung off the card that delegated.
  *
  * A run that hands work to a sub-agent used to read as a stall: the parent's
- * `delegate_task` card sat at "running…" for the child's whole duration with
+ * `delegate_task` card sat at "running..." for the child's whole duration with
  * nothing on screen, however many tools the child called. The server now
  * narrates that on the AG-UI `CUSTOM` carrier, and this is the consumer.
  *

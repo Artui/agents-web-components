@@ -30,7 +30,7 @@ describe("ThoughtsBlock", () => {
     const block = new ThoughtsBlock();
     expect(block.element.getAttribute("part")).toBe("thoughts");
     expect(block.element.hasAttribute("data-streaming")).toBe(true);
-    expect(label(block)).toBe("Assistant is thinking…");
+    expect(label(block)).toBe("Assistant is thinking...");
     expect(toggle(block)).toBeNull();
     expect(body(block)?.hidden).toBe(true);
   });
@@ -146,7 +146,7 @@ describe("ThoughtsBlock", () => {
     block.begin();
     block.begin();
     expect(block.element.hasAttribute("data-streaming")).toBe(true);
-    expect(label(block)).toBe("Assistant is thinking…");
+    expect(label(block)).toBe("Assistant is thinking...");
     time.at(13_000);
     block.settle();
     expect(label(block)).toBe("Thought for 5s");

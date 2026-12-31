@@ -22,6 +22,7 @@ import { type MentionRef, messageMentions } from "./mention.js";
 import type { SendMessageOptions } from "./send_message_options.js";
 import { StalledStreamError } from "./stalled_stream_error.js";
 import type { ToolOutcome } from "./tool_outcome.js";
+import { UnreachableServerError } from "./unreachable_server_error.js";
 import { type UserTurn, userTurn } from "./user_turn.js";
 import { answerUnansweredCalls, toolCallIds } from "./utils.js";
 
@@ -286,8 +287,9 @@ export interface AgUiClientHandlers {
    * The run failed. `runError` is present when the failure was a `RUN_ERROR`
    * event, carrying its `code` if the server sent one, and when a run POST was
    * refused (non-2xx), carrying its `status` and a JSON body's string `code`;
-   * `message` is then the body's `error` when that is a string. Any other thrown
-   * error (a dropped stream) passes only the message.
+   * `message` is then the body's `error` when that is a string. A stream that
+   * stalled has the code `stalled`, and a request with no answer `unreachable`.
+   * Any other thrown error (a dropped stream) passes only the message.
    */
   onError(message: string, runError?: RunErrorInfo): void;
   /**
@@ -910,6 +912,8 @@ export class AgUiClient {
         };
         if (error instanceof StalledStreamError) {
           this.#handlers.onError(message, { code: "stalled" });
+        } else if (error instanceof UnreachableServerError) {
+          this.#handlers.onError(message, { code: "unreachable" });
         } else if (refusal === null && status === null) {
           this.#handlers.onError(message);
         } else {

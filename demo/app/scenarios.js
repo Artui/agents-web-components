@@ -251,7 +251,7 @@ export const SCENARIOS = [
     title: "Failures, stops and usage",
     since: "0.2.0",
     summary:
-      "A failed run's bubble by RUN_ERROR code (0.2.0), a refused POST (0.2.1), a run the server cancels ending as a stop (0.2.1), a run whose stream goes quiet ending as stalled under data-stall-seconds, the opt-in token-usage line (0.2.0), and the run-finished error with a host's own words from formatRunError.",
+      "A failed run's bubble by RUN_ERROR code (0.2.0), a refused POST (0.2.1), a run the server cancels ending as a stop (0.2.1), a run whose stream goes quiet ending as stalled under data-stall-seconds, the opt-in token-usage line (0.2.0), and the run-finished error with a host's own words from formatRunError. A 500 that says nothing of what failed, and a send that gets no answer, are worded by the chat (0.86.0).",
     prompts: [
       ["Time out", "time out"],
       ["Interrupted", "interrupted"],
@@ -259,6 +259,8 @@ export const SCENARIOS = [
       ["Id too long", "too long"],
       ["Refused POST", "refuse"],
       ["Signed out", "signed out"],
+      ["Server error", "server error"],
+      ["No answer", "no answer"],
       ["Server cancels", "cancel"],
       ["Goes quiet", "go quiet"],
       ["Usage line", "echo hello"],

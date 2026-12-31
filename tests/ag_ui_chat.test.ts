@@ -3210,7 +3210,7 @@ describe("AgUiChat — answer group", () => {
       releases[0]?.();
       await flush();
       expect(thoughts?.hasAttribute("data-streaming")).toBe(true);
-      expect(label()).toBe("Assistant is thinking…");
+      expect(label()).toBe("Assistant is thinking...");
       releases[1]?.();
       await flush();
       expect(thoughts?.hasAttribute("data-streaming")).toBe(false);

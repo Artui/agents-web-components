@@ -139,7 +139,7 @@ describe("a deferred tool card (real browser)", () => {
 
   it("draws no spinner while nothing is running", () => {
     // The pending card spins; a deferred one is waiting on a person, and a
-    // spinner is the visual half of the "running…" claim.
+    // spinner is the visual half of the "running..." claim.
     const el = mount();
     const card = deferredCard(el, "Design sync");
     const icon = part(card, ".tool-call-icon");

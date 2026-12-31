@@ -148,7 +148,9 @@ first, so each stays an override point. The tokens the themes add:
   `--ag-ui-leading`, `--ag-ui-serif`.
 - **Frame:** `--ag-ui-frame-radius`, `--ag-ui-frame-shadow`. These are what a theme sets for the
   frame; `--ag-ui-panel-radius` and `--ag-ui-shadow` stay the final say, and are what a docked
-  placement squares or flattens.
+  placement squares or flattens. The header's *More* menu, the `/` and `@` menus and the list of
+  checkpoints cast the same shadow, in every placement, so `--ag-ui-shadow: none` flattens them too;
+  their border stays.
 - **Charts:** `--ag-ui-chart-1` to `--ag-ui-chart-6`. A host's value beats the theme's.
 - **Status marks:** `--ag-ui-ico-check`, `--ag-ui-ico-error`, `--ag-ui-ico-declined`, mask images
   drawn in the state's colour, and `--ag-ui-ico-chevron`, the step group's disclosure chevron.
@@ -696,6 +698,9 @@ are not in the Tab order, are styled as `::part(drawer-group-label)`, and take
 their text from the `threadsToday`, `threadsPreviousWeek` and `threadsOlder`
 strings. Every drawer has them: the slide-over, the bar's popover and the popover
 beside your own button.
+
+`--ag-ui-drawer-backdrop` is the colour that dims the chat behind the list, `rgba(20, 20, 50, 0.32)`
+unset, in either scheme. An embedded chat dims nothing.
 
 ## Reserving the space your own chrome occupies
 

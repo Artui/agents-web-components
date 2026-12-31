@@ -977,6 +977,17 @@ async function handleAgent(res, body, host) {
   const prompt = lastUserText(messages);
   const mentions = messages.findLast((message) => message.role === "user")?.metadata?.mentions;
 
+  // A server that fails with nothing to say for itself, and one that hangs up unanswered.
+  if (/\bserver error\b/i.test(prompt)) {
+    res.writeHead(500, { "Content-Type": "text/html" });
+    res.end("<!doctype html><title>Server Error (500)</title><h1>Server Error (500)</h1>");
+    return;
+  }
+  if (/\bno answer\b/i.test(prompt)) {
+    res.destroy();
+    return;
+  }
+
   // A run POST refused as a lapsed session is, with a 403 and no code.
   if (/\bsigned out\b/i.test(prompt)) {
     res.writeHead(403, { "Content-Type": "application/json" });

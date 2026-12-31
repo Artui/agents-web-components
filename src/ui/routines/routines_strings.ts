@@ -101,7 +101,7 @@ export const DEFAULT_ROUTINES_STRINGS: RoutinesStrings = {
   routineDeleteKept: "The conversations it started are kept.",
   routineDeletePrompt: "Delete {name}?",
   routineDeleted: "Deleted {name}",
-  routineDeleting: "Deleting…",
+  routineDeleting: "Deleting...",
   routineLastAt: "{state}, {time}",
   routineLastCancelled: "Cancelled",
   routineLastFailed: "Failed",

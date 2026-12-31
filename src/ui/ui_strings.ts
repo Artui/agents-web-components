@@ -116,6 +116,10 @@ export interface UiStrings extends ConnectorsStrings {
   runErrorInterrupted: string;
   /** A failed run's bubble when its stream sent no event for `data-stall-seconds`: the code `stalled`. */
   runErrorStalled: string;
+  /** A failed run's bubble when the run `POST` got a 500 that says nothing of what failed. */
+  runErrorServer: string;
+  /** A failed run's bubble when a request got no answer from the server: the code `unreachable`. */
+  runErrorUnreachable: string;
   /** The offer on an `identifier_too_long` failure, which starts a new conversation. */
   runErrorNewChat: string;
   /** The usage line under a finished turn. Tokens: `{input}`, `{output}`. */
@@ -906,7 +910,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   announceAwaitingAnswer: "A question is waiting for your answer",
   announceStopped: "Response stopped",
   announceFailed: "The response failed",
-  thinking: "Assistant is thinking…",
+  thinking: "Assistant is thinking...",
   stillWorking: "Still working",
   thoughts: "Thoughts",
   thoughtFor: "Thought for {seconds}s",
@@ -918,6 +922,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   runErrorTimedOut: "The response took too long and was stopped.",
   runErrorInterrupted: "The response was interrupted before it finished.",
   runErrorStalled: "The response stopped arriving.",
+  runErrorServer: "The server ran into a problem. Try again in a moment.",
+  runErrorUnreachable: "Could not reach the server. Check your connection and try again.",
   runErrorNewChat: "Start a new conversation",
   usageBoth: "{input} in · {output} out tokens",
   usageInput: "{input} in tokens",
@@ -927,7 +933,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   declinedAction: "User declined the action.",
   confirmCheckFailed:
     "Not run: the check that decides whether this action needs the user's confirmation failed.",
-  navigating: "Navigating…",
+  navigating: "Navigating...",
   historyReplaced:
     "The server replaced this conversation's history. Reload to see the updated transcript.",
   chartUndrawable: "A chart could not be drawn from the data sent, so it was removed.",
@@ -963,7 +969,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   mentionsFailed: "The search failed. Keep typing to try again.",
 
   message: "Message",
-  inputPlaceholder: "Ask anything…",
+  inputPlaceholder: "Ask anything...",
   send: "Send",
   stop: "Stop",
   stopping: "Stopping",
@@ -972,7 +978,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   attachFiles: "Attach files",
   recordVoice: "Record voice",
   stopRecording: "Stop recording",
-  transcribing: "Transcribing…",
+  transcribing: "Transcribing...",
   transcriptionFailed: "Transcription failed",
   recordingLimit: "Stopped at the {n}-minute limit — transcribing what was recorded.",
   placeShared: "The agent is told you are on {label}",
@@ -986,7 +992,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   referenceData: "Data only",
   referenceRemove: "Stop asking about {title}",
 
-  toolRunning: "running…",
+  toolRunning: "running...",
   toolDeferred: "waiting for you",
   toolHeld: "waiting for the others",
   toolDone: "✓ done",
@@ -1015,7 +1021,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   toolGroupDeclined: "{count} declined",
   toolStepRepeat: "({n})",
 
-  subAgentWorking: "Working…",
+  subAgentWorking: "Working...",
   subAgentDelegatedTo: "Delegated to {agent}",
   subAgentFinished: "{agent} finished",
   subAgentCancelled: "{agent} was cancelled",
@@ -1066,8 +1072,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   deny: "Deny",
 
   askUserAction: "Question",
-  otherOption: "Other…",
-  answerPlaceholder: "Type your answer…",
+  otherOption: "Other...",
+  answerPlaceholder: "Type your answer...",
   submit: "Submit",
 
   chats: "Chats",
@@ -1188,7 +1194,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   routineDelete: "Delete",
   routineDeletePrompt: "Delete {name}?",
   routineDeleteKept: "The conversations it started are kept.",
-  routineDeleting: "Deleting…",
+  routineDeleting: "Deleting...",
   routineDeleteFailed: "The routine could not be deleted.",
   routineDeleted: "Deleted {name}",
   routineBadge: "Run by the routine {name}",

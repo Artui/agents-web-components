@@ -23,7 +23,7 @@ export const DEFAULT_CONNECTORS_STRINGS: ConnectorsStrings = {
   connectorTurnOff: "Turn off",
   connectorRemove: "Remove",
   connectorTestAgain: "Test again",
-  connectorTesting: "Asking the server for its tools…",
+  connectorTesting: "Asking the server for its tools...",
   connectorStartFrom: "Start from",
   connectorCustom: "Custom server",
   connectorPresetHint: "Presets are the servers this app suggests.",
