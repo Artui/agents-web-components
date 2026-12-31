@@ -14,14 +14,15 @@ import type { ComposerAttachmentsHost } from "./composer_attachments.js";
  * the one module its chunk starts from, so the tray, the built-in multipart
  * handler and the drop and paste routes into it arrive together. It mounts the
  * tray, reveals the paperclip, and wires the shell under `signal`. The caller
- * has checked that `handler` or `url` is set.
+ * has checked that `handler` or `url` is set. `changed` redraws what the owner
+ * shows, and returns how many files are not yet uploaded.
  */
 export function uploadTray(
   host: ComposerAttachmentsHost,
   handler: UploadHandler | null,
   url: string | null,
   signal: AbortSignal,
-  changed: () => void,
+  changed: () => number,
 ): AttachmentTray {
   const element = host.element;
   const accept = element.getAttribute("data-attachment-accept") ?? "";
@@ -35,10 +36,7 @@ export function uploadTray(
     // driving its own composer could otherwise not tell a settled upload from
     // one still in flight, which is the state sendMessage() has to be called
     // with knowledge of.
-    onChange: () => {
-      changed();
-      dispatch(element, tray);
-    },
+    onChange: () => dispatch(element, tray, changed()),
   });
   // Ahead of the line that speaks of the files in it.
   host.slot.prepend(tray.element);
@@ -217,10 +215,10 @@ function enablePaste(
 }
 
 /** Tell the host what the tray now holds — see {@link ATTACHMENT_EVENT}. */
-function dispatch(element: HTMLElement, tray: AttachmentTray): void {
+function dispatch(element: HTMLElement, tray: AttachmentTray, pending: number): void {
   element.dispatchEvent(
     new CustomEvent<AttachmentsDetail>(ATTACHMENT_EVENT, {
-      detail: { attachments: tray.readyRefs(), pending: tray.pendingCount() },
+      detail: { attachments: tray.readyRefs(), pending },
       bubbles: true,
       composed: true,
     }),

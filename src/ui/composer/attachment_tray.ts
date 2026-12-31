@@ -93,8 +93,11 @@ export class AttachmentTray {
     this.#upload(item, file);
   }
 
-  /** Hold a file that is uploaded already: one of a turn that was not sent. */
+  /** Hold a file that is uploaded already, unless a chip does: one of a turn that was not sent. */
   restore(ref: AttachmentRef): void {
+    if (this.#items.some((held) => held.ref?.id === ref.id)) {
+      return;
+    }
     const item = trayItem(ref);
     item.status = ATTACHMENT_STATUS.READY;
     item.ref = ref;
@@ -147,8 +150,17 @@ export class AttachmentTray {
 
   /** Drop every chip, aborting any in-flight upload. */
   clear(): void {
+    const held = !this.isEmpty();
     this.dispose();
     this.#render();
+    if (held) {
+      this.report();
+    }
+  }
+
+  /** Fire `onChange` for what the tray holds now. */
+  report(): void {
+    this.#config.onChange?.();
   }
 
   /**

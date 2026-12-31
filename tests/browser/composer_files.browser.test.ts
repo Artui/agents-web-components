@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
@@ -122,6 +123,71 @@ describe("the lines over the composer", () => {
     el.newChat();
     expect(one(".attachment-note").hidden).toBe(true);
     expect(getComputedStyle(one(".attachment-note")).display).toBe("none");
+  });
+});
+
+describe("a tray of many files", () => {
+  /** Eight failed files, with one ready and one uploading, under a queued message and the line. */
+  async function crowded(width: number) {
+    const chat = await composing(width);
+    for (let index = 0; index < 6; index += 1) {
+      chat.el.attachFile(new File(["x"], `bad figures ${index}.csv`));
+    }
+    await expect.poll(() => chat.root.querySelectorAll(".attachment-chip--error").length).toBe(8);
+    return chat;
+  }
+
+  /** Whether `element` is inside the tray's box, with room for a focus ring around it. */
+  function inside(element: Element, tray: HTMLElement, room: number): boolean {
+    const outer = tray.getBoundingClientRect();
+    const { top, bottom, left, right } = element.getBoundingClientRect();
+    return (
+      top >= outer.top + room &&
+      bottom <= outer.bottom - room &&
+      left >= outer.left + room &&
+      right <= outer.right - room
+    );
+  }
+
+  it.each([240, 375])("leaves the composer and some transcript at %dpx", async (width) => {
+    const { box, one } = await crowded(width);
+    const chat = box(".chat");
+    for (const selector of [".input-row", ".send"]) {
+      expect(box(selector).bottom).toBeLessThanOrEqual(chat.bottom);
+      expect(box(selector).height).toBeGreaterThan(20);
+    }
+    expect(box(".messages").height).toBeGreaterThan(100);
+    const tray = one(".attachment-tray");
+    expect(tray.scrollHeight).toBeGreaterThan(tray.clientHeight);
+    expect(tray.scrollWidth).toBe(tray.clientWidth);
+  });
+
+  it.each([240, 375])("reaches its last file by scrolling at %dpx", async (width) => {
+    const { one, root } = await crowded(width);
+    const tray = one(".attachment-tray");
+    const last = [...root.querySelectorAll(".attachment-tray .attachment-chip")].at(-1) as Element;
+    expect(inside(last, tray, 0)).toBe(false);
+    tray.scrollTop = tray.scrollHeight;
+    expect(inside(last, tray, 0)).toBe(true);
+  });
+
+  it.each([240, 375])("brings each button the focus reaches into it at %dpx", async (width) => {
+    const { one, root } = await crowded(width);
+    const tray = one(".attachment-tray");
+    const buttons = [...tray.querySelectorAll("button")];
+    buttons[0]?.focus();
+    for (const [index, button] of buttons.entries()) {
+      if (index > 0) {
+        await userEvent.tab();
+      }
+      expect(root.activeElement).toBe(button);
+      expect([index, inside(button, tray, 3)]).toEqual([index, true]);
+    }
+    for (const [index, button] of [...buttons.entries()].reverse().slice(1)) {
+      await userEvent.tab({ shift: true });
+      expect(root.activeElement).toBe(button);
+      expect([index, inside(button, tray, 3)]).toEqual([index, true]);
+    }
   });
 });
 
