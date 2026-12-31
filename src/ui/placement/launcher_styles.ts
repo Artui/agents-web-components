@@ -114,9 +114,13 @@ export const LAUNCHER_STYLES: string = `
   display: none;
 }
 
+/* Whole, where the title beside it gives way: the words say what a press is for. A
+   translation wider than the bar is still cut, clear of the icon and its gap. */
 :host([data-asking]) .waiting {
   position: static;
+  flex: none;
   min-width: 14px;
+  max-width: calc(100% - 26px);
 }
 
 :host([data-asking]) .waiting-words {

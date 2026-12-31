@@ -140,15 +140,29 @@ describe.each(EACH)("the %s of a chat that waits for the person", (_name, place)
     expect(mark.backgroundColor).toBe(getComputedStyle(probe).backgroundColor);
     probe.remove();
 
-    const box = find(el, `${control} .waiting-words`).getBoundingClientRect();
+    const text = find(el, `${control} .waiting-words`);
+    const box = text.getBoundingClientRect();
     if (words) {
       const within = find(el, control).getBoundingClientRect();
-      expect(box.width).toBeGreaterThan(60);
+      // Whole beside a title too long for the bar, which is what gives way.
+      expect(text.scrollWidth).toBe(text.clientWidth);
+      const title = find(el, `${control} :is(.rail-label, .sheet-strip-label)`);
+      expect(title.clientWidth).toBeGreaterThan(0);
       expect(box.left).toBeGreaterThanOrEqual(within.left);
       expect(box.right).toBeLessThanOrEqual(within.right);
     } else {
       expect([box.width, box.height]).toEqual([14, 14]);
     }
+  });
+
+  it("keeps words of any length within its control", async () => {
+    const el = await collapsed(place);
+    const text = find(el, `${place.control} .waiting-words`);
+    text.textContent = "Waiting for you ".repeat(20);
+    const box = text.getBoundingClientRect();
+    const within = find(el, place.control).getBoundingClientRect();
+    expect(box.right).toBeLessThanOrEqual(within.right + (place.words ? 0 : 2));
+    expect(box.left).toBeGreaterThanOrEqual(within.left);
   });
 
   it("describes its control by the words while it waits, and not before or after", async () => {
