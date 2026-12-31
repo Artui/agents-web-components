@@ -364,7 +364,7 @@ export const MESSAGE_STYLES: string = `
 }
 
 /* -- A failed run's bubble: its icon, then its words, side by side. The icon
-   sits on the first line of the words and keeps its size when they wrap. */
+   is centred on the first line of the words and keeps its size when they wrap. */
 .message--failed {
   display: flex;
   align-items: flex-start;
@@ -375,10 +375,24 @@ export const MESSAGE_STYLES: string = `
   display: none;
 }
 
+/* Aligned on the first baseline, which counts the top margin of whatever the
+   words start with, so the words stay where that margin puts them. */
+.message-failed-icon,
+.message-failed-text {
+  align-self: baseline;
+}
+
 .message-failed-icon {
   display: inline-flex;
+  align-items: center;
   flex: none;
   color: var(--_danger-text);
+}
+
+/* An empty line in the words' font and line height: it gives the icon's box
+   their baseline and centres the drawing on that line, at any size of either. */
+.message-failed-icon::before {
+  content: "\\200b";
 }
 
 .message-failed-icon[hidden] {

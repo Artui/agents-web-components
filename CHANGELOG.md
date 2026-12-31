@@ -181,6 +181,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   left the popover unshifted, so a badge near a viewport edge drew it past that edge, until the window was resized.
 
   Host opt-in: none.
+- **The mark of a failed run sits level with the first line of its words.** It sat about 8px above it, beside the empty
+  space over the first paragraph. The mark moved down and the words did not. Its box is now one line tall, so the mark
+  stays centred in a larger host font, line height or `--ag-ui-glyph-size`.
+
+  Host opt-in: none. A host that pushed the mark down with a margin of its own on `::part(message-failed-icon)` should
+  drop it.
 
 ## [0.85.0] — 2026-12-31
 
