@@ -62,9 +62,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   A reload in the same tab, or a switch of thread and back, brings *Continue* back either way, if the history still ends
   at that turn. For this the chat keeps the last round's results in `sessionStorage`: a server's store was never sent
-  them. They go when any run starts, on Stop, with the thread, and when `user-key` changes. In another tab or on
+  them. They go when any run starts, on Stop, with the thread, and when `user-key` changes. In another tab (unless duplicated from this one) or on
   another device, and with `data-threads-cache="false"`, there is no *Continue* after a reload, and with a server's
-  store the last round's calls come back as not finished. **A conversation store of your own** has it once it adds the
+  store the last round's calls come back as not finished. **A conversation store of your own** that extends
+  `SessionStorageStore` or `MemoryStore` inherits `saveContinue`, so it keeps the last round's tool results in the
+  browser with nothing added. If yours changes what `saveMessages` keeps, to redact or encrypt it, override
+  `saveContinue` too; an empty method turns it off. A store that only implements the interface has it once it adds the
   optional `loadContinue(threadId)` and `saveContinue(threadId, record)`, and forgets the record in `clear(threadId)`;
   without them it works as before. The new type is `ContinueRecord`:
   [Continue after a reload](https://artui.github.io/agents-web-components/concepts/#continue-after-a-reload).

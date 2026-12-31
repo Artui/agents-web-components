@@ -264,7 +264,8 @@ action refused that way wait too.
   then does what it does for any busy thread: it joins the run and queues the message.
 - **The chat is running meanwhile**, with its dots and a Stop button, so a second message waits in the
   queue. Stop and Escape end the wait at once and send nothing more: the message stays in the thread
-  unanswered, as after a Stop before an answer's first word, and goes with the next one.
+  unanswered, as after a Stop before an answer's first word, and goes with the next one until you
+  leave the thread, when it is read from the server.
 - **A refusal that names another run**, at once or during the wait, joins that run as above. Any other
   failure is the error it always was, with its Retry.
 - **Leaving keeps the words.** After a thread switch, New chat, `reload()` or a move in the page, a
@@ -386,15 +387,19 @@ offered.
 
 It is not offered:
 
-- in another tab or on another device, and not with `data-threads-cache="false"` (`cacheMessages:
-  false`), where nothing of the conversation is kept in the browser. With a server's store the last
-  round's calls come back there as not finished, and the agent may make them again;
+- in another tab or on another device, though a duplicated tab gets a copy of this tab's storage and
+  offers it too, and not with `data-threads-cache="false"` (`cacheMessages: false`), where nothing of
+  the conversation is kept in the browser. With a server's store the last round's calls come back
+  there as not finished, and the agent may make them again;
 - while the thread's run is still going or waits on an approval, or while the server cannot say so;
 - over a store of your own without the optional `loadContinue(threadId)` and
   `saveContinue(threadId, record)`. To have it, keep the `ContinueRecord` you are given for the thread,
   forget it when `record` is `null` and in `clear(threadId)`, and return it from `loadContinue`. It holds
-  tool results, so keep it only where you may keep the messages. A store that extends or wraps
-  `SessionStorageStore`, and `MemoryStore`, need nothing if the calls reach them.
+  tool results, so keep it only where you may keep the messages. A store that extends
+  `SessionStorageStore` or `MemoryStore` inherits `saveContinue`, so it keeps the last round's tool
+  results in the browser with nothing added. If yours changes what `saveMessages` keeps, to redact or
+  encrypt it, override `saveContinue` too; an empty method turns it off. A store that wraps one of
+  the two has it where it passes the calls on.
 
 A host that drives `AgUiClient` itself is told through the optional `onRoundLimit(limit)` handler,
 before `onSettled()`, and goes on with `resume()`. When that run fails, it calls
