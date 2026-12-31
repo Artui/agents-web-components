@@ -1,9 +1,14 @@
-import { ICON_PLUS } from "../../constants.js";
+import { ICON_PLUS, ROUTINES_CHANGE_EVENT } from "../../constants.js";
+import type {
+  RoutinesChange,
+  RoutinesChangeDetail,
+} from "../../core/events/routines_change_detail.js";
+import { ListReads } from "../../core/list_reads.js";
 import { PollClock, type PollWait } from "../../core/poll_clock.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { nearestLocale } from "../nearest_locale.js";
 import { headerButton } from "../shell/header_button.js";
-import type { PanelView } from "../shell/panel_view.js";
+import type { PanelScreen, PanelView } from "../shell/panel_view.js";
 import { editorButton } from "../skill_editor/editor_button.js";
 import { footerEnd } from "../skill_editor/footer_end.js";
 import { buildRoutineForm } from "./build_routine_form.js";
@@ -13,9 +18,11 @@ import type {
   GrantableTool,
   Routine,
   RoutineDraft,
+  RoutineList,
   RoutineRun,
   RoutinesClient,
   RoutinesRefusal,
+  RoutinesResult,
 } from "./routines_client.js";
 import type { RoutinesStrings } from "./routines_strings.js";
 import { scheduleInWords } from "./schedule_in_words.js";
@@ -49,6 +56,9 @@ export interface RoutinesViewHost {
  * host has a string for its code. A
  * generation number drops any answer that lands after the view was reset or
  * reopened, so a slow list for one principal never paints for the next.
+ *
+ * Each write the server kept is told to the page as {@link ROUTINES_CHANGE_EVENT}
+ * from the panel, so it is heard on whichever element owns the view.
  */
 export class RoutinesView {
   readonly #host: RoutinesViewHost;
@@ -76,6 +86,14 @@ export class RoutinesView {
   #client: RoutinesClient | null = null;
   /** Whether the list arrived, so a redraw never paints an empty list over one in flight or a failure. */
   #loaded = false;
+  /** Whether the list is to be read once the person is back on it. */
+  #owed = false;
+  /** Whether the first list opens a new routine's form, filled from the conversation. */
+  #seeding = false;
+  readonly #reads = new ListReads<RoutinesResult<RoutineList>>(
+    () => (this.#client as RoutinesClient).list(),
+    (answer) => this.#take(answer),
+  );
 
   constructor(host: RoutinesViewHost) {
     this.#host = host;
@@ -93,29 +111,41 @@ export class RoutinesView {
   }
 
   /** The conversation the host reads may have changed: redraw the list if it shows, so its offer follows. */
-  refresh(): void {
+  redraw(): void {
     if (this.#screen === "list" && this.#loaded) {
-      this.#drawList();
+      this.#drawList(true);
     }
+  }
+
+  /**
+   * Read the list again and draw it in place. A read that fails leaves the list on screen as it
+   * is. An open form stays, and the list is read on the way back to it: that settles at once.
+   */
+  refresh(): Promise<void> {
+    if (this.#screen === "list") {
+      return this.#reads.read();
+    }
+    this.#owed = this.#screen === "edit";
+    return Promise.resolve();
   }
 
   /** Open on the list, loaded fresh through `client`. */
   open(client: RoutinesClient): void {
     this.#begin(client);
-    void this.#loadList(false);
+    void this.#reads.read();
   }
 
   /** Open on a new routine's form, its prompt and name taken from the conversation. */
   openFromConversation(client: RoutinesClient): void {
     this.#begin(client);
-    void this.#loadList(true);
+    this.#seeding = true;
+    void this.#reads.read();
   }
 
   /** Step back: from the form to the list, from the list to the conversation. */
   back(): void {
     if (this.#screen === "edit") {
-      this.#screen = "list";
-      this.#drawList();
+      this.#showList();
       return;
     }
     this.#host.onClose();
@@ -124,6 +154,9 @@ export class RoutinesView {
   /** Forget everything the view held and stop any answer in flight. */
   reset(): void {
     this.#generation += 1;
+    this.#reads.drop();
+    this.#owed = false;
+    this.#seeding = false;
     this.#stopPolling();
     this.#asked = false;
     this.#routines = [];
@@ -146,46 +179,80 @@ export class RoutinesView {
     this.#screen = "list";
   }
 
-  async #loadList(fromConversation: boolean): Promise<void> {
+  /** The list's newest answer. With a form open it is only kept, for the way back. */
+  #take(answer: RoutinesResult<RoutineList>): void {
+    if (!answer.ok) {
+      this.#owed = this.#screen === "edit";
+      if (!this.#loaded) {
+        this.#drawUnavailable();
+      }
+      return;
+    }
+    const first = !this.#loaded;
+    this.#routines = answer.value.routines;
+    this.#grantable = answer.value.grantable;
+    this.#canDelete = answer.value.canDelete;
+    this.#loaded = true;
+    // A routine deleted elsewhere is asked after no more.
+    this.#last = new Map([...this.#last].filter(([id]) => this.#listed(id) !== undefined));
+    const seed = this.#seeding ? this.#host.fromConversation() : null;
+    this.#seeding = false;
+    if (seed !== null) {
+      this.#edit(null, seed);
+    } else if (this.#screen === "list") {
+      this.#drawList(!first);
+    }
     const generation = this.#generation;
     const client = this.#client as RoutinesClient;
-    const result = await client.list();
-    if (generation !== this.#generation) {
-      return;
-    }
-    if (!result.ok) {
-      const strings = this.#host.strings();
-      const line = partElement("p", "skill-editor-unavailable", "routine-unavailable");
-      line.setAttribute("role", "alert");
-      line.textContent = strings.routinesUnavailable;
-      this.#host.view.show({ title: strings.routines, body: [line] });
-      return;
-    }
-    this.#routines = result.value.routines;
-    this.#grantable = result.value.grantable;
-    this.#canDelete = result.value.canDelete;
-    this.#loaded = true;
-    const seed = fromConversation ? this.#host.fromConversation() : null;
-    if (seed === null) {
-      this.#drawList();
-    } else {
-      this.#edit(null, seed);
-    }
-    for (const routine of this.#routines) {
-      void client.runs(routine.id).then((runs) => {
-        if (generation !== this.#generation || !runs.ok) {
-          return;
+    for (const { id } of this.#routines) {
+      void client.runs(id).then((runs) => {
+        if (generation === this.#generation && runs.ok) {
+          this.#heard(id, runs.value);
+          this.#startPolling();
         }
-        this.#last.set(routine.id, runs.value[0] ?? null);
-        this.#redrawRow(routine.id);
-        this.#startPolling();
       });
     }
   }
 
-  #drawList(): void {
+  #listed(id: string): Routine | undefined {
+    return this.#routines.find((each) => each.id === id);
+  }
+
+  /** The list in a form's place, read again if a refresh came while the form was open. */
+  #showList(): void {
+    this.#screen = "list";
+    this.#drawList();
+    if (this.#owed) {
+      this.#owed = false;
+      void this.#reads.read();
+    }
+  }
+
+  /** Tell the page of a write that the server kept, whatever the view shows by now. */
+  #tell(id: string, change: RoutinesChange): void {
+    this.#host.view.element.dispatchEvent(
+      new CustomEvent<RoutinesChangeDetail>(ROUTINES_CHANGE_EVENT, {
+        detail: { id, change },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  #drawUnavailable(): void {
     const strings = this.#host.strings();
-    const refocus = this.#questionFocused();
+    const line = partElement("p", "skill-editor-unavailable", "routine-unavailable");
+    line.setAttribute("role", "alert");
+    line.textContent = strings.routinesUnavailable;
+    this.#host.view.show({ title: strings.routines, body: [line] });
+  }
+
+  /** Draw the list: as a new screen, or `again`, in place of an older drawing of it. */
+  #drawList(again = false): void {
+    const strings = this.#host.strings();
+    const { view } = this.#host;
+    const show = (screen: PanelScreen): void => (again ? view.redraw(screen) : view.show(screen));
+    const refocus = !again && this.#questionFocused();
     const add = headerButton("new-routine", strings.newRoutine, ICON_PLUS);
     add.addEventListener("click", () => this.#edit(null, null));
     this.#add = add;
@@ -204,14 +271,14 @@ export class RoutinesView {
       const text = document.createElement("p");
       text.textContent = strings.noRoutinesBody;
       wrap.append(heading, text);
-      this.#host.view.show({ title: strings.routines, actions: [add], body: [wrap], footer });
+      show({ title: strings.routines, actions: [add], body: [wrap], footer });
       return;
     }
     const rows = partElement("div", "skill-rows", "routine-rows");
     for (const routine of this.#routines) {
       rows.append(this.#row(routine));
     }
-    this.#host.view.show({
+    show({
       title: strings.routines,
       sub: String(this.#routines.length),
       actions: [add],
@@ -226,15 +293,11 @@ export class RoutinesView {
   /** Draw one row again in place, so an answer about it leaves the others, and focus, alone. */
   #redrawRow(id: string): void {
     const drawn = this.#rows.get(id);
-    const routine = this.#routines.find((each) => each.id === id);
+    const routine = this.#listed(id);
     if (this.#screen !== "list" || drawn === undefined || routine === undefined) {
       return;
     }
-    const refocus = this.#questionFocused();
-    drawn.replaceWith(this.#row(routine));
-    if (refocus) {
-      this.#focusQuestion();
-    }
+    this.#host.view.keepFocus(() => drawn.replaceWith(this.#row(routine)));
   }
 
   #focusQuestion(): void {
@@ -262,6 +325,7 @@ export class RoutinesView {
       : "skill-row routine-row skill-row--off";
     row.setAttribute("part", routine.enabled ? "routine-row" : "routine-row routine-row-paused");
     row.dataset["routineId"] = routine.id;
+    row.dataset["row"] = routine.id;
     const open = partElement("button", "skill-row-open", "routine-row-button");
     open.type = "button";
     const name = partElement(
@@ -433,9 +497,16 @@ export class RoutinesView {
     this.#sending.add(routine.id);
     this.#redrawRow(routine.id);
     const result = await client.delete(routine.id);
-    if (generation !== this.#generation) {
-      return;
+    if (generation === this.#generation) {
+      this.#deleted(routine, result);
     }
+    if (result.ok) {
+      this.#tell(routine.id, "deleted");
+    }
+  }
+
+  /** What became of a delete, on the list if it shows. */
+  #deleted(routine: Routine, result: RoutinesResult<true>): void {
     this.#sending.delete(routine.id);
     this.#asking = null;
     const strings = this.#host.strings();
@@ -450,6 +521,7 @@ export class RoutinesView {
     this.#routines = this.#routines.filter((each) => each.id !== routine.id);
     this.#last.delete(routine.id);
     this.#refused.delete(routine.id);
+    this.#reads.written();
     if (this.#screen !== "list") {
       return;
     }
@@ -528,35 +600,39 @@ export class RoutinesView {
   ): Promise<void> {
     const client = this.#client as RoutinesClient;
     const generation = this.#generation;
-    const result =
-      routine === null ? await client.create(draft) : await client.update(routine.id, draft);
-    if (generation !== this.#generation) {
-      return;
-    }
+    const result = await (routine === null
+      ? client.create(draft)
+      : client.update(routine.id, draft));
+    const here = generation === this.#generation;
     if (!result.ok) {
-      refused(result);
+      if (here) {
+        refused(result);
+      }
       return;
     }
-    this.#landed(result.value, this.#host.strings().routineSaved);
+    if (here) {
+      this.#landed(result.value, this.#host.strings().routineSaved);
+    }
+    this.#tell(result.value.id, routine === null ? "created" : "edited");
   }
 
   async #setEnabled(routine: Routine, enabled: boolean): Promise<void> {
     const client = this.#client as RoutinesClient;
     const generation = this.#generation;
     const result = await client.setEnabled(routine.id, enabled);
-    if (generation !== this.#generation) {
-      return;
-    }
+    const here = generation === this.#generation;
     const strings = this.#host.strings();
     if (!result.ok) {
-      this.#host.view.announce(refusalInWords(result, strings, strings.routineSaveFailed));
+      if (here) {
+        this.#host.view.announce(refusalInWords(result, strings, strings.routineSaveFailed));
+      }
       return;
     }
-    this.#landed(
-      result.value,
-      enabled ? strings.routineResumedStatus : strings.routinePausedStatus,
-      false,
-    );
+    if (here) {
+      const said = enabled ? strings.routineResumedStatus : strings.routinePausedStatus;
+      this.#landed(result.value, said, false);
+    }
+    this.#tell(routine.id, enabled ? "resumed" : "paused");
   }
 
   async #runNow(routine: Routine): Promise<void> {
@@ -644,23 +720,8 @@ export class RoutinesView {
     await Promise.all(
       pending.map(async (id) => {
         const runs = await client.runs(id);
-        const was = this.#last.get(id);
-        // A routine deleted while it was asked is no longer in the map.
-        if (generation !== this.#generation || !runs.ok || !was) {
-          return;
-        }
-        // Run now's firing by its thread: a first answer may not list it yet.
-        const now =
-          was.threadId === null
-            ? runs.value[0]
-            : runs.value.find((run) => run.threadId === was.threadId);
-        if (now !== undefined) {
-          this.#last.set(id, now);
-          this.#redrawRow(id);
-          // Only a pending row is asked after, so a settled answer is the end of its run.
-          if (now.state !== "pending") {
-            this.#settled(id, now);
-          }
+        if (generation === this.#generation && runs.ok) {
+          this.#heard(id, runs.value);
         }
       }),
     );
@@ -673,11 +734,31 @@ export class RoutinesView {
     }
   }
 
+  /** A routine's firings, newest first: the row takes the one running, or else the last. */
+  #heard(id: string, runs: readonly RoutineRun[]): void {
+    const routine = this.#listed(id);
+    // Deleted while it was asked.
+    if (routine === undefined) {
+      return;
+    }
+    const was = this.#last.get(id);
+    const running = was?.state === "pending" ? was : null;
+    // Run now's firing by its thread: a first answer may not list it yet.
+    const now =
+      running === null || running.threadId === null
+        ? runs[0]
+        : runs.find((run) => run.threadId === running.threadId);
+    const last = now ?? running;
+    this.#last.set(id, last);
+    this.#redrawRow(id);
+    if (running !== null && last !== null && last.state !== "pending") {
+      this.#settled(routine, last);
+    }
+  }
+
   /** Say how a firing Run now started ended, in the status line that said it was running. */
-  #settled(id: string, run: RoutineRun): void {
+  #settled(routine: Routine, run: RoutineRun): void {
     const strings = this.#host.strings();
-    // A run is kept only for a routine in the list, so the lookup always finds it.
-    const routine = this.#routines.find((each) => each.id === id) as Routine;
     const state = stateInWords(routine, run, strings);
     this.#host.view.announce(fillUiString(strings.routineSettled, { name: routine.name, state }));
   }
@@ -688,11 +769,9 @@ export class RoutinesView {
     this.#routines = known
       ? this.#routines.map((routine) => (routine.id === saved.id ? saved : routine))
       : [saved, ...this.#routines];
-    if (leaveForm) {
-      this.#screen = "list";
-    }
-    if (this.#screen === "list") {
-      this.#drawList();
+    this.#reads.written();
+    if (leaveForm || this.#screen === "list") {
+      this.#showList();
     }
     this.#host.view.announce(fillUiString(template, { name: saved.name }));
   }

@@ -45,7 +45,11 @@ interface Manifest {
 }
 
 /** Names the root also exports, because a host on one entry needs them without the root. */
-const SHARED: readonly string[] = ["OPEN_EDITOR_EVENT"];
+const SHARED: readonly string[] = [
+  "OPEN_EDITOR_EVENT",
+  "ROUTINES_CHANGE_EVENT",
+  "SKILLS_CHANGE_EVENT",
+];
 
 const MANIFEST = JSON.parse(readFileSync("package.json", "utf8")) as Manifest;
 
@@ -67,6 +71,13 @@ describe("the package entries", () => {
       { editor: "skills", fromConversation: false },
     ];
     expect(same).toHaveLength(4);
+  });
+
+  it("hands each editor's change event name to its entry, and to the root for the chat's own panel", () => {
+    expect(routines.ROUTINES_CHANGE_EVENT).toBe("ag-ui-routines-change");
+    expect(index.ROUTINES_CHANGE_EVENT).toBe(routines.ROUTINES_CHANGE_EVENT);
+    expect(skills.SKILLS_CHANGE_EVENT).toBe("ag-ui-skills-change");
+    expect(index.SKILLS_CHANGE_EVENT).toBe(skills.SKILLS_CHANGE_EVENT);
   });
 
   it("hands the widget-saved event name to the entry that fires it, and the widget entry", () => {
@@ -500,6 +511,7 @@ describe("the package entries", () => {
     expect(Object.keys(routines).sort()).toEqual([
       "AgUiRoutines",
       "OPEN_EDITOR_EVENT",
+      "ROUTINES_CHANGE_EVENT",
       "ROUTINES_OPEN_THREAD_EVENT",
       "ROUTINES_TAG",
       "defineRoutines",
@@ -507,6 +519,7 @@ describe("the package entries", () => {
     expect(Object.keys(skills).sort()).toEqual([
       "AgUiSkills",
       "OPEN_EDITOR_EVENT",
+      "SKILLS_CHANGE_EVENT",
       "SKILLS_TAG",
       "SKILL_DRAFT_EVENT",
       "defineSkills",

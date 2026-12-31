@@ -977,6 +977,12 @@ export const SKILLS_TAG = "ag-ui-skills";
 export const SKILL_DRAFT_EVENT = "ag-ui-skill-draft";
 
 /**
+ * A person's write in the stored-skill editor was kept by the server. Fired by
+ * `<ag-ui-skills>`, and by a chat for its own panel. `detail` is {@link SkillsChangeDetail}.
+ */
+export const SKILLS_CHANGE_EVENT = "ag-ui-skills-change";
+
+/**
  * A routine's last result was picked in `<ag-ui-routines>`, to open the thread
  * it ran in. `detail` is {@link EditorOpenThreadDetail}.
  *
@@ -986,6 +992,12 @@ export const SKILL_DRAFT_EVENT = "ag-ui-skill-draft";
  * neither, the event is all.
  */
 export const ROUTINES_OPEN_THREAD_EVENT = "ag-ui-routines-open-thread";
+
+/**
+ * A person's write in the routines view was kept by the server. Fired by
+ * `<ag-ui-routines>`, and by a chat for its own panel. `detail` is {@link RoutinesChangeDetail}.
+ */
+export const ROUTINES_CHANGE_EVENT = "ag-ui-routines-change";
 
 /**
  * A chat with `data-editors="external"` was asked, from one of its own entry

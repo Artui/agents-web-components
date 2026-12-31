@@ -65,6 +65,10 @@ export class AgUiRoutines extends EditorElement<AgUiRoutinesStrings> {
     this.#routines.open(this.#client);
   }
 
+  protected refreshView(): Promise<void> {
+    return this.#routines.refresh();
+  }
+
   protected reset(): void {
     this.#routines.reset();
     this.#client = null;
@@ -85,6 +89,6 @@ export class AgUiRoutines extends EditorElement<AgUiRoutinesStrings> {
 
   /** The bound chat's conversation moved on: Make this a routine follows it. */
   readonly #onConversation = (): void => {
-    this.#routines.refresh();
+    this.#routines.redraw();
   };
 }

@@ -86,6 +86,10 @@ export class AgUiSkills extends EditorElement<AgUiSkillsStrings> {
     this.#editor.open(new SkillEditorClient(url, (to, init) => this.request(to, init)));
   }
 
+  protected refreshView(): Promise<void> {
+    return this.#editor.refresh();
+  }
+
   protected reset(): void {
     this.#editor.reset();
   }
@@ -99,7 +103,7 @@ export class AgUiSkills extends EditorElement<AgUiSkillsStrings> {
   /** A run in the bound chat saved a skill: the list reloads, as the chat's own editor does. */
   readonly #onCustom = (event: Event): void => {
     if ((event as CustomEvent<CustomAgentDetail>).detail.name === SKILLS_CHANGED_CUSTOM_NAME) {
-      this.#editor.refresh();
+      void this.#editor.refresh();
     }
   };
 }
