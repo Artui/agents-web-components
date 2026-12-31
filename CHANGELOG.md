@@ -44,7 +44,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   run the chat joins, once for each interaction, and each start gets exactly one `ag-ui-run-finished` with the same ids.
   That event now carries an optional `runId`, absent when nothing started: a request refused or stopped before the server
   answered, or a run the chat only found over. New exports: `RUN_STARTED_EVENT` and `RunStartedDetail`. A client of your
-  own hears each round through the optional `onRunStarted(runId, goesOn)` of `AgUiClientHandlers`:
+  own hears each round through the optional `onRunStarted(runId, goesOn)` of `AgUiClientHandlers`, and through its
+  optional `onTakesUp()` that an interaction takes up a run that had started before:
   [Host seams](https://artui.github.io/agents-web-components/host-seams/#host-seams-the-spa-story).
 
   Host opt-in: listen for the event. A page that reads the run id some other way, or watches `data-running` to learn that
@@ -114,6 +115,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Host opt-in: none. `onTextDelta` of `AgUiClientHandlers` is now given the text with the current delta, as it says, and
   `onReasoningDelta` the reasoning with it.
+- **A stream that closes during a later run on it is not read as completed.** A join can replay one run and go on
+  to the next on one stream. Closed properly in the middle of the second, it passed for finished: no failed bubble,
+  and `ag-ui-run-finished` said `completed`. It now fails as `disconnected`.
+
+  Host opt-in: none.
 - **A connection that fails after the run ended leaves the run as it ended.** A connection dropped, or gone silent past
   `data-stall-seconds`, after `RUN_FINISHED` but before the response closed drew a failed bubble saying the answer was
   not finished, and `ag-ui-run-finished` said `failed`. After `RUN_ERROR` it drew a second bubble, and the event carried

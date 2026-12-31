@@ -247,6 +247,22 @@ describe("a stream that closes without ending the run", () => {
     expect(texts(el, FAILURES)).toEqual(["Weg."]);
     expect(seen[0]?.error).toEqual({ message: "Weg.", code: "disconnected" });
   });
+
+  it("says so of a run the stream had gone on to", async () => {
+    const next = { ...STARTED, runId: "r2" };
+    const { el, seen } = mount(
+      [
+        [STARTED, FINISHED],
+        [next, OPENED, delta("Half")],
+      ],
+      "closed",
+    );
+
+    await ran(el, seen);
+
+    expect(texts(el, FAILURES)).toEqual([DEFAULT_UI_STRINGS.connectionLost]);
+    expect(seen[0]?.error).toEqual({ message: "Connection lost", code: "disconnected" });
+  });
 });
 
 describe("a connection that fails after the run ended", () => {
@@ -274,6 +290,17 @@ describe("a connection that fails after the run ended", () => {
 
     expect(texts(el, FAILURES)).toEqual([DEFAULT_UI_STRINGS.runErrorTimedOut]);
     expect(seen.map((detail) => detail.error)).toEqual([{ message: "boom", code: "timed_out" }]);
+  });
+
+  it("still reports another kind of failure", async () => {
+    // A frame the protocol refuses once the run is over, which is no loss of the connection.
+    const { el, seen } = mount([[...WHOLE, FINISHED, CLOSED]], "closed");
+
+    await ran(el, seen);
+
+    expect(seen[0]?.outcome).toBe("failed");
+    expect(seen[0]?.error?.message).toContain("The run has already finished");
+    expect(seen[0]?.error?.code).toBeUndefined();
   });
 
   it("still says so of a run the stream had gone on to", async () => {

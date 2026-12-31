@@ -1,6 +1,6 @@
 /** The page hears a run start, once, and every start is followed by one end with the same ids. */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { RUN_FINISHED_EVENT, RUN_STARTED_EVENT } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import type { RunFinishedDetail } from "../src/core/events/run_finished_detail.js";
@@ -380,6 +380,65 @@ describe("a run that waits for an approval", () => {
     expect(heard).toEqual(["start t4/r7", "stopped t4/r7"]);
   });
 
+  it("is told as failed when it waits again and the answer to that is refused", async () => {
+    quietAgentErrors();
+    const { el, server, heard } = await asks();
+    stand(server, parkedAgain());
+    await check();
+    server.starts.push(() => json(403, { error: "no" }));
+    emailButton(el)?.click();
+    await settle();
+
+    expect(heard).toEqual(["start t4/r7", "failed t4/r7"]);
+  });
+
+  describe("and, answered elsewhere, waits again", () => {
+    async function again() {
+      const { el, server, heard } = await asks();
+      stand(server, parkedAgain());
+      await check();
+      expect(emailButton(el)).not.toBeNull();
+      return { el, server, heard };
+    }
+
+    it("ends once, under its own id, when that is stopped before an answer", async () => {
+      const { el, heard } = await again();
+      await el.stop();
+      await settle();
+
+      expect(heard).toEqual(["start t4/r7", "stopped t4/r7"]);
+    });
+
+    it("ends once, under its own id, when the chat is removed with that on screen", async () => {
+      const { el, heard } = await again();
+      el.remove();
+      await settle();
+
+      expect(heard).toEqual(["start t4/r7", "stopped t4/r7"]);
+    });
+  });
+
+  it("ends once, under its own id, when the join of what goes on is stopped unanswered", async () => {
+    const { el, server, heard } = await asks();
+    stand(server, resumed.running);
+    server.replays.push((init) => live(init, "").response);
+    await check();
+    await el.stop();
+    await settle();
+
+    expect(heard).toEqual(["start t4/r7", "stopped t4/r7"]);
+  });
+
+  it("is told no second end when the chat is removed after it", async () => {
+    const { el, heard } = await asks();
+    await el.stop();
+    await settle();
+    el.remove();
+    await settle();
+
+    expect(heard).toEqual(["start t4/r7", "stopped t4/r7"]);
+  });
+
   describe("and goes on where the chat cannot follow it", () => {
     async function left() {
       const { el, server, heard } = await asks({ "data-thread-status": "stream" });
@@ -417,6 +476,54 @@ describe("a run that waits for an approval", () => {
       await settle();
 
       expect(heard).toEqual(["start t4/r7", "stopped t4/r7", "start t4/r9", "completed t4/r9"]);
+    });
+
+    it.each([
+      ["refused", 403],
+      ["refused for the run that holds the thread, which is not joined", 409],
+    ])("ends as stopped before the end of what is sent next and %s", async (_, status) => {
+      quietAgentErrors();
+      const { el, server, heard } = await left();
+      server.starts.push(() => json(status, { error: "no" }));
+      await el.sendMessage("And now?");
+      await settle();
+
+      expect(heard).toEqual(["start t4/r7", "stopped t4/r7", "failed t4/none"]);
+    });
+
+    it("ends as stopped before the end of what is sent next and stopped unanswered", async () => {
+      const { el, server, heard } = await left();
+      server.starts.push((init) => live(init, "").response);
+      void el.sendMessage("And now?");
+      await settle();
+      await el.stop();
+      await settle();
+
+      expect(heard).toEqual(["start t4/r7", "stopped t4/r7", "stopped t4/none"]);
+    });
+
+    it("ends as stopped, once, when the chat is removed", async () => {
+      const { el, heard } = await left();
+      el.remove();
+      await settle();
+
+      expect(heard).toEqual(["start t4/r7", "stopped t4/r7"]);
+    });
+
+    it("ends as stopped, once, when the capabilities document remounts the chat", async () => {
+      const { el, server, heard } = await left();
+      vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+        url === "/agent/capabilities/"
+          ? Promise.resolve(Response.json({ contractVersion: 1, surfaces: ["threads"] }))
+          : server.handle(url, init),
+      );
+      const removed = vi.spyOn(el, "remove");
+      el.setAttribute("data-capabilities-url", "/agent/capabilities/");
+      await el.getCapabilities();
+      await settle();
+
+      expect(removed).toHaveBeenCalledTimes(1);
+      expect(heard).toEqual(["start t4/r7", "stopped t4/r7"]);
     });
   });
 });

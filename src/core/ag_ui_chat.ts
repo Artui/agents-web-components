@@ -2690,6 +2690,8 @@ export class AgUiChat extends HTMLElement {
     this.#chatRegistration.leave();
     this.#stopWatch();
     this.#cancelRun();
+    // A run answered elsewhere is still owed its end, and nothing here hears of it again.
+    this.#runHandlers.settleRemoved();
     this.#excerpts.detachPageOffer();
     this.#attachments.dispose();
     this.#voice.dispose();
@@ -5735,10 +5737,13 @@ export class AgUiChat extends HTMLElement {
     // (a host's text) is dropped with the run it waited on, and its files go
     // back to the tray. Also reached from disconnectedCallback, where a DOM
     // move is not a farewell either.
-    for (const { attachments } of this.#queued.splice(0)) {
-      unsent.push(...attachments);
+    // The element's own remount onto other surfaces discards nothing: what waits stays in its row.
+    if (!this.#applying) {
+      for (const { attachments } of this.#queued.splice(0)) {
+        unsent.push(...attachments);
+      }
+      this.#renderQueued();
     }
-    this.#renderQueued();
     this.#decision.abort();
     this.#client?.cancel();
     // A stopped action is not asked for again: the user stopped it, and what

@@ -256,6 +256,25 @@ describe("RemoteConversationStore", () => {
     expect(store.loadFailed("t1")).toBe(false);
   });
 
+  it.each([
+    ["holds the thread", () => ok({ messages: [] })],
+    ["does not know it", () => new Response("{}", { status: 404 })],
+  ])("forgets an earlier load's failure once a later one hears the server %s", async (_, then) => {
+    const answers: ((response: Response) => void)[] = [];
+    fetchMock.mockImplementation(() => new Promise<Response>((resolve) => answers.push(resolve)));
+    const store = new RemoteConversationStore("https://x/threads/");
+    const first = store.loadMessages("t1");
+    const second = store.loadMessages("t1");
+    await flush();
+
+    answers[0]?.(notOk());
+    await first;
+    answers[1]?.(then());
+    await second;
+
+    expect(store.loadFailed("t1")).toBe(false);
+  });
+
   it("falls back to local messages on a network error", async () => {
     fetchMock.mockRejectedValue(new Error("offline"));
     const store = new RemoteConversationStore("https://x/threads/");

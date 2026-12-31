@@ -281,6 +281,37 @@ describe("a thread that could not be loaded", () => {
   });
 });
 
+describe("a thread opened again while its first load is out", () => {
+  it.each([
+    ["before the good answer", [0, 1]],
+    ["after the good answer", [1, 0]],
+  ])("is drawn and takes a send when the first load fails %s", async (_, order) => {
+    server.seed(THREAD, "one", "first");
+    const chat = await mount();
+    const answers: ((response: Response) => void)[] = [];
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+      url === `/agent/threads/${THREAD}/`
+        ? new Promise<Response>((resolve) => answers.push(resolve))
+        : server.fetch(url, init),
+    );
+    for (const threadId of [THREAD, "other", THREAD]) {
+      void chat.el.switchThread(threadId);
+      await settle();
+    }
+    const replies = [down(), await server.fetch(`/agent/threads/${THREAD}/`)];
+
+    for (const index of order) {
+      answers[index]?.(replies[index] as Response);
+      await settle();
+    }
+
+    expect(chat.failure()).toBeNull();
+    expect(chat.drawn()).toEqual(["one", "first"]);
+    await chat.type("two");
+    expect(contents(server.posts[0]?.messages)).toEqual(["one", "first", "two"]);
+  });
+});
+
 describe("every other way to send into it", () => {
   it("refuses a host's send, a run for an action and a retry", async () => {
     const chat = await reloadedWhile(down);
@@ -630,5 +661,89 @@ describe("a host's own store", () => {
     await chat.type("two");
 
     expect(contents(server.posts[0]?.messages)).toEqual(["two"]);
+  });
+
+  describe("with a message waiting behind the failed load", () => {
+    const DOC = "/agent/capabilities/";
+
+    /** Two messages sent while the thread loads, which then fails, the capabilities unread. */
+    async function waiting() {
+      let land = () => {};
+      const document_ = new Promise<Response>((resolve) => {
+        land = () => resolve(Response.json({ contractVersion: 1, surfaces: ["skills"] }));
+      });
+      vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+        String(url) === DOC ? document_ : server.fetch(url, init),
+      );
+      const { host, state } = hostStore(true);
+      const load = host.loadMessages.bind(host);
+      let open = () => {};
+      const gate = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+      host.loadMessages = async (threadId) => {
+        await gate;
+        return load(threadId);
+      };
+      const el = create({ "data-capabilities-url": DOC, "data-skills-url": "/agent/skills/" });
+      el.removeAttribute("data-threads-url");
+      el.conversationStore = host;
+      document.body.append(el);
+      await settle();
+      const chat = chatOf(el);
+      await chat.type("three");
+      await chat.type("four");
+      open();
+      await settle();
+      expect(chat.queued()).toEqual(["three", "four"]);
+      /** The document lands, and names a surface the chat lacks, so the chat remounts. */
+      const remount = async (): Promise<void> => {
+        const removed = vi.spyOn(el, "remove");
+        land();
+        await settle();
+        expect(removed).toHaveBeenCalledTimes(1);
+      };
+      return { chat, state, remount };
+    }
+
+    const asked = () => server.posts.map(({ messages }) => contents(messages)?.at(-1));
+
+    it("keeps its place in the row when the capabilities document remounts the chat", async () => {
+      const { chat, state, remount } = await waiting();
+      const chips = [...chat.root.querySelectorAll(".queued-chip")];
+
+      await remount();
+
+      expect(chat.failure()).toBe(UNAVAILABLE);
+      // The same chips, so one that held the focus still does.
+      expect([...chat.root.querySelectorAll(".queued-chip")]).toEqual(chips);
+      expect(chat.queued()).toEqual(["three", "four"]);
+      state.fails = false;
+      await chat.tryAgain();
+      await settle();
+      expect(asked()).toEqual(["three", "four"]);
+    });
+
+    it("goes out when the load the remount asks for succeeds", async () => {
+      const { chat, state, remount } = await waiting();
+      state.fails = false;
+
+      await remount();
+      await settle();
+
+      expect(asked()).toEqual(["three", "four"]);
+      expect(chat.queued()).toEqual([]);
+    });
+
+    it("is dropped when the host moves the chat, as before", async () => {
+      const { chat, state } = await waiting();
+      state.fails = false;
+
+      document.body.appendChild(document.createElement("div")).append(chat.el);
+      await settle();
+
+      expect(chat.queued()).toEqual([]);
+      expect(server.posts).toEqual([]);
+    });
   });
 });
