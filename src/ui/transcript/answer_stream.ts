@@ -30,6 +30,7 @@ export class AnswerStream {
   // The frame that render is queued on, or `null` when nothing is queued —
   // also the flag saying a delta is still undrawn.
   #streamFrame: number | null = null;
+  #streamPainted = false;
 
   constructor(host: AnswerStreamHost) {
     this.#host = host;
@@ -38,6 +39,11 @@ export class AnswerStream {
   /** Text deltas the current answer has arrived in so far. */
   get deltas(): number {
     return this.#streamDeltas;
+  }
+
+  /** Whether a frame has drawn text of the current answer as it arrived. */
+  get painted(): boolean {
+    return this.#streamPainted;
   }
 
   /**
@@ -71,6 +77,7 @@ export class AnswerStream {
     }
     this.#streamFrame = requestAnimationFrame(() => {
       this.#streamFrame = null;
+      this.#streamPainted ||= this.#streamBuffer !== "";
       this.into(this.#streamBuffer);
     });
   }
@@ -117,6 +124,7 @@ export class AnswerStream {
     if (this.#streamingBubble === null) {
       this.#streamingBubble = this.#host.openBubble();
       this.#streamDeltas = 0;
+      this.#streamPainted = false;
     }
     return this.#streamingBubble;
   }

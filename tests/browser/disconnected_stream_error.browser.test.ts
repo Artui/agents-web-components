@@ -12,8 +12,8 @@ import type { RunFinishedDetail } from "../../src/core/events/run_finished_detai
 const WORDS =
   "The connection was lost before the answer was finished. Check your connection and try again.";
 
-/** The start of what the server sent, however much of its last delta is drawn. */
-const HALF = expect.stringMatching(/^Half of an answer/);
+/** What the server sent, its last delta included. */
+const HALF = "Half of an answer, and";
 
 defineChat();
 

@@ -68,13 +68,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   words still its `message`. A connection lost while an answer was arriving showed `network error`,
   `Error in input stream` or `Load failed`; it reads *The connection was lost before the answer was
   finished. Check your connection and try again.* (`runErrorDisconnected`) and carries
-  `code: "disconnected"`, and what was drawn of the answer stays.
+  `code: "disconnected"`, and what was drawn of the answer stays. A stream that closed properly without ending the run
+  carries that code too, where it had none. It still reads `connectionLost` (*Connection lost*), so a host's own words
+  for it stay; `RunErrorInfo` marks such a message with `worded`.
 
   Host opt-in: none. Translate the three strings if you translate the others. A `formatRunError` or
   an `ag-ui-run-finished` listener that took a missing `code` for a lost connection reads
   `unreachable` and `disconnected`.
 
 ### Fixed
+
+- **The last words that arrived are on screen.** A streaming answer was drawn one delta behind, and only its end caught
+  it up, so an answer cut off by a lost connection, a stall or a Stop never showed the last delta it received, though the
+  stored conversation held it. Each delta is now drawn as it arrives. With `data-text-animation="word"`, an answer that
+  came in one delta and was already on screen is not animated again when it ends.
+
+  Host opt-in: none. `onTextDelta` of `AgUiClientHandlers` is now given the text with the current delta, as it says.
+- **A connection that fails after the run ended leaves the run as it ended.** A connection dropped, or gone silent past
+  `data-stall-seconds`, after `RUN_FINISHED` but before the response closed drew a failed bubble saying the answer was
+  not finished, and `ag-ui-run-finished` said `failed`. After `RUN_ERROR` it drew a second bubble, and the event carried
+  the connection's failure in place of the server's.
+
+  Host opt-in: none.
 
 - **A property set on `<ag-ui-chat>` before `defineChat()` has run is kept.** `getHeaders`, `headers`, `strings`,
   `confirmPredicate` and every other public field went back to its default when the element was defined, so a page that
@@ -103,7 +118,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   off, go back and open another form: the answer replaced that form with the list, and what was typed in it was lost. The
   form now stays, and the list has the write on the way back. A late refusal of a save, which was shown nowhere, is now in
   the status line. A refusal that lands once its form or row is off screen names the routine or the skill, so that it is
-  not read as the open form's.
+  not read as the open form's. A refused delete of a routine that lands while a form is open is said the same way; it
+  showed on the row only on the way back.
 
   Host opt-in: none. To translate or reword the named refusal, set `routineRefusedElsewhere`, `skillRefusedElsewhere` and
   `newSkillRefusedElsewhere` (tokens `{name}` and `{reason}`; the last takes `{reason}` alone).
@@ -113,9 +129,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   words to save first (`skillMoveUnsaved`).
 
   Host opt-in: none.
-- **A row's button keeps your place in the list.** Pausing, resuming or deleting a routine, and turning a skill on from
-  its row, drew the list from the top and moved focus to the bar. The list now stays where it is scrolled to, with focus
-  on that row. After a delete, focus goes to the next row, else the one before, else New routine.
+- **A row's button keeps your place in the list.** Pausing, resuming or deleting a routine, turning a skill or a
+  connector on from its row, and signing out of a connector from its row drew the list from the top and moved focus to the
+  bar. The list now stays where it is scrolled to, with focus on that row. After a delete, focus goes to the next row,
+  else the one before, else New routine. A delete answered after you moved elsewhere leaves focus where you put it.
 
   Host opt-in: none.
 - **A connector write answered after you left its screen is no longer dropped.** A refusal was not shown, and the list

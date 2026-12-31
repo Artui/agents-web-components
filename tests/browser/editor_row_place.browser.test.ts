@@ -77,6 +77,36 @@ describe("a row's button", () => {
     expect(at.part("panel-view-body").scrollTop).toBe(top);
   });
 
+  it.each([
+    ["turning a connector on", { enabled: false }, "PATCH", ""],
+    ["signing a member out", { editable: false, authorized: true }, "DELETE", "Signed out of"],
+  ])("keeps the list's place and focus after %s", async (_, fields, method, said) => {
+    server.lists["/c/"] = (server.lists["/c/"] ?? []).map((row) => ({ ...row, ...fields }));
+    const at = await mounted("connectors");
+    server.held.set(method, []);
+    const button = at.inRow("10", "connector-action");
+    const top = scrolledTo(at, button);
+    button.click();
+    server.release(method);
+    await settleEditor();
+    expect(at.status()).toContain(said);
+    expect(at.inRow("10", "connector-action")).not.toBe(button);
+    expect(focused(at)?.closest("[data-row]")?.getAttribute("data-row")).toBe("10");
+    expect(at.part("panel-view-body").scrollTop).toBe(top);
+  });
+
+  it("keeps the list's place when Turn on is refused as not usable", async () => {
+    const at = await mounted("connectors");
+    server.refuse.set("PATCH", 409);
+    const button = at.inRow("10", "connector-action");
+    const top = scrolledTo(at, button);
+    button.click();
+    await settleEditor();
+    expect(at.status()).toBe("No.");
+    expect(focused(at)).toBe(at.inRow("10", "connector-action"));
+    expect(at.part("panel-view-body").scrollTop).toBe(top);
+  });
+
   it("leaves focus on the control the person moved to before the answer", async () => {
     const at = await mounted("skills");
     server.held.set("PATCH", []);
@@ -107,6 +137,51 @@ describe("a deleted routine's focus", () => {
     expect(at.status()).toContain("Deleted");
     expect(focused(at)).toBe(at.inRow("11", "routine-row-button"));
     expect(at.part("panel-view-body").scrollTop).toBe(top);
+  });
+
+  /** Confirm the delete of row 10 and hold its answer. */
+  async function deleting(at: MountedEditor): Promise<void> {
+    server.held.set("DELETE", []);
+    at.inRow("10", "routine-delete").click();
+    at.inRow("10", "routine-delete-agree").click();
+    await settleEditor();
+  }
+
+  it.each([
+    ["accepted", 200],
+    ["refused", 403],
+  ])("stays where the person moved it when the delete is %s", async (_, status) => {
+    const at = await mounted("routines");
+    if (status !== 200) {
+      server.refuse.set("DELETE", status);
+    }
+    await deleting(at);
+    const other = at.inRow("5", "routine-row-button");
+    const top = scrolledTo(at, other);
+    server.release("DELETE");
+    await settleEditor();
+    expect(focused(at)).toBe(at.inRow("5", "routine-row-button"));
+    expect(at.part("panel-view-body").scrollTop).toBe(top);
+  });
+
+  it("is not pulled from the page around the editor", async () => {
+    const outside = document.createElement("input");
+    document.body.append(outside);
+    const at = await mounted("routines");
+    await deleting(at);
+    outside.focus();
+    server.release("DELETE");
+    await settleEditor();
+    expect(document.activeElement).toBe(outside);
+  });
+
+  it("goes to the next row when it was on nothing", async () => {
+    const at = await mounted("routines");
+    await deleting(at);
+    (focused(at) as HTMLElement).blur();
+    server.release("DELETE");
+    await settleEditor();
+    expect(focused(at)).toBe(at.inRow("11", "routine-row-button"));
   });
 
   it("goes to the row before when it was the last, then to New routine", async () => {

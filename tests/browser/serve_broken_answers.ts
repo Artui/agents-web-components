@@ -13,7 +13,6 @@ const HALF = [
   { type: "RUN_STARTED", threadId: "t1", runId: "r1" },
   { type: "TEXT_MESSAGE_START", messageId: "m1", role: "assistant" },
   { type: "TEXT_MESSAGE_CONTENT", messageId: "m1", delta: "Half of an answer" },
-  // The client hands a delta on when the next one arrives, so this one only shows the first.
   { type: "TEXT_MESSAGE_CONTENT", messageId: "m1", delta: ", and" },
 ]
   .map((event) => `data: ${JSON.stringify(event)}\n\n`)

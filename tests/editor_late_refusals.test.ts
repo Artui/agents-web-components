@@ -80,6 +80,18 @@ describe("a refused routine write that lands late", () => {
     expect(at.status()).toBe("No. (Daily digest)");
   });
 
+  it("names the row whose delete is answered over a form, and has it on the row too", async () => {
+    const at = await mounted("routines");
+    refuseLater("DELETE");
+    at.inRow("2", "routine-delete").click();
+    at.inRow("2", "routine-delete-agree").click();
+    at.inRow("1", "routine-row-button").click();
+    await land("DELETE");
+    expect(at.status()).toBe("Weekly report: No.");
+    back(at);
+    expect(at.inRow("2", "routine-delete-status").textContent).toBe("No.");
+  });
+
   it.each([
     ["PATCH", "routine-toggle"],
     ["POST", "routine-run"],

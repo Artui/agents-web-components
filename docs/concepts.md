@@ -460,7 +460,7 @@ the connection), each a key of the strings table:
 | `identifier_too_long` | The server's own message, which names the field and the limit, and an offer (`runErrorNewChat`, part `run-error-offer`) that starts a new conversation, as New chat does |
 | `error`, or any other code | `runErrorFailed` |
 | `unreachable` | `runErrorUnreachable`: set by the chat, not the server, when a request got no answer, offline or refused |
-| `disconnected` | `runErrorDisconnected`: set by the chat, not the server, when the connection was lost while the answer was arriving |
+| `disconnected` | `runErrorDisconnected`: set by the chat, not the server, when the connection was lost while the answer was arriving. `connectionLost` where the server closed the stream without ending the run |
 | none, from a run `POST` answered 500 that names no failure | `runErrorServer` |
 | none | The server's message, as before codes existed |
 
@@ -483,8 +483,13 @@ draws `runErrorDisconnected` (`network error`, `Error in input stream`, `Load fa
 code `disconnected`; what was drawn of the answer stays. The browser's words are still the `message`
 that `formatRunError` and `ag-ui-run-finished` are given. Only the chat's own `HttpAgent` can tell
 these two: an agent from your own `agentFactory` keeps its error's text unless it is built by
-`createHttpAgent`. A Stop is neither, and a stream the server closes properly without ending the run
-reads `connectionLost`.
+`createHttpAgent`. A Stop is neither.
+
+A stream the server closes properly without ending the run takes the code `disconnected` too, with
+any agent, and reads `connectionLost`: that is also its `message`. The two differ so that words a host
+set for `connectionLost` stay, and the browser reported no failed connection here. A connection that
+is lost or stalls after `RUN_FINISHED` or `RUN_ERROR` changes nothing: the run ended as that event
+says.
 
 With `show-usage` set, a finished turn ends with a muted line such as `1,234 in · 567 out
 tokens` (part `usage-line`), the sums of `inputTokens` and `outputTokens` over every usage entry
