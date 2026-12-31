@@ -548,6 +548,20 @@ export const SCENARIOS = [
     prompts: [["Show the context", "show context"]],
   },
   {
+    slug: "unloaded-thread",
+    group: "Conversation",
+    title: "A conversation that would not load",
+    since: "0.86.0",
+    summary:
+      "When data-threads-url cannot give a conversation, because the server fails, the sign-in has expired or a page comes in place of JSON, the chat says so with a Try again button and sends nothing into it: a run posts the whole conversation, so the server would store it without the turns that did not load. Open one with no copy in the tab, or one with an older copy, then let the server recover. The answer says how many of your turns were sent.",
+    prompts: [["Send a turn in a new conversation", "Plan the summer party"]],
+    attrs: {
+      endpoint: "/checkpoints/agent/",
+      "data-threads-url": "/checkpoints/threads/",
+      "data-runs-url": "/checkpoints/agent/runs/",
+    },
+  },
+  {
     slug: "detached-runs",
     group: "Conversation",
     title: "Runs that outlive their connection",

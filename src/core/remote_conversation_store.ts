@@ -101,6 +101,8 @@ export class RemoteConversationStore implements ClientConversationStore {
   #listed: { readonly etag: string; readonly rows: readonly ServerThreadRow[] } | null = null;
   /** Whether the last list carried status, so the server mounts the read route; `null` before one. */
   #statusServed: boolean | null = null;
+  /** The threads whose last load failed, rather than answered that there is nothing. */
+  readonly #failed = new Set<string>();
   /** Whether a restore went unanswered since a list was handed on: the next is, changed or not. */
   #unanswered = false;
   /** Each thread read here, with the `updatedAt` it was read at: read until it moves on. */
@@ -122,7 +124,7 @@ export class RemoteConversationStore implements ClientConversationStore {
    * which must keep working — so the opt-out is scoped to the bodies alone.
    *
    * The cost is deliberate and worth stating: with no local copy there is
-   * nothing to fall back to, so a failed request shows an empty transcript
+   * nothing to fall back to, so a failed request shows no transcript
    * rather than a stale one, and the drawer's offline list loses its previews
    * (a preview is an excerpt of a message, which is the very thing being kept
    * off the client).
@@ -389,11 +391,20 @@ export class RemoteConversationStore implements ClientConversationStore {
     return read === null ? this.#local.loadMessages(threadId) : read.messages;
   }
 
+  /**
+   * Whether the server could not say what `threadId` holds: it was out of reach, refused, or sent
+   * no JSON. A `404` is an answer, that it has no such thread, so a send there loses nothing.
+   */
+  loadFailed(threadId: string): boolean {
+    return this.#failed.has(threadId);
+  }
+
   /** What the server holds of `threadId`; `null` when it refused, was out of reach or sent no JSON. */
   async [SERVER_MESSAGES](
     threadId: string,
   ): Promise<{ readonly messages: readonly Message[] | null } | null> {
     this.#guides.delete(threadId);
+    this.#failed.delete(threadId);
     // Don't ask the server for a thread it cannot have, which would answer
     // `404` on every first visit; see `ClientConversationStore.isUnsent`.
     if (this.#local.isUnsent?.(threadId) === true) {
@@ -402,6 +413,9 @@ export class RemoteConversationStore implements ClientConversationStore {
     const response = await this.#get(`${this.#url}${encodeURIComponent(threadId)}/`);
     if (response === null || !response.ok) {
       this.#unanswered = true;
+      if (response?.status !== 404) {
+        this.#failed.add(threadId);
+      }
       return null;
     }
     // A 200 whose body isn't JSON (a proxy's HTML error page, a truncated
@@ -413,6 +427,7 @@ export class RemoteConversationStore implements ClientConversationStore {
     }>(response);
     if (body === null) {
       this.#unanswered = true;
+      this.#failed.add(threadId);
       return null;
     }
     // django-ag-ui 0.100.0 sends the union of the guides its runs offered; an older one, no key.

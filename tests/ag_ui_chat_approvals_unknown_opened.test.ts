@@ -367,13 +367,27 @@ describe.each(WITHOUT_RUN_ROUTES)("a message typed while such a thread loads, un
 
   it("goes out once the thread cannot be loaded again, however slowly that fails", async () => {
     const { el, server } = await loading();
+    send(el, "And the next one");
+    // Past the first load, and into the one that follows it.
+    await vi.advanceTimersByTimeAsync(8000);
+    server.loadDown = true;
+    await vi.advanceTimersByTimeAsync(60_000);
+    await settle();
+
+    expect(server.loads()).toBe(2);
+    expect(queuedChips(el)).toEqual([]);
+    expect(server.starts()).toHaveLength(1);
+  });
+
+  it("waits in the row when the thread could not be loaded at all", async () => {
+    const { el, server } = await loading();
     server.loadDown = true;
     send(el, "And the next one");
     await vi.advanceTimersByTimeAsync(60_000);
     await settle();
 
-    expect(queuedChips(el)).toEqual([]);
-    expect(server.starts()).toHaveLength(1);
+    expect(queuedChips(el)).toEqual(["And the next one"]);
+    expect(server.starts()).toHaveLength(0);
   });
 
   it("is shown in the row when it is typed after a host's own message was stopped", async () => {

@@ -563,6 +563,14 @@ export class Transcript {
     this.follow();
   }
 
+  /** Put `element` at the foot of the list, outside any turn. */
+  appendBlock(element: HTMLElement): void {
+    this.#currentGroup = null;
+    this.#host.messages.append(element);
+    this.updateEmptyState();
+    this.follow();
+  }
+
   /**
    * Place a tool's rendered node against its own card.
    *

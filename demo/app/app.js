@@ -1703,6 +1703,35 @@ function mount(pathname, restart) {
     $("fork-state").textContent = `${event.detail.reason}: ${event.detail.threadId}`;
   }, { signal });
 
+  // ── A conversation that would not load ───────────────────────────────────────
+
+  const serverAnswers = (how) => {
+    $("unl-answer").value = how;
+    const { "x-demo-load": _, ...headers } = chat.headers;
+    chat.headers = how === "" ? headers : { ...headers, "x-demo-load": how };
+  };
+  const failing = () => $("unl-answer").value || "503";
+  $("unl-answer").addEventListener("change", (event) => serverAnswers(event.target.value), { signal });
+  $("unl-placement").addEventListener("change", (event) => {
+    chat.setAttribute("placement", event.target.value);
+  }, { signal });
+  $("unl-open").addEventListener("click", () => {
+    serverAnswers(failing());
+    chat.newChat();
+    void chat.switchThread("launch");
+  }, { signal });
+  $("unl-older").addEventListener("click", async () => {
+    const how = failing();
+    serverAnswers("");
+    chat.newChat();
+    const thread = encodeURIComponent(chat.threadId);
+    await chat.sendMessage("Plan the summer party");
+    await fetch(`/checkpoints/threads/${thread}/elsewhere/`, { method: "POST" });
+    serverAnswers(how);
+    void chat.reload();
+  }, { signal });
+  $("unl-recover").addEventListener("click", () => serverAnswers(""), { signal });
+
   // ── Runs that outlive their connection ───────────────────────────────────────
 
   $("det-a").addEventListener("click", () => void chat.switchThread("detached-a"), { signal });

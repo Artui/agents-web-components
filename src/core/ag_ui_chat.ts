@@ -1604,7 +1604,11 @@ export class AgUiChat extends HTMLElement {
       readJsonAttribute: (name) => readJsonAttribute(this, name),
       request: (url) => this.request(url),
       send: (content) => {
-        this.#hand(content, []);
+        if (this.#busy() || !this.#refusesUnloaded()) {
+          this.#hand(content, []);
+        } else if (this.#input.value === "") {
+          this.#putBack(content, []);
+        }
       },
       submit: () => {
         this.#submit();
@@ -1796,6 +1800,17 @@ export class AgUiChat extends HTMLElement {
         this.#childSessions.listed(threads);
       },
       listedStatus: (threadId) => this.#childSessions.status(threadId),
+      announce: (message) => {
+        if (!this.collapsed) {
+          this.#announcer.announce(message);
+        }
+      },
+      clearUnloaded: () => this.#detachConversation(),
+      nowLoaded: () => {
+        this.#titleMessages = this.#history.restored;
+        this.#retitle();
+        void this.#history.refreshDrawer();
+      },
       offerContinue: (ending) => this.#runHandlers.restoreOffer(ending),
       threadDeleted: (threadId) => {
         this.#forgetUnread([threadId]);
@@ -3076,8 +3091,9 @@ export class AgUiChat extends HTMLElement {
     if (heard !== "before") {
       this.#missedCalls.opened(before, false);
     }
-    // An offered approval leaves with the redraw, which then follows a run still going.
-    if (status !== "running" || this.#offer !== null) {
+    // An offered approval leaves with the redraw, which then follows a run still going. A
+    // conversation that did not load is loaded first, or the run would go on without its turns.
+    if (status !== "running" || this.#offer !== null || this.#history.unloaded) {
       this.#restoreInPlace(forget, (called) => {
         // The restore asked again: a run going, or waiting, when it was found may be over.
         const now = runOver(status) ? status : (this.#follower.found(threadId) ?? status);
@@ -3885,6 +3901,7 @@ export class AgUiChat extends HTMLElement {
     this.#emit<ToggleDetail>(TOGGLE_EVENT, { collapsed });
     if (opening) {
       this.#focusOnOpen();
+      this.#history.sayUnloaded();
     }
   }
 
@@ -5039,7 +5056,7 @@ export class AgUiChat extends HTMLElement {
   async retryLastTurn(): Promise<boolean> {
     // Refused for whatever refuses a send, since it starts a run on the same
     // client: a held send and a picked checkpoint's continuation included.
-    if (this.#busy()) {
+    if (this.#busy() || this.#refusesUnloaded()) {
       return false;
     }
     // Held from here as a send is, since the run starts a microtask after it is
@@ -6101,6 +6118,20 @@ export class AgUiChat extends HTMLElement {
     }
   }
 
+  /**
+   * Whether the conversation could not be loaded, having said so at the composer: a turn sent into
+   * it would be stored as the whole of it. Every way a run starts here asks this first.
+   */
+  #refusesUnloaded(): boolean {
+    if (!this.#history.unloaded) {
+      return false;
+    }
+    this.#composerHint.textContent = this.#strings.conversationNotLoaded;
+    this.#composerHint.hidden = false;
+    this.#announcer.announce(this.#strings.conversationNotLoaded);
+    return true;
+  }
+
   /** Whether a run, a send or retry held short of its run, or a continuation is in flight. */
   #busy(): boolean {
     return this.#running || this.#sending !== null || this.#history.continuation !== null;
@@ -6134,7 +6165,8 @@ export class AgUiChat extends HTMLElement {
     this.#follower.idled();
     this.#applyDeferredCapabilities();
     // That may restore the thread again, and the turn stays in the row behind it, one just pushed too.
-    if (this.#sending !== null) {
+    // So does one that waited for a load that then failed, until the conversation has loaded.
+    if (this.#sending !== null || this.#history.unloaded) {
       this.#renderQueued();
       return;
     }
@@ -6258,6 +6290,9 @@ export class AgUiChat extends HTMLElement {
       this.#composerHint.hidden = false;
       return;
     }
+    if (!this.#busy() && this.#refusesUnloaded()) {
+      return;
+    }
     // Recorded for recall as it is taken, since it leaves the box either way and
     // the queue sends it on, which records nothing.
     this.#hand(content, this.#takeTurn(content));
@@ -6332,7 +6367,8 @@ export class AgUiChat extends HTMLElement {
    * would orphan the first. A send is in flight from the moment it is taken
    * rather than from its run's start, so nothing is sent from a
    * {@link SUBMIT_EVENT} listener or for a second call in the same task
-   * either. Nor with no `endpoint`, which says so in the transcript. Nor
+   * either. Nor with no `endpoint`, which says so in the transcript. Nor into
+   * a conversation that could not be loaded, until it has. Nor
    * behind a reload's restore that will resume a run a navigating tool
    * interrupted, since that restore ends by starting the run.
    *
@@ -6505,7 +6541,7 @@ export class AgUiChat extends HTMLElement {
       this.#sending = null;
       return this.#startRun(turn, start);
     }
-    if (this.#busy()) {
+    if (this.#busy() || this.#refusesUnloaded()) {
       return false;
     }
     const send = {};

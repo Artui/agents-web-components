@@ -54,6 +54,8 @@ export class FakeAgUiServer {
   runMs = 0;
   /** Set to make every thread read fail, as an unreachable server does. */
   threadsDown = false;
+  /** Set to answer every thread read, and the list, as a server that fails does. */
+  threadsRefuse: (() => Response) | null = null;
   /** Set to make the run index fail. */
   runsDown = false;
   /** How long after a stopped request its run is stored, in milliseconds. */
@@ -71,6 +73,10 @@ export class FakeAgUiServer {
       return this.runsDown
         ? json({ error: "down" }, 503)
         : json({ runs: this.runs.map(({ snapshot: _, ...row }) => row) });
+    }
+    if (this.threadsRefuse !== null) {
+      await this.gate;
+      return this.threadsRefuse();
     }
     if (path === "/agent/threads/") {
       return json({

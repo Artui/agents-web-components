@@ -93,9 +93,12 @@ export class ParkedThreadServer {
     if (this.loadDelay > 0) {
       await new Promise((resolve) => setTimeout(resolve, this.loadDelay));
     }
-    return url === `${THREADS}${PARKED}/` && !this.loadDown
-      ? json(200, { messages: this.messages })
-      : new Response(null, { status: 404 });
+    if (url !== `${THREADS}${PARKED}/`) {
+      return new Response(null, { status: 404 });
+    }
+    return this.loadDown
+      ? new Response(null, { status: 503 })
+      : json(200, { messages: this.messages });
   };
 
   /** Push the list down the watch's stream, as a server does when it changed. */

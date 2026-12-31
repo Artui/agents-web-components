@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `SKILLS_CHANGE_EVENT`, `SkillsChange` and `SkillsChangeDetail`, also from `./skills`.
 
   Host opt-in: listen for them. Calling `refresh()` from a listener does not loop.
+- **A store of your own can say that a load failed**: the optional `loadFailed(threadId)` of
+  `ClientConversationStore`, which `RemoteConversationStore` has. It gives your store what the entry under *Fixed*
+  describes.
+
+  Host opt-in: add the method to a store that reads from a server. A store without it works as before.
 
 ### Changed
 
@@ -60,6 +65,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A message sent on a conversation that could not be loaded no longer costs it its earlier turns.** When
+  `data-threads-url` could not give a conversation (no connection, a `401`, a `503`, a page in place of JSON), the chat
+  looked empty, or showed the older copy the tab held, and the next message was stored as the whole conversation. The
+  chat now says that the conversation could not be loaded, with a *Try again* button, and sends nothing into it until it
+  has: what was typed stays in the composer, a message already waiting keeps waiting, and `sendMessage`, `run` and
+  `retryLastTurn` resolve `false`. A new conversation, and one the server answers `404` for, are not affected:
+  [A conversation that could not be loaded](https://artui.github.io/agents-web-components/durability/#a-conversation-that-could-not-be-loaded).
+
+  Host opt-in: none. **A translated host adds three strings**: `conversationUnavailable`, `conversationOutdated` and
+  `conversationTryAgain`. The new parts are `load-failure`, `load-failure-text` and `load-failure-retry`. A server that
+  answers another status than `404` for a thread it does not have now blocks sending there.
 - **A save that is answered late no longer closes the form opened since.** Save a routine or a skill, or turn a skill on or
   off, go back and open another form: the answer replaced that form with the list, and what was typed in it was lost. The
   form now stays, and the list has the write on the way back. A late refusal of a save, which was shown nowhere, is now in

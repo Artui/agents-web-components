@@ -207,9 +207,15 @@ export interface UiStrings extends ConnectorsStrings {
   resumeUnavailable: string;
   /**
    * Said when a turn was not taken because the conversation it continues could not be read from
-   * the server: a composer hint for a resume, and the run's error in a fork.
+   * the server: a composer hint for a resume and for a message, and the run's error in a fork.
    */
   conversationNotLoaded: string;
+  /** Said in the chat when the conversation could not be loaded and none of it is on screen. */
+  conversationUnavailable: string;
+  /** The same, under the older copy of the conversation that this tab kept. */
+  conversationOutdated: string;
+  /** Button beside either that loads the conversation again. */
+  conversationTryAgain: string;
 
   // ── Composer ────────────────────────────────────────────────────────────────
   /** `aria-label` of the message textarea. */
@@ -978,6 +984,11 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
     "That run can't be resumed any more. Fork it to continue from there in a new conversation.",
   conversationNotLoaded:
     "The conversation couldn't be loaded from the server, so nothing was sent. Try again.",
+  conversationUnavailable:
+    "This conversation couldn't be loaded. You can send a message once it has loaded.",
+  conversationOutdated:
+    "This conversation couldn't be loaded, so newer messages may be missing here. You can send a message once it has loaded.",
+  conversationTryAgain: "Try again",
   skillNeeds: "“{title}” needs {fields} — fill it in below, then send.",
   mentionsFailed: "The search failed. Keep typing to try again.",
 
