@@ -229,6 +229,33 @@ describe("RemoteConversationStore", () => {
     expect(await store.loadMessages("t1")).toEqual([{ id: "c", role: "user", content: "cached" }]);
   });
 
+  it.each([
+    ["answers 503", () => fetchMock.mockResolvedValueOnce(notOk()), true],
+    [
+      "answers 401",
+      () => fetchMock.mockResolvedValueOnce(new Response("{}", { status: 401 })),
+      true,
+    ],
+    ["is out of reach", () => fetchMock.mockRejectedValueOnce(new Error("offline")), true],
+    ["sends no JSON", () => fetchMock.mockResolvedValueOnce(badJson()), true],
+    [
+      "does not know the thread",
+      () => fetchMock.mockResolvedValueOnce(new Response("{}", { status: 404 })),
+      false,
+    ],
+    ["holds nothing of it", () => fetchMock.mockResolvedValueOnce(ok({ messages: [] })), false],
+  ])("says whether the last load failed when the server %s", async (_, respond, failed) => {
+    const store = new RemoteConversationStore("https://x/threads/");
+    respond();
+    await store.loadMessages("t1");
+    expect(store.loadFailed("t1")).toBe(failed);
+    expect(store.loadFailed("t2")).toBe(false);
+
+    fetchMock.mockResolvedValueOnce(ok({ messages: [] }));
+    await store.loadMessages("t1");
+    expect(store.loadFailed("t1")).toBe(false);
+  });
+
   it("falls back to local messages on a network error", async () => {
     fetchMock.mockRejectedValue(new Error("offline"));
     const store = new RemoteConversationStore("https://x/threads/");

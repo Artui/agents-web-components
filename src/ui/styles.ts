@@ -27,6 +27,7 @@ import { COMPOSER_STYLES } from "./composer/composer_styles.js";
 import { SKILL_STYLES } from "./composer/skill_styles.js";
 import { DRAWER_ROUTINE_STYLES } from "./history/drawer_routine_styles.js";
 import { HISTORY_STYLES } from "./history/history_styles.js";
+import { LOAD_FAILURE_STYLES } from "./history/load_failure_styles.js";
 import { APPROVAL_STYLES } from "./interrupts/approval_styles.js";
 import { CONFIRMATION_STYLES } from "./interrupts/confirmation_styles.js";
 import { QUESTION_STYLES } from "./interrupts/question_styles.js";
@@ -136,6 +137,7 @@ export function composeStyles(lazy: LazyStyles = {}): string {
     lazy.skillsMenu ?? "",
     SKILL_STYLES,
     HISTORY_STYLES,
+    LOAD_FAILURE_STYLES,
     // New modules with no rule restated elsewhere; ahead of the themes like the rest.
     PANEL_VIEW_STYLES,
     SELECT_STYLES,

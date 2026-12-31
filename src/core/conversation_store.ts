@@ -233,6 +233,17 @@ export interface ClientConversationStore {
    * any, so a stored `load_capability` call for one reads as reading that guide.
    */
   guidesOffered?(threadId: string): readonly string[] | null;
+  /**
+   * Whether the last {@link loadMessages} of `threadId` could not read the conversation, so that
+   * what it returned is `null` or an older copy. The element then says so with a button that loads
+   * it again, and sends nothing into the thread until a load answers `false`: a run posts the whole
+   * conversation, and the server would store it without the turns that did not load.
+   *
+   * Optional: asked as each load resolves. A store without it is taken at its word, and one whose
+   * load rejects is treated as it was before this existed. Answer `false` for a thread that is
+   * empty, or that the server does not know.
+   */
+  loadFailed?(threadId: string): boolean;
 }
 
 const THREAD_SUFFIX = "thread";

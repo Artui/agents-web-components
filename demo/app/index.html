@@ -2096,6 +2096,68 @@
         </div>
       </section>
 
+      <section data-scenario="unloaded-thread" hidden>
+        <div class="panel">
+          <h2>The server</h2>
+          <div class="controls">
+            <label class="ctl"
+              ><span>A conversation is answered with</span>
+              <select id="unl-answer">
+                <option value="" selected>the conversation</option>
+                <option value="503">503</option>
+                <option value="401">401</option>
+                <option value="page">a sign-in page</option>
+              </select></label
+            >
+            <label class="ctl"
+              ><span>Placement</span>
+              <select id="unl-placement">
+                <option value="floating">floating</option>
+                <option value="embedded">embedded</option>
+              </select></label
+            >
+            <div class="ctl wide">
+              <span>Play it</span>
+              <span class="inline">
+                <button type="button" id="unl-open">Open one while the server fails</button>
+                <button type="button" id="unl-older">Reload one with an older copy</button>
+                <button type="button" id="unl-recover">The server recovers</button>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Nothing of it in the tab.</strong> <em>Open one while the server fails</em>
+              opens a stored conversation of three turns. The chat says that it could not be loaded
+              (part <code>load-failure</code>), and does not greet. Type a message and press Send: a
+              hint says why it was not sent, and the words stay in the composer.
+            </li>
+            <li>
+              <strong>An older copy in the tab.</strong> <em>Reload one with an older copy</em>
+              sends a turn, adds another one as a second page would, and reloads the conversation
+              while the server fails. The copy is drawn, the line under it says that newer messages
+              may be missing, and nothing can be sent.
+            </li>
+            <li>
+              <strong>Try again.</strong> While the server fails the button works for a moment and
+              the line stays. Press <em>The server recovers</em>, then Try again: the whole
+              conversation is drawn. Send: the answer counts every turn.
+            </li>
+            <li>
+              <strong>A new conversation.</strong> Press New chat while the server fails: it greets
+              and sends at once.
+            </li>
+            <li>
+              <strong>At 375px and in dark.</strong> The button goes under the words where they do
+              not fit on one line.
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <section data-scenario="detached-runs" hidden>
         <div class="panel">
           <h2>Two threads</h2>
