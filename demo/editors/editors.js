@@ -61,7 +61,6 @@ if (alone) {
     up.hidden = false;
     up.addEventListener("click", () => fetch("/capabilities/up/", { method: "POST" }));
   }
-  chat.getHeaders = () => ({ "X-CSRFToken": "demo-token" });
   main.append(chat);
   routines.setAttribute("for", "chat");
   skills.setAttribute("for", "chat");
@@ -75,6 +74,8 @@ if (alone) {
     "Manage skills land here " +
     "instead of in its panel. Send a turn, and Make this a routine appears at the foot of the list.";
   defineChat();
+  // Once the class is there: its own fields replace what was set on the element before.
+  chat.getHeaders = () => ({ "X-CSRFToken": "demo-token" });
 }
 
 document.getElementById("routines-card").append(routines);
