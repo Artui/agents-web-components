@@ -48,11 +48,13 @@ describe("readCapabilitiesDocument", () => {
     expect(read.document).toBeNull();
     expect(read.surfaces.size).toBe(0);
     expect(read.problem).toBe(`answered 404, ${NOT_APPLIED}`);
+    expect(read.status).toBe(404);
   });
 
-  it("reads a rejected request as level 0", async () => {
+  it("reads a rejected request as level 0, with no status", async () => {
     const read = await readCapabilitiesDocument("/d", () => Promise.reject(new TypeError("x")));
     expect(read.document).toBeNull();
+    expect(read.status).toBe(0);
     expect(read.problem).toBe(`could not be read as JSON, ${NOT_APPLIED}`);
   });
 

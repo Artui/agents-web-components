@@ -931,6 +931,13 @@ export const AGENT_CHANGE_EVENT = "ag-ui-agent-change";
  */
 export const TABS_EVENT = "ag-ui-tabs";
 
+/**
+ * A chat could not read the capabilities document at `data-capabilities-url`, so it hides every
+ * optional surface. Fires once for each read that failed, one that `retryCapabilities()` made
+ * included. `detail` is {@link CapabilitiesErrorDetail}.
+ */
+export const CAPABILITIES_ERROR_EVENT = "ag-ui-capabilities-error";
+
 /** The per-tab `sessionStorage` key base of a chat's open threads. */
 export const TABS_KEY: `${typeof STORAGE_ROOT}.open-threads` = `${STORAGE_ROOT}.open-threads`;
 

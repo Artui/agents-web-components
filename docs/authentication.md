@@ -207,6 +207,10 @@ function Assistant() {
 }
 ```
 
+A property set on an `<ag-ui-chat>` that is on the page before `defineChat()` has run is kept: the
+element takes it when it is defined, before its first request. A method is not there to call until
+then, and the other elements lose a property set that early, so set theirs once they are defined.
+
 Writing it as `<ag-ui-chat ref={...} />` in JSX and configuring in the ref callback mostly works —
 the catalog requests are held back one microtask precisely so a ref assigned in the same commit is
 honoured — but the thread-history request is **not** deferred, so that one goes out with whatever

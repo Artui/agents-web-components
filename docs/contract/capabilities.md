@@ -50,4 +50,6 @@ provider, it behaves as before.
 ## Levels
 
 The document declares surfaces, not a level. Level 0 is the AG-UI run POST alone: what a chat with
-`data-capabilities-url` uses when the document is missing, unreadable or has no `surfaces` list.
+`data-capabilities-url` uses when the document is missing, unreadable or has no `surfaces` list. A
+document that could not be read is [told to the page](../agents.md#when-the-document-could-not-be-read),
+which can have the chat read it again.

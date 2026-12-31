@@ -183,6 +183,8 @@ export class Transcript {
    */
   mountScroller(jumpButton: HTMLButtonElement, signal: AbortSignal, onJump: () => void): void {
     jumpButton.addEventListener("click", onJump, { signal });
+    // What the last connection's reader had missed; this one starts at the foot.
+    delete jumpButton.dataset["missed"];
     this.#scroller = createStickToBottom({
       viewport: this.#host.messages,
       onMissedContent: (missed) => {

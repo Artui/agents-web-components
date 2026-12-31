@@ -3,7 +3,8 @@
 // (data-editors="external"); /editors/?alone mounts them with only their URL
 // and their own CSRF token, no chat on the page, and &narrow gives each a column of 240px.
 // /editors/?down binds them to a chat whose capabilities document cannot be read until
-// Let the server answer is pressed.
+// Let the server answer is pressed. The page hears it as ag-ui-capabilities-error, and
+// Read what the server offers again calls the chat's retryCapabilities().
 // Add one of each elsewhere writes to the server as another tab would: the lists show it on the next
 // refresh(), and a form that is open then keeps what was typed. The page writes out each
 // ag-ui-routines-change and ag-ui-skills-change it hears.
@@ -60,22 +61,37 @@ if (alone) {
     const up = document.getElementById("up");
     up.hidden = false;
     up.addEventListener("click", () => fetch("/capabilities/up/", { method: "POST" }));
+    document.getElementById("unread").hidden = false;
+    const said = document.getElementById("unread-said");
+    let failures = 0;
+    chat.addEventListener("ag-ui-capabilities-error", (event) => {
+      failures += 1;
+      const { url, status } = event.detail;
+      said.textContent = `ag-ui-capabilities-error, ${failures} so far: ${url} answered ${status}.`;
+    });
+    document.getElementById("again").addEventListener("click", async () => {
+      if ((await chat.retryCapabilities()) !== undefined) {
+        said.textContent = "The chat has read it. Pressed again, the button asks nothing.";
+      }
+    });
   }
+  // Set before the class is there, and kept.
+  chat.getHeaders = () => ({ "X-CSRFToken": "demo-token" });
   main.append(chat);
   routines.setAttribute("for", "chat");
   skills.setAttribute("for", "chat");
   connectors.setAttribute("for", "chat");
   document.getElementById("hint").textContent = down
-    ? "The chat's capabilities document answers 503, so each element says it could not be loaded. " +
-      "Try again fails until Let the server answer is pressed, then one press opens all three. " +
-      "Write a draft or start a run first: both are kept."
+    ? "The chat's capabilities document answers 503, so each element says it could not be loaded, " +
+      "and the chat has no Routines or Skills button. " +
+      "Try again fails until Let the server answer is pressed, then one press opens all three, " +
+      "here or in an element. " +
+      "Write a draft, scroll up or start a run first: all are kept."
     : "All three are bound by for=\"chat\", and the chat carries data-editors=\"external\": its " +
     "Routines and Skills buttons, More's Connectors row, Make this a routine and the palette's " +
     "Manage skills land here " +
     "instead of in its panel. Send a turn, and Make this a routine appears at the foot of the list.";
   defineChat();
-  // Once the class is there: its own fields replace what was set on the element before.
-  chat.getHeaders = () => ({ "X-CSRFToken": "demo-token" });
 }
 
 document.getElementById("routines-card").append(routines);

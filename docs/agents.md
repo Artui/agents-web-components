@@ -168,7 +168,8 @@ object a directory entry carries as `capabilities` plus three keys of the server
   or none, still applies its surfaces, and the chat warns once in the console.
 - **Level 0.** A document that is missing, fails, is not a JSON object or has no `surfaces` list
   hides every optional surface's control and sends none of their requests: the chat runs on the
-  AG-UI run POST alone, and says why once in the console. `"surfaces": []` is the same declared on
+  AG-UI run POST alone, and says why once in the console. Nothing in the chat says that a read
+  failed: the page can, and [can try again](#when-the-document-could-not-be-read). `"surfaces": []` is the same declared on
   purpose, with no warning. The attach control is hidden at level 0 even with a custom
   `uploadHandler`, because the run would not be told about the file; a custom
   `transcribeHandler` keeps the mic, since its endpoint is the host's own.
@@ -178,20 +179,74 @@ object a directory entry carries as `capabilities` plus three keys of the server
   element's headers and credentials. Surface requests wait for it; the run POST never does. Its
   answer is applied as connect-time attributes are, by taking the chat out and putting it back,
   and only when it changes what the chat uses. A run in flight is never cut short: the document
-  is applied once it settles. It is read once per URL and kept across remounts; `reload()` and
-  `getCapabilities({ retry: true })` read it again only after a failed read.
+  is applied once it settles. It is read once per URL and kept across remounts;
+  `retryCapabilities()`, `reload()` and `getCapabilities({ retry: true })` read it again only after a
+  failed read.
 - **`getCapabilities()`** resolves the document (a `CapabilitiesDocument`, every key as served),
   or `undefined` without the attribute or after a failed read, as the provider's
   `getCapabilities()` answers for a directory entry. Hide on a declaration, never on `undefined`.
-  **`getCapabilities({ retry: true })`** first makes a failed read again, and keeps the draft, the
-  run in flight and the conversation, which `reload()` restarts. While the attribute is set, only a
-  failed read answers `undefined`, so a control of your own can offer the same Try again as the
-  [editor elements](editors.md).
+  **`getCapabilities({ retry: true })`** first makes a failed read again, as
+  [`retryCapabilities()`](#when-the-document-could-not-be-read) does, and where nothing was read yet
+  it starts the first read.
 - **Under a provider** the entry's `capabilities_url` fills `data-capabilities-url`, so a mounted
   chat reads its agent's document the same way; an entry without one leaves the chat as it was.
   The entry's `connectors_url`, `widgets_url` and `mentions_url` fill `data-connectors-url`,
   `data-widgets-url` and `data-mentions-url` likewise; see [URLs an older server does not send](#urls-an-older-server-does-not-send).
   `registerMcpApps({ url })` is a host call, not an attribute, so `mcp-apps` gates nothing here.
+
+### When the document could not be read
+
+A document that could not be read hides history, attachments, routines and every other optional
+surface, and the chat draws no error for it. The page hears of it as **`ag-ui-capabilities-error`**
+(`CAPABILITIES_ERROR_EVENT`) and tries again with **`retryCapabilities()`**:
+
+```js
+const chat = document.querySelector("ag-ui-chat");
+const banner = document.querySelector("#limited");
+
+chat.addEventListener("ag-ui-capabilities-error", () => {
+  banner.hidden = false;
+});
+banner.querySelector("button").addEventListener("click", async () => {
+  if (await chat.retryCapabilities()) {
+    banner.hidden = true;
+  }
+});
+```
+
+- **The event** fires on the chat once for each read that failed, one a retry made included. It
+  bubbles, is composed and cannot be cancelled. Its `detail` is `{ url, status }`: the document's
+  URL, and the HTTP status, a `200` whose body is not a JSON object included, or `0` when no answer
+  came. A document that was read but has no `surfaces` list is an answer, so it does not fire, and
+  neither does a read that another URL has replaced.
+- **A listener added too late** has missed it. Read the state instead: while
+  `data-capabilities-url` is set, `await chat.getCapabilities()` answers `undefined` only when the
+  read failed. It waits for a read in flight and does not repeat a failed one.
+- **`retryCapabilities()`** reads the document again after a read that failed. Its promise never
+  rejects. It resolves what `getCapabilities()` does once the read is over: the document, or
+  `undefined` when it failed again, which fires the event again. Do not call it from the event
+  without a pause or a press of a button: against a server that stays down that asks without end.
+- **What it leaves alone.** After a read that answered it asks nothing and changes nothing. A call
+  while a read is out, the first one included, shares that read. Before the chat's first read, off
+  the page and without `data-capabilities-url` it asks nothing. A chat that comes back to the page
+  keeps its failed read, so call it again then. If the attribute names another URL by now, that one
+  is read.
+- **What is kept.** The surfaces come back by a remount, as after a first read. The chat stays on
+  the same conversation, drawn again from its history as after a reload of the page: under a run that
+  failed, the line that the answer did not finish takes the place of the error and its Retry.
+  The draft, the reader's place in the conversation and the focus are kept, that of a button you
+  placed in one of the chat's slots included. The chat fires `ag-ui-thread` with the reason
+  `restore` again. [Save](server-pushed-ui.md#saving-a-surface-as-a-widget) is offered under a surface the next time
+  that surface is drawn.
+- **A run in flight** goes on as it started: its turn is kept in the browser's own store, and the
+  controls the failed read hid stay hidden until it ends. Then they come back. The promise does not
+  wait for that.
+- **An editor element beside the chat** shares the document. When its own
+  [Try again](editors.md) fails, the chat fires the event; when that works, the chat takes up its
+  surfaces too. When the page calls `retryCapabilities()`, the editor opens as the chat takes up its
+  surfaces. If the chat has none to take up, because only the editor has the URL, or while a run
+  holds them back, the editor keeps its line until its own button is pressed, which then sends no
+  further request for the document.
 
 ## An agents home
 

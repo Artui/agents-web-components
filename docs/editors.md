@@ -79,8 +79,9 @@ Both elements share these rules:
   body that is not a JSON object), the element says so under its title, "Routines could not be
   loaded." (or Skills, or Connectors), in an alert a screen reader reads out, with **Try again**
   below it (parts `editor-unavailable` and `editor-retry`). The button has the chat read the
-  document again, as `chat.getCapabilities({ retry: true })` does, and the element opens if its
-  surface is now declared. The chat's draft and a run in flight are kept. The chat then takes up
+  document again, as [`chat.retryCapabilities()`](agents.md#when-the-document-could-not-be-read)
+  does, and the element opens if its surface is now declared. Each read that fails, the button's
+  included, fires `ag-ui-capabilities-error` on the chat. The chat's draft and a run in flight are kept. The chat then takes up
   the surfaces it was missing, once a run in flight settles, and the other elements bound to it
   ask again as it does. `chat.reload()` reads the document again too, but stops the run.
 - **Strings.** `strings` translates the view's text, merged over the English, with the same

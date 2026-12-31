@@ -31,6 +31,8 @@ export interface CapabilitiesRead {
   readonly surfaces: ReadonlySet<string>;
   /** What is wrong with it, for the one console warning; `null` when nothing is. */
   readonly problem: string | null;
+  /** The HTTP status it was answered with; `0` when no answer came. */
+  readonly status: number;
 }
 
 /**
@@ -44,17 +46,19 @@ export async function readCapabilitiesDocument(
   request: (url: string) => Promise<Response>,
 ): Promise<CapabilitiesRead> {
   let body: unknown;
+  let status = 0;
   try {
     const response = await request(url);
+    ({ status } = response);
     if (!response.ok) {
-      return levelZero(`answered ${response.status}`);
+      return levelZero(`answered ${status}`, status);
     }
     body = await response.json();
   } catch {
-    return levelZero("could not be read as JSON");
+    return levelZero("could not be read as JSON", status);
   }
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    return levelZero("is not a JSON object");
+    return levelZero("is not a JSON object", status);
   }
   const document = body as CapabilitiesDocument;
   const problems: string[] = [];
@@ -75,13 +79,15 @@ export async function readCapabilitiesDocument(
     document,
     surfaces: surfaces ?? new Set(),
     problem: problems.length === 0 ? null : problems.join("; "),
+    status,
   };
 }
 
-function levelZero(reason: string): CapabilitiesRead {
+function levelZero(reason: string, status: number): CapabilitiesRead {
   return {
     document: null,
     surfaces: new Set(),
     problem: `${reason}, so every optional surface is hidden`,
+    status,
   };
 }
