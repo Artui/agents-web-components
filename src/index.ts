@@ -91,6 +91,7 @@ export type { CapabilitiesDocument } from "./core/capabilities_document.js";
 export { ConnectionLostError } from "./core/connection_lost_error.js";
 export {
   type ClientConversationStore,
+  type ContinueRecord,
   type ForkRecord,
   type NavigationCheckpoint,
   SessionStorageStore,

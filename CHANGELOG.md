@@ -54,10 +54,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A run that uses all its rounds of page tools says so, and offers to continue.** After 10 rounds, or
   `data-max-tool-rounds`, it ended as if it had answered: the last card said done, no answer came, and a screen reader
   heard *Assistant answered*. A notice now says *The agent stopped at its limit of 10 steps*, with a *Continue* button
-  that starts the next run from the results already there, so no call runs again. It goes when any run starts, and a
-  reload does not bring it back. If the run it starts fails, *Continue* stands under the failure and goes on from all the
-  results there are by then. While *Continue* is offered, either way, no answer has *Retry*, which would run every page
-  tool again.
+  that starts the next run from the results already there, so no call runs again. It goes when any run starts. If
+  the run it starts fails, *Continue* stands under the failure and goes on from all the results there are by then. While
+  *Continue* is offered, either way, no answer has *Retry*, which would run every page tool again.
+
+  A reload in the same tab, or a switch of thread and back, brings *Continue* back either way, if the history still ends
+  at that turn. For this the chat keeps the last round's results in `sessionStorage`: a server's store was never sent
+  them. They go when any run starts, on Stop, with the thread, and when `user-key` changes. In another tab or on
+  another device, and with `data-threads-cache="false"`, there is no *Continue* after a reload, and with a server's
+  store the last round's calls come back as not finished. **A conversation store of your own** has it once it adds the
+  optional `loadContinue(threadId)` and `saveContinue(threadId, record)`, and forgets the record in `clear(threadId)`;
+  without them it works as before. The new type is `ContinueRecord`:
+  [Continue after a reload](https://artui.github.io/agents-web-components/concepts/#continue-after-a-reload).
 
   Host opt-in: none, but **`ag-ui-run-finished` has a new `outcome`, `"round-limit"`**, for a run that read
   `"completed"` before. If you act only on `"completed"`, decide what this one means to you. In TypeScript an exhaustive

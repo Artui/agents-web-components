@@ -374,10 +374,20 @@ describe("a failed run Continue started, left behind", () => {
     expect(retries(chat.el)).toBe(1);
   });
 
+  it("is drawn again by a reload, and gives way to the next message's own Retry", async () => {
+    const chat = await continued(fillsThen(refused, refused));
+    await chat.el.reload();
+    expectOnlyContinue(chat.el);
+    await chat.el.sendMessage("Leave the rest.");
+    await settle();
+
+    expect(continues(chat.el)).toEqual([]);
+    expect(retries(chat.el)).toBe(1);
+  });
+
   it.each([
     ["New chat", (el: AgUiChat) => el.newChat()],
     ["a switch of thread", (el: AgUiChat) => el.switchThread("another")],
-    ["a reload", (el: AgUiChat) => el.reload()],
   ])("is not carried past %s", async (_, leave) => {
     const chat = await continued(fillsThen(refused, refused));
     await leave(chat.el);

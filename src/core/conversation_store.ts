@@ -1,8 +1,9 @@
 import { randomUUID } from "@ag-ui/client";
-import type { Interrupt, Message } from "@ag-ui/core";
+import type { Interrupt, Message, ToolMessage } from "@ag-ui/core";
 import { STORAGE_ROOT } from "../constants.js";
 import { derivePreview } from "./derive_preview.js";
 import { deriveTitle } from "./derive_title.js";
+import type { RunErrorDetail } from "./events/run_error_detail.js";
 import { type WriteFailureReport, writeStoredItem } from "./write_stored_item.js";
 
 /**
@@ -28,6 +29,21 @@ export interface ForkRecord {
   readonly run: string;
   /** The id of the first turn sent in the fork, or `null` until one was. */
   readonly first: string | null;
+}
+
+/**
+ * What a run left that offers Continue, kept so that a reload offers it again.
+ *
+ * It holds tool results, so a store keeps it wherever it may keep the messages, and forgets it
+ * wherever it forgets them.
+ */
+export interface ContinueRecord {
+  /** How the run ended: at the round limit, given in rounds, or in a failure. */
+  readonly ending: { readonly limit: number } | { readonly error: RunErrorDetail };
+  /** The ids of the messages from the last round's calls on: a history with a later one has moved on. */
+  readonly turn: readonly string[];
+  /** The last round's results, which a server is not sent before the next request. */
+  readonly results: readonly ToolMessage[];
 }
 
 /**
@@ -134,6 +150,18 @@ export interface ClientConversationStore {
   loadCheckpoint(threadId: string): NavigationCheckpoint | null;
   /** Set the pending-navigation checkpoint, or clear it when given `null`. */
   saveCheckpoint(threadId: string, checkpoint: NavigationCheckpoint | null): void;
+  /**
+   * What {@link saveContinue} was last given for the thread, or `null`. What comes back is checked
+   * before it is used, and one that no longer fits the history is forgotten.
+   *
+   * Optional, with {@link saveContinue}: a store without the two offers no Continue after a reload.
+   */
+  loadContinue?(threadId: string): ContinueRecord | null;
+  /**
+   * Keep what the thread's last run left to go on from, or forget it when given `null`, which
+   * every run that starts and every Stop does. {@link clear} has to forget it too.
+   */
+  saveContinue?(threadId: string, record: ContinueRecord | null): void;
   /** Forget the conversation and checkpoint (a "delete thread" / "new chat"). */
   clear(threadId: string): void;
   /** The user's threads as drawer metadata (no message bodies), newest first. */
@@ -212,6 +240,7 @@ const THREADS_SUFFIX = "threads";
 const MESSAGES_SUFFIX = "messages:";
 const CHECKPOINT_SUFFIX = "checkpoint:";
 const FORK_SUFFIX = "fork:";
+const CONTINUE_SUFFIX = "continue:";
 // Marks an id this store minted and nothing has been sent in yet. Dropped on
 // the first save, so it never outlives the one question it answers.
 const MINTED_SUFFIX = "minted:";
@@ -326,12 +355,15 @@ export class SessionStorageStore implements ClientConversationStore {
   }
 
   saveCheckpoint(threadId: string, checkpoint: NavigationCheckpoint | null): void {
-    const key = this.#key(CHECKPOINT_SUFFIX + threadId);
-    if (checkpoint === null) {
-      sessionStorage.removeItem(key);
-      return;
-    }
-    this.#write(key, JSON.stringify(checkpoint));
+    this.#writeJson(CHECKPOINT_SUFFIX + threadId, checkpoint);
+  }
+
+  loadContinue(threadId: string): ContinueRecord | null {
+    return this.#readJson<ContinueRecord>(this.#key(CONTINUE_SUFFIX + threadId));
+  }
+
+  saveContinue(threadId: string, record: ContinueRecord | null): void {
+    this.#writeJson(CONTINUE_SUFFIX + threadId, record);
   }
 
   /** The fork `threadId` is still missing the earlier turns of, or `null`. */
@@ -353,18 +385,14 @@ export class SessionStorageStore implements ClientConversationStore {
 
   /** Remember that `threadId` is missing its earlier turns, or forget it when given `null`. */
   saveFork(threadId: string, fork: ForkRecord | null): void {
-    const key = this.#key(FORK_SUFFIX + threadId);
-    if (fork === null) {
-      sessionStorage.removeItem(key);
-      return;
-    }
-    this.#write(key, JSON.stringify(fork));
+    this.#writeJson(FORK_SUFFIX + threadId, fork);
   }
 
   clear(threadId: string): void {
     sessionStorage.removeItem(this.#key(FORK_SUFFIX + threadId));
     sessionStorage.removeItem(this.#key(MESSAGES_SUFFIX + threadId));
     sessionStorage.removeItem(this.#key(CHECKPOINT_SUFFIX + threadId));
+    sessionStorage.removeItem(this.#key(CONTINUE_SUFFIX + threadId));
     sessionStorage.removeItem(this.#key(MINTED_SUFFIX + threadId));
     this.#writeThreads(this.#readThreads().filter((thread) => thread.threadId !== threadId));
     // Only drop the active pointer when the active thread itself is cleared, so
@@ -434,6 +462,16 @@ export class SessionStorageStore implements ClientConversationStore {
     this.#write(key, JSON.stringify(threads));
   }
 
+  /** Keep `value` under `suffix`, or remove what is there when given `null`. */
+  #writeJson(suffix: string, value: object | null): void {
+    const key = this.#key(suffix);
+    if (value === null) {
+      sessionStorage.removeItem(key);
+      return;
+    }
+    this.#write(key, JSON.stringify(value));
+  }
+
   #write(key: string, value: string): void {
     writeStoredItem(key, value, this.#writeFailure);
   }
@@ -494,6 +532,7 @@ function isOwnedSuffix(suffix: string): boolean {
     suffix.startsWith(MESSAGES_SUFFIX) ||
     suffix.startsWith(CHECKPOINT_SUFFIX) ||
     suffix.startsWith(FORK_SUFFIX) ||
+    suffix.startsWith(CONTINUE_SUFFIX) ||
     suffix.startsWith(MINTED_SUFFIX)
   );
 }
