@@ -154,11 +154,10 @@ export interface AgUiClientHandlers {
    */
   onTakesUp?(holder?: string): void;
   /**
-   * The server said the round's run started, and under which id. `goesOn` when it takes up a
-   * run that had started before: one joined, or one parked on an approval. Optional, as
-   * {@link onStreamEvent} is.
+   * The server said the round's run started, and under which id. {@link onTakesUp} says before it
+   * when that is a run that had started before. Optional, as {@link onStreamEvent} is.
    */
-  onRunStarted?(runId: string, goesOn: boolean): void;
+  onRunStarted?(runId: string): void;
   /**
    * Fired for every event of the run's stream, before the callback for that
    * event, with its `type`. Some have no callback of their own, a tool call's
@@ -1261,7 +1260,7 @@ export class AgUiClient {
           this.#unsent.clear();
         }
         onStarted?.();
-        this.#handlers.onRunStarted?.(runId, replay || parked !== undefined);
+        this.#handlers.onRunStarted?.(runId);
       };
       this.#asked = true;
       const ask = (): Promise<unknown> => {

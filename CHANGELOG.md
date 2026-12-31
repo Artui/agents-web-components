@@ -44,7 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   run the chat joins, once for each interaction, and each start gets exactly one `ag-ui-run-finished` with the same ids.
   That event now carries an optional `runId`, absent when nothing started: a request refused or stopped before the server
   answered, or a run the chat only found over. New exports: `RUN_STARTED_EVENT` and `RunStartedDetail`. A client of your
-  own hears each round through the optional `onRunStarted(runId, goesOn)` of `AgUiClientHandlers`, and through its
+  own hears each round through the optional `onRunStarted(runId)` of `AgUiClientHandlers`, and through its
   optional `onTakesUp()` that an interaction takes up a run that had started before:
   [Host seams](https://artui.github.io/agents-web-components/host-seams/#host-seams-the-spa-story).
 

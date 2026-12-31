@@ -435,13 +435,13 @@ export class RunHandlers {
         // later rounds of the same turn reuse it.
         this.#host.transcript.runStarted();
       },
-      onRunStarted: (runId, goesOn) => {
+      onRunStarted: (runId) => {
         // A later round of the same interaction.
         if (ledger.runId !== null) {
           return;
         }
         const owed = this.#takeStart();
-        if (owed !== null && goesOn) {
+        if (owed !== null && ledger.takesUp) {
           ledger.runId = owed.runId;
           return;
         }

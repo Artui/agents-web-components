@@ -559,6 +559,22 @@ describe("a run that waits for an approval", () => {
       ]);
     });
 
+    it("ends as stopped before the start of another run that refused what is sent next", async () => {
+      const { el, server, heard } = await joinsInstead("r8");
+      server.replays.push(() => sse(finishedRun("r8", "There", "t4")));
+      await el.sendMessage("And now?");
+      await settle();
+
+      expect(heard).toEqual([
+        "start t4/r7",
+        "stopped t4/r7",
+        "start t4/r8",
+        "completed t4/r8",
+        "start t4/r10",
+        "completed t4/r10",
+      ]);
+    });
+
     it("ends under its own id when the join that fails is of the run it was told by", async () => {
       const { el, server, heard } = await joinsInstead("r7");
       server.replays.push(() => json(500, {}));
