@@ -235,8 +235,13 @@ await chat.reload();
 
 `reload()` re-runs everything the element loads on startup (tool catalog, skills, thread history)
 with the configuration as it then stands. It is a reload, not a merge: the in-flight run is
-cancelled and the transcript is rebuilt from the persisted history, so call it when configuration
-lands rather than between turns.
+cancelled, messages waiting to be sent are cleared and the transcript is rebuilt from the persisted
+history, so call it when configuration lands rather than between turns. Its promise resolves once the
+conversation on screen has loaded, or the chat says that it could not be.
+
+When the missing token also failed the read of a
+[capabilities document](agents.md#a-conversation-that-already-exists), `chat.retryCapabilities()` reads it again and
+keeps a message the person sent meanwhile, which `reload()` clears.
 
 ### The same boundary in four frameworks
 

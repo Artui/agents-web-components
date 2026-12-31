@@ -249,6 +249,12 @@ export interface ClientConversationStore {
   loadFailed?(threadId: string): boolean;
 }
 
+/**
+ * What a {@link SessionStorageStore} keeps its keys under: two with the same are one record. A symbol
+ * no entry exports, so that it is no part of what a host may call.
+ */
+export const KEPT_UNDER: unique symbol = Symbol("ag-ui-chat storage root");
+
 const THREAD_SUFFIX = "thread";
 const THREADS_SUFFIX = "threads";
 const MESSAGES_SUFFIX = "messages:";
@@ -292,6 +298,10 @@ export class SessionStorageStore implements ClientConversationStore {
 
   constructor(namespace = "") {
     this.#root = rootFor(namespace);
+  }
+
+  get [KEPT_UNDER](): string {
+    return this.#root;
   }
 
   /**

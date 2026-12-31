@@ -83,7 +83,7 @@ Both elements share these rules:
   does, and the element opens if its surface is now declared. Each read that fails, the button's
   included, fires `ag-ui-capabilities-error` on the chat. The chat's draft and a run in flight are kept. The chat then takes up
   the surfaces it was missing, once a run in flight settles, and the other elements bound to it
-  ask again as it does. `chat.reload()` reads the document again too, but stops the run.
+  ask again as it does. `chat.reload()` reads the document again too, but stops the run and clears the messages that wait.
 - **Strings.** `strings` translates the view's text, merged over the English, with the same
   keys as the chat's `strings` for that view, plus `back` (the arrow's label) and `tryAgain`
   ([their defaults](i18n.md#the-editor-elements-own-keys)).
