@@ -7,7 +7,7 @@ export const SLOW = {
 };
 
 /** About how many seconds the check takes in a scenario: its opening and Reset, then each Try twice. */
-const seconds = ({ slug, prompts }) => SLOW[slug] ?? 5 + 4 * prompts.length;
+export const seconds = ({ slug, prompts }) => SLOW[slug] ?? 5 + 4 * prompts.length;
 
 /**
  * The scenarios one part of a split check walks, in the page's order: `shard` is `2/3` for the

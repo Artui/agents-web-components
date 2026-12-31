@@ -13,6 +13,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   approval, a question or a confirmation is open. `running` and `data-running` stay on meanwhile, as before.
 
   Host opt-in: none. To mark the wait in your own page, style on `ag-ui-chat[data-asking]`.
+- **A collapsed chat says that it waits for you.** The round launcher and the sidebar's rail show a still dot; the bottom
+  bar and the sheet's strip show it with *Waiting for you*, in place of their moving mark. A screen reader hears the
+  words as the button's description. Before, a chat that waited behind its launcher looked idle, and behind its bar
+  looked busy.
+
+  Host opt-in: none. **A translated host adds one string**: `chatWaiting`. The new parts are `launcher-waiting`, on the
+  launcher, the rail and the bar, and `sheet-strip-waiting`. If your page draws its own mark over the launcher from
+  `data-asking`, there are now two:
+  [A collapsed chat that waits for you](https://artui.github.io/agents-web-components/header-and-panel/#a-collapsed-chat-that-waits-for-you).
+
+### Changed
+
+- **An approval you gave says that it waits for the others.** One request carries every answer, so with three approvals
+  open the first one approved read *running...* and its spinner turned while nothing ran. It now reads *waiting for the
+  others*, and its mark is a closed ring that stands still, until the last is answered. The step group counts only the
+  ones you have not answered.
+
+  Host opt-in: none. **A translated host adds one string**: `toolHeld`. The `classic` and `code` themes write it on the
+  card, and the others say it to a screen reader, as they do every status. Such a card has the attribute `data-held` and
+  the parts `tool-card-held` and `tool-card-status-held`, where it had `tool-card-pending` and
+  `tool-card-status-pending`; its `data-status` is `pending` as before.
+- **A card with an open question or confirmation reads *waiting for you*, in every tool display mode.** It read
+  *running...* beside a turning spinner. It is now drawn as a card with an open approval is.
+
+  Host opt-in: none, but **a `::part()` rule may move**: while the prompt is open the card has the parts
+  `tool-card-deferred` and `tool-card-status-deferred` in place of `tool-card-pending` and `tool-card-status-pending`.
+  Its `data-status` is `pending` and `data-asking` is on it, as before.
+- **An answered approval keeps the decision and drops the controls.** Its disabled buttons stayed on the card. *approved
+  by you* or *declined by you* now stands in their place. Answered from the keyboard, the card keeps the focus, so Tab
+  goes on to the next approval; it used to fall to the page.
+
+  Host opt-in: none, but **a rule or a test that looks for the disabled buttons finds none**. The new part is
+  `approval-decision`. Gone from an answered card are `approval-actions`, `approval-button` with `approval-approve` and
+  `approval-deny`, `approval-modes`, `approval-error`, and `approval-always` unless it was ticked and the call approved.
+  `data-resolved` on the card is as before.
+
+### Fixed
+
+- **A question you stopped is not answered with an empty text.** Stop while an `ask_user` question was open settled its
+  card as done, and told the agent in the next request that the answer was `""`. The card now reads *not finished*, the
+  agent is told that the call did not finish, and a reload shows the same. An answer given just before the Stop is kept.
+
+  Host opt-in: none. An `askUserRenderer` that resolves with `""` once its signal has fired is a stopped question too;
+  one that resolves with `""` before that is still an answer.
+- **Answering a second question no longer clears what you picked in the first.** Two questions with as many options and
+  as long a text shared one radio group.
+
+  Host opt-in: none. The `name` of the radio inputs is now `question-` and a number.
 
 ## [0.84.0] — 2026-12-31
 

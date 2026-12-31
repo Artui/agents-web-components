@@ -22,9 +22,13 @@ export function focusWhenFree(target: HTMLElement): void {
   if (view !== null && view.parent !== view && !document.hasFocus()) {
     return;
   }
-  const { activeElement: within } = target.getRootNode() as Document | ShadowRoot;
-  const answered = within?.matches(".approval[data-resolved]") === true;
-  if (activeElement === null || activeElement === body || answered) {
+  if (activeElement === null || activeElement === body || onAnsweredCard(target)) {
     target.focus({ preventScroll: true });
   }
+}
+
+/** Whether focus rests on an answered approval beside `target`. */
+function onAnsweredCard(target: HTMLElement): boolean {
+  const { activeElement } = target.getRootNode() as Document | ShadowRoot;
+  return activeElement?.matches(".approval[data-resolved]") === true;
 }

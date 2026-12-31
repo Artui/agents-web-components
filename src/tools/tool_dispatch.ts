@@ -308,7 +308,6 @@ export class ToolDispatch {
       }
     };
     asking(true);
-    let unanswered = interrupts.length;
     const held: ToolCallCard[] = [];
     const answered = await Promise.all(
       interrupts.map(async (interrupt) => {
@@ -379,7 +378,6 @@ export class ToolDispatch {
             approved = await this.#afterRendererFailed(error, signal, interrupt.id, builtIn);
           }
         }
-        unanswered -= 1;
         // The same annotation as the client-side gate, so both read alike.
         card?.recordDecision(approved ? "approved" : "declined");
         if (approved) {
@@ -387,7 +385,7 @@ export class ToolDispatch {
             card.approvedArgs = editedArgs;
           }
           card?.mark(TOOL_CALL_STATUS.PENDING);
-          if (card !== undefined && unanswered > 0) {
+          if (card !== undefined) {
             card.setHeld(true);
             held.push(card);
           }

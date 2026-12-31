@@ -169,7 +169,7 @@ export function requestApproval(
       }
       settled = true;
       const { activeElement } = card.getRootNode() as Document | ShadowRoot;
-      const held = activeElement != null && card.contains(activeElement);
+      const held = card.contains(activeElement);
       card.setAttribute("data-resolved", approved ? "approved" : "denied");
       const decision = document.createElement("div");
       decision.className = "approval-decision";

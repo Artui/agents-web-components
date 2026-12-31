@@ -89,6 +89,31 @@ describe("a question whose run is stopped", () => {
   });
 });
 
+it("a page tool that returns an empty text after a stopped question is done", async () => {
+  const rounds = [pageCall("q1", "ask_user"), pageCall("b1", "blank")];
+  const chat = mountFilling(
+    (at) => rounds[at] ?? says("Go on."),
+    {},
+    (el) => {
+      prepare(el);
+      el.registerTool({
+        name: "blank",
+        description: "Return an empty text",
+        parameters: { type: "object" },
+        handler: () => "",
+      });
+    },
+  );
+  void chat.el.sendMessage("Ask me");
+  await vi.waitFor(() => expect(chat.el.asking).toBe(true));
+  await chat.el.stop();
+  await chat.el.sendMessage("Go blank");
+  await settle();
+  const card = shadow(chat.el).querySelector('[data-tool-name="blank"]');
+  expect(card?.getAttribute("data-status")).toBe("done");
+  expect(sent(chat).at(-1)).toEqual(['""', undefined]);
+});
+
 it("a host's own card that answers with nothing is still an answer", async () => {
   let answer: (value: string) => void = () => {};
   const chat = await asked((el) => {

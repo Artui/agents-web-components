@@ -169,6 +169,11 @@
               swipe it up to open; swipe down from the lowest detent to return to it.
             </li>
             <li>
+              <strong>Waiting for you (0.85.0).</strong> Press <em>An open question</em>, then collapse
+              the chat: the <em>sidebar</em>'s rail shows a still dot under its icon, and the peek strip
+              reads <em>Waiting for you</em>. Open it and answer: the mark goes.
+            </li>
+            <li>
               <strong>Dimming.</strong> Every open detent dims by default. <em>Undimmed detent: 0.6</em>
               leaves the lowest one undimmed and the page usable; drag up to 1 and the dim fades in.
               The page's own top bar dims with the rest: this page lifts the element above its bar
@@ -258,6 +263,12 @@
               becomes a strip along the bottom with the title, the badge and a running mark, and
               the page pads itself by the reported height. Its clock opens the history as a popover
               over the bar.
+            </li>
+            <li>
+              <strong>Waiting for you (0.85.0).</strong> Press <em>An open question</em>, then
+              collapse: the round launcher shows a still dot at its lower corner,
+              and the bottom bar a still dot with <em>Waiting for you</em> in place of the moving mark.
+              Open it and answer: the mark goes.
             </li>
             <li>
               <strong>Nothing.</strong> <em>none</em> hides the widget while collapsed and shows a
@@ -442,6 +453,11 @@
               scheme from here redraws the glyph too (0.1.0).
             </li>
             <li>
+              <strong>Waiting for you (0.85.0).</strong> Approve one of <em>Three approvals</em> under
+              <em>classic</em> and <em>code</em>: their cards write the status out, <em>waiting for the
+              others</em> and <em>waiting for you</em>, where the other themes draw its mark alone.
+            </li>
+            <li>
               <strong>Accent recipe.</strong> Header, launcher and tool names in a brand blue under
               any theme; the header buttons follow the header text.
             </li>
@@ -589,7 +605,8 @@
             <li>
               <strong>German.</strong> Tick the box (the chat is mounted afresh): the title, the tool card's
               labels and the confirmation buttons come from the table. <em>Fail a tool</em> shows
-              the error label.
+              the error label; <em>Three approvals</em> the words for waiting, on the row once you approve one
+              and, with the chat collapsed, on the launcher.
             </li>
             <li>
               <strong>Read back.</strong> <code>chat.uiStrings</code> (0.5.0) is the resolved table:
@@ -994,6 +1011,13 @@
               screen. A settled card separates <em>Arguments</em> from <em>Result</em>.
             </li>
             <li>
+              <strong>Waiting for you (0.85.0).</strong> Leave <em>An open question</em> unanswered and
+              flip <em>Tool cards</em>: in every mode the card has the still dot of an approval, and
+              nothing turns. Then approve one of <em>A group of approvals</em>: its mark is a closed
+              ring that stands still, and the group counts the two that are left. Under
+              <em>Themes</em>, two themes write the same states out.
+            </li>
+            <li>
               <strong>Failure.</strong> <em>A failing tool</em> settles to an Error region rather
               than losing the turn.
             </li>
@@ -1051,8 +1075,13 @@
             <li>
               <strong>Three approvals at once.</strong> The server defers three
               <code>create_event</code> calls in one run; each is answered on its own, inside its own
-              card. Approve two and deny one: the cards settle differently, and while they wait they
-              read <em>waiting for you</em>.
+              card. Approve one: its mark is a still ring until the last is answered, since one request
+              carries all three answers. Deny one: it is declined at once. Where
+              the buttons were, each says what you decided.
+            </li>
+            <li>
+              <strong>By keyboard (0.85.0).</strong> Tab to <em>Approve</em> and press Enter: focus
+              stays on the answered card, and Tab goes on to the next one.
             </li>
             <li>
               <strong>Edit before approving.</strong> This page sets <code>approveWithEdits</code>, so
@@ -1097,7 +1126,9 @@
             </li>
             <li>
               <strong>A question.</strong> <em>A question</em> reaches the built-in
-              <code>ask_user</code> card.
+              <code>ask_user</code> card. Press Stop while it is open: the call is
+              <em>not finished</em>, and still is after a reload. Answer one, then type <em>ask me
+              something</em>: a choice in the second leaves the first as you answered it.
             </li>
             <li>
               <strong>Approved without asking.</strong> Two calls nobody was asked about: one a
