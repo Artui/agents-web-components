@@ -1035,6 +1035,28 @@ async function handleAgent(res, body, host) {
     return;
   }
 
+  // A server tool that takes forty seconds, sending only heartbeats until its result.
+  if (/\bhang on a step\b/i.test(prompt)) {
+    const parent = id("msg");
+    const call = id("call");
+    await streamText(res, parent, ["Asking the slow archive. "]);
+    emitToolCall(res, call, "lookup_docs", { query: "archive" }, parent);
+    const beat = setInterval(() => res.write(": heartbeat\n\n"), 1000);
+    const left = await Promise.race([
+      sleep(40_000),
+      new Promise((resolve) => res.on("close", () => resolve(true))),
+    ]);
+    clearInterval(beat);
+    if (left === true) {
+      return;
+    }
+    emitToolResult(res, call, "3 records");
+    await streamText(res, id("msg"), ["The archive ", "answered."]);
+    emit(res, { type: "RUN_FINISHED", threadId, runId });
+    res.end();
+    return;
+  }
+
   // A sentence before each of two calls, and an answer after them.
   if (/\bstep by step\b/i.test(prompt)) {
     for (const [said, query] of [["First the index. ", "index"], ["Now the page itself. ", "page"]]) {

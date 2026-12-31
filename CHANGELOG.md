@@ -43,7 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [Several agents under one provider](https://artui.github.io/agents-web-components/agents/#several-agents-under-one-provider).
 - **A run that has been silent for 30 seconds says *Still working*.** The words stand beside the dots at the foot of the
   answer, with the part `pending-quiet`, and go at the next event. A connection that hung showed the dots alone for as
-  long as it hung. To end such a run instead, set `data-stall-seconds`, as before.
+  long as it hung. A tool call that hangs, or reasoning that stopped arriving, showed only its own movement: after the
+  30 seconds the dots and the words stand under it too, also for a tool of your page that runs that long. Not under a
+  card that says *Finishing its last step*. To end such a run instead, set `data-stall-seconds`, as before.
 
   Host opt-in: none. **A translated host adds one string**: `stillWorking`. A loader of your own in the `pending` slot
   replaces the line along with the dots, so it is not shown there.
