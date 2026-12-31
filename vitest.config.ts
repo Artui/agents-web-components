@@ -65,8 +65,13 @@ export default defineConfig({
           // changed them is not enough.
           setupFiles: ["tests/browser/setup_browser_state.ts"],
           // Builds the vendored bundle and the library once, in Node, for the
-          // files that load them. See each file for where its output goes.
-          globalSetup: ["tests/browser/build_vendored_bundle.ts", "tests/browser/build_library.ts"],
+          // files that load them, and serves the answers a browser has to lose
+          // for itself. See each file for where its output goes.
+          globalSetup: [
+            "tests/browser/build_vendored_bundle.ts",
+            "tests/browser/build_library.ts",
+            "tests/browser/serve_broken_answers.ts",
+          ],
           // One file at a time. The viewport belongs to the browser context
           // rather than to a file, so a test that narrows it to exercise the
           // small-viewport layout resizes it under every file running beside

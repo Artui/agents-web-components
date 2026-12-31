@@ -256,6 +256,36 @@ describe("a run POST the server refuses", () => {
 
 const SERVER_WORDS = "The server ran into a problem. Try again in a moment.";
 const UNREACHABLE_WORDS = "Could not reach the server. Check your connection and try again.";
+const DISCONNECTED_WORDS =
+  "The connection was lost before the answer was finished. Check your connection and try again.";
+
+/** A run whose body is read as far as half its answer, and then rejects with `reason`. */
+function cutOff(reason: unknown): () => Response {
+  return () => {
+    const head = [
+      { type: "RUN_STARTED", threadId: "t1", runId: "r1" },
+      { type: "TEXT_MESSAGE_START", messageId: "m1", role: "assistant" },
+      { type: "TEXT_MESSAGE_CONTENT", messageId: "m1", delta: "Half of an answer" },
+      { type: "TEXT_MESSAGE_CONTENT", messageId: "m1", delta: ", and" },
+    ]
+      .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+      .join("");
+    let read = false;
+    const body = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        if (read) {
+          // After a frame, so that what was read is drawn, as over a connection.
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          controller.error(reason);
+        } else {
+          read = true;
+          controller.enqueue(new TextEncoder().encode(head));
+        }
+      },
+    });
+    return new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+  };
+}
 
 /** The answer to a run POST that a server with nothing of its own to say gives. */
 function serverError(body: string, contentType: string, status = 500): () => Response {
@@ -371,6 +401,59 @@ describe("a failure that carries no words of its own", () => {
       expect(seen).toEqual([{ message, code: "unreachable" }]);
     },
   );
+
+  // What Chromium, Firefox and WebKit each say of a body they stopped receiving.
+  it.each(["network error", "Error in input stream", "Load failed"])(
+    "words an answer the browser lost with %s",
+    async (message) => {
+      stubRuns(cutOff(new TypeError(message)));
+      const el = mountReal();
+      const seen = errors(el);
+
+      await el.sendMessage("go");
+      await settle();
+
+      expect(failedText(el)).toBe(DISCONNECTED_WORDS);
+      expect(shadow(el).textContent).toContain("Half of an answer");
+      expect(seen).toEqual([{ message, code: "disconnected" }]);
+    },
+  );
+
+  it("keeps the text of a body that failed some other way", async () => {
+    stubRuns(cutOff(new Error("the decoder gave up")));
+    const el = mountReal();
+    const seen = errors(el);
+
+    await el.sendMessage("go");
+    await settle();
+
+    expect(failedText(el)).toBe("the decoder gave up");
+    expect(seen).toEqual([{ message: "the decoder gave up" }]);
+  });
+
+  it("keeps the text of a body that parses badly", async () => {
+    stubRuns(
+      () => new Response("data: {nope\n\n", { headers: { "Content-Type": "text/event-stream" } }),
+    );
+    const el = mountReal();
+    const seen = errors(el) as { message: string }[];
+
+    await el.sendMessage("go");
+    await settle();
+
+    expect(seen).toEqual([{ message: expect.stringContaining("JSON") }]);
+    expect(failedText(el)).toBe(seen[0]?.message);
+  });
+
+  it("takes a host's own words for a lost answer", async () => {
+    stubRuns(cutOff(new TypeError("network error")));
+    const el = mountReal({ "data-strings": '{"runErrorDisconnected":"Verbindung weg."}' });
+
+    await el.sendMessage("go");
+    await settle();
+
+    expect(failedText(el)).toBe("Verbindung weg.");
+  });
 
   it("keeps the text of a header source that threw, which sent nothing", async () => {
     stubRuns(failingRun("never asked"));

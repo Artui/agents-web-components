@@ -1041,6 +1041,18 @@ async function handleAgent(res, body, host) {
     return;
   }
 
+  // An answer whose connection drops partway: half of it, and then the socket is closed.
+  if (/\bhang up midway\b/i.test(prompt)) {
+    const messageId = id("msg");
+    emit(res, { type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
+    for (const delta of ["Here is the first half of an answer, ", "and the second ", "is on its way"]) {
+      emit(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta });
+      await sleep(300);
+    }
+    res.destroy();
+    return;
+  }
+
   // A run that started and then went quiet: heartbeat comments until the page hangs up, which
   // data-stall-seconds counts as silence.
   if (/\bgo quiet\b/i.test(prompt)) {
