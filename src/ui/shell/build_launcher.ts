@@ -1,4 +1,5 @@
 import { ICON_LAUNCHER } from "../../constants.js";
+import { waitingMark } from "../placement/waiting_mark.js";
 import type { UiStrings } from "../ui_strings.js";
 import { iconElement } from "./icon_element.js";
 
@@ -56,6 +57,7 @@ export function buildLauncher(options: LauncherOptions): void {
   railLabel.textContent = options.titleText;
   launcher.replaceChildren(
     iconElement("launcher", "launcher-icon", ICON_LAUNCHER, options.iconUrl),
+    waitingMark(launcher, "launcher-waiting", options.strings.chatWaiting),
     railLabel,
     badge,
   );

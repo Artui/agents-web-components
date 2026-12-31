@@ -241,9 +241,8 @@ describe("an approval card drawn before the catalog lands", () => {
     await land();
     expect(first.innerHTML).toBe(record);
     expect(first.getAttribute("data-resolved")).toBe("approved");
-    expect(find<HTMLButtonElement>(first, ".approval-btn--approve").disabled).toBe(true);
+    expect(first.querySelector(".approval-btn, .approval-mode")).toBeNull();
     expect(texts(second, LISTED)).toEqual(["Customer", "Status", "Due date"]);
-    find(first, ".approval-btn--deny").click();
     find(second, ".approval-btn--approve").click();
     await flush();
     expect(handle.runParams).toHaveLength(2);

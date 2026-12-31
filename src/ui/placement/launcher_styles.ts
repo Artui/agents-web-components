@@ -98,6 +98,66 @@ export const LAUNCHER_STYLES: string = `
   display: none;
 }
 
+/* The chat waits for the person (data-asking): a still dot in the accent, where a
+   run's own mark moves. The bottom bar and the sheet's strip have room for the words
+   beside it. The round launcher and the rail draw the dot alone, the launcher at the
+   corner under the unread badge's and in the same ring, and keep the words for a
+   screen reader, clipped rather than hidden.
+
+   At rest the words are not drawn, which also takes them out of the control's
+   description, and what holds them is out of the flow, where it adds no gap. */
+.waiting {
+  position: absolute;
+}
+
+.waiting-words {
+  display: none;
+}
+
+:host([data-asking]) .waiting {
+  position: static;
+  min-width: 14px;
+}
+
+:host([data-asking]) .waiting-words {
+  display: block;
+  overflow: hidden;
+  font-size: 0.85em;
+  font-weight: 400;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.waiting-words::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: var(--_accent);
+}
+
+:host([data-asking]:not([data-collapsed-to="bar"])) .launcher .waiting {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+}
+
+:host([data-asking]:not([data-collapsed-to="bar"])) .launcher .waiting-words {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--_accent);
+  box-shadow: 0 0 0 2px var(--_bg);
+  text-indent: 100%;
+  text-overflow: clip;
+}
+
+:host([data-asking]:not([data-collapsed-to="bar"])) .launcher .waiting-words::before {
+  content: none;
+}
+
 /* The sidebar collapses to an edge rail instead: full height, square, flush
    against the dock. It slides in with the panel rather than popping. */
 /* The edge rail. It reads as the docked edge of a panel rather than a coloured
@@ -155,6 +215,11 @@ export const LAUNCHER_STYLES: string = `
   height: 16px;
 }
 
+/* Under the icon, in the column: the rail has no corner for it. */
+:host([placement="sidebar"][collapsed][data-asking]:not([data-collapsed-to="bar"])) .launcher .waiting {
+  position: static;
+}
+
 /* Written down the rail, which is the only direction it fits. Reading upward
    is the convention for a right-hand edge and matches how a docked panel's
    label is set everywhere it appears. */
@@ -194,6 +259,16 @@ export const LAUNCHER_STYLES: string = `
 @media (forced-colors: active) {
   .launcher-badge {${FORCED_CHOSEN}
     outline: 2px solid Canvas !important;
+  }
+
+  .waiting-words::before,
+  :host([data-asking]:not([data-collapsed-to="bar"])) .launcher .waiting-words {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  :host([data-asking]:not([data-collapsed-to="bar"])) .launcher .waiting-words {
+    outline: 2px solid Canvas;
   }
 }
 `;

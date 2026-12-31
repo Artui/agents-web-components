@@ -1,10 +1,11 @@
 import type { UiStrings } from "../ui_strings.js";
+import { waitingMark } from "./waiting_mark.js";
 
 /** The strip a sheet rests as under `collapse-to="peek"`, and the parts its owner paints. */
 export interface SheetStrip {
   /** The row under the handle, `part="sheet-strip"`; shown only while the sheet rests on it. */
   readonly row: HTMLDivElement;
-  /** The open button: the title, the badge and the running mark. Focus lands here on close. */
+  /** The open button: the title, the badge, and the running or the waiting mark. Focus lands here on close. */
   readonly control: HTMLButtonElement;
   /** The title's text, kept apart from the badge so a retitle leaves the badge in place. */
   readonly label: HTMLSpanElement;
@@ -15,7 +16,7 @@ export interface SheetStrip {
 
 export interface SheetStripOptions {
   readonly titleText: string | null;
-  readonly strings: Pick<UiStrings, "chatHistory" | "expand">;
+  readonly strings: Pick<UiStrings, "chatHistory" | "chatWaiting" | "expand">;
   readonly signal: AbortSignal;
   readonly onOpen: () => void;
   readonly onHistory: () => void;
@@ -47,7 +48,7 @@ export function buildSheetStrip(options: SheetStripOptions): SheetStrip {
   badge.setAttribute("part", "sheet-strip-badge");
   badge.setAttribute("aria-hidden", "true");
   badge.hidden = true;
-  control.append(label, badge);
+  control.append(label, badge, waitingMark(control, "sheet-strip-waiting", strings.chatWaiting));
   control.addEventListener("click", options.onOpen, { signal });
 
   const history = document.createElement("button");

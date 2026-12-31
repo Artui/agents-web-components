@@ -71,10 +71,21 @@ export const TOOL_STEP_STYLES: string = `
 }
 
 /* Deferred: no spinner, because nothing is spinning. A steady accent dot, since
-   the state is waiting-on-you rather than an outcome. */
-.tool-call[data-status="deferred"] .tool-call-icon {
+   the state is waiting-on-you rather than an outcome. A call with a question or
+   a confirmation open keeps the pending status and waits just the same. */
+.tool-call[data-status="deferred"] .tool-call-icon,
+.tool-call[data-status="pending"][data-asking] .tool-call-icon {
+  border: 0;
   border-radius: 50%;
+  animation: none;
   background: var(--_accent-text);
+}
+
+/* Approved, and held until the run's other approvals are answered: the ring
+   closed and still. */
+.tool-call[data-status="pending"][data-held] .tool-call-icon {
+  border-top-color: var(--_muted);
+  animation: none;
 }
 
 /* Settled: a themeable glyph coloured by outcome. */
@@ -126,8 +137,14 @@ export const TOOL_STEP_STYLES: string = `
   color: var(--_muted);
 }
 
-.tool-call[data-status="deferred"] .tool-call-status {
+.tool-call[data-status="deferred"] .tool-call-status,
+.tool-call[data-status="pending"][data-asking] .tool-call-status {
   color: var(--_accent-text);
+}
+
+/* The classic theme's ink for a deferred pill, which the rule above outweighs. */
+:host([theme~="classic"]) .tool-call[data-status="pending"][data-asking] .tool-call-status {
+  color: color-mix(in oklch, var(--_accent-text) 50%, var(--_fg));
 }
 
 .tool-call[data-status="done"] .tool-call-status {
@@ -693,11 +710,12 @@ ${THEME_HOST.quiet} .child-session-link:not([data-status="waiting"]) {
 /* Forced colours take the waiting dot's fill, and close the gap that tells a spinner from the
    ring of an open question. The id, which nothing has, is there for weight. */
 @media (forced-colors: active) {
-  .tool-call[data-status="deferred"] .tool-call-icon {
+  .tool-call[data-status="deferred"] .tool-call-icon,
+  .tool-call[data-status="pending"][data-asking] .tool-call-icon {
     background: CanvasText;
   }
 
-  .tool-call[data-status="pending"] .tool-call-icon,
+  .tool-call[data-status="pending"]:not([data-held]) .tool-call-icon,
   .subagent:not([data-awaiting-answer], #_) .subagent-icon {
     border-top-color: Canvas;
   }

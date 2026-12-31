@@ -570,8 +570,8 @@ describe("an askUserRenderer that throws", () => {
   it("draws no card for a wait that was already abandoned", async () => {
     // A renderer that honours its signal the conventional way rejects once it
     // fires. By then the user has pressed Stop, so a card asking them a question
-    // would be about a run they just ended: the wait resolves with the empty
-    // answer the built-in card resolves with on the same signal.
+    // would be about a run they just ended: the call did not finish, as with the
+    // built-in card on the same signal.
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const { el, handle } = mountAsking();
     el.askUserRenderer = (_request, { signal }) =>
@@ -591,11 +591,10 @@ describe("an askUserRenderer that throws", () => {
     await flush();
 
     expect(shadow(el).querySelector(".question")).toBeNull();
-    // What a Stop on the built-in card leaves: the call answered with nothing,
-    // rather than failed with the rejection's message.
+    // What a Stop on the built-in card leaves: nobody answered, and it did not fail either.
     const card = shadow(el).querySelector<HTMLElement>(".tool-call");
-    expect(card?.getAttribute("data-status")).toBe("done");
-    expect(handle.messages.find((message) => message.role === "tool")?.content).toBe('""');
+    expect(card?.getAttribute("data-status")).toBe("interrupted");
+    expect(handle.messages.some((message) => message.role === "tool")).toBe(false);
     expect(handle.runParams).toHaveLength(1);
     // Rejecting on abort is what the signal asks a renderer to do, not a fault.
     expect(warn).not.toHaveBeenCalled();

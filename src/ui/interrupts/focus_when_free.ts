@@ -8,6 +8,9 @@
  * iframe or a shadow host whose field has focus, a closed one included, so a
  * test for a text field would miss those.
  *
+ * An answered card is left with focus so that a keyboard keeps its place. That is
+ * a record, not something in use, so the next card may take focus from it.
+ *
  * A framed document that does not have focus says nothing of the page around
  * it, so something up there is taken to hold it.
  *
@@ -19,7 +22,9 @@ export function focusWhenFree(target: HTMLElement): void {
   if (view !== null && view.parent !== view && !document.hasFocus()) {
     return;
   }
-  if (activeElement === null || activeElement === body) {
+  const { activeElement: within } = target.getRootNode() as Document | ShadowRoot;
+  const answered = within?.matches(".approval[data-resolved]") === true;
+  if (activeElement === null || activeElement === body || answered) {
     target.focus({ preventScroll: true });
   }
 }

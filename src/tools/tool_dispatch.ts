@@ -254,6 +254,10 @@ export class ToolDispatch {
       if (this.#host.tenure() !== tenure) {
         return null;
       }
+      // The empty answer of a stopped question is nobody's answer. One given before the Stop is kept.
+      if (result === "" && this.#host.decision.abandoned) {
+        return this.#abandoned(card);
+      }
       // Drawn from the arguments, so live and replay render the same.
       if (tool.render !== undefined) {
         this.#host.transcript.renderToolOutput(tool.render, call);
@@ -288,8 +292,9 @@ export class ToolDispatch {
    * One card per gated call, in that call's own tool card, all at once: the prompt is
    * identical for every call of a tool, so position tells them apart, and serial asking
    * hides that more are coming. Each is marked `deferred` for the wait, else it reads
-   * "running...". A Stop aborts the shared decision, denying every open card. An approved
-   * tool runs on the resume run into the same card; a denied one settles here.
+   * "running...". One resume carries every answer, so an approved card is held, saying so,
+   * until the last is given. A Stop aborts the shared decision, denying every open card. An
+   * approved tool runs on the resume run into the same card; a denied one settles here.
    */
   async resolveInterrupts(
     interrupts: readonly Interrupt[],
@@ -303,6 +308,8 @@ export class ToolDispatch {
       }
     };
     asking(true);
+    let unanswered = interrupts.length;
+    const held: ToolCallCard[] = [];
     const answered = await Promise.all(
       interrupts.map(async (interrupt) => {
         const card =
@@ -372,6 +379,7 @@ export class ToolDispatch {
             approved = await this.#afterRendererFailed(error, signal, interrupt.id, builtIn);
           }
         }
+        unanswered -= 1;
         // The same annotation as the client-side gate, so both read alike.
         card?.recordDecision(approved ? "approved" : "declined");
         if (approved) {
@@ -379,6 +387,10 @@ export class ToolDispatch {
             card.approvedArgs = editedArgs;
           }
           card?.mark(TOOL_CALL_STATUS.PENDING);
+          if (card !== undefined && unanswered > 0) {
+            card.setHeld(true);
+            held.push(card);
+          }
         } else {
           // No TOOL_CALL_RESULT will stream for a denied tool.
           card?.settle(TOOL_CALL_STATUS.DECLINED, this.#host.strings().declinedAction);
@@ -387,6 +399,9 @@ export class ToolDispatch {
       }),
     );
     asking(false);
+    for (const card of held) {
+      card.setHeld(false);
+    }
     this.#host.transcript.updateEmptyState();
     this.#host.transcript.follow();
     this.#host.decision.close();

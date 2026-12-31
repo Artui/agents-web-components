@@ -118,10 +118,11 @@ export type ApprovalRenderer = (
  * executing, so the run finishes on an AG-UI interrupt the client answers with
  * `resume[]`, and this is the browser half of that loop. Unlike the
  * confirmation card, this one stays in the transcript as a resolved record,
- * buttons disabled and `data-resolved` set.
+ * `data-resolved` set and the decision in words where its buttons were.
  *
  * Focus stays with whatever on the page holds it. When nothing does, the card
  * itself takes it, never a button, so no key pressed as it is drawn answers it.
+ * Answered from the keyboard, the card keeps the focus its button had.
  * The card announces nothing and never scrolls itself into view: `<ag-ui-chat>`
  * does both, and a host calling this alone does its own.
  */
@@ -167,15 +168,21 @@ export function requestApproval(
         return;
       }
       settled = true;
-      for (const control of [deny, approve]) {
-        // A disabled control holds focus until the next frame, so a card drawn
-        // before then would take focus to be held and leave it there.
-        control.blur();
-        control.disabled = true;
-      }
+      const { activeElement } = card.getRootNode() as Document | ShadowRoot;
+      const held = activeElement != null && card.contains(activeElement);
       card.setAttribute("data-resolved", approved ? "approved" : "denied");
-      resolve(approved);
+      const decision = document.createElement("div");
+      decision.className = "approval-decision";
+      decision.setAttribute("part", "approval-decision");
+      decision.textContent = approved ? strings.decisionApproved : strings.decisionDeclined;
+      actions.replaceWith(decision);
+      closeEditor(card);
       always?.settle(approved);
+      if (held) {
+        // What had it is gone or disabled. The next card may take it from here.
+        card.focus({ preventScroll: true });
+      }
+      resolve(approved);
     };
 
     deny.addEventListener("click", () => close(false));
@@ -218,7 +225,7 @@ export function requestApproval(
 /**
  * The Always allow box, or `null` without a connector line or an `alwaysAllow`
  * option. `settle` runs the write when the call is approved with the box
- * ticked, and disables the box.
+ * ticked, which then stays as the record of it; a box that saved nothing goes.
  */
 function buildAlwaysAllow(
   provenance: HTMLElement | null,
@@ -255,9 +262,10 @@ function buildAlwaysAllow(
     root.replaceWith(note);
   };
   const settle = (approved: boolean): void => {
-    box.blur();
-    box.disabled = true;
-    if (approved && box.checked) {
+    if (!approved || !box.checked) {
+      root.remove();
+    } else {
+      box.disabled = true;
       // Through a promise, so a save that throws before it starts fails like one that rejects.
       void new Promise<AlwaysAllowOutcome>((done) => done(alwaysAllow.save(id))).then(show, () =>
         show({ kind: "failed" }),
@@ -293,6 +301,16 @@ function buildAsksLine(
   line.setAttribute("part", "approval-always-asks");
   line.textContent = shared ? strings.approvalSharedAsks : strings.approvalToolAsks;
   return line;
+}
+
+/** Leave of an answered card's editor what it shows: the list, or the fields as they were sent. */
+function closeEditor(card: HTMLElement): void {
+  for (const spent of card.querySelectorAll(".approval-modes, .approval-error")) {
+    spent.remove();
+  }
+  for (const field of card.querySelectorAll(".approval-args, .approval-field-input")) {
+    field.toggleAttribute("disabled", true);
+  }
 }
 
 /** A button on the approval card that opens one way of editing the call. */

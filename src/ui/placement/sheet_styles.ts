@@ -268,6 +268,11 @@ export const SHEET_STYLES: string = `
   animation: ag-ui-dock-running 1.2s ease-in-out infinite;
 }
 
+/* The waiting mark in its place, as on the bar. */
+:host([data-asking]) .sheet-strip-title::after {
+  content: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :host([data-running]) .sheet-strip-title::after {
     animation: none;
