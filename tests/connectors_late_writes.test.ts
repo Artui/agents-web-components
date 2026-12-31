@@ -638,6 +638,82 @@ describe("a row whose write was answered, where the list cannot be read again", 
     expect(at.names()).toEqual(["Linear"]);
   });
 
+  /** Remove the connector from its screen, and be back on the list before the DELETE answers. */
+  async function removedAndLeft(at: MountedEditor, id: string): Promise<void> {
+    await open(at, id);
+    hold(`DELETE /c/${id}/`);
+    at.part("connector-remove").click();
+    press(at, "Remove");
+    back(at);
+    await settleEditor();
+  }
+
+  it("brings back no connector that a refresh had dropped", async () => {
+    const at = await mounted();
+    rows = [GITHUB];
+    await at.el.refresh();
+    expect(at.names()).toEqual(["GitHub"]);
+    await removedAndLeft(at, "1");
+    await releaseUnread("DELETE /c/1/");
+    expect(at.names()).toEqual([]);
+    expect(at.parts("connector-empty")).toHaveLength(1);
+  });
+
+  it("draws nothing of the list it showed before a reload", async () => {
+    const at = await mounted();
+    rows = [
+      { ...GITHUB, id: "7", name: "OtherAgentOnly" },
+      { ...LINEAR, id: "8", name: "Second" },
+    ];
+    at.el.reload();
+    await settleEditor();
+    await removedAndLeft(at, "7");
+    await releaseUnread("DELETE /c/7/");
+    expect(at.names()).toEqual(["Second"]);
+  });
+
+  it("brings back no connector removed before", async () => {
+    const at = await mounted();
+    await open(at, "1");
+    at.part("connector-remove").click();
+    press(at, "Remove");
+    await settleEditor();
+    expect(at.names()).toEqual(["Linear"]);
+    await removedAndLeft(at, "2");
+    await releaseUnread("DELETE /c/2/");
+    expect(at.names()).toEqual([]);
+  });
+
+  it("draws a member's row as a member's again", async () => {
+    rows = [{ ...GITHUB, ...MEMBER }, LINEAR];
+    const at = await mounted();
+    hold("DELETE /c/1/authorize/");
+    at.inRow("1", "connector-action").click();
+    await releaseUnread("DELETE /c/1/authorize/");
+    expect(at.inRow("1", "connector-state").textContent).toBe("On");
+  });
+
+  it("leaves a refused Sign out drawn as signed in", async () => {
+    refused.set("DELETE /c/1/authorize/", 403);
+    const at = await ended("connector-sign-out", "Sign out", "DELETE /c/1/authorize/");
+    await releaseUnread("DELETE /c/1/authorize/");
+    expect(at.status()).toBe("GitHub: No.");
+    expect(action(at, "1")).toBe("Review");
+  });
+
+  it("draws a write's change on a row a test had drawn again", async () => {
+    const TEST = "POST /c/1/test/";
+    hold(TEST);
+    const at = await ended("connector-sign-out", "Sign out", "DELETE /c/1/authorize/");
+    // Asked by the first list, by the screen and by the list on screen, whose answer draws its row.
+    expect(times(TEST)).toBe(3);
+    for (let asked = 0; asked < 3; asked += 1) {
+      await release(TEST);
+    }
+    await releaseUnread("DELETE /c/1/authorize/");
+    expect(action(at, "1")).toBe("Connect");
+  });
+
   it("leaves the line that the list could not be loaded", async () => {
     const at = await mounted();
     await open(at, "1");

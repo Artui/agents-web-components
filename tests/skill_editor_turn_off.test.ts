@@ -108,6 +108,98 @@ describe("the form while Turn off is on its way", () => {
   });
 });
 
+describe("the form while more than one write is out", () => {
+  async function opened(): Promise<MountedEditor> {
+    const at = await open(true);
+    server.held.set("PATCH", []);
+    return at;
+  }
+
+  function turnOff(at: MountedEditor): void {
+    at.part("skill-turn-off").click();
+  }
+
+  function share(at: MountedEditor): void {
+    at.part("skill-share").click();
+    at.part("skill-share-agree").click();
+  }
+
+  /** Send a write that the server refuses, or with `status` 0 never answers. */
+  async function refused(send: () => void, status = 403): Promise<void> {
+    server.refuse.set("PATCH", status);
+    send();
+    await settleEditor();
+    server.refuse.delete("PATCH");
+  }
+
+  /** Answer one of the writes still out, counted in the order they were sent. */
+  async function answer(index = 0): Promise<void> {
+    server.held.get("PATCH")?.splice(index, 1)[0]?.();
+    await settleEditor();
+  }
+
+  function held(at: MountedEditor): boolean {
+    return at.part("skill-body-input").closest("[inert]") !== null;
+  }
+
+  it("stays held when Share is refused with Turn off out", async () => {
+    const at = await opened();
+    turnOff(at);
+    await refused(() => share(at));
+    await answer(1);
+    expect(at.part("skill-share-question").hidden).toBe(true);
+    expect(held(at)).toBe(true);
+    await answer();
+    expect(at.title()).toBe("Skills");
+  });
+
+  it("stays held when Turn off is refused with Share out", async () => {
+    const at = await opened();
+    share(at);
+    await refused(() => turnOff(at));
+    await answer(1);
+    expect(at.part("skill-form-error").textContent).toBe("No.");
+    expect(held(at)).toBe(true);
+    await answer();
+    expect(at.title()).toBe("Skills");
+  });
+
+  it("stays held when the first of two presses of Turn off is refused", async () => {
+    const at = await opened();
+    await refused(() => turnOff(at));
+    turnOff(at);
+    await answer();
+    expect(at.part("skill-form-error").textContent).toBe("No.");
+    expect(held(at)).toBe(true);
+    await answer();
+    expect(at.title()).toBe("Skills");
+  });
+
+  it.each([
+    ["refused", 403],
+    ["never answered", 0],
+  ])("comes free once the last of two writes is %s", async (_, status) => {
+    const at = await opened();
+    await refused(() => turnOff(at), status);
+    await refused(() => share(at), status);
+    await answer();
+    expect(held(at)).toBe(true);
+    await answer();
+    expect(held(at)).toBe(false);
+  });
+
+  it("is not held when the skill is opened again after a close", async () => {
+    const at = await opened();
+    turnOff(at);
+    at.el.reload();
+    await settleEditor();
+    at.inRow("1", "skill-row-button").click();
+    expect(held(at)).toBe(false);
+    await answer();
+    expect(held(at)).toBe(false);
+  });
+});
+
 it("says it in the host's words", async () => {
   const at = await open(false, { skillMoveUnsaved: "Save first." });
   type(at, "typed");

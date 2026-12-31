@@ -14,7 +14,10 @@ export interface SkillForm {
   showError(message: string, field: string | null): void;
   /** Take what the last refusal said away. */
   clearErrors(): void;
-  /** Keep the fields as they are while a move of the saved skill is on its way. */
+  /**
+   * Keep the fields as they are while a write of the saved skill is on its way. Each write holds
+   * once and lets go once, and the fields come free with the last.
+   */
   hold(held: boolean): void;
 }
 
@@ -204,13 +207,16 @@ export function buildSkillForm(
     }
   };
 
+  let holds = 0;
+
   return {
     form,
     read: () => ({ ...fields(), ...(scope?.chosen ? { scope: scope.chosen() } : {}) }),
     clearErrors,
     hold: (held) => {
+      holds += held ? 1 : -1;
       for (const each of form.querySelectorAll<HTMLElement>("[data-field], .skill-switch")) {
-        each.inert = held;
+        each.inert = holds > 0;
       }
     },
     showError: (message, named) => {
