@@ -939,7 +939,8 @@ set on the page reach it as they reach the chat.
 
 A renderer that sends an action should also call `scope.gate(action, (allowed) => ...)` and draw
 its control disabled while `allowed` is `false`. Without it the control looks usable and does
-nothing when the action is unbound or another one is on its way. In a chat it is always `true`.
+nothing when the action is unbound or another one is on its way. In a chat it is `false` while the
+chat [is busy](server-pushed-ui.md#a-press).
 
 ### Data to export
 

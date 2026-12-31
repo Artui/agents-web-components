@@ -6,7 +6,7 @@
 export class ActionGate {
   readonly #refused: ReadonlySet<string>;
   #held = false;
-  #listeners: (() => void)[] = [];
+  #listeners: readonly (() => void)[] = [];
 
   constructor(refused: Iterable<string> = []) {
     this.#refused = new Set(refused);
@@ -29,8 +29,11 @@ export class ActionGate {
     }
   }
 
-  /** Call `listener` after every {@link hold}. */
-  subscribe(listener: () => void): void {
+  /** Call `listener` after every {@link hold}, until the function this returns is called. */
+  subscribe(listener: () => void): () => void {
     this.#listeners = [...this.#listeners, listener];
+    return () => {
+      this.#listeners = this.#listeners.filter((each) => each !== listener);
+    };
   }
 }

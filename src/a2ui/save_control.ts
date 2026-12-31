@@ -11,6 +11,7 @@ import { inTime, pointerTokens } from "../widget/utils.js";
 import type { A2uiStrings } from "./a2ui_options.js";
 import { canonicalJson } from "./canonical_json.js";
 import { isObject } from "./core/is_object.js";
+import type { NoticeStrings } from "./core/notice_strings.js";
 
 /** The most characters of a surface's own text offered as a title. */
 const MAX_TITLE = 80;
@@ -22,8 +23,10 @@ type Modes = Readonly<Record<Scope, readonly Mode[]>>;
 const SCOPES: readonly Scope[] = ["personal", "shared"];
 const MODES: readonly Mode[] = ["live", "snapshot"];
 
+type SaveStrings = Omit<A2uiStrings, keyof NoticeStrings>;
+
 /** The English text; a host's `strings` is merged over it. */
-const DEFAULT_STRINGS: A2uiStrings = {
+const DEFAULT_STRINGS: SaveStrings = {
   saveOpen: "Save as a widget",
   saveAgain: "Save another widget",
   saveChecking: "Checking what can be saved...",
@@ -80,7 +83,7 @@ export interface SaveControlOptions {
   readonly messageId: string;
   readonly request: (url: string, init: RequestInit) => Promise<Response>;
   /** Merged over the English ones. */
-  readonly strings: Partial<A2uiStrings>;
+  readonly strings: Partial<SaveStrings>;
   readonly nextId: (prefix: string) => string;
   readonly onSaved: (detail: WidgetSavedDetail) => void;
 }
@@ -144,7 +147,7 @@ export class SaveControl {
   /** Hidden until {@link offer}. */
   readonly element: HTMLElement = document.createElement("div");
   readonly #options: SaveControlOptions;
-  readonly #strings: A2uiStrings;
+  readonly #strings: SaveStrings;
   readonly #url: string;
   readonly #toggle = document.createElement("button");
   readonly #slot = document.createElement("div");

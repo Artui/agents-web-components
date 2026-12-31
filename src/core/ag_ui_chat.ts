@@ -201,6 +201,7 @@ import { ToldCalls } from "./told_calls.js";
 import type { TranscribeHandler } from "./transcribe_audio.js";
 import type { UploadHandler } from "./upload_attachment.js";
 import { type UserTurn, userTurn } from "./user_turn.js";
+import { userTurnText } from "./user_turn_text.js";
 import { isSafeMethod, retryUnauthorized, warnOnCrossOriginCredentials } from "./utils.js";
 import { type MaybeAsync, whenReady } from "./when_ready.js";
 import { type WriteFailureReport, writeStoredItem } from "./write_stored_item.js";
@@ -300,7 +301,7 @@ const ANSWER_REFUSALS: readonly (number | undefined)[] = [404, 409];
 
 const SERVER_PLACEHOLDER_TITLE = "New conversation";
 
-/** What a server derives as a thread's title: the first user text, 60 code points at most. */
+/** What a server derives as a thread's title: the first user text as stored, 60 code points at most. */
 function serverTitleFrom(messages: readonly Message[]): string {
   for (const message of messages) {
     const text =
@@ -3722,11 +3723,10 @@ export class AgUiChat extends HTMLElement {
    */
   routineSeed(): { readonly prompt: string; readonly name: string } | null {
     const messages = this.#client?.messages ?? this.#history.restored;
-    const asked = messages.flatMap((message) =>
-      message.role === "user" && typeof message.content === "string" && message.content.trim()
-        ? [message.content.trim()]
-        : [],
-    );
+    const asked = messages
+      .filter((message) => message.role === "user")
+      .map((message) => userTurnText(message, this.#messages).trim())
+      .filter((text) => text !== "");
     if (asked.length === 0) {
       return null;
     }
@@ -6346,7 +6346,8 @@ export class AgUiChat extends HTMLElement {
    *
    * `message` is the user turn the server builds from the props and stores,
    * under its `id`. It is drawn as {@link sendMessage} draws a turn, as the
-   * user's bubble announced by {@link SUBMIT_EVENT}, but it is not in the first
+   * user's bubble announced by {@link SUBMIT_EVENT} (of an A2UI action's turn,
+   * the bubble leaves out the JSON), but it is not in the first
    * request's messages, which would put it in the conversation twice. It joins
    * this element's copy of the conversation when that request's run starts,
    * after the history it posted and before the reply, so every later request
@@ -6364,9 +6365,8 @@ export class AgUiChat extends HTMLElement {
    */
   run(request: AgUiRunRequest): Promise<boolean> {
     const { message } = request;
-    return this.#startRun(message === undefined ? null : userTurn(message.content, []), (client) =>
-      this.#runAction(client, request),
-    );
+    const turn = message && { ...userTurn(message.content, []), id: message.id };
+    return this.#startRun(turn ?? null, (client) => this.#runAction(client, request));
   }
 
   /**
@@ -6538,8 +6538,9 @@ export class AgUiChat extends HTMLElement {
    * Arming the composer's travel stays with {@link sendMessage}: continuing a
    * run is a change of context, and docks at once.
    */
-  #announceTurn({ content, attachments, mentions }: UserTurn): void {
-    const bubble = this.appendMessage(MESSAGE_ROLE.USER, content);
+  #announceTurn({ id, content, attachments, mentions }: UserTurn): void {
+    const text = userTurnText({ id, content }, this.#messages);
+    const bubble = this.appendMessage(MESSAGE_ROLE.USER, text);
     markMentions(bubble, content, mentions);
     if (attachments.length > 0) {
       bubble.appendChild(renderAttachmentChips(attachments));

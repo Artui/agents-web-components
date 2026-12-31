@@ -8,6 +8,8 @@ export interface UserTurn {
   readonly content: string;
   readonly attachments: readonly AttachmentRef[];
   readonly mentions: readonly MentionRef[];
+  /** The message's id, when who asked for the run chose it. */
+  readonly id?: string;
 }
 
 /**

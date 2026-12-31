@@ -13,4 +13,7 @@ export const CORE_STYLES: string = `
   color: var(--_ink-3);
   font-size: 0.85em;
 }
+[part~="a2ui-notice"][role="alert"] {
+  margin-top: 8px;
+}
 `;
