@@ -148,10 +148,11 @@ export interface AgUiClientHandlers {
   /**
    * The interaction takes up a run that had started before it: one it joins, or one parked on
    * approvals before this page loaded. Called before anything can end it, as a Stop does while
-   * the person decides, when no {@link onRunStart} follows. Optional, as a host's own table
-   * predates it.
+   * the person decides, when no {@link onRunStart} follows. `holder` is the run a refused start
+   * named, where that one is joined in place of what was asked for. Optional, as a host's own
+   * table predates it.
    */
-  onTakesUp?(): void;
+  onTakesUp?(holder?: string): void;
   /**
    * The server said the round's run started, and under which id. `goesOn` when it takes up a
    * run that had started before: one joined, or one parked on an approval. Optional, as
@@ -711,6 +712,7 @@ export class AgUiClient {
   async reattach(): Promise<void> {
     // A new interaction, as in send(); no host code runs between here and the loop.
     this.#cancelled = false;
+    this.#handlers.onTakesUp?.();
     await this.#run(undefined, null, true);
   }
 
@@ -969,6 +971,7 @@ export class AgUiClient {
       return false;
     }
     this.#rejoined = holder;
+    this.#handlers.onTakesUp?.(holder);
     if (turn !== null && !turn.taken) {
       this.#agent.setMessages(this.#agent.messages.filter(({ id }) => id !== turn.message.id));
       // Ahead of the save, which is the host's store: a Stop it makes takes the turn off the queue.
@@ -1171,10 +1174,8 @@ export class AgUiClient {
     let resume: ResumeEntry[] | undefined;
     let resuming: ReadonlySet<string> = new Set();
     const parked = action?.parked;
-    if (connect || parked !== undefined) {
-      this.#handlers.onTakesUp?.();
-    }
     if (parked !== undefined) {
+      this.#handlers.onTakesUp?.();
       const responses = await parked.answers();
       if (responses === null || this.#cancelled) {
         return;

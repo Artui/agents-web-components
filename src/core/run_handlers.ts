@@ -111,7 +111,7 @@ const IDENTIFIER_TOO_LONG = "identifier_too_long";
 interface RunLedger {
   /** The run {@link RUN_STARTED_EVENT} named for this interaction, `null` until it fires. */
   runId: string | null;
-  /** The interaction takes up a run that had started before it: see `onTakesUp`. */
+  /** The interaction takes up the run a start may be owed an end for: see `onTakesUp`. */
   takesUp: boolean;
   /**
    * Tool calls made during the current interaction, in the order they started,
@@ -298,23 +298,22 @@ export class RunHandlers {
     return owed === null ? {} : { runId: owed.runId };
   }
 
-  /** The conversation is being left: a start still owed its end is told it, as a switch tells a run's. */
+  /**
+   * The conversation is being left, or the element left the page: a start still owed its end is
+   * told it. An interaction in flight that takes the run up is handed it, to tell with its own
+   * end, so this comes before {@link detach}.
+   */
   settleOwed(): void {
     const owed = this.#takeStart();
-    if (owed !== null) {
-      // The caller is part-way through a reset, which a listener must not run inside.
-      queueMicrotask(() => this.#tellStopped(owed));
+    if (owed === null) {
+      return;
     }
-  }
-
-  /**
-   * The element left the page, so as {@link settleOwed}. An interaction in flight that takes the
-   * run up is left to tell it: its own end still comes.
-   */
-  settleRemoved(): void {
-    if (!this.#ledger.takesUp) {
-      this.settleOwed();
+    if (this.#ledger.takesUp) {
+      this.#ledger.runId = owed.runId;
+      return;
     }
+    // The caller is part-way through a reset, which a listener must not run inside.
+    queueMicrotask(() => this.#tellStopped(owed));
   }
 
   /** The start still owed its end, forgotten here. */
@@ -411,8 +410,11 @@ export class RunHandlers {
    */
   #tableFor(ledger: RunLedger, threadId: string, offers: ContinueOffers): AgUiClientHandlers {
     return {
-      onTakesUp: () => {
-        ledger.takesUp = true;
+      onTakesUp: (holder) => {
+        // A refused start names its run, which may not be the one owed an end.
+        if (holder === undefined || holder === this.#owed?.runId) {
+          ledger.takesUp = true;
+        }
       },
       onRunStart: (joined) => {
         // Per *round*, so guard on the turn: a run that calls three tools fires

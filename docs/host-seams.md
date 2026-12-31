@@ -156,7 +156,10 @@ the same `threadId` and `runId`:
   with the same id: when the run that goes on ends, when the chat finds it over, or as `"stopped"` when the
   person leaves the thread or sends something new first, or the chat leaves the page. A send that is refused,
   or stopped before the server answers it, counts: the earlier run is told `"stopped"`, then the send's own
-  end, with no `runId`. A run that goes on is not announced again.
+  end, with no `runId`. So does one refused for another run whose join ends before that run starts. A run that
+  goes on is not announced again.
+- Where the chat has taken the waiting run up again, by joining it or by showing its next approval, leaving
+  the thread or the page still tells one finish, under its id.
 
 A run the chat only found over, below, has no start.
 

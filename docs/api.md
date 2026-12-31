@@ -53,7 +53,7 @@ paths.
 | --- | --- | --- |
 | `AgUiClient` | class | Orchestration layer over an AG-UI `AbstractAgent`. |
 | `AgUiRunRequest` | type | What `run` takes, on the element and on `AgUiClient` (`{ forwardedProps, runId?, message? }`). |
-| `AgUiClientConfig` / `AgUiClientHandlers` / `AgUiRunInputs` | type | Client config, lifecycle handlers, per-run input providers. The optional `AgUiClientHandlers.onRunStarted(runId, goesOn)` hears each round's `RUN_STARTED`; `goesOn` when the round takes up a run that had started before. The optional `onTakesUp()` says so at the start of the interaction, before any request. |
+| `AgUiClientConfig` / `AgUiClientHandlers` / `AgUiRunInputs` | type | Client config, lifecycle handlers, per-run input providers. The optional `AgUiClientHandlers.onRunStarted(runId, goesOn)` hears each round's `RUN_STARTED`; `goesOn` when the round takes up a run that had started before. The optional `onTakesUp()` says so at the start of the interaction, before any request. It is called `onTakesUp(holder)` when a refused start is answered by joining the run that holds the thread, `holder` being that run's id. |
 | `AgUiToolCall` / `ToolExecution` / `ExecuteTool` | type | Tool-call shape, execution result, executor signature. |
 | `AgUiMessageIds` | type | Which message `AgUiClientHandlers.onTextEnd` completed: its `messageId`, and the `runId` its `RUN_STARTED` named. |
 | `ToolOutcome` | type | The `TOOL_OUTCOME` values as a union. |
