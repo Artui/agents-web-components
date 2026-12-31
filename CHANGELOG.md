@@ -112,6 +112,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   now `HighlightText` on `Highlight`, turned round under the pointer, and its spinner keeps its gap there.
 
   Host opt-in: none.
+- **With `data-detach-runs`, a message sent right after Stop no longer brings the stopped run back.** The server takes
+  some seconds to end a run, and refuses a new message until it has. The chat then joined the run it had just stopped:
+  the *Stopped* note went, the answer was drawn again with more in it, and the message sat in the queue. The message now
+  stays where it was sent, under the note, and is sent again until the server takes it. Stop ends that wait. If the
+  server has not let go after 30 seconds, the chat joins the run as before. Leaving the thread meanwhile puts the text
+  back in the composer when the thread is read from `data-threads-url`, whose server never got it.
+
+  Host opt-in: none for the element. A page that drives `AgUiClient` itself passes `stopping`, which says whether it
+  asked the server to stop a run, and can read the message that waits from `client.waiting`; without `stopping` nothing
+  changes:
+  [A message sent right after Stop](https://artui.github.io/agents-web-components/concepts/#a-message-sent-right-after-stop).
 - **Stop answers at once while a page tool is still finishing.** A handler cannot be interrupted, so the run ends only
   when it returns, and until then the button read *Stop* and the card spun. At the press the button now reads
   *Stopping* to a screen reader and as its tooltip, shows a spinner and cannot be pressed again, and the card, or its

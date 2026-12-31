@@ -277,12 +277,17 @@ describe("a joined run", () => {
     await settle();
     shadow(el).querySelector<HTMLButtonElement>(".send")?.click();
     await settle();
-    server.starts.push(() => json(409, recorded.busyStart.body));
+    // Refused for longer than the chat waits for the run it stopped, which it then joins.
+    server.starts.push(
+      ...Array.from({ length: 19 }, () => () => json(409, recorded.busyStart.body)),
+    );
     server.replays.push(() => sse(recorded.replayFromStart));
     server.starts.push(() => sse(finishedRun("r9", "a fresh answer")));
     composerSend(el, "And another thing");
+    await vi.advanceTimersByTimeAsync(32_000);
     await settle();
 
+    expect(replays(server)).toHaveLength(1);
     expect(transcriptText(el)).toContain("a fresh answer");
     expect(warn.mock.calls.flat().join(" ")).not.toContain("reused message id");
   });
@@ -415,11 +420,7 @@ describe("a start refused because a run holds the thread", () => {
     quietAgentErrors();
     const { el, server } = mount();
     await el.switchThread("t1");
-    await startLiveRun(el, server);
-    shadow(el).querySelector<HTMLButtonElement>(".send")?.click();
-    await settle();
-    expect(server.to("cancel/").length).toBe(1);
-
+    // Another tab's run.
     server.starts.push(() => json(409, recorded.busyStart.body));
     const [head, rest] = replayHalves();
     let replay: Live | undefined;
@@ -442,14 +443,14 @@ describe("a start refused because a run holds the thread", () => {
     // Sent at once, so nothing was said of it until the server's refusal parked it.
     expect(said.mock.calls.filter(([text]) => text === "Waiting to send")).toHaveLength(1);
     said.mockRestore();
-    expect(server.starts_().length).toBe(2);
+    expect(server.starts_().length).toBe(1);
     replay?.push(rest);
     replay?.end();
     await settle();
 
     const bodies = server.starts_();
-    expect(bodies.length).toBe(3);
-    const messages = bodies[2]?.["messages"] as { role: string; content: unknown }[];
+    expect(bodies.length).toBe(2);
+    const messages = bodies[1]?.["messages"] as { role: string; content: unknown }[];
     expect(messages.at(-1)).toMatchObject({ role: "user", content: "And another thing" });
     expect(messages.filter((message) => message.content === "And another thing").length).toBe(1);
     expect(transcriptText(el)).toContain("a fresh answer");

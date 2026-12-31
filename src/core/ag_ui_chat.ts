@@ -1020,6 +1020,10 @@ export class AgUiChat extends HTMLElement {
   readonly #queued: UserTurn[] = [];
   /** The row those show up in, above the composer. */
   readonly #queuedRow: HTMLDivElement = document.createElement("div");
+  /** The chat's latest run: the id its request sent, then the one its stream declares. */
+  #latestRun: string | null = null;
+  /** The runs a Stop here asked the server to end, until a run starts after them. */
+  readonly #stoppedRuns = new Set<string>();
   /** The references chosen for the text in the composer. */
   readonly #mentions = new ComposerMentions();
   /** The menu a trigger character opens, offered when `data-mentions-url` is set. */
@@ -1682,9 +1686,7 @@ export class AgUiChat extends HTMLElement {
       takeTurn: (content) => this.#takeTurn(content),
       putBackTurn: (content, mentions) => {
         if (this.#input.value === "") {
-          this.#input.value = content;
-          this.#mentions.replace(mentions);
-          this.#fitComposer();
+          this.#putBack(content, mentions);
         }
       },
       continuationEnded: () => this.#flushQueued(),
@@ -1693,8 +1695,7 @@ export class AgUiChat extends HTMLElement {
         this.#dropConversation();
       },
       send: (content, mentions) => this.sendMessage(content, { mentions }),
-      readsServerThreads: () =>
-        this.#threadStore !== null && this.conversationStore === this.#threadStore.remote,
+      readsServerThreads: () => this.#readsServerThreads(),
       redraw: (messages) => {
         this.#eraseTranscript();
         this.#replayAll(messages);
@@ -5631,9 +5632,13 @@ export class AgUiChat extends HTMLElement {
    * Stop the in-flight run: decline any confirmation card awaiting a decision
    * (the loop is suspended on it), then cancel the client run — the abort
    * closes the streaming request, which is AG-UI's cancel (the server
-   * observes the disconnect).
+   * observes the disconnect). `leaving` when the conversation goes off the
+   * screen with it, rather than staying for the person who stopped it.
    */
-  #cancelRun(): void {
+  #cancelRun(leaving = true): void {
+    if (leaving) {
+      this.#keepWaitingTurn();
+    }
     // Local only: a run that asked to detach goes on on the server, which is
     // what leaving its thread wants. A Stop also asks the server: #stopRun.
     // Stopping discards what was waiting. A turn typed into the composer
@@ -5663,6 +5668,32 @@ export class AgUiChat extends HTMLElement {
   }
 
   /**
+   * Put a message still waiting for the stopped run back in the composer, ahead of what is there,
+   * when its thread is read from the server, which never got it. Any other store has it saved.
+   */
+  #keepWaitingTurn(): void {
+    const turn = (this.#history.continuation ?? this.#client)?.waiting ?? null;
+    if (turn === null || turn.content === "" || !this.#readsServerThreads()) {
+      return;
+    }
+    const draft = this.#input.value;
+    const mentions = [...turn.mentions, ...this.#mentions.standing(draft)];
+    this.#putBack(draft === "" ? turn.content : `${turn.content}\n\n${draft}`, mentions);
+  }
+
+  /** Write a turn that was sent back into the composer. */
+  #putBack(content: string, mentions: readonly MentionRef[]): void {
+    this.#input.value = content;
+    this.#mentions.replace(mentions);
+    this.#fitComposer();
+  }
+
+  /** Whether the thread on screen is loaded from `data-threads-url` by the element's own store. */
+  #readsServerThreads(): boolean {
+    return this.#threadStore !== null && this.conversationStore === this.#threadStore.remote;
+  }
+
+  /**
    * Stop the run the user is looking at, for Stop, Escape and deleting the
    * thread: a run that detached is asked to stop on the server, since aborting
    * the request only lets go of it, and then let go of here as before.
@@ -5673,9 +5704,12 @@ export class AgUiChat extends HTMLElement {
   #stopRun(): void {
     const runs = this.#detachedRuns();
     if (runs !== null && this.#running) {
+      if (this.#latestRun !== null) {
+        this.#stoppedRuns.add(this.#latestRun);
+      }
       void runs.cancel(this.#history.threadId);
     }
-    this.#cancelRun();
+    this.#cancelRun(false);
     // A task later, by which time whatever answers to a Stop, such as an open
     // question or confirmation, has returned: what is left is a page handler,
     // which cannot be interrupted. A run that stops at once shows nothing.
@@ -6630,6 +6664,7 @@ export class AgUiChat extends HTMLElement {
       // Live, so the attribute decides each request; never without the routes
       // that can rejoin or stop a run that outlived its connection.
       detach: () => this.#detachedRuns() !== null,
+      stopping: (runId) => this.#stoppedRuns.has(runId),
     });
     return client;
   }
@@ -6746,9 +6781,12 @@ export class AgUiChat extends HTMLElement {
     // One refused before that is still the chat's, by the id the round was sent with.
     agent.subscribe({
       onRunInitialized: ({ input }) => {
+        this.#latestRun = input.runId;
         this.#follower.drew(threadId, input.runId);
       },
       onRunStartedEvent: ({ event }) => {
+        this.#latestRun = event.runId;
+        this.#stoppedRuns.clear();
         this.#follower.streams(threadId, event.runId);
       },
       onRunFinishedEvent: () => this.#follower.ended(),
