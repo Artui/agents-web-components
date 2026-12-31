@@ -374,6 +374,8 @@ export class ConnectorsView {
     add.addEventListener("click", () => this.#showAdd());
     const rows = element("div", "skill-rows");
     rows.setAttribute("part", "connector-rows");
+    // A connector this list has no more must not come back with a later drawing from the rows.
+    this.#rows.clear();
     for (const entry of listed) {
       const row = readOnly(entry) ? this.#readOnlyRow(entry) : this.#row(entry);
       this.#rows.set(entry.id, { entry, row });
