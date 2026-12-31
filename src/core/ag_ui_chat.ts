@@ -1025,7 +1025,7 @@ export class AgUiChat extends HTMLElement {
   readonly #queuedRow: HTMLDivElement = document.createElement("div");
   /** The chat's latest run: the id its request sent, then the one its stream declares. */
   #latestRun: string | null = null;
-  /** The runs a Stop here asked the server to end, until a run starts after them. */
+  /** The runs a Stop here asked the server to end, less any a stream declared again since. */
   readonly #stoppedRuns = new Set<string>();
   /** The references chosen for the text in the composer. */
   readonly #mentions = new ComposerMentions();
@@ -5708,8 +5708,11 @@ export class AgUiChat extends HTMLElement {
   #stopRun(): void {
     const runs = this.#detachedRuns();
     if (runs !== null && this.#running) {
-      if (this.#latestRun !== null) {
-        this.#stoppedRuns.add(this.#latestRun);
+      // A replay that has not named its run leaves the request's own id in `#latestRun`.
+      for (const runId of [this.#latestRun, this.#follower.going(this.#history.threadId)]) {
+        if (runId !== null) {
+          this.#stoppedRuns.add(runId);
+        }
       }
       void runs.cancel(this.#history.threadId);
     }
@@ -6804,7 +6807,7 @@ export class AgUiChat extends HTMLElement {
       },
       onRunStartedEvent: ({ event }) => {
         this.#latestRun = event.runId;
-        this.#stoppedRuns.clear();
+        this.#stoppedRuns.delete(event.runId);
         this.#follower.streams(threadId, event.runId);
       },
       onRunFinishedEvent: () => this.#follower.ended(),

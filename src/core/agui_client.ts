@@ -974,8 +974,11 @@ export class AgUiClient {
   /** Wait `ms`, or until a Stop, one already made included. */
   #pause(ms: number): Promise<void> {
     return new Promise((resolve) => {
-      this.#stopWaiting = resolve;
-      setTimeout(resolve, this.#cancelled ? 0 : ms);
+      const timer = setTimeout(resolve, this.#cancelled ? 0 : ms);
+      this.#stopWaiting = () => {
+        clearTimeout(timer);
+        resolve();
+      };
     });
   }
 
