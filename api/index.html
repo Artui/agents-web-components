@@ -2408,6 +2408,11 @@ paths.</p>
 <td>How the inbox is watched: <code>poll</code> or <code>stream</code>.</td>
 </tr>
 <tr>
+<td><code>InboxState</code></td>
+<td>type</td>
+<td>Whether the provider's inbox was read: <code>off</code> (no <code>data-inbox-url</code>), <code>loading</code>, <code>read</code> or <code>failed</code>.</td>
+</tr>
+<tr>
 <td><code>AgentsChat</code></td>
 <td>type</td>
 <td>The part of <code>&lt;ag-ui-chat&gt;</code> the provider drives.</td>
@@ -2416,6 +2421,11 @@ paths.</p>
 <td><code>AgentsChangeDetail</code></td>
 <td>type</td>
 <td><code>detail</code> shape of the <code>ag-ui-agents-change</code> event (<code>{ agents }</code>).</td>
+</tr>
+<tr>
+<td><code>AgentsErrorDetail</code></td>
+<td>type</td>
+<td><code>detail</code> shape of the <code>ag-ui-agents-error</code> event (<code>{ during, status }</code>).</td>
 </tr>
 <tr>
 <td><code>InboxChangeDetail</code></td>
@@ -2936,6 +2946,11 @@ paths.</p>
 <td>The pre-reload checkpoint marker.</td>
 </tr>
 <tr>
+<td><code>ContinueRecord</code></td>
+<td>type</td>
+<td>What a run left that offers Continue, for a reload: <code>{ ending, turn, results }</code>, <code>ending</code> <code>{ limit }</code> or <code>{ error }</code>. See <a href="../concepts/#continue-after-a-reload">Continue after a reload</a>.</td>
+</tr>
+<tr>
 <td><code>ForkRecord</code></td>
 <td>type</td>
 <td>What the tab keeps of a fork whose earlier turns are not read yet: <code>{ run, first }</code>.</td>
@@ -3341,6 +3356,10 @@ paths.</p>
 <tr>
 <td><code>AGENTS_CHANGE_EVENT</code></td>
 <td>The directory CustomEvent name (<code>ag-ui-agents-change</code>).</td>
+</tr>
+<tr>
+<td><code>AGENTS_ERROR_EVENT</code></td>
+<td>The failed-read CustomEvent name (<code>ag-ui-agents-error</code>): the directory or the inbox could not be read.</td>
 </tr>
 <tr>
 <td><code>INBOX_CHANGE_EVENT</code></td>

@@ -362,6 +362,15 @@ function mount(pathname, restart) {
     },
     { signal },
   );
+  $("a2ui-slow").addEventListener(
+    "change",
+    (event) => {
+      const { "x-demo-slow": _, ...headers } = chat.headers;
+      chat.headers = event.target.checked ? { ...headers, "x-demo-slow": "1" } : headers;
+    },
+    { signal },
+  );
+  $("a2ui-slow").checked = false;
   // registerA2ui is called once for a chat, so the box mounts another.
   const blockRemoteImages = on("a2ui") && sessionStorage.getItem("demo:a2ui-block-images") === "1";
   $("a2ui-block-images").checked = blockRemoteImages;
@@ -567,6 +576,17 @@ function mount(pathname, restart) {
     handler: async ({ field, value }) => {
       await toggleCheckbox($(field), Boolean(value));
       return "ok";
+    },
+  });
+
+  // Takes long enough to press Stop during: a handler cannot be interrupted.
+  chat.registerTool({
+    name: "sync_library",
+    description: "Sync one shelf of the library. Takes eight seconds.",
+    parameters: { type: "object", properties: { shelf: { type: "string" } }, "x-summary": "Sync the library" },
+    handler: async () => {
+      await new Promise((resolve) => setTimeout(resolve, 8000));
+      return "synced 42 records";
     },
   });
 

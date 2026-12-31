@@ -2570,6 +2570,11 @@ rather than replace it.</p>
 <p>Every finished assistant message carries a small row of actions beneath it —
 a <strong>sibling</strong> of the bubble, never a child, so the buttons never join the
 message's own text.</p>
+<p>The rows of a run's answers come together, once the run is over, however it ended: finished,
+stopped, failed or at its round limit. A sentence the agent says before a tool call has none while
+the run goes on, and neither does one above an approval that waits for you. The rows of earlier
+turns stay as they are meanwhile, but for Retry, which is hidden until the run ends; a keyboard that
+was on one is moved to the composer as the run starts.</p>
 <ul>
 <li><strong>Retry</strong> re-asks the question. History is truncated to the most recent user
   message inclusive and the run repeats, so the agent answers what it was asked
@@ -2780,7 +2785,8 @@ nothing else with it.</p>
 row, a failed run is not an answer, and a restored answer whose store returned no id has
 nothing for the event to name. The hook is independent of <code>data-message-actions</code>, which
 selects among the built-in actions; with <code>="false"</code> the row holds the host's buttons alone.
-It is read per answer, so a hook set late applies from the next answer on.</p>
+It is called once for each answer when the run that wrote it is over, so a hook set during a run
+applies to that run's answers.</p>
 <h2 id="sources-an-answer-cites">Sources an answer cites<a class="headerlink" href="#sources-an-answer-cites" title="Permanent link">&para;</a></h2>
 <p>When the model says which sources back its answer (pydantic-ai's
 <code>TextPart.citations</code>, carried by a server that sends them), the answer gets a

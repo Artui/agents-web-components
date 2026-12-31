@@ -3158,7 +3158,10 @@ the <a href="../contract/widgets/#which-modes-to-offer">modes it names</a> for e
 shared snapshot therefore appears only where the server allows one, and the form
 says that everyone will see the data as the saver sees it. The save and the list
 go through the chat's <code>request</code>, with its headers and credentials.</p>
-<p>A live save can take up to a minute, and nothing is posted twice meanwhile. Then
+<p>While the list is read, and while a save is made, a line says so beside a
+<a href="../theming/#the-spinner">spinner</a>. The one for the list comes only after 300 ms, so a fast
+answer flashes nothing. <em>Save</em> has a spinner too, keeps its width and the focus, and takes no
+second press: a live save can take up to a minute, and nothing is posted twice meanwhile. Then
 the control lists the data that stays as it was saved and the buttons the widget
 cannot run, and its button reads "Save another widget", since each save makes one.</p>
 <p>When no answer comes back, the form says that the widget may have been saved, and to check first.
@@ -3290,7 +3293,8 @@ lands on the component's native control where it has one (the <code>&lt;button&g
 <code>a2ui-save-fields</code>, <code>a2ui-save-label</code>, <code>a2ui-save-input</code>, <code>a2ui-save-group</code>,
 <code>a2ui-save-option</code>, <code>a2ui-save-note</code>, <code>a2ui-save-error</code>, <code>a2ui-save-offer</code>,
 <code>a2ui-save-buttons</code>, <code>a2ui-save-submit</code>, <code>a2ui-save-close</code> and
-<code>a2ui-save-status</code> inside it; that last line, while it says why a save failed, is also
+<code>a2ui-save-status</code> inside it, and a <code>spinner</code> in the last line and in the submit button
+while it works; that last line, while it says why a save failed, is also
 <code>a2ui-save-status-failed</code>.</p>
 <p>The surfaces read the element's theme tokens, so a theme set on <code>&lt;ag-ui-chat&gt;</code>
 reaches them. A button and an option drawn as a chip are at least

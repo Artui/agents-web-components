@@ -223,9 +223,10 @@ export const SCENARIOS = [
     title: "Message actions and ratings",
     since: "0.1.0",
     summary:
-      "Copy, retry and the rating pair under an answer, what a rating names: the message, its thread and the run that streamed it, the sources a cited answer lists under it (0.16.0), and the model a fallback answer came from (0.17.0).",
+      "Copy, retry and the rating pair under an answer, what a rating names: the message, its thread and the run that streamed it, the sources a cited answer lists under it (0.16.0), and the model a fallback answer came from (0.17.0). The row comes once the run is over, not under each sentence on the way (0.84.0).",
     prompts: [
       ["Echo hello", "echo hello"],
+      ["Talks between its steps", "do it step by step"],
       ["Cited answer", "cite your sources"],
       ["Fallback model answers", "answer from the fallback model"],
     ],
@@ -258,8 +259,13 @@ export const SCENARIOS = [
     title: "Driving the page",
     since: "0.1.0",
     summary:
-      "Frontend tools fill a host form with the animated DOM primitives, and a destructive save stops for an inline confirmation.",
-    prompts: [["Fill and save", "Create an article titled \"Hello, AG-UI\", slug hello-ag-ui, status published and featured, then save."]],
+      "Frontend tools fill a host form with the animated DOM primitives, and a destructive save stops for an inline confirmation. This page allows a send three rounds of tools (data-max-tool-rounds), so a form filled one field at a time stops before its last field, says so and offers to continue, and offers it again when the continued run fails, or the page is loaded again (0.84.0).",
+    prompts: [
+      ["Fill and save", "Create an article titled \"Hello, AG-UI\", slug hello-ag-ui, status published and featured, then save."],
+      ["Meet the step limit", "fill the form one field at a time"],
+      ["Fail after the limit", "fill the form one field at a time, and fail once"],
+    ],
+    attrs: { "data-max-tool-rounds": "3" },
     skills: true,
   },
   {
@@ -268,7 +274,7 @@ export const SCENARIOS = [
     title: "Tool cards and step groups",
     since: "0.1.0",
     summary:
-      "The five tool display modes, the step group a run's calls fold into, a failed tool, a call with nothing to open, records drawn as a readable list with View raw, a server tool's list result drawn as rows titled by the catalog's result roles (0.34.0), and the status parts a host styles.",
+      "The five tool display modes, the step group a run's calls fold into, a failed tool, a call with nothing to open, records drawn as a readable list with View raw, a server tool's list result drawn as rows titled by the catalog's result roles (0.34.0), and the status parts a host styles. Press Stop while the eight-second page tool runs: it cannot be interrupted, so the button says Stopping and the card that it is finishing its last step (0.84.0). A call that hangs says Still working under its card after 30 seconds (0.84.0).",
     prompts: [
       ["A group of approvals", "import three rows"],
       ["A failing tool", "break something"],
@@ -277,6 +283,8 @@ export const SCENARIOS = [
       ["Sub-agents", "delegate this"],
       ["Labels from arguments", "search orders"],
       ["A list result as titled rows", "list invoices"],
+      ["Stop a slow step", "sync the library"],
+      ["A step that hangs", "hang on a step"],
     ],
     attrs: { "data-tools-url": "/agents-web-components/demo/tools/" },
   },
@@ -436,9 +444,11 @@ export const SCENARIOS = [
     title: "A2UI surfaces",
     since: "0.4.0",
     summary:
-      "A form drawn from A2UI 1.0 components by the ./a2ui entry, its action sent back as forwarded props, a component of this page's own beside the basic ones (0.41.0), and a broken surface reported to the host. Under a drawn surface, Save as a widget keeps it outside the chat (0.43.0): pick who sees it and whether it stays live. What you save is then on the Saved widgets page. A title with the word lost in it loses the answer (0.44.0): Save again at once and it is still being saved, after 8 seconds and it is saved, once. The host component's surface has nothing to keep live. Block remote images (0.45.0) keeps a surface from loading an image of another server's. A chart drawn with the package's Chart component (0.48.0) can be saved as a widget too, which the charts of the Charts scenario cannot. A link in a surface, and a button that calls openUrl, fire ag-ui-link first (0.82.0), which the page can cancel for its own pages.",
+      "A form drawn from A2UI 1.0 components by the ./a2ui entry, its action sent back as forwarded props, a component of this page's own beside the basic ones (0.41.0), and a broken surface reported to the host. Under a drawn surface, Save as a widget keeps it outside the chat (0.43.0): pick who sees it and whether it stays live. What you save is then on the Saved widgets page. A title with the word lost in it loses the answer (0.44.0): Save again at once and it is still being saved, after 8 seconds and it is saved, once. Slow to check and to save (0.84.0) holds both answers for 4 seconds: a spinner turns beside the words and inside Save, which takes no second press. The host component's surface has nothing to keep live. Block remote images (0.45.0) keeps a surface from loading an image of another server's. A chart drawn with the package's Chart component (0.48.0) can be saved as a widget too, which the charts of the Charts scenario cannot. A link in a surface, and a button that calls openUrl, fire ag-ui-link first (0.82.0), which the page can cancel for its own pages. A form that takes seconds to write keeps the dots at the foot of the answer until it is drawn, and a server that goes silent adds Still working after 30 seconds (0.84.0).",
     prompts: [
       ["A2UI form", "a2ui"],
+      ["Slow form", "a2ui slow"],
+      ["Silent server", "a2ui silent"],
       ["Host component", "a2ui gauge"],
       ["Chart component", "a2ui chart"],
       ["Basic catalog", "a2ui basic"],
@@ -521,7 +531,7 @@ export const SCENARIOS = [
     title: "Runs that outlive their connection",
     since: "0.8.0",
     summary:
-      "With data-detach-runs and data-threads-url, a thread switch lets go of a run instead of stopping it, opening the thread again joins it, Stop posts the thread's cancel, and a Send the server refuses while the run holds the thread waits for it. Ask for a slow or a failed rejoin, then switch away and back mid-answer: the replay comes four seconds late, or not at all the first time, and the conversation stays on screen (0.71.0).",
+      "With data-detach-runs and data-threads-url, a thread switch lets go of a run instead of stopping it, opening the thread again joins it, Stop posts the thread's cancel, and a Send the server refuses while the run holds the thread waits for it. Ask for a slow or a failed rejoin, then switch away and back mid-answer: the replay comes four seconds late, or not at all the first time, and the conversation stays on screen (0.71.0). Press Stop and send another message at once: it waits under the Stopped note for the few seconds the server needs to end the run, and is then answered (0.84.0).",
     prompts: [
       ["Ask for a slow answer", "Tell me something slowly"],
       ["Ask for a slow rejoin", "Tell me something, and rejoin slowly"],

@@ -2268,6 +2268,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Motion">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-spinner" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The spinner
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#disabled-controls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Disabled controls
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2951,6 +2979,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Motion">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-spinner" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The spinner
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#disabled-controls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Disabled controls
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3361,7 +3417,7 @@ in every theme, says with the reader's system colours what it otherwise says wit
   <code>--ag-ui-chart-*</code> tokens included, as its line, bar or point does.</li>
 <li><strong>A question an editor asks</strong>, such as the one before a connector is removed, has a line around it.</li>
 <li><strong>The mark of a tool call, and of a folded group of them</strong>, is in <code>CanvasText</code>: its icon, the dot of one that
-  waits for you, the chevron. A spinner keeps the gap that tells it from a ring.</li>
+  waits for you, the chevron. A spinner, there and wherever else one turns, keeps the gap that tells it from a ring.</li>
 <li><strong>A conversation's mark</strong> keeps its shape, a ring or a dot. <em>Running</em> and <em>unread</em> are in <code>Highlight</code>,
   <em>waiting</em> and <em>failed</em> in <code>CanvasText</code>.</li>
 </ul>
@@ -3844,7 +3900,7 @@ component sets, so a new one cannot ship undocumented.</p>
 <tbody>
 <tr>
 <td>Shell</td>
-<td><code>panel</code>, <code>header</code>, <code>heading</code> (the title and the subtitle under it), <code>title</code>, <code>subtitle</code> (around the <code>subtitle</code> slot), <code>icon</code>, <code>header-controls</code>, <code>messages</code>, <code>empty</code>, <code>greeting</code>, <code>pending</code>, <code>stopped</code>, <code>usage-line</code>, <code>jump-latest</code>, and one per resize grip: <code>resize-handle</code> plus <code>resize-handle-top</code>, <code>resize-handle-bottom</code>, <code>resize-handle-left</code>, <code>resize-handle-right</code>, <code>resize-handle-top-left</code>, <code>resize-handle-top-right</code>, <code>resize-handle-bottom-left</code>, <code>resize-handle-bottom-right</code></td>
+<td><code>panel</code>, <code>header</code>, <code>heading</code> (the title and the subtitle under it), <code>title</code>, <code>subtitle</code> (around the <code>subtitle</code> slot), <code>icon</code>, <code>header-controls</code>, <code>messages</code>, <code>empty</code>, <code>greeting</code>, <code>pending</code>, <code>pending-quiet</code> (the "Still working" line beside the dots), <code>stopped</code>, <code>usage-line</code>, <code>jump-latest</code>, and one per resize grip: <code>resize-handle</code> plus <code>resize-handle-top</code>, <code>resize-handle-bottom</code>, <code>resize-handle-left</code>, <code>resize-handle-right</code>, <code>resize-handle-top-left</code>, <code>resize-handle-top-right</code>, <code>resize-handle-bottom-left</code>, <code>resize-handle-bottom-right</code></td>
 </tr>
 <tr>
 <td>Header buttons</td>
@@ -3857,6 +3913,10 @@ component sets, so a new one cannot ship undocumented.</p>
 <tr>
 <td>Collapsed widget</td>
 <td><code>launcher</code>, <code>launcher-icon</code>, <code>launcher-badge</code>, <code>rail-label</code>, <code>bar</code> (the <a href="../header-and-panel/#collapsing-to-a-bottom-bar">bottom bar</a>'s wrapper, around the launcher), <code>bar-place</code> (the place beside the bar's title, plus <code>bar-place-withheld</code> while the user withholds it; its text carries <code>place-label</code> and <code>place-detail</code>), <code>bar-history</code></td>
+</tr>
+<tr>
+<td>Spinner</td>
+<td><code>spinner</code>, <a href="#the-spinner">beside a line that says what is under way and in a button that is working</a>, in the chat and in the elements beside it</td>
 </tr>
 <tr>
 <td>Answers</td>
@@ -3872,7 +3932,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Message actions</td>
-<td><code>run-error-offer</code> (the new-conversation offer under a failed run), <code>message-actions</code>, <code>message-action</code> (plus <code>message-action-retry</code>, <code>message-action-copy</code>, <code>message-action-up</code>, <code>message-action-down</code>, and <code>message-action-&lt;id&gt;</code> for each of the host's own <code>messageActions</code>), and the icon holder inside each: <code>message-action-icon</code> (plus <code>message-action-icon-retry</code>, <code>message-action-icon-copy</code>, <code>message-action-icon-up</code>, <code>message-action-icon-down</code>, <code>message-action-icon-&lt;id&gt;</code>); a host action without an icon holds <code>message-action-label</code> (plus <code>message-action-label-&lt;id&gt;</code>) instead</td>
+<td><code>run-error-offer</code> (the new-conversation offer under a failed run), <code>run-error-continue</code> (<strong>Continue</strong> under a failed run that <a href="../concepts/#a-run-that-meets-the-round-limit">Continue started</a>), <code>message-actions</code>, <code>message-action</code> (plus <code>message-action-retry</code>, <code>message-action-copy</code>, <code>message-action-up</code>, <code>message-action-down</code>, and <code>message-action-&lt;id&gt;</code> for each of the host's own <code>messageActions</code>), and the icon holder inside each: <code>message-action-icon</code> (plus <code>message-action-icon-retry</code>, <code>message-action-icon-copy</code>, <code>message-action-icon-up</code>, <code>message-action-icon-down</code>, <code>message-action-icon-&lt;id&gt;</code>); a host action without an icon holds <code>message-action-label</code> (plus <code>message-action-label-&lt;id&gt;</code>) instead</td>
 </tr>
 <tr>
 <td>Queued messages</td>
@@ -3880,11 +3940,11 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Run notices</td>
-<td><code>run-notice</code> (plus <code>run-notice-interrupted</code>, <code>run-notice-attachment-pending</code>, <code>run-notice-compaction</code>, <code>run-notice-skill</code>, <code>run-notice-guide</code>, <code>run-notice-history-replaced</code>, <code>run-notice-chart-undrawable</code>, <code>run-notice-surface</code>, <code>run-notice-not-connected</code>, <code>run-notice-mcp-app</code>, <code>run-notice-model-file</code>), <code>run-notice-icon</code>, <code>run-notice-text</code>, <code>run-notice-undo</code></td>
+<td><code>run-notice</code> (plus <code>run-notice-interrupted</code>, <code>run-notice-attachment-pending</code>, <code>run-notice-compaction</code>, <code>run-notice-skill</code>, <code>run-notice-guide</code>, <code>run-notice-history-replaced</code>, <code>run-notice-chart-undrawable</code>, <code>run-notice-surface</code>, <code>run-notice-not-connected</code>, <code>run-notice-round-limit</code>, <code>run-notice-mcp-app</code>, <code>run-notice-model-file</code>), <code>run-notice-icon</code>, <code>run-notice-text</code>, <code>run-notice-undo</code>, <code>run-notice-continue</code></td>
 </tr>
 <tr>
 <td>Tool cards</td>
-<td><code>tool-card</code> (plus one status modifier: <code>tool-card-pending</code>, <code>tool-card-deferred</code>, <code>tool-card-done</code>, <code>tool-card-error</code>, <code>tool-card-declined</code>, <code>tool-card-interrupted</code>), <code>tool-card-head</code>, <code>tool-card-icon</code>, <code>tool-card-name</code>, <code>tool-card-status</code> (plus <code>tool-card-status-pending</code>, <code>tool-card-status-deferred</code>, <code>tool-card-status-done</code>, <code>tool-card-status-error</code>, <code>tool-card-status-declined</code>, <code>tool-card-status-interrupted</code>), <code>tool-card-decision</code>, <code>tool-card-answered-by</code>, <code>tool-card-toggle</code>, <code>tool-card-body</code>, <code>tool-card-section</code> (plus <code>tool-card-args-section</code>, <code>tool-card-result-section</code>), <code>tool-card-section-head</code> (a region's heading row), <code>tool-card-section-label</code> (plus <code>tool-card-args-label</code>, <code>tool-card-result-label</code>), <code>tool-card-args</code> (plus <code>tool-card-args-formatted</code> while the list or what the host draws is shown, <code>tool-card-args-raw</code> while exact text is), <code>tool-card-result</code> (plus <code>tool-card-result-formatted</code>, <code>tool-card-result-raw</code>), <code>tool-card-raw-toggle</code> (View raw), <code>tool-card-fields</code>, <code>tool-card-field</code> (plus, in a titled row, the kind the server's catalog gives the value: <code>tool-card-field-kind-moment</code>, <code>tool-card-field-kind-duration</code>, or <code>tool-card-field-kind-&lt;kind&gt;</code> for a kind of the server's own), <code>tool-card-field-label</code>, <code>tool-card-field-value</code> (plus <code>tool-card-field-value-empty</code>, <code>tool-card-field-value-count</code> and <code>tool-card-field-value-boolean</code> for a value of that kind) (the <a href="../tool-calls/#readable-arguments-and-results">readable list</a>), <code>tool-card-field-group</code>, <code>tool-card-field-items</code>, <code>tool-card-field-item</code> (plus <code>tool-card-field-item-empty</code>, <code>tool-card-field-item-count</code> and <code>tool-card-field-item-boolean</code>), <code>tool-card-field-item-label</code> (its <a href="../tool-calls/#nested-objects-and-lists">nested values</a>), <code>tool-card-rows</code>, <code>tool-card-row</code>, <code>tool-card-row-title</code> (a list result's <a href="../tool-calls/#a-list-result-drawn-as-titled-rows">titled rows</a>), <code>tool-card-approval</code>, <code>tool-card-subagent</code>, <code>tool-card-repeat</code></td>
+<td><code>tool-card</code> (plus one status modifier: <code>tool-card-pending</code>, <code>tool-card-deferred</code>, <code>tool-card-done</code>, <code>tool-card-error</code>, <code>tool-card-declined</code>, <code>tool-card-interrupted</code>), <code>tool-card-head</code>, <code>tool-card-icon</code>, <code>tool-card-name</code>, <code>tool-card-status</code> (plus <code>tool-card-status-pending</code>, <code>tool-card-status-deferred</code>, <code>tool-card-status-done</code>, <code>tool-card-status-error</code>, <code>tool-card-status-declined</code>, <code>tool-card-status-interrupted</code>), <code>tool-card-decision</code>, <code>tool-card-answered-by</code>, <code>tool-card-stopping</code> (while a stopped run waits for the call's <a href="../concepts/#stopping-a-run">page tool</a>), <code>tool-card-toggle</code>, <code>tool-card-body</code>, <code>tool-card-section</code> (plus <code>tool-card-args-section</code>, <code>tool-card-result-section</code>), <code>tool-card-section-head</code> (a region's heading row), <code>tool-card-section-label</code> (plus <code>tool-card-args-label</code>, <code>tool-card-result-label</code>), <code>tool-card-args</code> (plus <code>tool-card-args-formatted</code> while the list or what the host draws is shown, <code>tool-card-args-raw</code> while exact text is), <code>tool-card-result</code> (plus <code>tool-card-result-formatted</code>, <code>tool-card-result-raw</code>), <code>tool-card-raw-toggle</code> (View raw), <code>tool-card-fields</code>, <code>tool-card-field</code> (plus, in a titled row, the kind the server's catalog gives the value: <code>tool-card-field-kind-moment</code>, <code>tool-card-field-kind-duration</code>, or <code>tool-card-field-kind-&lt;kind&gt;</code> for a kind of the server's own), <code>tool-card-field-label</code>, <code>tool-card-field-value</code> (plus <code>tool-card-field-value-empty</code>, <code>tool-card-field-value-count</code> and <code>tool-card-field-value-boolean</code> for a value of that kind) (the <a href="../tool-calls/#readable-arguments-and-results">readable list</a>), <code>tool-card-field-group</code>, <code>tool-card-field-items</code>, <code>tool-card-field-item</code> (plus <code>tool-card-field-item-empty</code>, <code>tool-card-field-item-count</code> and <code>tool-card-field-item-boolean</code>), <code>tool-card-field-item-label</code> (its <a href="../tool-calls/#nested-objects-and-lists">nested values</a>), <code>tool-card-rows</code>, <code>tool-card-row</code>, <code>tool-card-row-title</code> (a list result's <a href="../tool-calls/#a-list-result-drawn-as-titled-rows">titled rows</a>), <code>tool-card-approval</code>, <code>tool-card-subagent</code>, <code>tool-card-repeat</code></td>
 </tr>
 <tr>
 <td>Tool-step group</td>
@@ -4078,7 +4138,7 @@ chat creates, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td><code>pending</code></td>
-<td>The indicator shown while a run is awaited, before the first token and between a tool result and the next round. Replaces the whole built-in indicator, bubble included, so <code>::part(pending)</code> no longer shows. The screen-reader announcement is unchanged, but the built-in indicator's own label goes with it, so give a loader that is only a graphic an <code>aria-label</code> or text of its own.</td>
+<td>The indicator at the foot of the answer, shown while a run goes on with nothing else moving there: before the first token, between a tool result and the next round, while a call's arguments stream, and under a call or reasoning still moving once the run has sent nothing for 30 seconds. Replaces the whole built-in indicator, bubble included, so <code>::part(pending)</code> no longer shows, and nor does the "Still working" line it gains after 30 quiet seconds. The screen-reader announcement is unchanged, but the built-in indicator's own label goes with it, so give a loader that is only a graphic an <code>aria-label</code> or text of its own.</td>
 </tr>
 <tr>
 <td><code>above-composer</code></td>
@@ -4314,6 +4374,21 @@ settles as one thing:</p>
 change, nothing travels. Set <code>--ag-ui-motion: 0s</code> to switch the animation off outright.</p>
 <p>The <a href="#bottom-sheet">bottom sheet</a> settles between detents on the same duration. While it is
 being dragged it follows the finger with no transition.</p>
+<h3 id="the-spinner">The spinner<a class="headerlink" href="#the-spinner" title="Permanent link">&para;</a></h3>
+<p>A wait that has no other mark is a line of text with a small ring turning before it: checking what
+can be saved as a widget, saving it, and a connector's sign-in, whose ring is larger. A button that is
+working has the ring before its label. It is one part, <code>spinner</code>, in every element that draws one, and two variables:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="nt">ag-ui-chat</span><span class="o">,</span><span class="w"> </span><span class="nt">ag-ui-connectors</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-43-2" name="__codelineno-43-2" href="#__codelineno-43-2"></a><span class="w">  </span><span class="nv">--ag-ui-spinner-size</span><span class="p">:</span><span class="w"> </span><span class="mi">14</span><span class="kt">px</span><span class="p">;</span><span class="w">          </span><span class="c">/* unset, that of the text beside it, and 24px for a sign-in */</span>
+<a id="__codelineno-43-3" name="__codelineno-43-3" href="#__codelineno-43-3"></a><span class="w">  </span><span class="nv">--ag-ui-tool-spin-duration</span><span class="p">:</span><span class="w"> </span><span class="mf">1.2</span><span class="kt">s</span><span class="p">;</span><span class="w">    </span><span class="c">/* one turn, a tool card's icon included */</span>
+<a id="__codelineno-43-4" name="__codelineno-43-4" href="#__codelineno-43-4"></a><span class="p">}</span>
+<a id="__codelineno-43-5" name="__codelineno-43-5" href="#__codelineno-43-5"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">spinner</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">border-top-color</span><span class="p">:</span><span class="w"> </span><span class="kc">crimson</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="c">/* the part of the ring that turns */</span>
+</code></pre></div>
+<p>In a button it grows no larger than the label. To have the words alone, set
+<code>--ag-ui-spinner-size: 0px</code>, with the unit. Under <code>prefers-reduced-motion: reduce</code> the ring stands still.</p>
+<h3 id="disabled-controls">Disabled controls<a class="headerlink" href="#disabled-controls" title="Permanent link">&para;</a></h3>
+<p>A button, a field or a set of fields that cannot be used is drawn at <code>--ag-ui-disabled-opacity</code>, <code>0.5</code>
+unless you set it. A button that is working keeps its full ink.</p>
 <h2 id="voice-input">Voice input<a class="headerlink" href="#voice-input" title="Permanent link">&para;</a></h2>
 <p>Set <code>data-transcribe-url</code> (the server's transcription endpoint) to reveal a mic button in the
 composer (part <code>voice-button</code>, with <code>voice-button-recording</code> and <code>voice-button-transcribing</code> while
@@ -4322,7 +4397,7 @@ clip is POSTed to the endpoint and the returned transcript is dropped into the t
 transport with a custom <code>transcribeHandler</code> — <code>(audio: Blob) =&gt; Promise&lt;string&gt;</code> — to use a
 different STT endpoint or a browser Web Speech adapter without touching the button; when set, the
 mic appears even with no <code>data-transcribe-url</code>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-transcribe-url</span><span class="o">=</span><span class="s">"/agent/transcribe/"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-44-1" name="__codelineno-44-1" href="#__codelineno-44-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-transcribe-url</span><span class="o">=</span><span class="s">"/agent/transcribe/"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="theme-toggle">Theme toggle<a class="headerlink" href="#theme-toggle" title="Permanent link">&para;</a></h2>
 <p><code>theme</code> is a plain attribute you can set yourself, and a host can always drop its own switch into
@@ -4342,17 +4417,17 @@ is saved, too:
 on the next load it is put beside whatever theme name the markup carries, so <code>dark</code> chosen on a
 <code>soft</code> page restores as <code>classic dark</code> on a <code>classic</code> one. Off by default so it never competes with
 a host-supplied control.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-44-1" name="__codelineno-44-1" href="#__codelineno-44-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-theme-toggle</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-45-1" name="__codelineno-45-1" href="#__codelineno-45-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-theme-toggle</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>The built-in mark shows where a click goes: a moon while the panel is light, a sun while it is
 dark. Your own marks go in <code>slot="icon-theme-light"</code> (shown while the panel is drawn light) and
 <code>slot="icon-theme-dark"</code> (while dark), so what each shows is yours to choose. <code>slot="theme"</code> is one
 mark for both schemes, and a scheme's own slot wins over it. A scheme you give no mark keeps the
 built-in one.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-45-1" name="__codelineno-45-1" href="#__codelineno-45-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-theme-toggle</span><span class="p">&gt;</span>
-<a id="__codelineno-45-2" name="__codelineno-45-2" href="#__codelineno-45-2"></a>  <span class="p">&lt;</span><span class="nt">svg</span> <span class="na">slot</span><span class="o">=</span><span class="s">"icon-theme-light"</span> <span class="na">aria-hidden</span><span class="o">=</span><span class="s">"true"</span><span class="p">&gt;</span><span class="cm">&lt;!-- a moon: click for dark --&gt;</span><span class="p">&lt;/</span><span class="nt">svg</span><span class="p">&gt;</span>
-<a id="__codelineno-45-3" name="__codelineno-45-3" href="#__codelineno-45-3"></a>  <span class="p">&lt;</span><span class="nt">svg</span> <span class="na">slot</span><span class="o">=</span><span class="s">"icon-theme-dark"</span> <span class="na">aria-hidden</span><span class="o">=</span><span class="s">"true"</span><span class="p">&gt;</span><span class="cm">&lt;!-- a sun: click for light --&gt;</span><span class="p">&lt;/</span><span class="nt">svg</span><span class="p">&gt;</span>
-<a id="__codelineno-45-4" name="__codelineno-45-4" href="#__codelineno-45-4"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-46-1" name="__codelineno-46-1" href="#__codelineno-46-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-theme-toggle</span><span class="p">&gt;</span>
+<a id="__codelineno-46-2" name="__codelineno-46-2" href="#__codelineno-46-2"></a>  <span class="p">&lt;</span><span class="nt">svg</span> <span class="na">slot</span><span class="o">=</span><span class="s">"icon-theme-light"</span> <span class="na">aria-hidden</span><span class="o">=</span><span class="s">"true"</span><span class="p">&gt;</span><span class="cm">&lt;!-- a moon: click for dark --&gt;</span><span class="p">&lt;/</span><span class="nt">svg</span><span class="p">&gt;</span>
+<a id="__codelineno-46-3" name="__codelineno-46-3" href="#__codelineno-46-3"></a>  <span class="p">&lt;</span><span class="nt">svg</span> <span class="na">slot</span><span class="o">=</span><span class="s">"icon-theme-dark"</span> <span class="na">aria-hidden</span><span class="o">=</span><span class="s">"true"</span><span class="p">&gt;</span><span class="cm">&lt;!-- a sun: click for light --&gt;</span><span class="p">&lt;/</span><span class="nt">svg</span><span class="p">&gt;</span>
+<a id="__codelineno-46-4" name="__codelineno-46-4" href="#__codelineno-46-4"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 
 

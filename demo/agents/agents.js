@@ -4,12 +4,14 @@
 // user, every agent, with each row's time and toggles for a host-drawn row and a host-worded time), and an
 // <ag-ui-threads> bound through the provider, and the chat as placement="page".
 // alone.html?piece=inbox|threads|chat imports each piece by itself. /agents/?stream watches the
-// inbox by SSE instead of polling.
+// inbox by SSE instead of polling. /agents/?inbox=slow and ?inbox=failing start with an inbox that
+// takes its time or answers 500, which "The inbox answers" under Demo tools changes at any time.
 import { registerA2ui } from "/agents-web-components/demo/a2ui.bundle.js";
 import { defineChat } from "/agents-web-components/demo/bundle.js";
 import {
   AGENT_CHANGE_EVENT,
   AGENTS_CHANGE_EVENT,
+  AGENTS_ERROR_EVENT,
   defineAgents,
   INBOX_CHANGE_EVENT,
 } from "/agents-web-components/demo/root.bundle.js";
@@ -17,9 +19,18 @@ import { defineInbox, INBOX_ANSWER_EVENT, INBOX_SELECT_EVENT } from "/agents-web
 import { defineThreads } from "/agents-web-components/demo/threads.bundle.js";
 
 const home = document.getElementById("home");
-if (new URLSearchParams(location.search).has("stream")) {
+const query = new URLSearchParams(location.search);
+if (query.has("stream")) {
   home.setAttribute("data-inbox-transport", "stream");
 }
+
+// Read at each request, so a choice made here applies from the next poll or Try again.
+const answers = document.getElementById("inbox-answers");
+const setAnswers = (how) => {
+  answers.value = how;
+  home.headers = how === "" ? {} : { "X-Demo-Inbox": how };
+};
+answers.addEventListener("change", () => setAnswers(answers.value));
 
 const log = (text) => {
   const item = document.createElement("li");
@@ -54,6 +65,9 @@ home.addEventListener(AGENT_CHANGE_EVENT, (event) => {
 });
 home.addEventListener(INBOX_CHANGE_EVENT, (event) => {
   log(`ag-ui-inbox-change: ${event.detail.threads.length} rows`);
+});
+home.addEventListener(AGENTS_ERROR_EVENT, (event) => {
+  log(`ag-ui-agents-error: ${event.detail.during} (${event.detail.status})`);
 });
 home.addEventListener(INBOX_SELECT_EVENT, (event) => {
   log(`ag-ui-inbox-select: ${event.detail.agentId}/${event.detail.threadId}`);
@@ -107,6 +121,8 @@ document.getElementById("about-widget").addEventListener("click", () => {
 });
 
 defineAgents();
+// Once the element is defined, which sets its headers, and before its first inbox read.
+setAnswers(["slow", "failing"].includes(query.get("inbox")) ? query.get("inbox") : "");
 defineChat();
 // "show me an a2ui surface" draws one. Save under it follows the agent in front: the
 // directory gives Echo a widgets_url, and Status null.

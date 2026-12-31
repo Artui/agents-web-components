@@ -192,6 +192,14 @@
           <summary>Demo tools</summary>
           <label><input type="checkbox" id="render-row" /> Draw each inbox row myself</label>
           <label><input type="checkbox" id="row-dates" /> Show each inbox time as a date</label>
+          <label>
+            The inbox answers
+            <select id="inbox-answers">
+              <option value="">at once</option>
+              <option value="slow">after 8 seconds</option>
+              <option value="failing">with a 500</option>
+            </select>
+          </label>
           <button type="button" id="about-widget">Ask Echo about a saved widget</button>
           <nav aria-label="Each piece alone">
             <a href="/agents-web-components/demo/agents/alone.html?piece=inbox">Inbox alone</a>

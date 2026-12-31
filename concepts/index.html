@@ -539,6 +539,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Runs that outlive their connection">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-message-sent-right-after-stop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A message sent right after Stop
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -553,10 +570,49 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-run-that-meets-the-round-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A run that meets the round limit
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="A run that meets the round limit">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#continue-after-a-reload" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Continue after a reload
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-run-the-server-stops" class="md-nav__link">
     <span class="md-ellipsis">
       
         A run the server stops
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#while-a-run-goes-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        While a run goes on
       
     </span>
   </a>
@@ -2277,6 +2333,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Runs that outlive their connection">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-message-sent-right-after-stop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A message sent right after Stop
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2291,10 +2364,49 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-run-that-meets-the-round-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A run that meets the round limit
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="A run that meets the round limit">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#continue-after-a-reload" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Continue after a reload
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-run-the-server-stops" class="md-nav__link">
     <span class="md-ellipsis">
       
         A run the server stops
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#while-a-run-goes-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        While a run goes on
       
     </span>
   </a>
@@ -2462,9 +2574,9 @@ an AG-UI <code>AbstractAgent</code>. On the first send the element builds a clie
 <li>This repeats until the agent stops calling frontend tools, bounded by <code>MAX_TOOL_ROUNDS</code>
    (10) — raise it with <code>data-max-tool-rounds</code>, or <code>AgUiClientConfig.maxToolRounds</code> when you
    drive the client yourself. The default suits a chat whose tools answer questions; a
-   page-driving deployment reaches it legitimately, one round per field filled, and the symptom
-   is not an error but an answer that stops mid-task. A value below 1 is ignored rather than
-   honoured — it would be a send that never runs the agent at all.</li>
+   page-driving deployment reaches it legitimately, one round per field filled, and the run then
+   <a href="#a-run-that-meets-the-round-limit">stops at the limit</a> mid-task. A value below 1 is ignored
+   rather than honoured — it would be a send that never runs the agent at all.</li>
 </ol>
 <p>Tool calls the client doesn't own (server-side tools the server already executed) are left alone —
 the loop doesn't re-run them, but their streamed <code>TOOL_CALL_RESULT</code> is rendered into the tool-call
@@ -2560,6 +2672,11 @@ AG-UI has no server-side cancel route: cancelling <strong>aborts the streaming r
 <li>Partial assistant text already streamed <strong>stays in the transcript</strong> and is persisted via
   <code>onPersist</code>, so a reload shows the truncated exchange. A muted <strong>"⏹ Stopped"</strong> note is appended
   (<code>.stopped-note</code>) — a deliberate stop is not an error, so no bubble.</li>
+<li>A frontend tool's handler cannot be interrupted, so a run stopped while one is running ends when
+  it returns. From the press until then the composer's button is <strong>Stopping</strong> (its accessible name
+  and tooltip, <code>aria-busy</code> and <code>aria-disabled</code>, with the spinner in place of the glyph) and is
+  announced once, and the call's card says <em>Finishing its last step</em> (part <code>tool-card-stopping</code>), as
+  does its folded row. A run with no handler running stops at once and shows none of this.</li>
 <li>The run loop stops: tool calls collected before the abort are <strong>not executed</strong>, and no further
   round starts. A frontend tool handler already running completes and its result is kept, but it
   doesn't trigger a re-run, and the calls after it in the same round do not start. Each call that
@@ -2591,7 +2708,9 @@ saved to that thread, <code>ag-ui-run-finished</code> still reports the tools it
 transcript or the Stop button of the conversation that replaced it.</p>
 <p>With <a href="#runs-that-outlive-their-connection"><code>data-detach-runs</code></a>, Stop, Escape and deleting the
 thread on screen also post the thread's <code>cancel/</code>; switching, New chat, <code>reload()</code>, a <code>user-key</code>
-change and removing the element still only abort the request, and the run carries on.</p>
+change and removing the element still only abort the request, and the run carries on. The server
+ends the run a moment later, and a message sent before it has
+<a href="#a-message-sent-right-after-stop">waits for that</a>.</p>
 <h2 id="runs-that-outlive-their-connection">Runs that outlive their connection<a class="headerlink" href="#runs-that-outlive-their-connection" title="Permanent link">&para;</a></h2>
 <p>By default a run lives inside its request: switching thread, New chat or removing the element
 aborts it, and the server cancels it. With a mount that has a run store,
@@ -2659,9 +2778,10 @@ mount with <code>run_store=</code> and <code>RUN_TIMEOUT_SECONDS</code> set, ser
 - <strong>Stop asks the server.</strong> Stop, Escape and deleting the thread on screen post
   <code>&lt;url&gt;&lt;id&gt;/cancel/</code> with the element's headers and credentials, then abort as before. The run
   acts on it at its next lease renewal, about ten seconds on; a <code>404</code> means it had already ended
-  and is not reported.
+  and is not reported. Until then the server refuses a new message with a <code>409</code> that names the run,
+  and the chat <a href="#a-message-sent-right-after-stop">waits</a> rather than joining what was stopped.
 - <strong>A start on a busy thread joins the busy run.</strong> A send the server refuses with <code>409</code> because
-  another run holds the thread (a Stop's cancel has not landed yet, or a second tab) joins that run
+  another run holds the thread (a second tab's, say) joins that run
   instead, and the turn waits at the front of the composer's queue, ahead of any typed since,
   attachments included, sent once that run has ended (a turn that is only files is shown by their
   names); a refused <code>run()</code> action is not sent again.
@@ -2670,7 +2790,8 @@ mount with <code>run_store=</code> and <code>RUN_TIMEOUT_SECONDS</code> set, ser
   page tool's result, can be refused with a <code>409</code> that names the run just finished. Joining it would
   replay it and run the tool a second time. The same request is made once more instead, a quarter
   second later. A second refusal is shown as the error, with its Retry, and nothing more is sent by
-  itself; Retry asks the question from its start, page tools included.
+  itself; Retry asks the question from its start, page tools included. A run
+  <a href="#a-run-that-meets-the-round-limit">Continue started</a> has Continue there instead, which runs none again.
 - <strong>A question the server may already have waits for the snapshot.</strong> That is one asked again with
   Retry, or one whose first round the server took and whose next, after a page tool, was refused. It
   goes to the front of the queue once the joined run's snapshot has arrived, and only when that lacks
@@ -2699,6 +2820,32 @@ returning an agent that does not override <code>connect</code> gets the store-on
 wraps <code>createHttpAgent</code> passes <code>getEventsUrl</code> on with the rest of the options, which is how the
 late attribute reaches the default agent; <code>getEventsUrl</code> wins over <code>eventsUrl</code>, so a factory that
 points the run log elsewhere overrides <code>getEventsUrl</code>.</p>
+<h3 id="a-message-sent-right-after-stop">A message sent right after Stop<a class="headerlink" href="#a-message-sent-right-after-stop" title="Permanent link">&para;</a></h3>
+<p>The run a Stop ended may hold its thread on the server for some seconds more. A message sent in that
+time is refused with a <code>409</code> that names it, and the chat does not join that run again: the message
+stays in the transcript as sent, the <em>Stopped</em> note stays above it, and the same request is made
+again until the server takes it. The answer then streams as usual. A Retry, <em>Continue</em> and a <code>run()</code>
+action refused that way wait too.</p>
+<ul>
+<li><strong>The wait has a limit.</strong> The first ask comes after a quarter of a second, the pauses double up to two
+  seconds, and it ends after 30 seconds, when even a run whose worker died has lost its lease. The chat
+  then does what it does for any busy thread: it joins the run and queues the message.</li>
+<li><strong>The chat is running meanwhile</strong>, with its dots and a Stop button, so a second message waits in the
+  queue. Stop and Escape end the wait at once and send nothing more: the message stays in the thread
+  unanswered, as after a Stop before an answer's first word, and goes with the next one until you
+  leave the thread, when it is read from the server.</li>
+<li><strong>A refusal that names another run</strong>, at once or during the wait, joins that run as above. Any other
+  failure is the error it always was, with its Retry.</li>
+<li><strong>Leaving keeps the words.</strong> After a thread switch, New chat, <code>reload()</code> or a move in the page, a
+  message still waiting is in the thread when a store in the browser, or your own, holds it. A thread
+  read from <code>data-threads-url</code> has no copy, since the server never took the message, so its text goes
+  back into the composer, ahead of a draft there. Its files do not. A page load drops it there, as it
+  drops the queue and a draft.</li>
+</ul>
+<p>A host that drives <code>AgUiClient</code> itself opts in with <code>stopping</code>, a function of a run's id that says
+whether the host asked the server to stop it. Without it a <code>409</code> is treated as before, since <code>cancel()</code>
+alone stops nothing on the server. <code>client.waiting</code> is the turn that waits, or <code>null</code>: read it before
+you drop the client.</p>
 <h2 id="how-often-a-chat-checks-and-asking-for-a-check">How often a chat checks, and asking for a check<a class="headerlink" href="#how-often-a-chat-checks-and-asking-for-a-check" title="Permanent link">&para;</a></h2>
 <p>A chat with nothing to listen to asks the server again on a timer. There are three, each off until
 something turns it on, and five seconds apart unless <code>data-poll-interval</code> says otherwise:</p>
@@ -2760,6 +2907,75 @@ what it found is drawn:</p>
 </ul>
 <p>Under <code>data-thread-status</code> it asks about the open thread only. The list is not read again, and
 <code>ag-ui-threads-change</code> does not fire for it.</p>
+<h2 id="a-run-that-meets-the-round-limit">A run that meets the round limit<a class="headerlink" href="#a-run-that-meets-the-round-limit" title="Permanent link">&para;</a></h2>
+<p>When the page's tools have run in the last round one send may take, the chat stops there and says
+so: <em>The agent stopped at its limit of 10 steps</em>, with a <strong>Continue</strong> button. The number is this
+chat's own limit, <code>data-max-tool-rounds</code>, and a round can hold more than one call. The notice has
+the part <code>run-notice-round-limit</code>, its button <code>run-notice-continue</code>, and the strings are
+<code>roundLimitReached</code> and <code>continueRun</code>. A screen reader hears the notice's words, not that the
+assistant answered.</p>
+<p><strong>Continue</strong> starts the next run from the results already there. They are in the conversation and
+its store, so no call runs again and no message is added. That run may take as many rounds again.
+The notice goes when any run starts: from Continue, a message, or a checkpoint.</p>
+<p>While <strong>Continue</strong> is offered, no answer has Retry: it would send the message alone, so every page
+tool would run a second time. The next answer has it again.</p>
+<p>If that run fails, <strong>Continue</strong> is offered again, under the failure. The button has the
+part <code>run-error-continue</code>, and it stands there however the run failed: refused by the server, broken
+off part-way, silent for <code>data-stall-seconds</code>, or not started at all because your <code>getContext</code>
+threw. Pressing it takes the failure and any half-written answer away and goes on from every result
+there is by then, those of the failed run included. A call the failure kept from running is told to
+the agent as not finished. The next run to start takes the button away. A Stop is not a failure, and
+offers nothing.</p>
+<ul>
+<li><code>ag-ui-run-finished</code> fires at the limit with <code>outcome: "round-limit"</code>, and again for the run
+  Continue starts.</li>
+<li>After a reload, or a switch of thread and back, the notice or the failure is there again with its
+  <strong>Continue</strong>, in the same browser tab: see
+  <a href="#continue-after-a-reload">Continue after a reload</a>.</li>
+<li>An answer to an approval is sent even if the limit is reached, so an approved call is not lost.
+  A host that answers approvals in code, without a person, is therefore not held by the limit, whether
+  it does so with an <a href="#server-side-tool-approval-interrupts"><code>approvalRenderer</code></a> on the element
+  (<code>async () =&gt; true</code>, for one) or with <code>resolveInterrupts</code> on <code>AgUiClient</code>: its run goes on for as
+  long as each round ends in an answered approval. Count the answers there.</li>
+<li>A run joined again under <code>data-detach-runs</code> and a run continued from a checkpoint count their
+  own rounds and end the same way. A sub-agent runs on the server, inside a round, and has no limit
+  here.</li>
+</ul>
+<h3 id="continue-after-a-reload">Continue after a reload<a class="headerlink" href="#continue-after-a-reload" title="Permanent link">&para;</a></h3>
+<p>While <strong>Continue</strong> is offered, the chat keeps a small record of it in <code>sessionStorage</code>, beside the
+conversation: how the run ended (the limit, or the failure's message, code and status), which turn it
+was, and the results of its last round. A server's store (<code>data-threads-url</code>) needs those results. The
+run ended before the request that would have sent them, so the server has the calls alone. After a
+reload the cards say done, and the next request, from <strong>Continue</strong> or from a message, carries the real
+results. No page tool runs again. What the tools did to the page itself, such as a form they filled,
+is there after a reload only if your page keeps it.</p>
+<p>The record is dropped when a run starts at the server, on Stop, and when the thread is deleted. A
+request that fails before its run starts keeps it, and so does a page loaded again before the server
+answered. A change of
+<a href="../durability/#who-the-stored-conversation-belongs-to-user-key"><code>user-key</code></a> and
+<code>SessionStorageStore.purge</code> remove it with the conversation. It is used only if the history still ends
+at that turn. If another tab or device has moved the conversation on, or this browser's history holds a
+message the server refused, it is removed and nothing is offered.</p>
+<p>It is not offered:</p>
+<ul>
+<li>in another tab or on another device, though a duplicated tab gets a copy of this tab's storage and
+  offers it too, and not with <code>data-threads-cache="false"</code> (<code>cacheMessages: false</code>), where nothing of
+  the conversation is kept in the browser. With a server's store the last round's calls come back
+  there as not finished, and the agent may make them again;</li>
+<li>while the thread's run is still going or waits on an approval, or while the server cannot say so;</li>
+<li>over a store of your own without the optional <code>loadContinue(threadId)</code> and
+  <code>saveContinue(threadId, record)</code>. To have it, keep the <code>ContinueRecord</code> you are given for the thread,
+  forget it when <code>record</code> is <code>null</code> and in <code>clear(threadId)</code>, and return it from <code>loadContinue</code>. It holds
+  tool results, so keep it only where you may keep the messages. A store that extends
+  <code>SessionStorageStore</code> or <code>MemoryStore</code> inherits <code>saveContinue</code>, so it keeps the last round's tool
+  results in the browser with nothing added. If yours changes what <code>saveMessages</code> keeps, to redact or
+  encrypt it, override <code>saveContinue</code> too; an empty method turns it off. A store that wraps one of
+  the two has it where it passes the calls on.</li>
+</ul>
+<p>A host that drives <code>AgUiClient</code> itself is told through the optional <code>onRoundLimit(limit)</code> handler,
+before <code>onSettled()</code>, and goes on with <code>resume()</code>. When that run fails, it calls
+<code>truncateToLastResult()</code> first, which drops the half-written answer and keeps every result. Interrupts it answers by itself, with nobody
+asked, are not bounded by the limit.</p>
 <h2 id="a-run-the-server-stops">A run the server stops<a class="headerlink" href="#a-run-the-server-stops" title="Permanent link">&para;</a></h2>
 <p>A <code>RUN_FINISHED</code> whose outcome is <code>cancelled</code> is a run the server stopped, and it ends exactly as
 Stop does: the partial answer stays and is saved, the muted <strong>Stopped</strong> note is appended,
@@ -2776,8 +2992,24 @@ does. The adapter sends it only to a client that declares AG-UI 1.0 on
 <code>RunAgentInput.protocolVersion</code>, which <code>@ag-ui/client</code> 1.0 does on every request; an older
 client gets a bare <code>RUN_FINISHED</code> and reads a finish. When you press Stop the server sees the
 request close and sends nothing, so the two never meet.</p>
+<h2 id="while-a-run-goes-on">While a run goes on<a class="headerlink" href="#while-a-run-goes-on" title="Permanent link">&para;</a></h2>
+<p>As long as a run is going, something at the foot of the answer moves: text that streams, the
+reasoning, a tool call's card, or else the three dots (part <code>pending</code>). So the dots show before the
+first token, while a tool call's arguments stream, after a skill is loaded, and between a tool's
+result and what follows. They stay last, below a card, a notice or an activity drawn while they
+show, and an answer with nothing moving at its foot is finished, and has its
+<a href="../messages/#message-actions-copy-retry-feedback">action row</a>. While the chat waits for you, on a confirmation, an
+approval or a question, there are none.</p>
+<p>A run that sends no event for 30 seconds adds <em>Still working</em> beside the dots (<code>stillWorking</code>, part
+<code>pending-quiet</code>) until the next event. Under a tool call's card, or reasoning, that is still moving
+by then, the dots come with the line, since a call that hangs spins as one that works; a page tool
+that runs that long gets them too. A card that says <em>Finishing its last step</em> after Stop gets
+neither. The line says only that the chat still waits: to give up on a
+connection that has gone silent, set <code>data-stall-seconds</code>. A host's own loader in the <code>pending</code>
+slot replaces the dots and the line.</p>
 <h2 id="when-a-run-fails-and-what-it-cost">When a run fails, and what it cost<a class="headerlink" href="#when-a-run-fails-and-what-it-cost" title="Permanent link">&para;</a></h2>
-<p>A run that ends in <code>RUN_ERROR</code> draws a failed bubble with Retry. Its words come from the event's
+<p>A run that ends in <code>RUN_ERROR</code> draws a failed bubble with Retry, or with Continue when
+<a href="#a-run-that-meets-the-round-limit">Continue started it</a>. Its words come from the event's
 <code>code</code> (the server's, or <code>abort</code>, which <code>@ag-ui/client</code> sets when something other than Stop cuts
 the connection), each a key of the strings table:</p>
 <table>
@@ -2826,7 +3058,8 @@ with no offer.</p>
 <p>With <code>show-usage</code> set, a finished turn ends with a muted line such as <code>1,234 in · 567 out
 tokens</code> (part <code>usage-line</code>), the sums of <code>inputTokens</code> and <code>outputTokens</code> over every usage entry
 of every round in the turn. A side no entry carried is left out (<code>usageInput</code>, <code>usageOutput</code>);
-a turn with no usage, a failed turn and a stopped one (by you or by the server) draw nothing. The line is not stored, so a conversation restored from history has none. The digits
+a turn with no usage, a failed turn and a stopped one (by you or by the server) draw nothing, and one that
+meets the round limit draws its own. The line is not stored, so a conversation restored from history has none. The digits
 are grouped with commas whatever the locale; the three templates take <code>{input}</code> and
 <code>{output}</code>.</p>
 <h2 id="registering-tools">Registering tools<a class="headerlink" href="#registering-tools" title="Permanent link">&para;</a></h2>
@@ -3023,6 +3256,8 @@ concurrently</strong>, so a host that can only ask one thing at a time should qu
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">approvalRenderer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">request</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">signal</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nx">myConfirmDialog</span><span class="p">(</span><span class="nx">request</span><span class="p">.</span><span class="nx">message</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="sb">`Run </span><span class="si">${</span><span class="nx">request</span><span class="p">.</span><span class="nx">toolName</span><span class="si">}</span><span class="sb">?`</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">signal</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
+<p>A renderer that answers without asking a person is not held by the round limit: see
+<a href="#a-run-that-meets-the-round-limit">A run that meets the round limit</a>.</p>
 <p><strong>A renderer that throws or rejects falls back to the built-in card</strong> for that interrupt, with a
 <code>console.warn</code> naming it. The renderer decides how the question looks, not whether it is asked, so
 nothing runs without a click and the run carries on as if no renderer were set. The one exception

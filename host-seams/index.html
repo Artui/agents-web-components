@@ -2290,8 +2290,10 @@ where each <code>ToolRun</code> is <code>{ name, side: "server" | "client" }</co
 thread the run belonged to, which is not always the one on screen: a run that a new chat or a
 thread switch stopped still reports once its request closes. <code>outcome</code> is how the interaction
 ended: <code>"completed"</code>, <code>"stopped"</code> (Stop, a new chat or a thread switch cut it off, or the server
-cancelled it; see <a href="../concepts/#a-run-the-server-stops">A run the server stops</a>) or <code>"failed"</code>
-(the agent reported an error). Ignore an <code>outcome</code> you do not know: more may be added.
+cancelled it; see <a href="../concepts/#a-run-the-server-stops">A run the server stops</a>), <code>"failed"</code>
+(the agent reported an error) or <code>"round-limit"</code> (it used all its rounds of page tools, and the
+person is offered to go on; see
+<a href="../concepts/#a-run-that-meets-the-round-limit">A run that meets the round limit</a>). Ignore an <code>outcome</code> you do not know: more may be added.
 A failed run also carries <code>error: { message, code?, status? }</code> (typed <code>RunErrorDetail</code>); see
 <a href="#a-failed-run">A failed run</a>.</p>
 <p><strong>This is the seam for a host that renders data the agent can change.</strong> A server-side tool writes
@@ -2509,7 +2511,7 @@ and returns a string, a node or <code>null</code>, the shapes <code>formatToolPa
   <code>renderMessageFooter</code> node;</li>
 <li><strong><code>null</code></strong> keeps the chat's own words.</li>
 </ul>
-<p>The icon, Retry, and the new-conversation offer for an over-long identifier stay whatever it
+<p>The icon, Retry or <a href="../concepts/#a-run-that-meets-the-round-limit">Continue</a>, and the new-conversation offer for an over-long identifier stay whatever it
 returns; hide the icon with <code>::part(message-failed-icon)</code> if your words carry their own. It is
 read per failure, so a host that sets it late is asked from the next failure on. A hook that
 throws is logged with <code>console.warn</code> and the chat's own words are drawn, Retry included.</p>
