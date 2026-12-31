@@ -289,3 +289,41 @@ describe("the last answer's action row, after the transcript stops growing", () 
     expect(top()).toBeCloseTo(before, 0);
   });
 });
+
+describe("an earlier answer's Retry, while a run goes on", () => {
+  it("is hidden, since a press would do nothing, and leaves its row where it was", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const mounted = mount(storeOf(LONG_HISTORY.slice(0, 2)), async (emit) => {
+      emit.runStart();
+      await gate;
+      emit.textStart("m1");
+      emit.text("the next answer");
+      emit.textEnd("the next answer", "m1");
+      emit.runEnd();
+    });
+    await flush();
+    const row = lastActionRow(mounted);
+    const retry = row.querySelector<HTMLElement>(".message-action--retry");
+    const copy = row.querySelector<HTMLElement>(".message-action:not(.message-action--retry)");
+    if (retry === null || copy === null) {
+      throw new Error("expected Retry and Copy");
+    }
+    const left = copy.offsetLeft;
+    expect(getComputedStyle(retry).visibility).toBe("visible");
+
+    send(mounted, "one more question");
+    await flush();
+
+    expect(getComputedStyle(retry).visibility).toBe("hidden");
+    expect(getComputedStyle(copy).visibility).toBe("visible");
+    expect(copy.offsetLeft).toBe(left);
+
+    release();
+    await flush();
+    const shown = lastActionRow(mounted).querySelector<HTMLElement>(".message-action--retry");
+    expect(shown && getComputedStyle(shown).visibility).toBe("visible");
+  });
+});

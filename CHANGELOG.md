@@ -90,7 +90,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Copy, the rating and Retry come under an answer once its run is over.** A sentence the agent wrote before a tool
   call got its row at once, with a Retry that did nothing while the run went on. The rows of a run's answers now come
   together when it ends, however it ends, with Retry on the last. A run that waits for an approval is still going. After
-  a reload, a run that goes on keeps the rows of its turn back in the same way. Earlier turns keep theirs.
+  a reload, a run that goes on keeps the rows of its turn back in the same way. Earlier turns keep theirs,
+  with Retry hidden until the run ends.
 
   Host opt-in: none, but **a script or a test that looked for `message-actions` during a run finds it later**: wait for
   `ag-ui-run-finished`, by which time every row is there. Your own `messageActions` buttons share the row and come with
