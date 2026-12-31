@@ -52,7 +52,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`AgUiClientHandlers.onStreamEvent`, called for every event of a run's stream with its type.** It is for a host that
   drives `AgUiClient` itself: a call's streaming arguments reach no other handler.
 
-  Host opt-in: none. The handler is optional, and a table without it works as before.
+  Host opt-in: none. The handler is optional, and a table without it works as before. `onRunStart` is now passed
+  `joined`, true where the request is for a run that had started before it; a table that takes no argument is unchanged.
 - **A run that uses all its rounds of page tools says so, and offers to continue.** After 10 rounds, or
   `data-max-tool-rounds`, it ended as if it had answered: the last card said done, no answer came, and a screen reader
   heard *Assistant answered*. A notice now says *The agent stopped at its limit of 10 steps*, with a *Continue* button
@@ -62,9 +63,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   A reload in the same tab, or a switch of thread and back, brings *Continue* back either way, if the history still ends
   at that turn. For this the chat keeps the last round's results in `sessionStorage`: a server's store was never sent
-  them. They go when any run starts, on Stop, with the thread, and when `user-key` changes. In another tab or on
+  them. They go when a run starts, on Stop, with the thread, and when `user-key` changes. A request refused before its
+  run started leaves them, as does a page loaded again before the server answered. In another tab (unless duplicated from this one) or on
   another device, and with `data-threads-cache="false"`, there is no *Continue* after a reload, and with a server's
-  store the last round's calls come back as not finished. **A conversation store of your own** has it once it adds the
+  store the last round's calls come back as not finished. **A conversation store of your own** that extends
+  `SessionStorageStore` or `MemoryStore` inherits `saveContinue`, so it keeps the last round's tool results in the
+  browser with nothing added. If yours changes what `saveMessages` keeps, to redact or encrypt it, override
+  `saveContinue` too; an empty method turns it off. A store that only implements the interface has it once it adds the
   optional `loadContinue(threadId)` and `saveContinue(threadId, record)`, and forgets the record in `clear(threadId)`;
   without them it works as before. The new type is `ContinueRecord`:
   [Continue after a reload](https://artui.github.io/agents-web-components/concepts/#continue-after-a-reload).
@@ -99,7 +104,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   call got its row at once, with a Retry that did nothing while the run went on. The rows of a run's answers now come
   together when it ends, however it ends, with Retry on the last. A run that waits for an approval is still going. After
   a reload, a run that goes on keeps the rows of its turn back in the same way. Earlier turns keep theirs,
-  with Retry hidden until the run ends.
+  with Retry hidden until the run ends. A keyboard that was on one is moved to the composer as the run starts.
 
   Host opt-in: none, but **a script or a test that looked for `message-actions` during a run finds it later**: wait for
   `ag-ui-run-finished`, by which time every row is there. Your own `messageActions` buttons share the row and come with

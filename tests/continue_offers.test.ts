@@ -30,8 +30,7 @@ function left(
     },
   );
   if (sent !== undefined) {
-    offers.started();
-    expect(record).toBeNull();
+    offers.requested();
   }
   held = [...messages];
   offers.left(ending);
@@ -90,6 +89,7 @@ describe("whether a history still ends at that turn", () => {
     ["with a later answer", [...turn, says("a2")]],
     ["with a later round", [...turn, calls("c9"), result("c9")]],
     ["without the calls", [asks]],
+    ["compacted to the half answer, its calls gone", [asks, says("a1")]],
     ["with none of it", []],
   ])("does not, %s", (_, messages) => {
     expect(keptContinue(record, messages)).toBeNull();

@@ -88,6 +88,7 @@ export class RunFollower {
   #known: string | null = null;
   /** The run last found going, and the one the chat connected to, whose end that stream reports. */
   #going: string | null = null;
+  #goingOn: string | null = null;
   #connected: string | null = null;
   /** The run whose stream the chat reads, until that stream says it is over. */
   #streamed: string | null = null;
@@ -233,11 +234,16 @@ export class RunFollower {
     if (page?.status === "waiting") {
       this.ran(threadId, page.runId);
     } else if (page?.status === "running") {
-      this.#going = page.runId;
+      this.#found(threadId, page.runId);
     } else if (page) {
       this.drew(threadId, page.runId);
     }
     this.#known = page === undefined ? null : threadId;
+  }
+
+  /** The run last found going, when that was on `threadId`. */
+  going(threadId: string): string | null {
+    return this.#goingOn === threadId ? this.#going : null;
   }
 
   /** The chat is connecting to the run last found going, and says itself how that came out. */
@@ -350,6 +356,11 @@ export class RunFollower {
     }
     await this.#askOnce(threadId);
     return true;
+  }
+
+  #found(threadId: string, runId: string): void {
+    this.#going = runId;
+    this.#goingOn = threadId;
   }
 
   #free(): boolean {
@@ -466,7 +477,7 @@ export class RunFollower {
     this.#own = { threadId, runId };
     // One going is drawn once its stream declares it, which an agent that cannot connect never sees.
     if (status === "running") {
-      this.#going = runId;
+      this.#found(threadId, runId);
     } else {
       this.drew(threadId, runId);
     }

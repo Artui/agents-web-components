@@ -4,7 +4,7 @@ import { toolCallIds } from "./utils.js";
 
 /**
  * What one client's runs leave to go on from, kept for a reload as the chat offers Continue and
- * forgotten as it takes the offer away.
+ * forgotten once a run starts after it, or one is stopped.
  */
 export class ContinueOffers {
   readonly #messages: () => readonly Message[];
@@ -18,8 +18,15 @@ export class ContinueOffers {
   }
 
   /** A request is about to go out, with everything there is so far. */
-  started(): void {
+  requested(): void {
     this.#before = answeredBefore(this.#own());
+  }
+
+  /**
+   * A run has started at the server, so what was kept is gone on from, or behind. Not before: a
+   * request refused, or a page loaded again before an answer, leaves the server as it was.
+   */
+  started(): void {
     this.#save(null);
   }
 

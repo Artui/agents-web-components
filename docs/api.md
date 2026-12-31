@@ -33,7 +33,7 @@ paths.
 | `InboxRow` | type | An inbox row: a `ThreadMeta` plus `agentId`. |
 | `InboxServerRow` | type | An inbox row as the server lists it: a thread row plus `agent_id`. |
 | `InboxTransport` | type | How the inbox is watched: `poll` or `stream`. |
-| `InboxState` | type | Whether the provider's inbox was read: `loading`, `read` or `failed`. |
+| `InboxState` | type | Whether the provider's inbox was read: `off` (no `data-inbox-url`), `loading`, `read` or `failed`. |
 | `AgentsChat` | type | The part of `<ag-ui-chat>` the provider drives. |
 | `AgentsChangeDetail` | type | `detail` shape of the `ag-ui-agents-change` event (`{ agents }`). |
 | `AgentsErrorDetail` | type | `detail` shape of the `ag-ui-agents-error` event (`{ during, status }`). |

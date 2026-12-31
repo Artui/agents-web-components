@@ -9,6 +9,7 @@ import { defineChat } from "../src/core/define_chat.js";
 import { RemoteConversationStore } from "../src/core/remote_conversation_store.js";
 import {
   FILLED,
+  type Filling,
   fillsUntil,
   mountFilling,
   notices,
@@ -31,7 +32,14 @@ import {
   serve,
   statuses,
 } from "./helpers/reloaded_chat.js";
-import { pageCall, type Round, refused, SILENT, says } from "./helpers/scripted_rounds.js";
+import {
+  pageCall,
+  type Round,
+  refused,
+  SILENT,
+  says,
+  UNANSWERED,
+} from "./helpers/scripted_rounds.js";
 
 /** Continue after a page reload in the same tab: where it is there again, and where it is not. */
 
@@ -454,7 +462,17 @@ describe("any run that starts, or the end of the thread, forgets it", () => {
     expect(records()).toEqual([]);
   });
 
-  it("an ordinary run that failed before it started", async () => {
+  it("a Continue not answered yet, once it is stopped", async () => {
+    const before = await filledToTheLimit(fillsThen(() => [UNANSWERED]));
+    await press(before.el);
+    expect(records()).toHaveLength(1);
+    await before.el.stop();
+    await settle();
+
+    expect(records()).toEqual([]);
+  });
+
+  it("but not an ordinary run that failed before it started", async () => {
     let broken = false;
     const chat = await filledToTheLimit(fillsUntil(3), LIMIT, (el) => {
       el.getContext = () => {
@@ -469,7 +487,7 @@ describe("any run that starts, or the end of the thread, forgets it", () => {
     await settle();
 
     expect(continues(chat.el)).toEqual([]);
-    expect(records()).toEqual([]);
+    expect(records()).toHaveLength(1);
   });
 
   it.each([
@@ -479,6 +497,64 @@ describe("any run that starts, or the end of the thread, forgets it", () => {
     const chat = await filledToTheLimit(fillsUntil(3), attributes);
     chat.el.conversationStore.clear(`${chat.el.threadId}`);
 
+    expect(records()).toEqual([]);
+  });
+});
+
+/** Load the page again as a browser does, which runs nothing of the page left behind. */
+async function loadedAgain(chat: Filling, attributes: Record<string, string>, server?: Held) {
+  const left = Object.entries({ ...sessionStorage });
+  chat.el.remove();
+  await settle();
+  sessionStorage.clear();
+  for (const [key, value] of left) {
+    sessionStorage.setItem(key, String(value));
+  }
+  return reloaded(chat, answers, attributes, server);
+}
+
+describe("a request the server never started a run for", () => {
+  /** The limit, then a request that fails, over a server which stored nothing of it. */
+  const failing: Round = (at, input) => (at === 3 ? refused() : fillsUntil(3)(at, input));
+
+  it("leaves the results to go on from, where a message was refused", async () => {
+    const before = await filledToTheLimit(failing, SERVED);
+    await before.el.sendMessage("Go on.");
+    await settle();
+    expect(continues(before.el)).toEqual([]);
+    const stored = held(before.asked.slice(0, 3), calls("c3"));
+    const chat = await reloaded(before, answers, SERVED, stored);
+    await press(chat.el);
+
+    expect(results(chat, 0)).toEqual(FILLED);
+    expect(chat.filled).toEqual([]);
+    expect(records()).toEqual([]);
+  });
+
+  it.each([
+    ["this browser", LIMIT, () => undefined],
+    ["a server", SERVED, (chat: Filling) => held(chat.asked.slice(0, 3), calls("c3"))],
+  ])("leaves them where Continue was not answered, over %s", async (_, attributes, stored) => {
+    const before = await filledToTheLimit(
+      fillsThen(() => [UNANSWERED]),
+      attributes,
+    );
+    await press(before.el);
+    expect(continues(before.el)).toEqual([]);
+    const chat = await loadedAgain(before, attributes, stored(before));
+    await press(chat.el);
+
+    expect(results(chat, 0)).toEqual(FILLED);
+    expect(chat.filled).toEqual([]);
+  });
+
+  it("offers nothing over this browser, whose history has the refused message", async () => {
+    const before = await filledToTheLimit(failing);
+    await before.el.sendMessage("Go on.");
+    await settle();
+    const chat = await reloaded(before, answers);
+
+    expect(continues(chat.el)).toEqual([]);
     expect(records()).toEqual([]);
   });
 });

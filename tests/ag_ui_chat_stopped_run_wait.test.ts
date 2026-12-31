@@ -151,6 +151,49 @@ describe("a message refused because the run just stopped still holds the thread"
     expect(failedText(el)).toBe("");
   });
 
+  it("still waits for that run after one started in another thread", async () => {
+    const { el, server } = await stoppedChat();
+    await el.switchThread("t2");
+    server.starts.push(() => sse(finishedRun("r5", "elsewhere", "t2")));
+    await el.sendMessage("Over here");
+    await settle();
+    await el.switchThread("t1");
+    await settle();
+    server.starts.push(heldBy(), () => sse(finishedRun("r9", "a fresh answer")));
+    composerSend(el, "And another thing");
+    await vi.advanceTimersByTimeAsync(600);
+    await settle();
+
+    expect(replays(server)).toEqual([]);
+    expect(server.starts_()).toHaveLength(4);
+    expect(transcriptText(el)).toContain("a fresh answer");
+    expect(failedText(el)).toBe("");
+  });
+
+  it("waits for a run it was joining, stopped before the replay said which it is", async () => {
+    quietAgentErrors();
+    const { el, server } = mount();
+    server.running.add("t1");
+    server.stored.set("t1", [{ id: "u-r1", role: "user", content: "Tell me the rest" }]);
+    server.replays.push((init) => live(init, "").response);
+    await el.switchThread("t1");
+    await settle();
+    expect(el.running).toBe(true);
+    pressStop(el);
+    await settle();
+    server.running.delete("t1");
+    server.starts.push(heldBy(), () => sse(finishedRun("r9", "a fresh answer")));
+    composerSend(el, "And another thing");
+    await vi.advanceTimersByTimeAsync(600);
+    await settle();
+
+    expect(server.to("cancel/")).toHaveLength(1);
+    expect(replays(server)).toHaveLength(1);
+    expect(server.starts_()).toHaveLength(2);
+    expect(transcriptText(el)).toContain("a fresh answer");
+    expect(chips(el)).toEqual([]);
+  });
+
   it("waits for a run stopped before its stream named it, by the id its request sent", async () => {
     quietAgentErrors();
     const { el, server } = mount();

@@ -1290,7 +1290,9 @@ export class ConversationHistory {
         // Not awaited, unlike a resume: the restore is over once the thread is
         // drawn, and a host waiting on it hears so now rather than when the
         // joined run ends. The reattach marks the composer running before it
-        // returns, so the release below sends nothing it parked.
+        // returns, so the release below sends nothing it parked. The rows the replay drew for
+        // that turn go until it is over: the release draws them if no run starts.
+        this.#host.actions.takeBack();
         this.#host.reattach();
       } else if (approvals.length > 0 && this.#restoring(generation)) {
         // Not awaited either: the person may take minutes to decide.

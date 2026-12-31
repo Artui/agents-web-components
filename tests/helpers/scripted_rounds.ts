@@ -28,6 +28,9 @@ export const DROPPED = { type: "DROPPED" };
 /** As a round's last event: the stream stays open there, and nothing more comes. */
 export const SILENT = { type: "SILENT" };
 
+/** As a round's only event: the stream stays open, and not even that the run started is heard. */
+export const UNANSWERED = { type: "UNANSWERED" };
+
 /** The server's answer when it fails before the run starts. */
 export const refused = (): Response => new Response("Server Error", { status: 500 });
 
@@ -76,14 +79,16 @@ export function scriptedRounds(
       return events;
     }
     const last = events.at(-1);
-    const cut = last === DROPPED || last === SILENT;
+    const open = last === SILENT || last === UNANSWERED;
+    const cut = last === DROPPED || open;
     const { type } = (last ?? {}) as { readonly type?: string };
     const ended = cut || type === "RUN_FINISHED" || type === "RUN_ERROR";
     const sent = [
       ...(cut ? events.slice(0, -1) : events),
       ...(ended ? [] : [{ type: "RUN_FINISHED" }]),
     ];
-    const stream = [{ type: "RUN_STARTED" }, ...sent].map((event) => {
+    const started = last === UNANSWERED ? [] : [{ type: "RUN_STARTED" }, ...sent];
+    const stream = started.map((event) => {
       const { type } = event as { readonly type: string };
       const named = type === "RUN_STARTED" || type === "RUN_FINISHED" ? run : {};
       return `data: ${JSON.stringify({ ...(event as object), ...named })}\n\n`;
@@ -96,7 +101,7 @@ export function scriptedRounds(
         });
       },
     });
-    return new Response(last === SILENT ? unended : stream.join(""), {
+    return new Response(open ? unended : stream.join(""), {
       headers: { "Content-Type": "text/event-stream" },
     });
   }) as typeof globalThis.fetch);

@@ -141,7 +141,8 @@ export type ResolveInterrupts = (
  * tool activity into the chat.
  */
 export interface AgUiClientHandlers {
-  onRunStart(): void;
+  /** A request is about to go out. `joined` when it is for a run that had started before it. */
+  onRunStart(joined: boolean): void;
   /**
    * Fired for every event of the run's stream, before the callback for that
    * event, with its `type`. Some have no callback of their own, a tool call's
@@ -974,8 +975,11 @@ export class AgUiClient {
   /** Wait `ms`, or until a Stop, one already made included. */
   #pause(ms: number): Promise<void> {
     return new Promise((resolve) => {
-      this.#stopWaiting = resolve;
-      setTimeout(resolve, this.#cancelled ? 0 : ms);
+      const timer = setTimeout(resolve, this.#cancelled ? 0 : ms);
+      this.#stopWaiting = () => {
+        clearTimeout(timer);
+        resolve();
+      };
     });
   }
 
@@ -1400,7 +1404,7 @@ export class AgUiClient {
         h.onStreamEvent?.(event.type);
       },
       onRunInitialized() {
-        h.onRunStart();
+        h.onRunStart(replay);
       },
       onRunStartedEvent({ event, messages }) {
         runId = event.runId;

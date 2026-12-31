@@ -16,6 +16,7 @@ import { hostActionButton } from "./host_action_button.js";
 import { messageActionBar } from "./message_action_bar.js";
 import { messageActionButton } from "./message_action_button.js";
 import { attachMessageActions } from "./message_actions.js";
+import { existingBar } from "./utils.js";
 
 /** What a host action id may be: it becomes a class and a part name. */
 const ACTION_ID = /^[A-Za-z0-9_-]+$/;
@@ -88,6 +89,8 @@ export class AnswerActions {
   #retryOwner: HTMLElement | null = null;
   /** The rows of the running turn, oldest first. */
   #held: HeldRow[] = [];
+  /** The rows drawn since the last turn began, for a run found to go on with it after all. */
+  #turn: HeldRow[] = [];
   /** Whether what is being drawn again belongs to a turn that a run is about to go on with. */
   #goesOn = false;
 
@@ -99,6 +102,7 @@ export class AnswerActions {
   forget(): void {
     this.#retryOwner = null;
     this.#held = [];
+    this.#turn = [];
     this.#goesOn = false;
   }
 
@@ -110,6 +114,19 @@ export class AnswerActions {
   /** The turn drawn so far is an earlier one: whatever goes on below it, its rows are due. */
   endTurn(): void {
     this.#drawHeld((held) => this.#draw(held));
+    this.#turn = [];
+  }
+
+  /** A run goes on with the turn drawn last: take its rows off again, and hold them until it is over. */
+  takeBack(): void {
+    for (const { bubble } of this.#turn) {
+      const bar = existingBar(bubble);
+      if (bar === this.#retryOwner) {
+        this.#retryOwner = null;
+      }
+      bar?.remove();
+    }
+    this.#held.push(...this.#turn.splice(0));
   }
 
   /**
@@ -165,7 +182,9 @@ export class AnswerActions {
    * answers to the `message-actions` part, and still reads to a screen reader
    * as a group of actions with none in it.
    */
-  #draw({ bubble, message, threadId, retry }: HeldRow): void {
+  #draw(held: HeldRow): void {
+    const { bubble, message, threadId, retry } = held;
+    this.#turn.push(held);
     const enabled = this.#enabled();
     const copyable = enabled.has(MESSAGE_ACTIONS.COPY);
     // A failed run is copyable -- error text is what people paste into a bug

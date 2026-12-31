@@ -80,6 +80,17 @@ describe("a request refused by a run the host is stopping", () => {
     expect(client.messages.map(({ content }) => content)).toEqual(["Hi", "Hello."]);
   });
 
+  it("leaves no timer behind a wait that a Stop ended early", async () => {
+    const { client, reported } = clientOver([() => json(409, HELD)]);
+    const sent = client.send("Hi");
+    await vi.advanceTimersByTimeAsync(100);
+    client.cancel();
+    await sent;
+
+    expect(reported).toEqual(["cancelled", "settled"]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("does not wait when hearing of the refusal is what stopped it", async () => {
     const { client, asked, reported } = clientOver([() => json(409, HELD)], {}, (own) =>
       own.cancel(),
