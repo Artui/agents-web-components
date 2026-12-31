@@ -68,10 +68,10 @@ export const ATTACHMENT_CHIP_STYLES: string = `
 
 /* What went wrong is a sentence, where a size is a word: it wraps, so that the
    buttons after it stay in the chip on a narrow panel. It gives way before the
-   name does, which says which file it is about. */
+   name does, which says which file it is about, down to the width of a word. */
 .attachment-chip--error .attachment-chip-size {
   flex-shrink: 3;
-  min-width: 0;
+  min-width: 5.5em;
   overflow-wrap: anywhere;
   color: var(--_danger-text);
   white-space: normal;

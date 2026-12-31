@@ -89,6 +89,13 @@ describe("the lines over the composer", () => {
     }
     const name = chip.querySelector(".attachment-chip-name") as HTMLElement;
     expect(name.getBoundingClientRect().width).toBeGreaterThan(40);
+    const said = chip.querySelector(".attachment-chip-size")?.firstChild as Text;
+    for (const word of said.data.matchAll(/\S+/g)) {
+      const range = document.createRange();
+      range.setStart(said, word.index);
+      range.setEnd(said, word.index + word[0].length);
+      expect([word[0], range.getClientRects().length]).toEqual([word[0], 1]);
+    }
   });
 
   it("start where the composer does in the page placement", async () => {
