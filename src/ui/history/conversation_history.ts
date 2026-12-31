@@ -132,6 +132,18 @@ export interface ConversationHistoryHost {
   readonly redraw: (messages: readonly Message[]) => void;
   /** Whether the store in use reads its threads from the server `data-threads-url` names. */
   readonly readsServerThreads: () => boolean;
+  /**
+   * Whether the server may keep the conversations, but the chat has not learnt so: the capabilities
+   * document has not answered, could not be read, or names the threads and is not applied yet.
+   */
+  readonly threadsUnsure: () => boolean;
+  /**
+   * Wait for the capabilities document and take up what it says, which remounts the chat onto the
+   * server's threads when it names them. Resolves {@link threadsUnsure} as it then stands.
+   */
+  readonly readThreads: () => Promise<boolean>;
+  /** Ask for a capabilities document that could not be read again, while {@link threadsUnsure}. */
+  readonly askThreadsAgain: () => void;
   /** The conversation's own client, or `null` until one is built. */
   readonly client: () => AgUiClient | null;
   /** The conversation's own client, built on first use. */
@@ -229,6 +241,8 @@ interface RunHold {
   readonly release: () => void;
   /** Whether nothing has let go of it, which for a hold no host's send waits on means no Stop. */
   readonly held: () => boolean;
+  /** Take it again, after a Stop let go of it. */
+  readonly retake: () => void;
 }
 
 /**
@@ -328,6 +342,8 @@ export class ConversationHistory {
   #unloaded: LoadFailure | null = null;
   /** Whether that restore had a run to resume, which leaving the thread then stops. */
   #unresumed = false;
+  /** The hold of a restore that does not know yet whether the server keeps the conversation. */
+  #awaiting: RunHold | null = null;
   /** The thread switch under way and the promise that settles it, or `null`. */
   #switching: { readonly threadId: string; readonly done: Promise<void> } | null = null;
 
@@ -358,6 +374,28 @@ export class ConversationHistory {
   /** Whether the conversation on screen could not be loaded, so that nothing may be sent into it. */
   get unloaded(): boolean {
     return this.#unloaded !== null;
+  }
+
+  /** Whether a keyboard's focus is on the button of the line that says so. */
+  get unloadedFocused(): boolean {
+    return this.#unloaded?.focused === true;
+  }
+
+  /** Whether the restore under way waits to learn if the server keeps the conversation. */
+  get awaitsThreads(): boolean {
+    return this.#awaiting !== null;
+  }
+
+  /** Hold the composer for that restore again: a Stop ends a send that waited, not the wait. */
+  holdAgain(): void {
+    this.#awaiting?.retake();
+  }
+
+  /** Load a conversation that could not be loaded again, and say so when it still cannot be. */
+  async loadAgain(): Promise<void> {
+    // A store that rejects has not loaded it either.
+    await this.rehydrate(null).catch(() => undefined);
+    this.sayUnloaded();
   }
 
   /** Say so to a screen reader, when it is so. */
@@ -403,6 +441,7 @@ export class ConversationHistory {
   /** Forget the messages the last restore seeded, with the rest of the run. */
   forgetRestored(): void {
     this.#forgetSeeded();
+    this.#awaiting = null;
     // A restore still loading or replaying must stop too, or New chat during a
     // slow load would draw the conversation being left into the new one and hand
     // it to the new chat's client as its history.
@@ -1135,6 +1174,11 @@ export class ConversationHistory {
    * drawn with {@link LoadFailure} under it, no run is resumed or joined, and {@link unloaded} keeps
    * everything from being sent until a later restore has loaded the thread. One asked for from that
    * line leaves the screen as it is until then, and the checkpoint stays for it.
+   *
+   * **A conversation the server may keep is not loaded until the chat knows.** With a capabilities
+   * document still unread, the copy drawn is this tab's. The restore then goes on, holding the
+   * composer, until the document has answered: a remount restores the server's copy in its place,
+   * a server without threads leaves this one, and a failed read is a failed load.
    */
   async rehydrate(reason: ThreadDetail["reason"] | null, inPlace?: InPlaceRestore): Promise<void> {
     // Claimed before awaiting, and checked by `#restoring` wherever the restore
@@ -1204,6 +1248,11 @@ export class ConversationHistory {
         : null;
     const waiting = this.#loading;
     const hold = this.#host.holdRun(restored);
+    // Not one nothing was sent in, which the server cannot hold more of, nor a restore in place,
+    // whose conversation this page has followed.
+    const unsure =
+      inPlace === undefined && store.isUnsent?.(threadId) !== true && this.#host.threadsUnsure();
+    this.#awaiting = unsure ? hold : null;
     try {
       // Held while the store answers. A remote store answers after first paint,
       // and a conversation it is still fetching is more likely to have messages
@@ -1223,7 +1272,7 @@ export class ConversationHistory {
           : this.#loadAnew(store, threadId));
         failed = store.loadFailed?.(threadId) === true;
       } finally {
-        if (generation === this.#generation) {
+        if (generation === this.#generation && this.#awaiting === null) {
           this.#host.element.removeAttribute("data-restoring");
         }
       }
@@ -1263,6 +1312,14 @@ export class ConversationHistory {
         }
         this.#forgetSeeded();
         seedFork();
+      }
+      if (retried && !failed) {
+        // With the line still on screen; at once where nothing is in doubt.
+        failed = await this.#unread(generation);
+        if (!this.#restoring(generation)) {
+          this.#forgetStopped(store, threadId, checkpoint);
+          return;
+        }
       }
       this.#unresumed = failed && checkpoint !== null;
       if (retried) {
@@ -1327,9 +1384,22 @@ export class ConversationHistory {
         this.#forgetStopped(store, threadId, checkpoint);
         return;
       }
+      let told = reason === null;
+      if (this.#awaiting === hold && !failed) {
+        // Drawn, so said now: the server's copy, if one replaces it, is said as it is drawn. Only
+        // Try again gives no reason, and it has waited for the document above.
+        this.#host.threadChanged(threadId, reason as ThreadDetail["reason"]);
+        told = true;
+        failed = await this.#unread(generation);
+        if (!this.#restoring(generation)) {
+          this.#forgetStopped(store, threadId, checkpoint);
+          return;
+        }
+      }
       // A thread whose run is still going ends on its turn because the answer
       // is still coming, which the reattach below is about to show.
       if (failed) {
+        this.#unresumed = checkpoint !== null;
         this.#drawUnloaded();
       } else if (checkpoint === null && !running) {
         this.#noticeIfRunUnfinished(threadId, messages);
@@ -1341,7 +1411,7 @@ export class ConversationHistory {
       // still current: one that was stopped returned above, so two quick
       // switches report the second alone. Before a resume, because the resume
       // is a run, and waiting for it reported the change a whole answer late.
-      if (reason !== null) {
+      if (reason !== null && !told) {
         this.#host.threadChanged(threadId, reason);
       }
       inPlace?.drew(called);
@@ -1390,11 +1460,28 @@ export class ConversationHistory {
       // which "drops the waiting send on a drawer switch, and a send then
       // carries the picked thread" in `ag_ui_chat_send_during_restore.test.ts`
       // holds.
+      if (this.#awaiting === hold) {
+        this.#knowsThreads();
+      }
       hold.release();
       if (this.#loading === waiting) {
         this.#endWait();
       }
     }
+  }
+
+  /** Wait until the chat knows whether the server keeps the conversation: `true` if it cannot learn. */
+  async #unread(generation: number): Promise<boolean> {
+    const unread = await this.#host.readThreads();
+    if (this.#restoring(generation)) {
+      this.#knowsThreads();
+    }
+    return unread;
+  }
+
+  #knowsThreads(): void {
+    this.#awaiting = null;
+    this.#host.element.removeAttribute("data-restoring");
   }
 
   /** Say under what is drawn that the conversation could not be loaded, and offer to load it again. */
@@ -1404,10 +1491,10 @@ export class ConversationHistory {
     const failure = new LoadFailure(
       this.#host.transcript.isEmpty() ? conversationUnavailable : conversationOutdated,
       conversationTryAgain,
-      async () => {
-        // A store that rejects has not loaded it either.
-        await this.rehydrate(null).catch(() => undefined);
-        this.sayUnloaded();
+      () => {
+        // First: it says where the conversation is to be loaded from.
+        this.#host.askThreadsAgain();
+        return this.loadAgain();
       },
     );
     this.#unloaded = failure;

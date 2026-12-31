@@ -168,7 +168,9 @@ object a directory entry carries as `capabilities` plus three keys of the server
   or none, still applies its surfaces, and the chat warns once in the console.
 - **Level 0.** A document that is missing, fails, is not a JSON object or has no `surfaces` list
   hides every optional surface's control and sends none of their requests: the chat runs on the
-  AG-UI run POST alone, and says why once in the console. Nothing in the chat says that a read
+  AG-UI run POST alone, and says why once in the console. With `data-threads-url` a read that failed does more:
+  [a conversation that already exists cannot be continued](#a-conversation-that-already-exists) until the
+  document has been read. Otherwise nothing in the chat says that a read
   failed: the page can, and [can try again](#when-the-document-could-not-be-read). `"surfaces": []` is the same declared on
   purpose, with no warning. The attach control is hidden at level 0 even with a custom
   `uploadHandler`, because the run would not be told about the file; a custom
@@ -176,7 +178,9 @@ object a directory entry carries as `capabilities` plus three keys of the server
 - **No attribute, no change.** Without `data-capabilities-url` every surface follows its attribute,
   as before. The document is opt-in.
 - **When it is read.** One microtask after connect, through `request()`, so it carries the
-  element's headers and credentials. Surface requests wait for it; the run POST never does. Its
+  element's headers and credentials. It has ten seconds to answer, its body included, and counts as failed after
+  that: a later answer is not used. Surface requests wait for it. A run waits for it only in
+  [a conversation that already exists](#a-conversation-that-already-exists). Its
   answer is applied as connect-time attributes are, by taking the chat out and putting it back,
   and only when it changes what the chat uses. A run in flight is never cut short: the document
   is applied once it settles. It is read once per URL and kept across remounts;
@@ -197,7 +201,8 @@ object a directory entry carries as `capabilities` plus three keys of the server
 ### When the document could not be read
 
 A document that could not be read hides history, attachments, routines and every other optional
-surface, and the chat draws no error for it. The page hears of it as **`ag-ui-capabilities-error`**
+surface, and holds [a conversation that already exists](#a-conversation-that-already-exists), which is all the chat
+itself says about it. The page hears of it as **`ag-ui-capabilities-error`**
 (`CAPABILITIES_ERROR_EVENT`) and tries again with **`retryCapabilities()`**:
 
 ```js
@@ -217,7 +222,7 @@ banner.querySelector("button").addEventListener("click", async () => {
 - **The event** fires on the chat once for each read that failed, one a retry made included. It
   bubbles, is composed and cannot be cancelled. Its `detail` is `{ url, status }`: the document's
   URL, and the HTTP status, a `200` whose body is not a JSON object included, or `0` when no answer
-  came. A document that was read but has no `surfaces` list is an answer, so it does not fire, and
+  came within ten seconds. A document that was read but has no `surfaces` list is an answer, so it does not fire, and
   neither does a read that another URL has replaced.
 - **A listener added too late** has missed it. Read the state instead: while
   `data-capabilities-url` is set, `await chat.getCapabilities()` answers `undefined` only when the
@@ -238,6 +243,29 @@ banner.querySelector("button").addEventListener("click", async () => {
   placed in one of the chat's slots included. The chat fires `ag-ui-thread` with the reason
   `restore` again. [Save](server-pushed-ui.md#saving-a-surface-as-a-widget) is offered under a surface the next time
   that surface is drawn.
+
+### A conversation that already exists
+
+With `data-capabilities-url` and `data-threads-url`, the document says whether the server keeps the
+conversations. Until it is read, the chat has only this tab's copy, which may lack turns the server holds, and a
+run posts the whole conversation for the server to store. So in a conversation that already exists nothing is
+sent until the document has been read:
+
+- **While the first read is out**, for ten seconds at most, the tab's copy is on screen and a message goes to the
+  row of waiting messages. It goes out by itself, once, when the document has answered and the
+  conversation has loaded. `sendMessage` and `run` wait the same way, and `retryLastTurn` resolves `false`.
+- **After a failed read** the chat says that [the conversation could not be
+  loaded](durability.md#a-conversation-that-could-not-be-loaded), with **Try again**, which reads the document
+  first and then the conversation. What the person typed is kept. `retryCapabilities()`,
+  `getCapabilities({ retry: true })` and `reload()` do the same.
+
+A new conversation sends at once, and goes on doing so on that page. So does every conversation when the document
+answers `404`, which says that the server has none, when it is read and does not name `threads`, and without
+`data-threads-url`. **A server without a document has to answer `404` for it**: any other refusal, or a page
+in place of JSON, is a failed read.
+
+A store of your own tells the two apart by `isUnsent`. Under one without it, every conversation the chat opens or
+comes back to counts as existing.
 - **A run in flight** goes on as it started: its turn is kept in the browser's own store, and the
   controls the failed read hid stay hidden until it ends. Then they come back. The promise does not
   wait for that.

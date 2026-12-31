@@ -941,7 +941,7 @@ export const TABS_EVENT = "ag-ui-tabs";
 
 /**
  * A chat could not read the capabilities document at `data-capabilities-url`, so it hides every
- * optional surface. Fires once for each read that failed, one that `retryCapabilities()` made
+ * optional surface, and with `data-threads-url` sends nothing into a conversation that already exists. Fires once for each read that failed, one that `retryCapabilities()` made
  * included. `detail` is {@link CapabilitiesErrorDetail}.
  */
 export const CAPABILITIES_ERROR_EVENT = "ag-ui-capabilities-error";

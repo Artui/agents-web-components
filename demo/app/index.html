@@ -2173,6 +2173,24 @@
                 <button type="button" id="unl-recover">The server recovers</button>
               </span>
             </div>
+            <label class="ctl" title="data-capabilities-url"
+              ><span>The capabilities document is answered</span>
+              <select id="unl-document">
+                <option value="">at once</option>
+                <option value="late" selected>after six seconds</option>
+                <option value="503">with a 503</option>
+                <option value="never">never</option>
+              </select></label
+            >
+            <label class="ctl check" title='data-threads-cache="false"'
+              ><input type="checkbox" id="unl-bodies" /><span>Keep no copy in the tab</span></label
+            >
+            <div class="ctl wide">
+              <span>Play it</span>
+              <span class="inline">
+                <button type="button" id="unl-reload">Reload one with that document</button>
+              </span>
+            </div>
           </div>
         </div>
         <div class="notes">
@@ -2194,6 +2212,17 @@
               <strong>Try again.</strong> While the server fails the button works for a moment and
               the line stays. Press <em>The server recovers</em>, then Try again: the whole
               conversation is drawn. Send: the answer counts every turn.
+            </li>
+            <li>
+              <strong>The document under way.</strong> <em>Reload one with that document</em> sends a
+              turn, adds another one as a second page would, and connects the chat again. The tab's
+              copy is drawn. Send a message within the six seconds: it waits in the row above the
+              composer, and goes out by itself once the whole conversation is drawn.
+            </li>
+            <li>
+              <strong>The document failed.</strong> Do it with a 503, or with no answer, which fails
+              after ten seconds: the same line and Try again, and a message that waited stays in its
+              row. Press <em>The server recovers</em>, then Try again: it goes out.
             </li>
             <li>
               <strong>A new conversation.</strong> Press New chat while the server fails: it greets

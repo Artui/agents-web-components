@@ -64,8 +64,10 @@ export const MESSAGE_ACTION_STYLES: string = `
   background: var(--_border);
 }
 
-/* It does nothing while a run goes on. Hidden, not gone, so the row does not shift. */
-:host([data-running]) .message-action--retry {
+/* It does nothing while a run goes on, nor while the chat learns where the conversation is kept.
+   Hidden, not gone, so the row does not shift. */
+:host([data-running]) .message-action--retry,
+:host([data-restoring]) .message-action--retry {
   visibility: hidden;
 }
 

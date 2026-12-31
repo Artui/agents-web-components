@@ -185,6 +185,9 @@ export interface ClientConversationStore {
    * as "this id is new", and only the store that minted the id can make the
    * second one. A thread picked from the drawer was never minted here, so it is
    * still fetched.
+   *
+   * Asked too while the capabilities document is unread: a thread that is not known to be new is
+   * held until it is, since the server may hold more of it.
    */
   isUnsent?(threadId: string): boolean;
   /**

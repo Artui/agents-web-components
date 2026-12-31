@@ -86,6 +86,12 @@ A message that was waiting for the load keeps waiting. `sendMessage`, `run` and 
 resolve `false`; a run is neither continued from the checkpoints nor joined on the server. A new
 conversation is not affected, nor is one the server answers `404` for: it holds no turn of it to lose.
 
+**The same goes for a capabilities document that could not be read.** With `data-capabilities-url` the document
+says whether the server keeps the conversations, so while it is unread the copy in the tab may be an older one. A
+conversation that already exists then waits for the document, and one whose document could not be read, or gave no answer
+within ten seconds, is a conversation that could not be loaded. Try again reads the document first. See
+[A conversation that already exists](agents.md#a-conversation-that-already-exists).
+
 Try again loads the conversation again, as `chat.reload()` does. So does a check for runs that finds
 one on the thread, under `data-poll-runs`, `data-thread-status` or `checkRuns()`. Once it has loaded,
 all of it is drawn and the next message goes out with all of it.
