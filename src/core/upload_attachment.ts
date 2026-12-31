@@ -1,4 +1,11 @@
 import type { AttachmentRef } from "./attachment.js";
+import { UploadRefused } from "./upload_refused.js";
+
+/**
+ * The statuses that refuse the file itself, so that sending it again cannot pass. The other
+ * `4xx` can: a session renewed (`401`, `403`), a wait (`408`, `429`).
+ */
+const REFUSED_STATUSES: readonly number[] = [400, 410, 413, 415, 422];
 
 /**
  * The composer's upload contract: take a `File`, report `0..1` progress, and
@@ -45,7 +52,8 @@ export interface UploadOptions {
  * Uses `XMLHttpRequest` rather than `fetch` for real upload-progress events.
  * The file goes as multipart under the `file` field with the element's
  * `headers`, so CSRF / auth ride along; a non-2xx response or a network/abort
- * error rejects, letting the tray show an error chip.
+ * error rejects, letting the tray show an error chip. A status that refuses the
+ * file itself rejects with {@link UploadRefused}.
  */
 export function uploadAttachment(file: File, options: UploadOptions): Promise<AttachmentRef> {
   return new Promise<AttachmentRef>((resolve, reject) => {
@@ -84,7 +92,10 @@ export function uploadAttachment(file: File, options: UploadOptions): Promise<At
           reject(new Error("upload returned an unreadable response"));
         }
       } else {
-        reject(new Error(errorMessage(xhr)));
+        const message = errorMessage(xhr);
+        reject(
+          REFUSED_STATUSES.includes(xhr.status) ? new UploadRefused(message) : new Error(message),
+        );
       }
     });
     xhr.addEventListener("error", () => reject(new Error("upload failed")));

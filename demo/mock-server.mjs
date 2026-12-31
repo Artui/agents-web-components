@@ -3260,8 +3260,17 @@ const server = createServer((req, res) => {
       const headers = new TextDecoder("latin1").decode(body.subarray(0, 1024));
       const name = /filename="([^"]*)"/.exec(headers)?.[1] || "upload.bin";
       const mime = /Content-Type:\s*([^\r\n]+)/i.exec(headers)?.[1]?.trim() || "";
+      // Uploads that stay on the way for a while, and one that fails as a server that is down does.
+      if (name.includes("slow")) {
+        await sleep(8000);
+      }
+      if (name.includes("fails")) {
+        res.writeHead(503, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "The server is busy." }));
+        return;
+      }
       if (name.includes("refused")) {
-        res.writeHead(400, { "Content-Type": "application/json" });
+        res.writeHead(415, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ error: "This server refuses the file." }));
         return;
       }

@@ -114,8 +114,12 @@ export const SCENARIOS = [
     title: "Composer and skills",
     since: "0.1.0",
     summary:
-      "Prompt chips and the slash palette, a server-resolved skill, a template skill, attachments, voice input, the above-composer slot and quoting a selection. A starter, an attached file and a message queued behind a run are one height and look apart (0.77.0).",
-    prompts: [["Server-resolved skill", "/triage"]],
+      "Prompt chips and the slash palette, a server-resolved skill, a template skill, attachments, voice input, the above-composer slot and quoting a selection. A starter, an attached file and a message queued behind a run are one height and look apart (0.77.0). A file that is not sent stays in the tray, and a line under it says why (0.85.0).",
+    prompts: [
+      ["Server-resolved skill", "/triage"],
+      ["A run that goes on until you stop it", "go quiet"],
+      ["An answer after 4 seconds", "slow start, please"],
+    ],
     skills: true,
   },
   {

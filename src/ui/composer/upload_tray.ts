@@ -21,6 +21,7 @@ export function uploadTray(
   handler: UploadHandler | null,
   url: string | null,
   signal: AbortSignal,
+  changed: () => void,
 ): AttachmentTray {
   const element = host.element;
   const accept = element.getAttribute("data-attachment-accept") ?? "";
@@ -34,9 +35,13 @@ export function uploadTray(
     // driving its own composer could otherwise not tell a settled upload from
     // one still in flight, which is the state sendMessage() has to be called
     // with knowledge of.
-    onChange: () => dispatch(element, tray),
+    onChange: () => {
+      changed();
+      dispatch(element, tray);
+    },
   });
-  host.slot.appendChild(tray.element);
+  // Ahead of the line that speaks of the files in it.
+  host.slot.prepend(tray.element);
   host.fileInput.accept = accept;
   host.button.hidden = false;
   enableDragAndDrop(host.chat, tray, signal);

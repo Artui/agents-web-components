@@ -35,6 +35,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   unchanged.
 
   Host opt-in: none. For the label of a component of your own to be read, mark its control `data-a2ui-control`.
+- **A file in the composer is sent, or stays in the tray with a line that says why.** One line under the tray, the new
+  part `attachment-note`, is seen and announced, and goes away when it is no longer true. During a run it says that files
+  stay for now, since only text is queued (`filesWaitForRun`). After Send or Enter with no text it says to wait for the
+  upload (`filesStillUploading`), or that no file uploaded (`filesNotUploaded`). Those presses did nothing before.
+
+  Host opt-in: none. Translate the three new strings, and style `::part(attachment-note)` if you draw the tray your own way.
+- **A file that did not upload is no longer dropped by the next message.** It stays in the tray as failed. The tray also
+  keeps its files where it used to be emptied without a word: a new chat, another thread, `reload()`, Retry, a move of the
+  element in the page (an unfinished upload starts again), and a file handed to `attachFile()` when the tray's code did
+  not load. The files of a waiting message come back to the tray when it is stopped, taken back, or left with its thread.
+  Only a change of `user-key` empties the tray.
+
+  Host opt-in: none. **A page that relied on `newChat()` to empty the tray** no longer gets that.
+- **Retry is offered only for an upload that can pass.** A file that is too large, of a type not allowed, or refused by the
+  server with `400`, `410`, `413`, `415` or `422` offers only Remove. `ag-ui-attachments` is now also dispatched when
+  Retry starts an upload, and once rather than twice when an upload is removed.
+
+  Host opt-in: none. An error from an `uploadHandler` of your own can always be retried, as before.
+- **The note about a file still uploading stands under the message it is about**, not above it, and is announced. Its
+  words changed, to stay true once the upload is done: *Not in this message: files that were still uploading (1).*
+
+  Host opt-in: none. If you translate `attachmentsStillUploading`, check that yours still reads true later.
+- **Messages that wait say so on screen.** The row over the composer starts with *Waiting to send* (`queued`), in the new
+  part `queued-label`. In the page placement the row lines up with the composer.
+
+  Host opt-in: none.
+- **A skill the server resolves goes through the composer's queue.** Picked during a run it did nothing; it now waits its
+  turn. Picked with files ready, it takes them along.
+
+  Host opt-in: none.
+- **The upload bar moves at `--ag-ui-motion`.** It was drawn anew at each step, so it jumped. It is
+  also 48px wide, which leaves the file's name in view, and a long failure message wraps inside its chip, which keeps the
+  name and the buttons in view at 240px.
+
+  Host opt-in: none.
 
 ## [0.84.0] — 2026-12-31
 
