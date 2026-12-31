@@ -882,6 +882,10 @@ chat.addEventListener("ag-ui-widget-saved", ({ detail }) => {
 });
 ```
 
+A page with a [pinned list](#as-pins-change) need not listen: give `registerA2ui` the option
+[`pinOnSave`](server-pushed-ui.md#saving-a-surface-as-a-widget), and what a person saves is pinned
+for them and shows there.
+
 [The contract](contract/widgets.md#saving) has the request, for a page that sends its own.
 
 ## Your own components
@@ -897,8 +901,9 @@ defineWidget();
 document.querySelector("ag-ui-widget").catalog = myCatalog;
 ```
 
-Set it in the same task as `defineWidget()`, or before you insert the element: a later change
-fetches the widget again. It throws on a catalog `registerA2ui` would refuse. Keep the renderers of
+Set it before `defineWidget()` or in the same task, or before you insert the element: a later change
+fetches the widget again. It throws on a catalog `registerA2ui` would refuse; one set before
+`defineWidget()` is named in the console instead. Keep the renderers of
 every `catalogId` a widget was saved under; one saved under another id draws a notice.
 
 ### Charts
@@ -1002,7 +1007,7 @@ carries the widget's data.
 | `ag-ui-widget-loaded` | The widget is drawn, and again after [an update](#when-the-widget-was-updated). | `{id, mode, pinned}`; `mode` is `live` or `snapshot` |
 | `ag-ui-widget-refreshed` | A refresh was answered and drawn. | `{id, ok, refused, unread}`, how many parts ended each way |
 | `ag-ui-widget-acted` | An action was answered. | `{id, name, status}`; `status` is `ok`, `refused`, `unavailable` or `failed` |
-| `ag-ui-widget-pinned` | A pin or unpin was saved. | `{id, pinned}` |
+| `ag-ui-widget-pinned` | A pin or unpin was saved, by these elements, or on the chat by a save under [`pinOnSave`](server-pushed-ui.md#saving-a-surface-as-a-widget). | `{id, pinned}` |
 | `ag-ui-widget-deleted` | A widget was [deleted](#deleting) from a list. | `{id}` |
 | `ag-ui-widget-shared` | A widget was [shared or taken back](#sharing) from a list. | `{id, shared}`; `shared` is `false` once it was taken back |
 | `ag-ui-widgets-loaded` | A [list](#what-the-list-says) was read and its cards are there. | `{count, widgets}`; `widgets` has the `{id, title, shared}` of each |

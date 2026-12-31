@@ -7,7 +7,7 @@ import { fillUiString } from "../ui/fill_ui_string.js";
 import { prettifyToolName } from "../ui/progress/prettify_tool_name.js";
 import { BUTTON_BOX, HOVER_LOOK, PRIMARY_LOOK } from "../ui/shell/button_parts.js";
 import { FORCED_CHOSEN, FORCED_HOVER } from "../ui/shell/forced_styles.js";
-import { inTime, pointerTokens } from "../widget/utils.js";
+import { inTime, isDotSegment, pointerTokens } from "../widget/utils.js";
 import type { A2uiStrings } from "./a2ui_options.js";
 import { canonicalJson } from "./canonical_json.js";
 import { isObject } from "./core/is_object.js";
@@ -65,6 +65,7 @@ const DEFAULT_STRINGS: SaveStrings = {
   saveAlreadyMade:
     "It was already saved, as it was before you changed the form. Save again to make another widget.",
   saveFailed: "It could not be saved.",
+  savePinFailed: "{title} was saved, but it could not be pinned.",
 };
 
 /** `detail` of `ag-ui-widget-saved`: what was saved, as the server kept it. */
@@ -86,6 +87,8 @@ export interface SaveControlOptions {
   readonly strings: Partial<SaveStrings>;
   readonly nextId: (prefix: string) => string;
   readonly onSaved: (detail: WidgetSavedDetail) => void;
+  /** Given, each widget saved is pinned too, and this hears the id of each the server pinned. */
+  readonly onPinned?: ((id: string) => void) | undefined;
 }
 
 interface Saved extends WidgetSavedDetail {
@@ -152,6 +155,8 @@ export class SaveControl {
   readonly #toggle = document.createElement("button");
   readonly #slot = document.createElement("div");
   readonly #status = document.createElement("div");
+  /** Beside the status, which a save after the one that was not pinned writes over. */
+  readonly #unpinned: HTMLElement;
   #form: Form | null = null;
   #modes: Modes = { personal: [], shared: [] };
   #scope: Scope = "personal";
@@ -202,7 +207,12 @@ export class SaveControl {
         this.#close();
       }
     });
+    this.#unpinned = errorLine(options.nextId);
+    this.#unpinned.setAttribute("part", "a2ui-save-error a2ui-save-pin-failed");
     this.element.append(style, this.#toggle, this.#slot, this.#status);
+    if (options.onPinned !== undefined) {
+      this.element.append(this.#unpinned);
+    }
     this.#layout();
   }
 
@@ -443,7 +453,7 @@ export class SaveControl {
       return;
     }
     const strings = this.#strings;
-    const { threadId, messageId, onSaved } = this.#options;
+    const { threadId, messageId, onSaved, onPinned } = this.#options;
     if (this.#held) {
       this.#say(strings.saveWaiting);
       this.#status.scrollIntoView({ block: "nearest" });
@@ -462,6 +472,7 @@ export class SaveControl {
     fault(form.title, form.titleError, "");
     this.#working(form, true);
     this.#hush();
+    this.#unpinned.textContent = "";
     this.#status.append(
       busyLine(mode === "live" ? strings.saveWorkingLive : strings.saveWorkingSnapshot),
     );
@@ -498,6 +509,25 @@ export class SaveControl {
     this.#toggle.textContent = strings.saveAgain;
     this.#tell(answer);
     onSaved({ id: answer.id, scope: answer.scope, mode: answer.mode });
+    if (onPinned !== undefined) {
+      if (await this.#pin(answer.id)) {
+        onPinned(answer.id);
+      } else {
+        this.#unpinned.textContent = fillUiString(strings.savePinFailed, { title });
+        this.#unpinned.scrollIntoView({ block: "nearest" });
+      }
+    }
+  }
+
+  /** Whether the server kept the pin: only a `204` says so, as for a widget's own Pin button. */
+  async #pin(id: string): Promise<boolean> {
+    if (isDotSegment(id)) {
+      return false;
+    }
+    const url = `${this.#url}${encodeURIComponent(id)}/pin/`;
+    const ask = async (signal: AbortSignal): Promise<boolean> =>
+      (await this.#options.request(url, { method: "PUT", signal })).status === 204;
+    return inTime(new AbortController().signal, (signal) => ask(signal).catch(() => false), false);
   }
 
   /** The unsettled save again, whatever the form says now, unless the surface is another. */
@@ -892,7 +922,8 @@ const SAVE_STYLES: string = `
   flex-wrap: wrap;
   gap: 6px;
 }
-[part~="a2ui-save-status"] p {
+[part~="a2ui-save-status"] p,
+[part~="a2ui-save"] > p {
   margin-top: 6px;
 }
 [part~="a2ui-save"] :is(button, input):focus-visible {

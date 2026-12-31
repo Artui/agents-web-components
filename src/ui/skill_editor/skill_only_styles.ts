@@ -78,6 +78,7 @@ export const SKILL_ONLY_STYLES: string = `
 }
 
 .skill-share-unsaved {
+  flex-basis: 100%;
   margin: 0;
 }
 `;

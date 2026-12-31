@@ -72,6 +72,65 @@ the other, and "not finished" is true of both. The same goes for a server-side a
 unless the server lists the run as waiting for it, or could not be asked: see
 [Thread status](threads.md#thread-status).
 
+### A conversation that could not be loaded
+
+With `data-threads-url`, a conversation is read from the server. When that fails (no connection, a
+`401`, a `503` or any other refusal but a `404`, or a page in place of JSON) the chat says that the
+conversation could not be loaded, with a **Try again** button, and draws the older copy the tab holds
+above it, if there is one.
+
+**Nothing is sent into it until it has loaded.** A run posts the whole conversation and the server
+stores what it is posted, so a message sent from an empty or older copy would cost the conversation
+the turns that did not load. What the person typed stays in the composer, with a hint that says why.
+A message that was waiting for the load keeps waiting. `sendMessage`, `run` and `retryLastTurn`
+resolve `false`; a run is neither continued from the checkpoints nor joined on the server. A new
+conversation is not affected, nor is one the server answers `404` for: it holds no turn of it to lose.
+
+**The same goes for a capabilities document that could not be read.** With `data-capabilities-url` the document
+says whether the server keeps the conversations, so while it is unread the copy in the tab may be an older one. A
+conversation that already exists then waits for the document, and one whose document could not be read, or gave no answer
+within ten seconds, is a conversation that could not be loaded. Try again reads the document first. See
+[A conversation that already exists](agents.md#a-conversation-that-already-exists).
+
+Try again loads the conversation again. So does a check for runs that finds
+one on the thread, under `data-poll-runs`, `data-thread-status` or `checkRuns()`. Once it has loaded,
+all of it is drawn and the next message goes out with all of it. `chat.reload()` loads it again too, but clears the
+messages that wait.
+
+The words are the strings `conversationUnavailable`, `conversationOutdated` (with an older copy) and
+`conversationTryAgain`, and the hint is `conversationNotLoaded`. The parts are `load-failure`,
+`load-failure-text` and `load-failure-retry`.
+
+**A store of your own** says that a load failed through an optional method, which the chat asks as
+each `loadMessages` resolves:
+
+```js
+class MyServerBackedStore {
+  #failed = new Set();
+
+  async loadMessages(threadId) {
+    this.#failed.delete(threadId);
+    try {
+      const response = await fetch(`/history/${threadId}/`);
+      if (response.ok) return (await response.json()).messages;
+      if (response.status === 404) return null; // The server has no such conversation.
+    } catch {
+      // No connection, or a body that is not JSON.
+    }
+    this.#failed.add(threadId);
+    return null; // Or an older copy, which is drawn above the line.
+  }
+
+  loadFailed(threadId) {
+    return this.#failed.has(threadId);
+  }
+  // ...
+}
+```
+
+A store without `loadFailed` is taken at its word, as before: `null` is an empty conversation. So is
+one whose `loadMessages` rejects: the chat does not block what is sent after it.
+
 ### Who the stored conversation belongs to (`user-key`)
 
 `sessionStorage` is scoped to a tab, not to a session. It survives every same-tab navigation,
@@ -147,7 +206,8 @@ The client-only concerns (the active thread id, the navigation checkpoint) keep 
 either way, so reloads and navigating tools still work. A
 [Continue](concepts.md#continue-after-a-reload) offered at the round limit is not there after a
 reload, since it would need tool results kept here. What is also lost is the offline fallback: when
-the thread endpoint is unreachable the transcript comes back empty rather than stale, and the
+the thread endpoint is unreachable the chat shows
+[the line that says so](#a-conversation-that-could-not-be-loaded) with no older copy above it, and the
 drawer's offline list loses its previews — a preview being an excerpt of a message, which is the
 thing being kept off the client. Constructing the store yourself takes the same option:
 

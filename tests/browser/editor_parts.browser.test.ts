@@ -364,7 +364,7 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
     const failed = () => reached(el, "routine-delete-status-failed");
     press(el, "Delete");
     all(el, "[part~='routine-delete-agree']")[0]?.click();
-    expect(reached(el, "routine-delete-status")).toEqual(["Deleting…"]);
+    expect(reached(el, "routine-delete-status")).toEqual(["Deleting..."]);
     expect(failed()).toEqual([]);
     await expect.poll(failed).toEqual([REFUSED.error]);
     expect(reached(el, "routine-delete-status")).toEqual([REFUSED.error]);

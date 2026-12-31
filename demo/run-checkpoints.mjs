@@ -8,6 +8,11 @@
 // - POST /checkpoints/agent/fork/<run>/    the same
 // - GET  /checkpoints/threads/[<id>/]      the stored threads, for the list and a reload
 //
+// The "conversation that would not load" scenario uses it too: a thread asked for with
+// X-Demo-Load fails as that says, and POST /checkpoints/threads/<id>/elsewhere/ adds the
+// turn another page would. GET /checkpoints/capabilities/ names what is served here, and
+// fails or is late as X-Demo-Document says.
+//
 // A seeded run writes its thread as <run>'s turns and then its own, whatever the thread
 // held after them, and is refused with 409 for a thread that is another's. That is why a
 // fork needs a thread of its own, and why only the newest run can be resumed.
@@ -16,7 +21,12 @@ import { randomUUID } from "node:crypto";
 const MOUNT = "/checkpoints/";
 const CONTINUE = /^\/checkpoints\/agent\/(?:resume|fork)\/([^/]+)\/$/;
 const THREAD = /^\/checkpoints\/threads\/([^/]+)\/$/;
+const ELSEWHERE = /^\/checkpoints\/threads\/([^/]+)\/elsewhere\/$/;
 const CHUNK_MS = 110;
+/** How long a load that fails takes, so that the button is seen working. */
+const FAIL_MS = 700;
+/** How long a late capabilities document takes, which is time to send a message in. */
+const LATE_MS = 6000;
 
 /** Thread id to its title, messages and last update. */
 const threads = new Map();
@@ -54,6 +64,18 @@ for (const [turn, [asked, answer]] of [
 function json(res, status, body) {
   res.writeHead(status, { "Content-Type": "application/json" });
   res.end(JSON.stringify(body));
+}
+
+/** Fail a thread's load as `how` says: a status, or a sign-in page in place of the thread. */
+function failLoad(res, how) {
+  setTimeout(() => {
+    if (how === "page") {
+      res.writeHead(200, { "Content-Type": "text/html" });
+      res.end("<!doctype html><title>Sign in</title>");
+    } else {
+      json(res, Number(how), { error: how === "401" ? "signed out" : "unavailable" });
+    }
+  }, FAIL_MS);
 }
 
 async function answer(res, body, source) {
@@ -99,6 +121,18 @@ function run(req, res, source) {
   });
 }
 
+/** `how` is the status to fail with, `late`, or `never` for no answer. */
+function capabilities(res, how) {
+  const served = () => json(res, 200, { contractVersion: 1, surfaces: ["threads", "runs"] });
+  if (how === undefined) {
+    served();
+  } else if (how === "late") {
+    setTimeout(served, LATE_MS);
+  } else if (how !== "never") {
+    failLoad(res, how);
+  }
+}
+
 /** Answer a request under /checkpoints/; false for any other path. */
 export function runCheckpointsRoute(req, res, path) {
   if (!path.startsWith(MOUNT)) {
@@ -116,6 +150,8 @@ export function runCheckpointsRoute(req, res, path) {
     } else {
       run(req, res, source);
     }
+  } else if (path === `${MOUNT}capabilities/`) {
+    capabilities(res, req.headers["x-demo-document"]);
   } else if (path === `${MOUNT}agent/runs/`) {
     json(res, 200, { runs: runs.map(({ messages: _, ...listed }) => listed) });
   } else if (path === `${MOUNT}threads/`) {
@@ -128,6 +164,17 @@ export function runCheckpointsRoute(req, res, path) {
         preview: each.messages.at(-1)?.content ?? "",
       })),
     });
+  } else if (req.method === "POST" && ELSEWHERE.test(path)) {
+    const id = decodeURIComponent(ELSEWHERE.exec(path)[1]);
+    const asked = "And who books the room?";
+    const said = [
+      { id: randomUUID(), role: "user", content: asked },
+      { id: randomUUID(), role: "assistant", content: "Dana does, by Thursday." },
+    ];
+    store(id, [...(threads.get(id)?.messages ?? []), ...said], asked);
+    json(res, 200, {});
+  } else if (req.method === "GET" && threadId !== undefined && req.headers["x-demo-load"]) {
+    failLoad(res, req.headers["x-demo-load"]);
   } else if (row === undefined) {
     json(res, 404, { error: "no such thread" });
   } else if (req.method === "DELETE") {

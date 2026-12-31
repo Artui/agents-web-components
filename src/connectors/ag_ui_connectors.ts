@@ -72,6 +72,10 @@ export class AgUiConnectors extends EditorElement<AgUiConnectorsStrings> {
     this.#view.open(url);
   }
 
+  protected refreshView(): Promise<void> {
+    return this.#view.refresh();
+  }
+
   protected reset(): void {
     this.#view.reset();
   }
@@ -91,7 +95,7 @@ export class AgUiConnectors extends EditorElement<AgUiConnectorsStrings> {
   /** A run in the bound chat saved or removed a connector: the list reloads. */
   readonly #onCustom = (event: Event): void => {
     if ((event as CustomEvent<CustomAgentDetail>).detail.name === CONNECTORS_CHANGED_CUSTOM_NAME) {
-      this.#view.refresh();
+      void this.#view.refresh();
     }
   };
 }

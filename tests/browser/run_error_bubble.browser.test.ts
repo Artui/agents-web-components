@@ -91,3 +91,28 @@ describe("the failed bubble in a browser", () => {
     expect(bubble.getBoundingClientRect().right).toBeGreaterThanOrEqual(words.right);
   });
 });
+
+describe("a send to a server nothing listens on", () => {
+  it("is worded by the chat, from the browser's own rejection", async () => {
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    // No stub: the fetch is the browser's, to a port on this machine with no server.
+    el.setAttribute("endpoint", "http://127.0.0.1:59999/agent/");
+    el.setAttribute("placement", "embedded");
+    el.trustedOrigins = ["http://127.0.0.1:59999"];
+    const errors: unknown[] = [];
+    el.addEventListener("ag-ui-run-finished", (event) => {
+      errors.push((event as CustomEvent).detail.error);
+    });
+    document.body.appendChild(el);
+
+    await el.sendMessage("go");
+    await vi.waitFor(() => {
+      expect(errors).toHaveLength(1);
+    });
+
+    expect(errors).toEqual([{ message: "Failed to fetch", code: "unreachable" }]);
+    expect(el.shadowRoot?.querySelector(".message--failed")?.textContent?.trim()).toBe(
+      "Could not reach the server. Check your connection and try again.",
+    );
+  });
+});

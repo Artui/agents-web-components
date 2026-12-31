@@ -713,6 +713,23 @@ chat.addEventListener("ag-ui-widget-saved", ({ detail }) => {
 });
 ```
 
+To have a saved widget show in the person's pinned list with no further press, set `pinOnSave`:
+
+```js
+registerA2ui(chat, { pinOnSave: true });
+```
+
+The control then makes the request a widget's own Pin button makes,
+[`PUT <data-widgets-url><id>/pin/`](contract/widgets.md#pinning), for the person who saved, with the
+chat's headers, credentials and trusted origins. `ag-ui-widget-saved` fires first. Once the server has
+answered `204`, `ag-ui-widget-pinned` fires on the chat, bubbling and composed, with
+`{ id, pinned: true }`, and a [pinned list](widget.md#as-pins-change) on the page reads itself again.
+Both names, `WIDGET_PINNED_EVENT` and `WidgetPinnedDetail` among them, are exported from `./a2ui`.
+
+A pin the server did not keep (a refusal, a server with no pin route, no answer in a minute) leaves
+the widget saved, says so under the surface (the string `savePinFailed`, with `{title}`), and fires no
+second event. There is no event for the failure itself. The next save clears the line.
+
 `options.strings` replaces any of the control's words, and of the
 [notices a surface draws](i18n.md#the-words-of-an-a2ui-surface); `A2uiStrings` lists them:
 
@@ -806,7 +823,8 @@ The control that [saves a surface](#saving-a-surface-as-a-widget) is an
 `a2ui-save-buttons`, `a2ui-save-submit`, `a2ui-save-close` and
 `a2ui-save-status` inside it, and a `spinner` in the last line and in the submit button
 while it works; that last line, while it says why a save failed, is also
-`a2ui-save-status-failed`.
+`a2ui-save-status-failed`. Under `pinOnSave`, the line that says a widget was saved and not pinned is
+`a2ui-save-pin-failed`, and also `a2ui-save-error`.
 
 The surfaces read the element's theme tokens, so a theme set on `<ag-ui-chat>`
 reaches them. A button and an option drawn as a chip are at least

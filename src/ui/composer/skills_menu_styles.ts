@@ -33,7 +33,7 @@ export const SKILLS_MENU_STYLES: string = `
   background: var(--_bg);
   border: 1px solid var(--_border);
   border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(20, 20, 50, 0.16);
+  box-shadow: var(--_shadow-set, var(--_frame-shadow));
 }
 
 /* Closed nearly all of the time and mounted on every element. The display

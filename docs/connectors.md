@@ -172,8 +172,17 @@ and returns the focus to the button that asked. A refusal shows the server's mes
 screen as it was. Until the server answers a sign-out or a removal, the screen's other writes,
 Connect and Test again wait, and it cannot be called off. Sign out and Remove wait for each other
 write, but not for the test, whose answer they drop. A waiting button keeps focus and a press does
-nothing. An answer that comes once the list is showing is said there, and the list is read again.
-Nothing to opt into.
+nothing.
+
+### A write answered late
+
+Save, Save and connect, a preset's token, Turn on, Turn off, Sign out and Remove are all seen to when
+the answer comes after the person left the screen that sent it. No other screen is replaced. A
+refusal is said in the status line and names the connector (`connectorRefusedElsewhere`), unless the
+row it was pressed on is on screen again. An accepted write is in the list on the way back, or is read
+into the list on screen, which then says what was done. A preset's token is still sent after its
+connector is saved, and Save and connect closes the popup it opened blank once the form is left.
+Nothing to opt into. An approval card's Always allow is answered on the card, as before.
 
 ### The tools a connector's view calls
 
@@ -226,8 +235,8 @@ allowed, shows "Always allow delete_issue was not saved, so it will ask again
 next time." The call stays approved either way. Unticked, or denied, nothing is written. Two
 ticked cards in one batch write one after the other, so the second keeps the first's tool. The
 chat's own connectors list reloads once a write is saved; an `<ag-ui-connectors>` elsewhere on
-the page shows it the next time it loads its list, since `ag_ui.connectors_changed` is the
-server's event and the chat does not forge one. A tools screen starts each tool's choices from
+the page shows it the next time it loads its list, or when you call its `refresh()`, since
+`ag_ui.connectors_changed` is the server's event and the chat does not forge one. A tools screen starts each tool's choices from
 the entry that list returned, so Save does not undo an Always allow saved here. A test it kept
 that says `alwaysAllowed: false` for a tool the entry always allows may only be older than that
 save, so it is dropped and the connector tested again, which tells the two apart. A host's own `approvalRenderer` draws neither
@@ -336,7 +345,7 @@ Every label is a key of the strings table, overridable like the chat's
 Remove's `connectorRemovePrompt` and `connectorRemoveBody`, with `connectorRemoveSharedPrompt` and
 `connectorRemoveSharedBody` in their place where the credential is everyone's, and the
 rest of the `connector*` keys in `ConnectorsStrings`. Templates take
-`{name}`, `{on}` and `{count}`. In the chat, `connectorProvenance` (`{name}`, `{host}`) is the
+`{name}`, `{on}` and `{count}`, and `connectorRefusedElsewhere` also `{reason}`. In the chat, `connectorProvenance` (`{name}`, `{host}`) is the
 line on a connector's card, `connectorProvenanceShared` the same for a connector the caller
 may not edit, and `connectorViewWithheld` the line in place of its view; a drawn view's
 `connectorViewProvenance`, `connectorViewProvenanceShared`, `connectorViewRefusedDomains`,
@@ -354,6 +363,8 @@ transcript row for a connector a run left out, with `connectorConnect` on its bu
 - A run that saves or removes a connector sends the CUSTOM event `ag_ui.connectors_changed`
   (`CONNECTORS_CHANGED_CUSTOM_NAME`, value `{id, name}`). An open list in the chat, or in an
   element bound to it, loads again.
+- A person's own change to a connector fires no event. When your code changed one, call the element's
+  `refresh()`: see [Keeping a list fresh](editors.md#keeping-a-list-fresh).
 - A run that left connectors out for want of the caller's credential sends the CUSTOM event
   `ag_ui.connectors_need_connect` (`CONNECTORS_NEED_CONNECT_CUSTOM_NAME`);
   the chat draws a row for each, as [above](#in-the-conversation).

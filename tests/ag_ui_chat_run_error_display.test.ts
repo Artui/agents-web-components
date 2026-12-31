@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG, THREAD_EVENT } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
+import { createHttpAgent } from "../src/core/create_http_agent.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 
@@ -250,5 +251,247 @@ describe("a run POST the server refuses", () => {
 
     expect(failedText(el)).toBe(`${text}`);
     expect(offer(el)).toBeNull();
+  });
+});
+
+const SERVER_WORDS = "The server ran into a problem. Try again in a moment.";
+const UNREACHABLE_WORDS = "Could not reach the server. Check your connection and try again.";
+const DISCONNECTED_WORDS =
+  "The connection was lost before the answer was finished. Check your connection and try again.";
+
+/** A run whose body is read as far as half its answer, and then rejects with `reason`. */
+function cutOff(reason: unknown): () => Response {
+  return () => {
+    const head = [
+      { type: "RUN_STARTED", threadId: "t1", runId: "r1" },
+      { type: "TEXT_MESSAGE_START", messageId: "m1", role: "assistant" },
+      { type: "TEXT_MESSAGE_CONTENT", messageId: "m1", delta: "Half of an answer" },
+      { type: "TEXT_MESSAGE_CONTENT", messageId: "m1", delta: ", and" },
+    ]
+      .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+      .join("");
+    let read = false;
+    const body = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        if (read) {
+          // After a frame, so that what was read is drawn, as over a connection.
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          controller.error(reason);
+        } else {
+          read = true;
+          controller.enqueue(new TextEncoder().encode(head));
+        }
+      },
+    });
+    return new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+  };
+}
+
+/** The answer to a run POST that a server with nothing of its own to say gives. */
+function serverError(body: string, contentType: string, status = 500): () => Response {
+  return () => new Response(body, { status, headers: { "Content-Type": contentType } });
+}
+
+/** A send whose `fetch` rejects with `message`, as a browser that cannot reach the server does. */
+function unreachable(message: string): () => Response {
+  return () => {
+    throw new TypeError(message);
+  };
+}
+
+/** The `error` of each run that finished on `el`. */
+function errors(el: AgUiChat): unknown[] {
+  const seen: unknown[] = [];
+  el.addEventListener("ag-ui-run-finished", (event) => {
+    seen.push((event as CustomEvent).detail.error);
+  });
+  return seen;
+}
+
+describe("a failure that carries no words of its own", () => {
+  beforeEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ["a bare line", "Internal Server Error", "text/plain"],
+    ["an error page", "<!doctype html><h1>Server Error (500)</h1>", "text/html"],
+    ["no body", "", "text/plain"],
+    ["JSON that names no failure", '{"status":500}', "application/json"],
+    ["a JSON list", '["nope"]', "application/json"],
+    ["a JSON null", "null", "application/json"],
+    ["a JSON body cut short", '{"error":', "application/json"],
+  ])("words a 500 that answered with %s", async (_name, body, contentType) => {
+    stubRuns(serverError(body, contentType));
+    const el = mountReal();
+    const seen = errors(el);
+
+    await el.sendMessage("go");
+    await settle();
+
+    expect(failedText(el)).toBe(SERVER_WORDS);
+    // The host is still told what came back, and no code the server did not send.
+    expect(seen).toEqual([{ message: expect.stringMatching(/^HTTP 500: /), status: 500 }]);
+  });
+
+  it.each(["error", "detail", "message"])("keeps a 500 whose body names its %s", async (key) => {
+    stubRuns(serverError(JSON.stringify({ [key]: "the model is down" }), "application/json"));
+    const el = mountReal();
+
+    await el.sendMessage("go");
+    await settle();
+
+    expect(failedText(el)).toBe(`HTTP 500: {"${key}":"the model is down"}`);
+  });
+
+  it("keeps the code's words for a coded 500", async () => {
+    stubRuns(serverError('{"code":"timed_out"}', "application/json"));
+    const el = mountReal();
+
+    await el.sendMessage("go");
+    await settle();
+
+    expect(failedText(el)).toBe(DEFAULT_UI_STRINGS.runErrorTimedOut);
+  });
+
+  it("keeps the words an agent of the host's own puts on a 500", async () => {
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    el.setAttribute("data-start-open", "");
+    el.agentFactory = (options) => {
+      const agent = createHttpAgent(options);
+      agent.runAgent = () =>
+        Promise.reject(Object.assign(new Error("Out of credit."), { status: 500 }));
+      return agent;
+    };
+    document.body.appendChild(el);
+
+    await el.sendMessage("go");
+    await settle();
+
+    expect(failedText(el)).toBe("Out of credit.");
+  });
+
+  it("keeps the client's text for a status other than 500", async () => {
+    stubRuns(serverError("Bad Gateway", "text/plain", 502));
+    const el = mountReal();
+
+    await el.sendMessage("go");
+    await settle();
+
+    expect(failedText(el)).toBe("HTTP 502: Bad Gateway");
+  });
+
+  // What Chromium, Firefox and WebKit each say of a server they cannot reach.
+  it.each(["Failed to fetch", "NetworkError when attempting to fetch resource.", "Load failed"])(
+    "words a send the browser gave up on with %s",
+    async (message) => {
+      stubRuns(unreachable(message));
+      const el = mountReal();
+      const seen = errors(el);
+
+      await el.sendMessage("go");
+      await settle();
+
+      expect(failedText(el)).toBe(UNREACHABLE_WORDS);
+      expect(seen).toEqual([{ message, code: "unreachable" }]);
+    },
+  );
+
+  // What Chromium, Firefox and WebKit each say of a body they stopped receiving.
+  it.each(["network error", "Error in input stream", "Load failed"])(
+    "words an answer the browser lost with %s",
+    async (message) => {
+      stubRuns(cutOff(new TypeError(message)));
+      const el = mountReal();
+      const seen = errors(el);
+
+      await el.sendMessage("go");
+      await settle();
+
+      expect(failedText(el)).toBe(DISCONNECTED_WORDS);
+      expect(shadow(el).textContent).toContain("Half of an answer");
+      expect(seen).toEqual([{ message, code: "disconnected" }]);
+    },
+  );
+
+  it("keeps the text of a body that failed some other way", async () => {
+    stubRuns(cutOff(new Error("the decoder gave up")));
+    const el = mountReal();
+    const seen = errors(el);
+
+    await el.sendMessage("go");
+    await settle();
+
+    expect(failedText(el)).toBe("the decoder gave up");
+    expect(seen).toEqual([{ message: "the decoder gave up" }]);
+  });
+
+  it("keeps the text of a body that parses badly", async () => {
+    stubRuns(
+      () => new Response("data: {nope\n\n", { headers: { "Content-Type": "text/event-stream" } }),
+    );
+    const el = mountReal();
+    const seen = errors(el) as { message: string }[];
+
+    await el.sendMessage("go");
+    await settle();
+
+    expect(seen).toEqual([{ message: expect.stringContaining("JSON") }]);
+    expect(failedText(el)).toBe(seen[0]?.message);
+  });
+
+  it("takes a host's own words for a lost answer", async () => {
+    stubRuns(cutOff(new TypeError("network error")));
+    const el = mountReal({ "data-strings": '{"runErrorDisconnected":"Verbindung weg."}' });
+
+    await el.sendMessage("go");
+    await settle();
+
+    expect(failedText(el)).toBe("Verbindung weg.");
+  });
+
+  it("keeps the text of a header source that threw, which sent nothing", async () => {
+    stubRuns(failingRun("never asked"));
+    const el = mountReal();
+    el.getHeaders = () => Promise.reject(new TypeError("token is undefined"));
+
+    await el.sendMessage("go");
+    await settle();
+
+    expect(failedText(el)).toBe("token is undefined");
+  });
+
+  it("keeps the text of a fetch that failed some other way", async () => {
+    stubRuns(() => {
+      throw new Error("blocked by an extension");
+    });
+    const el = mountReal();
+
+    await el.sendMessage("go");
+    await settle();
+
+    expect(failedText(el)).toBe("blocked by an extension");
+  });
+
+  it("takes a host's own words for both", async () => {
+    const el = mountReal({
+      "data-strings": '{"runErrorServer":"Unser Fehler.","runErrorUnreachable":"Offline."}',
+    });
+
+    stubRuns(serverError("", "text/plain"));
+    await el.sendMessage("go");
+    await settle();
+    expect(failedText(el)).toBe("Unser Fehler.");
+
+    el.newChat();
+    stubRuns(unreachable("Failed to fetch"));
+    await el.sendMessage("go");
+    await settle();
+    expect(failedText(el)).toBe("Offline.");
   });
 });

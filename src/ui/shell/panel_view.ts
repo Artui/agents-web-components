@@ -102,10 +102,64 @@ export class PanelView {
 
   /** Show `screen`, replacing whatever the view held, and put focus on its back arrow. */
   show(screen: PanelScreen): void {
-    const root = this.#atRoot?.() ?? false;
+    const within = this.#focused() !== null;
+    this.#draw(screen);
+    this.#body.scrollTop = 0;
+    this.#status.textContent = "";
+    this.element.hidden = false;
+    if (this.#atRoot === null) {
+      this.#back.focus();
+    } else if (within) {
+      this.#focusBar();
+    }
+  }
+
+  /**
+   * Show newer contents of the screen on view: the place it is scrolled to and the status line
+   * stay, and focus stays on the control it was on (see {@link keepFocus}).
+   */
+  redraw(screen: PanelScreen): void {
+    const at = this.#body.scrollTop;
+    this.keepFocus(() => this.#draw(screen));
+    this.#body.scrollTop = at;
+  }
+
+  /**
+   * Run `draw`, which puts new elements in place of old ones. Where that takes the focused control
+   * away, focus goes to the same control of the same row (`data-row`), else to that row's first
+   * button, else to the bar.
+   */
+  keepFocus(draw: () => void): void {
+    const active = this.#focused();
+    const place = active === null ? null : placeOf(active);
+    const row = active === null ? "" : rowOf(active);
+    draw();
+    if (place === null || active?.isConnected === true) {
+      return;
+    }
+    const drawn = [...this.element.querySelectorAll<HTMLElement>("[part]")];
+    const same =
+      drawn.find((one) => placeOf(one) === place) ??
+      drawn.find((one) => row !== "" && one.tagName === "BUTTON" && rowOf(one) === row);
+    same?.focus({ preventScroll: true });
+    if (this.#focused() === null) {
+      this.#focusBar();
+    }
+  }
+
+  /** The control of this view that has focus. */
+  #focused(): Element | null {
     const active = (this.element.getRootNode() as Document | ShadowRoot).activeElement;
-    const within = active !== null && this.element.contains(active);
-    this.#back.hidden = root;
+    return this.element.contains(active) ? active : null;
+  }
+
+  /** Focus the back arrow, or the heading on a screen without one. */
+  #focusBar(): void {
+    (this.#back.hidden ? this.#title : this.#back).focus();
+  }
+
+  #draw(screen: PanelScreen): void {
+    this.#back.hidden = this.#atRoot?.() ?? false;
     const back = this.#backLabel();
     this.#back.title = back;
     this.#back.setAttribute("aria-label", back);
@@ -114,17 +168,9 @@ export class PanelView {
     this.#sub.hidden = screen.sub === undefined;
     this.#actions.replaceChildren(...(screen.actions ?? []));
     this.#body.replaceChildren(...screen.body);
-    this.#body.scrollTop = 0;
     this.#footer.replaceChildren(...(screen.footer ?? []));
     this.#footer.hidden = screen.footer === undefined || screen.footer.length === 0;
     this.element.setAttribute("aria-label", screen.title);
-    this.#status.textContent = "";
-    this.element.hidden = false;
-    if (this.#atRoot === null) {
-      this.#back.focus();
-    } else if (within) {
-      (root ? this.#title : this.#back).focus();
-    }
   }
 
   /** Put focus on the view's heading, so a screen shown next moves it on as from inside. */
@@ -145,4 +191,14 @@ export class PanelView {
     this.#footer.replaceChildren();
     this.#status.textContent = "";
   }
+}
+
+/** The row of a list `control` is in, or `""` outside one. */
+function rowOf(control: Element): string {
+  return control.closest<HTMLElement>("[data-row]")?.dataset["row"] ?? "";
+}
+
+/** Which control of which row `control` is, the same in every drawing of a list. */
+function placeOf(control: Element): string {
+  return `${control.getAttribute("part")} ${rowOf(control)}`;
 }

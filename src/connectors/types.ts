@@ -155,6 +155,8 @@ export interface ConnectorsStrings {
   connectorSaveTest: string;
   connectorRequired: string;
   connectorSaveFailed: string;
+  /** A refused write whose screen or row is no longer showing. Tokens: `{name}`, `{reason}`. */
+  connectorRefusedElsewhere: string;
   /** The waiting screen's title: `{name}`. */
   connectorConnectTitle: string;
   connectorWaiting: string;

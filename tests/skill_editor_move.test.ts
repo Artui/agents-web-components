@@ -180,7 +180,7 @@ describe("a move of a skill that lands late", () => {
     at.editor.back();
     at.move.resolve(REFUSED);
     await flush();
-    expect(at.status()).toBe(REFUSED.message);
+    expect(at.status()).toBe(`/weekly-report: ${REFUSED.message}`);
     expect(at.host.onChanged).not.toHaveBeenCalled();
   });
 });

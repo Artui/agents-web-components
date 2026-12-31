@@ -18,10 +18,12 @@ import { MAX_TOOL_ROUNDS, TOOL_OUTCOME } from "../constants.js";
 import { type AttachmentRef, messageAttachments } from "./attachment.js";
 import { ConnectionLostError } from "./connection_lost_error.js";
 import { DetachedHttpAgent } from "./detached_http_agent.js";
+import { DisconnectedStreamError } from "./disconnected_stream_error.js";
 import { type MentionRef, messageMentions } from "./mention.js";
 import type { SendMessageOptions } from "./send_message_options.js";
 import { StalledStreamError } from "./stalled_stream_error.js";
 import type { ToolOutcome } from "./tool_outcome.js";
+import { UnreachableServerError } from "./unreachable_server_error.js";
 import { type UserTurn, userTurn } from "./user_turn.js";
 import { answerUnansweredCalls, toolCallIds } from "./utils.js";
 
@@ -144,6 +146,19 @@ export interface AgUiClientHandlers {
   /** A request is about to go out. `joined` when it is for a run that had started before it. */
   onRunStart(joined: boolean): void;
   /**
+   * The interaction takes up a run that had started before it: one it joins, or one parked on
+   * approvals before this page loaded. Called before anything can end it, as a Stop does while
+   * the person decides, when no {@link onRunStart} follows. `holder` is the run a refused start
+   * named, where that one is joined in place of what was asked for. Optional, as a host's own
+   * table predates it.
+   */
+  onTakesUp?(holder?: string): void;
+  /**
+   * The server said the round's run started, and under which id. {@link onTakesUp} says before it
+   * when that is a run that had started before. Optional, as {@link onStreamEvent} is.
+   */
+  onRunStarted?(runId: string): void;
+  /**
    * Fired for every event of the run's stream, before the callback for that
    * event, with its `type`. Some have no callback of their own, a tool call's
    * streaming arguments among them, so this is what says the stream is alive.
@@ -206,10 +221,9 @@ export interface AgUiClientHandlers {
   /**
    * Fired on every reasoning token, and once more when the block ends.
    *
-   * ``buffer`` is the text accumulated *before* the token that triggered the
-   * call, which is what the protocol client passes -- so the stream trails by
-   * one delta and the final call, at the end of the block, is what completes
-   * it. Render the buffer wholesale rather than appending it.
+   * ``buffer`` is the text accumulated so far, the token that triggered the
+   * call included, so the final call repeats the last one. Render the buffer
+   * wholesale rather than appending it.
    */
   onReasoningDelta(buffer: string): void;
   /** Fired when the reasoning block ends (before the answer text streams). */
@@ -286,8 +300,10 @@ export interface AgUiClientHandlers {
    * The run failed. `runError` is present when the failure was a `RUN_ERROR`
    * event, carrying its `code` if the server sent one, and when a run POST was
    * refused (non-2xx), carrying its `status` and a JSON body's string `code`;
-   * `message` is then the body's `error` when that is a string. Any other thrown
-   * error (a dropped stream) passes only the message.
+   * `message` is then the body's `error` when that is a string. A stream that
+   * stalled has the code `stalled`, a request with no answer `unreachable`, and a
+   * stream or connection lost before the run ended `disconnected`. Any other thrown
+   * error passes only the message.
    */
   onError(message: string, runError?: RunErrorInfo): void;
   /**
@@ -328,6 +344,11 @@ export interface RunErrorInfo {
   readonly code?: string;
   /** The HTTP status of a run POST the server refused, coded body or not. */
   readonly status?: number;
+  /**
+   * Set where the message is already the chat's own words for the failure, so the bubble shows
+   * it in place of the code's string. It is not carried into {@link RunErrorDetail}.
+   */
+  readonly worded?: boolean;
 }
 
 /**
@@ -690,6 +711,7 @@ export class AgUiClient {
   async reattach(): Promise<void> {
     // A new interaction, as in send(); no host code runs between here and the loop.
     this.#cancelled = false;
+    this.#handlers.onTakesUp?.();
     await this.#run(undefined, null, true);
   }
 
@@ -910,6 +932,12 @@ export class AgUiClient {
         };
         if (error instanceof StalledStreamError) {
           this.#handlers.onError(message, { code: "stalled" });
+        } else if (error instanceof UnreachableServerError) {
+          this.#handlers.onError(message, { code: "unreachable" });
+        } else if (error instanceof DisconnectedStreamError) {
+          this.#handlers.onError(message, { code: "disconnected" });
+        } else if (error instanceof ConnectionLostError) {
+          this.#handlers.onError(message, { code: "disconnected", worded: true });
         } else if (refusal === null && status === null) {
           this.#handlers.onError(message);
         } else {
@@ -942,6 +970,7 @@ export class AgUiClient {
       return false;
     }
     this.#rejoined = holder;
+    this.#handlers.onTakesUp?.(holder);
     if (turn !== null && !turn.taken) {
       this.#agent.setMessages(this.#agent.messages.filter(({ id }) => id !== turn.message.id));
       // Ahead of the save, which is the host's store: a Stop it makes takes the turn off the queue.
@@ -1145,6 +1174,7 @@ export class AgUiClient {
     let resuming: ReadonlySet<string> = new Set();
     const parked = action?.parked;
     if (parked !== undefined) {
+      this.#handlers.onTakesUp?.();
       const responses = await parked.answers();
       if (responses === null || this.#cancelled) {
         return;
@@ -1183,6 +1213,7 @@ export class AgUiClient {
       const pending: AgUiToolCall[] = [];
       const runState: RunState = {
         terminal: false,
+        ended: false,
         errored: false,
         cancelled: false,
         interrupts: [],
@@ -1221,7 +1252,7 @@ export class AgUiClient {
       const turn: Message | undefined =
         kept === undefined ? undefined : { id: kept.id, role: "user", content: kept.content };
       const onStarted = round === 0 ? action?.onStarted : undefined;
-      const started = (): void => {
+      const started = (runId: string): void => {
         this.#started = true;
         if (!replay) {
           this.#untaken = null;
@@ -1229,6 +1260,7 @@ export class AgUiClient {
           this.#unsent.clear();
         }
         onStarted?.();
+        this.#handlers.onRunStarted?.(runId);
       };
       this.#asked = true;
       const ask = (): Promise<unknown> => {
@@ -1245,6 +1277,13 @@ export class AgUiClient {
           await ask();
           break;
         } catch (error) {
+          // The server ended the run before its connection failed, so nothing of it was lost.
+          if (
+            runState.ended &&
+            (error instanceof DisconnectedStreamError || error instanceof StalledStreamError)
+          ) {
+            break;
+          }
           if (!replay && this.#stillStopping(error)) {
             giveUpAt ??= performance.now() + STOPPED_WAIT_MS;
             if (performance.now() < giveUpAt) {
@@ -1367,7 +1406,7 @@ export class AgUiClient {
     pending: AgUiToolCall[],
     runState: RunState,
     turn: Message | undefined,
-    started: () => void,
+    started: (runId: string) => void,
     replay: boolean,
     refused: Turn | null,
   ): AgentSubscriber {
@@ -1408,7 +1447,10 @@ export class AgUiClient {
       },
       onRunStartedEvent({ event, messages }) {
         runId = event.runId;
-        started();
+        // A replay may hold several runs: the one before this one ending says nothing of it.
+        runState.ended = false;
+        runState.terminal = false;
+        started(runId);
         // The action's turn, kept where the server stored it: after the history
         // this request posted, before the reply that follows.
         return turn === undefined ? undefined : { messages: [...messages, turn] };
@@ -1429,8 +1471,9 @@ export class AgUiClient {
           );
         }
       },
-      onTextMessageContentEvent({ textMessageBuffer }) {
-        h.onTextDelta(textMessageBuffer);
+      // The buffer is the message before this delta, which the client appends after its subscribers.
+      onTextMessageContentEvent({ event, textMessageBuffer }) {
+        h.onTextDelta(textMessageBuffer + event.delta);
       },
       onTextMessageEndEvent({ event, textMessageBuffer }) {
         closed.add(event.messageId);
@@ -1586,14 +1629,9 @@ export class AgUiClient {
       onReasoningStartEvent() {
         h.onReasoningStart();
       },
-      onReasoningMessageContentEvent({ reasoningMessageBuffer }) {
-        h.onReasoningDelta(reasoningMessageBuffer);
+      onReasoningMessageContentEvent({ event, reasoningMessageBuffer }) {
+        h.onReasoningDelta(reasoningMessageBuffer + event.delta);
       },
-      // The delta callback reports the buffer as it stood *before* the announced
-      // delta was appended, so on its own it always trails the stream by one and
-      // renders nothing at all for a block that arrives as a single delta. The
-      // answer text is spared that because its own end event carries the whole
-      // message; this is the reasoning counterpart, and it has to be
       // REASONING_MESSAGE_END rather than REASONING_END, because only the former
       // carries a buffer.
       onReasoningMessageEndEvent({ reasoningMessageBuffer }) {
@@ -1608,6 +1646,7 @@ export class AgUiClient {
         // `pendingInterrupts` afterwards, to stay independent of that field's
         // cross-run clearing semantics.
         runState.terminal = true;
+        runState.ended = true;
         finished(params.event.runId);
         const usage = params.event.usage;
         if (usage !== undefined) {
@@ -1622,6 +1661,7 @@ export class AgUiClient {
       },
       onRunErrorEvent({ event }) {
         runState.terminal = true;
+        runState.ended = true;
         runState.errored = true;
         // Cancelling aborts the response mid-read, and the browser's own words
         // for that can arrive here as a RUN_ERROR — Chrome's is
@@ -1695,6 +1735,8 @@ function retriedTurn(last: Message | undefined): Turn | null {
 /** Per-run mutable flags the subscriber writes and {@link AgUiClient} reads. */
 interface RunState {
   terminal: boolean;
+  /** Whether a `RUN_FINISHED` or `RUN_ERROR` arrived for the run the stream is in. */
+  ended: boolean;
   errored: boolean;
   /** The server stopped the run: `RUN_FINISHED` carried the `cancelled` outcome. */
   cancelled: boolean;

@@ -1,6 +1,7 @@
 import { HttpAgent } from "@ag-ui/client";
 import { describe, expect, it } from "vitest";
 import { createHttpAgent } from "../src/core/create_http_agent.js";
+import { DisconnectedStreamError } from "../src/core/disconnected_stream_error.js";
 
 describe("createHttpAgent", () => {
   it("builds an HttpAgent pointed at the endpoint with headers", () => {
@@ -273,5 +274,57 @@ describe("createHttpAgent with an async header source", () => {
     } finally {
       globalThis.fetch = original;
     }
+  });
+});
+
+describe("createHttpAgent's answer body", () => {
+  /** The response the agent's `fetch` gives for an event stream read from `source`. */
+  async function answered(source: UnderlyingDefaultSource<Uint8Array>): Promise<Response> {
+    const agent = createHttpAgent({ endpoint: "/agent/" }) as HttpAgent;
+    const original = globalThis.fetch;
+    globalThis.fetch = (() =>
+      Promise.resolve(
+        new Response(new ReadableStream(source), {
+          headers: { "Content-Type": "text/event-stream" },
+        }),
+      )) as typeof fetch;
+    try {
+      return await agent.fetch("/agent/", { method: "POST" });
+    } finally {
+      globalThis.fetch = original;
+    }
+  }
+
+  const failing = (reason: unknown): Promise<Response> =>
+    answered({ pull: (controller) => controller.error(reason) });
+
+  it("marks a read that rejects with a TypeError as a lost connection", async () => {
+    const reason = new TypeError("network error");
+    const response = await failing(reason);
+
+    await expect(response.body?.getReader().read()).rejects.toSatisfy(
+      (error) => error instanceof DisconnectedStreamError && error.cause === reason,
+    );
+  });
+
+  // An abort is not a lost connection.
+  it("passes an AbortError on as it is", async () => {
+    const reason = new DOMException("The operation was aborted.", "AbortError");
+    const response = await failing(reason);
+
+    await expect(response.body?.getReader().read()).rejects.toBe(reason);
+  });
+
+  it("cancels the body under it when its reader cancels", async () => {
+    let cancelled: unknown;
+    const response = await answered({
+      cancel: (reason) => {
+        cancelled = reason;
+      },
+    });
+
+    await response.body?.cancel("enough");
+
+    await expect.poll(() => cancelled).toBe("enough");
   });
 });

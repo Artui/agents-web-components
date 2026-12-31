@@ -871,6 +871,7 @@
               <output id="fl-error-out">-</output>
             </div>
           </div>
+          <ol class="log" id="fl-runs" aria-label="Runs the page hears start and end"></ol>
         </div>
         <div class="notes">
           <h2>What to look at</h2>
@@ -896,6 +897,19 @@
               run-finished <code>error</code> with <code>status</code> 403. Tick
               <em>Own words</em> and send it again: the host's <code>formatRunError</code> draws
               a sign-in link instead, and the other failures keep their own words.
+            </li>
+            <li>
+              <strong>Server error and No answer.</strong> The first run POST is answered with a 500
+              and an error page, the second is hung up on unanswered. The bubbles read &ldquo;The
+              server ran into a problem.&rdquo; and &ldquo;Could not reach the server.&rdquo; with
+              Retry. The output above shows <code>status</code> 500 for the first, and for the
+              second the code <code>unreachable</code> with the browser's own words.
+            </li>
+            <li>
+              <strong>Dropped answer.</strong> The answer starts to arrive and the connection is
+              closed under it. What was drawn stays, and the bubble under it reads &ldquo;The
+              connection was lost before the answer was finished.&rdquo; with Retry. The output
+              above shows the code <code>disconnected</code> with the browser's own words.
             </li>
             <li>
               <strong>Server cancels.</strong> The server ends the run with a cancelled outcome: the
@@ -1568,6 +1582,12 @@
             <label class="ctl check" title="A component that never reads scope.gate: the chat remounts"
               ><span>The gauge ignores scope.gate</span> <input type="checkbox" id="a2ui-eager"
             /></label>
+            <label class="ctl check" title="registerA2ui's pinOnSave, with a pinned list below: the chat remounts"
+              ><span>Pin what is saved</span> <input type="checkbox" id="a2ui-pin"
+            /></label>
+            <label class="ctl check" title="The pin answers 404, as from a server with no pin route. Read at the next save"
+              ><span>The server cannot pin</span> <input type="checkbox" id="a2ui-no-pin"
+            /></label>
             <label class="ctl" title="The html element's lang, which dates and numbers follow: the page reloads"
               ><span>Page language</span> <select class="page-lang"></select
             ></label>
@@ -1580,9 +1600,16 @@
             </div>
           </div>
         </div>
+        <div id="a2ui-pinned" aria-label="Pinned widgets"></div>
         <div class="notes">
           <h2>What to look at</h2>
           <ul>
+            <li>
+              <strong>Pinned as saved.</strong> Tick <em>Pin what is saved</em>, send <em>A2UI form</em> and
+              save the surface: the pinned list above takes the new widget with no press of Pin. Tick
+              <em>The server cannot pin</em> and save another: it is saved, a line under the surface says it
+              could not be pinned, and the list stays as it was.
+            </li>
             <li>
               <strong>A form from data.</strong> <em>A2UI form</em> draws a Card of a Text field, a
               ChoicePicker as a list and another as chips, a CheckBox and a Button through
@@ -1923,6 +1950,28 @@
             ></label>
           </div>
         </div>
+        <div class="routine-pair">
+          <div>
+            <h2 id="rt-with-title">An agent with tools to pre-approve</h2>
+            <div id="rt-with-tools" role="group" aria-labelledby="rt-with-title"></div>
+          </div>
+          <div>
+            <h2 id="rt-without-title">An agent with none</h2>
+            <div id="rt-without-tools" role="group" aria-labelledby="rt-without-title"></div>
+            <label title="The list answers a grantable that cannot be read"
+              ><input type="checkbox" id="rt-unread" /> Its tools cannot be read</label>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>A box only where there is something to tick.</strong> Press <em>Add routine</em> in
+              both lists. The left form has <em>Pre-approved tools</em>; the right one ends at the schedule.
+              Tick <em>Its tools cannot be read</em> and add again: the box is back and says so.
+            </li>
+          </ul>
+        </div>
       </section>
       <section data-scenario="skill-editor" hidden>
         <div class="panel">
@@ -2096,6 +2145,97 @@
         </div>
       </section>
 
+      <section data-scenario="unloaded-thread" hidden>
+        <div class="panel">
+          <h2>The server</h2>
+          <div class="controls">
+            <label class="ctl"
+              ><span>A conversation is answered with</span>
+              <select id="unl-answer">
+                <option value="" selected>the conversation</option>
+                <option value="503">503</option>
+                <option value="401">401</option>
+                <option value="page">a sign-in page</option>
+              </select></label
+            >
+            <label class="ctl"
+              ><span>Placement</span>
+              <select id="unl-placement">
+                <option value="floating">floating</option>
+                <option value="embedded">embedded</option>
+              </select></label
+            >
+            <div class="ctl wide">
+              <span>Play it</span>
+              <span class="inline">
+                <button type="button" id="unl-open">Open one while the server fails</button>
+                <button type="button" id="unl-older">Reload one with an older copy</button>
+                <button type="button" id="unl-recover">The server recovers</button>
+              </span>
+            </div>
+            <label class="ctl" title="data-capabilities-url"
+              ><span>The capabilities document is answered</span>
+              <select id="unl-document">
+                <option value="">at once</option>
+                <option value="late" selected>after six seconds</option>
+                <option value="503">with a 503</option>
+                <option value="never">never</option>
+              </select></label
+            >
+            <label class="ctl check" title='data-threads-cache="false"'
+              ><input type="checkbox" id="unl-bodies" /><span>Keep no copy in the tab</span></label
+            >
+            <div class="ctl wide">
+              <span>Play it</span>
+              <span class="inline">
+                <button type="button" id="unl-reload">Reload one with that document</button>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Nothing of it in the tab.</strong> <em>Open one while the server fails</em>
+              opens a stored conversation of three turns. The chat says that it could not be loaded
+              (part <code>load-failure</code>), and does not greet. Type a message and press Send: a
+              hint says why it was not sent, and the words stay in the composer.
+            </li>
+            <li>
+              <strong>An older copy in the tab.</strong> <em>Reload one with an older copy</em>
+              sends a turn, adds another one as a second page would, and reloads the conversation
+              while the server fails. The copy is drawn, the line under it says that newer messages
+              may be missing, and nothing can be sent.
+            </li>
+            <li>
+              <strong>Try again.</strong> While the server fails the button works for a moment and
+              the line stays. Press <em>The server recovers</em>, then Try again: the whole
+              conversation is drawn. Send: the answer counts every turn.
+            </li>
+            <li>
+              <strong>The document under way.</strong> <em>Reload one with that document</em> sends a
+              turn, adds another one as a second page would, and connects the chat again. The tab's
+              copy is drawn. Send a message within the six seconds: it waits in the row above the
+              composer, and goes out by itself once the whole conversation is drawn.
+            </li>
+            <li>
+              <strong>The document failed.</strong> Do it with a 503, or with no answer, which fails
+              after ten seconds: the same line and Try again, and a message that waited stays in its
+              row. Press <em>The server recovers</em>, then Try again: it goes out.
+            </li>
+            <li>
+              <strong>A new conversation.</strong> Press New chat while the server fails: it greets
+              and sends at once.
+            </li>
+            <li>
+              <strong>At 375px and in dark.</strong> The button goes under the words where they do
+              not fit on one line.
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <section data-scenario="detached-runs" hidden>
         <div class="panel">
           <h2>Two threads</h2>
@@ -2202,7 +2342,7 @@
               </span>
             </div>
           </div>
-          <ol class="log" id="ae-log" aria-label="Calls the page hears of"></ol>
+          <ol class="log" id="ae-log" aria-label="Runs and calls the page hears of"></ol>
         </div>
         <div class="notes">
           <h2>What to look at</h2>

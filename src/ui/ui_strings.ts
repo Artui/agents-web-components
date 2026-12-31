@@ -106,7 +106,7 @@ export interface UiStrings extends ConnectorsStrings {
   continueRun: string;
   /** The muted note after a cancelled run. */
   stopped: string;
-  /** Error shown when the stream drops without a terminal AG-UI event. */
+  /** Error shown when the server closes the stream without a terminal AG-UI event: the code `disconnected`. */
   connectionLost: string;
   /** A failed run's bubble for the server's `error` code, or a code not below. */
   runErrorFailed: string;
@@ -116,6 +116,15 @@ export interface UiStrings extends ConnectorsStrings {
   runErrorInterrupted: string;
   /** A failed run's bubble when its stream sent no event for `data-stall-seconds`: the code `stalled`. */
   runErrorStalled: string;
+  /** A failed run's bubble when the run `POST` got a 500 that says nothing of what failed. */
+  runErrorServer: string;
+  /** A failed run's bubble when a request got no answer from the server: the code `unreachable`. */
+  runErrorUnreachable: string;
+  /**
+   * A failed run's bubble when its connection was lost before the answer was finished: the code
+   * `disconnected`.
+   */
+  runErrorDisconnected: string;
   /** The offer on an `identifier_too_long` failure, which starts a new conversation. */
   runErrorNewChat: string;
   /** The usage line under a finished turn. Tokens: `{input}`, `{output}`. */
@@ -198,9 +207,15 @@ export interface UiStrings extends ConnectorsStrings {
   resumeUnavailable: string;
   /**
    * Said when a turn was not taken because the conversation it continues could not be read from
-   * the server: a composer hint for a resume, and the run's error in a fork.
+   * the server: a composer hint for a resume and for a message, and the run's error in a fork.
    */
   conversationNotLoaded: string;
+  /** Said in the chat when the conversation could not be loaded and none of it is on screen. */
+  conversationUnavailable: string;
+  /** The same, under the older copy of the conversation that this tab kept. */
+  conversationOutdated: string;
+  /** Button beside either that loads the conversation again. */
+  conversationTryAgain: string;
 
   // ── Composer ────────────────────────────────────────────────────────────────
   /** `aria-label` of the message textarea. */
@@ -564,12 +579,16 @@ export interface UiStrings extends ConnectorsStrings {
   skillUnshared: string;
   /** Shown for a refused take back whose answer carried no message. */
   skillUnshareFailed: string;
-  /** Under Share or Stop sharing while the form holds changes, which turn the button off. */
+  /** Said by Share or Stop sharing and by Turn off, which are off while the form holds changes. */
   skillMoveUnsaved: string;
   /** Shown when the list will not load. */
   skillsUnavailable: string;
   /** Shown for a refused write whose answer carried no message. */
   skillSaveFailed: string;
+  /** A refused write whose form or row is no longer on screen. Tokens: `{name}`, `{reason}`. */
+  skillRefusedElsewhere: string;
+  /** The same for a new skill that was sent without a name. Token: `{reason}`. */
+  newSkillRefusedElsewhere: string;
 
   // ── Routines ────────────────────────────────────────────────────────────────
   /** The routines view's title and its header control. */
@@ -588,6 +607,8 @@ export interface UiStrings extends ConnectorsStrings {
   routinesUnavailable: string;
   /** Shown for a refused write whose answer carried no message. */
   routineSaveFailed: string;
+  /** A refused write whose form or row is no longer on screen. Tokens: `{name}`, `{reason}`. */
+  routineRefusedElsewhere: string;
   /**
    * What a refused write says for the server's `code`, such as `routineRefused:name_too_long`, in
    * place of the server's own message. Tokens: the values the server sends with it, such as `{limit}`.
@@ -617,8 +638,8 @@ export interface UiStrings extends ConnectorsStrings {
   routineTools: string;
   /** Pre-approved tools hint. */
   routineToolsHint: string;
-  /** Shown when the mount offers no tool to grant. */
-  routineNoTools: string;
+  /** In place of the hint when the mount's tools could not be read, which is not having none. */
+  routineToolsUnread: string;
   /** Tag on a destructive tool. */
   routineDestructive: string;
   /** Confirmation before granting a destructive tool. Token: `{name}`. */
@@ -906,7 +927,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   announceAwaitingAnswer: "A question is waiting for your answer",
   announceStopped: "Response stopped",
   announceFailed: "The response failed",
-  thinking: "Assistant is thinking…",
+  thinking: "Assistant is thinking...",
   stillWorking: "Still working",
   thoughts: "Thoughts",
   thoughtFor: "Thought for {seconds}s",
@@ -918,6 +939,10 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   runErrorTimedOut: "The response took too long and was stopped.",
   runErrorInterrupted: "The response was interrupted before it finished.",
   runErrorStalled: "The response stopped arriving.",
+  runErrorServer: "The server ran into a problem. Try again in a moment.",
+  runErrorUnreachable: "Could not reach the server. Check your connection and try again.",
+  runErrorDisconnected:
+    "The connection was lost before the answer was finished. Check your connection and try again.",
   runErrorNewChat: "Start a new conversation",
   usageBoth: "{input} in · {output} out tokens",
   usageInput: "{input} in tokens",
@@ -927,7 +952,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   declinedAction: "User declined the action.",
   confirmCheckFailed:
     "Not run: the check that decides whether this action needs the user's confirmation failed.",
-  navigating: "Navigating…",
+  navigating: "Navigating...",
   historyReplaced:
     "The server replaced this conversation's history. Reload to see the updated transcript.",
   chartUndrawable: "A chart could not be drawn from the data sent, so it was removed.",
@@ -959,11 +984,16 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
     "That run can't be resumed any more. Fork it to continue from there in a new conversation.",
   conversationNotLoaded:
     "The conversation couldn't be loaded from the server, so nothing was sent. Try again.",
+  conversationUnavailable:
+    "This conversation couldn't be loaded. You can send a message once it has loaded.",
+  conversationOutdated:
+    "This conversation couldn't be loaded, so newer messages may be missing here. You can send a message once it has loaded.",
+  conversationTryAgain: "Try again",
   skillNeeds: "“{title}” needs {fields} — fill it in below, then send.",
   mentionsFailed: "The search failed. Keep typing to try again.",
 
   message: "Message",
-  inputPlaceholder: "Ask anything…",
+  inputPlaceholder: "Ask anything...",
   send: "Send",
   stop: "Stop",
   stopping: "Stopping",
@@ -972,7 +1002,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   attachFiles: "Attach files",
   recordVoice: "Record voice",
   stopRecording: "Stop recording",
-  transcribing: "Transcribing…",
+  transcribing: "Transcribing...",
   transcriptionFailed: "Transcription failed",
   recordingLimit: "Stopped at the {n}-minute limit — transcribing what was recorded.",
   placeShared: "The agent is told you are on {label}",
@@ -986,7 +1016,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   referenceData: "Data only",
   referenceRemove: "Stop asking about {title}",
 
-  toolRunning: "running…",
+  toolRunning: "running...",
   toolDeferred: "waiting for you",
   toolHeld: "waiting for the others",
   toolDone: "✓ done",
@@ -1015,7 +1045,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   toolGroupDeclined: "{count} declined",
   toolStepRepeat: "({n})",
 
-  subAgentWorking: "Working…",
+  subAgentWorking: "Working...",
   subAgentDelegatedTo: "Delegated to {agent}",
   subAgentFinished: "{agent} finished",
   subAgentCancelled: "{agent} was cancelled",
@@ -1066,8 +1096,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   deny: "Deny",
 
   askUserAction: "Question",
-  otherOption: "Other…",
-  answerPlaceholder: "Type your answer…",
+  otherOption: "Other...",
+  answerPlaceholder: "Type your answer...",
   submit: "Submit",
 
   chats: "Chats",
@@ -1130,6 +1160,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   skillMoveUnsaved: "Save your changes first. This applies to the skill as it is saved.",
   skillsUnavailable: "Skills could not be loaded.",
   skillSaveFailed: "The skill could not be saved.",
+  skillRefusedElsewhere: "/{name}: {reason}",
+  newSkillRefusedElsewhere: "New skill: {reason}",
 
   routines: "Routines",
   newRoutine: "New routine",
@@ -1140,6 +1172,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
     "A routine asks the agent the same thing on a schedule. Each run is a conversation of its own.",
   routinesUnavailable: "Routines could not be loaded.",
   routineSaveFailed: "The routine could not be saved.",
+  routineRefusedElsewhere: "{name}: {reason}",
   makeRoutine: "Make this a routine",
   routineName: "Name",
   routinePrompt: "Prompt",
@@ -1152,7 +1185,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   routineTimezone: "Timezone",
   routineTools: "Pre-approved tools",
   routineToolsHint: "A run uses these without asking. Every other tool still waits for you.",
-  routineNoTools: "This agent has no tools to pre-approve.",
+  routineToolsUnread: "This agent's tools could not be read, so none can be added here.",
   routineDestructive: "Destructive",
   routineGrantDestructive:
     "{name} is destructive: every run may use it without asking you. Grant it anyway?",
@@ -1188,7 +1221,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   routineDelete: "Delete",
   routineDeletePrompt: "Delete {name}?",
   routineDeleteKept: "The conversations it started are kept.",
-  routineDeleting: "Deleting…",
+  routineDeleting: "Deleting...",
   routineDeleteFailed: "The routine could not be deleted.",
   routineDeleted: "Deleted {name}",
   routineBadge: "Run by the routine {name}",

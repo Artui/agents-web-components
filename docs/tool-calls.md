@@ -460,7 +460,7 @@ speed; the spin respects `prefers-reduced-motion`).
 ## Delegated sub-agents
 
 A run that hands work to a sub-agent reads as a stall. The parent's
-`delegate_task` card sits at "running…" for the child's entire duration —
+`delegate_task` card sits at "running..." for the child's entire duration —
 however many tools the child calls, however long it takes — with nothing on
 screen to say anything is happening.
 

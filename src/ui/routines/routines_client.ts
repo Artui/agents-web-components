@@ -42,7 +42,8 @@ export interface RoutineDraft {
 /** The list answer: the caller's routines and the tools a routine may be granted. */
 export interface RoutineList {
   readonly routines: readonly Routine[];
-  readonly grantable: readonly GrantableTool[];
+  /** `null` when the answer had them in a form this cannot read, which is not the same as none. */
+  readonly grantable: readonly GrantableTool[] | null;
   /** Whether the server says it can delete a routine; an older server says nothing, read as no. */
   readonly canDelete: boolean;
 }
@@ -107,7 +108,7 @@ export class RoutinesClient {
       }
       return {
         routines: routines.map(parseRoutine).filter((routine) => routine !== null),
-        grantable: Array.isArray(grantable) ? parseTools(grantable) : [],
+        grantable: parseGrantable(grantable),
         canDelete: canDelete === true,
       };
     });
@@ -248,6 +249,15 @@ function isWritable(value: unknown): value is string | number {
 /** An ISO date the browser can read, else `null`: a date it cannot would throw when formatted. */
 function parseDate(raw: unknown): string | null {
   return typeof raw === "string" && Number.isFinite(Date.parse(raw)) ? raw : null;
+}
+
+/** Left out, there are none to grant. What is there and names no tool could not be read: `null`. */
+function parseGrantable(raw: unknown): readonly GrantableTool[] | null {
+  if (!Array.isArray(raw)) {
+    return raw === undefined ? [] : null;
+  }
+  const tools = parseTools(raw);
+  return raw.length > 0 && tools.length === 0 ? null : tools;
 }
 
 function parseTools(raw: readonly unknown[]): GrantableTool[] {

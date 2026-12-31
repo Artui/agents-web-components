@@ -8,6 +8,7 @@ import {
   INBOX_CHANGE_EVENT,
   INBOX_SELECT_EVENT,
 } from "../constants.js";
+import { earlyProperties } from "../core/early_properties.js";
 import { randomRunId } from "../core/random_run_id.js";
 import { RowTimes } from "../core/row_times.js";
 import { whenReady } from "../core/when_ready.js";
@@ -85,6 +86,8 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 export class AgUiInbox extends HTMLElement {
   static readonly observedAttributes: string[] = ["agents", "variant", "data-row-detail"];
 
+  /** What the page set before the class was defined. First, ahead of the defaults of the other fields. */
+  readonly #early = earlyProperties(this);
   /**
    * The host's words for the built-in rows' times, `null` (the default) for the
    * {@link strings}. Read at each write, so one set on drawn rows applies by the
@@ -170,6 +173,7 @@ export class AgUiInbox extends HTMLElement {
     root.addEventListener("focusout", this.#onFocusOut);
     root.append(this.#badge, this.#panel);
     this.#render();
+    this.#early.putBack();
   }
 
   /**
@@ -238,6 +242,7 @@ export class AgUiInbox extends HTMLElement {
   }
 
   connectedCallback(): void {
+    this.#early.handOver();
     this.#upgraded = true;
     this.#root = this.getRootNode();
     for (const type of LISTEN_TO) {
@@ -245,6 +250,10 @@ export class AgUiInbox extends HTMLElement {
     }
     this.#bind();
     this.#render();
+    // One opened off the page was measured with no box to measure.
+    if (this.#open) {
+      this.#place();
+    }
   }
 
   disconnectedCallback(): void {

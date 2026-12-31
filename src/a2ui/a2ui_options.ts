@@ -56,6 +56,8 @@ export interface A2uiStrings extends NoticeStrings {
   /** The save whose answer was lost was made, and the form was changed since. */
   readonly saveAlreadyMade: string;
   readonly saveFailed: string;
+  /** Under `pinOnSave`, a widget that was saved and not pinned. Token: `{title}`. */
+  readonly savePinFailed: string;
 }
 
 /** How `registerA2ui` is set up. */
@@ -77,6 +79,14 @@ export interface A2uiOptions {
    * loads what its own renderer loads.
    */
   readonly blockRemoteImages?: boolean;
+  /**
+   * Pin each widget a person saves, for that person, with the request its own Pin
+   * button makes. `ag-ui-widget-saved` fires first, then `ag-ui-widget-pinned` on the
+   * chat once the server kept the pin, which a pinned `<ag-ui-widgets>` list follows.
+   * A pin that fails leaves the widget saved, says so under the surface, and fires
+   * no second event.
+   */
+  readonly pinOnSave?: boolean;
   /**
    * Hears each A2UI `error` message a live surface raises, once per draw of
    * the surface: a redraw with new content reports again. Neither the A2UI

@@ -59,6 +59,13 @@ class DemoResponse extends Emitter {
         resolve({ status, headers });
         return this;
       };
+      // Hung up: with nothing sent, the page's fetch rejects as a network failure, and
+      // midway, reading the answer's body does.
+      this.destroy = () => {
+        resolve({ status: 0 });
+        if (!this.#closed) this.#controller.error(new TypeError("network error"));
+        this.close();
+      };
     });
   }
   write(data) {
@@ -91,6 +98,7 @@ async function respond(handler, request, url, res) {
   if (sent.length > 0) req.emit("data", sent);
   req.emit("end");
   const { status, headers } = await res.head;
+  if (status === 0) return Response.error();
   // The server's own "no such file". Just after a release the old worker still answers, and
   // the new pages ask for files published since it was built, so the network is asked too.
   if (status === 404 && headers["Content-Type"] === undefined && request.method === "GET") {

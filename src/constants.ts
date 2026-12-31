@@ -83,6 +83,14 @@ export const STATE_EVENT = "ag-ui-state";
 export const ATTACHMENT_EVENT = "ag-ui-attachments";
 
 /**
+ * An interaction's first run has started, on the server's word. `detail` is
+ * {@link RunStartedDetail}. Fires once per interaction, as {@link RUN_FINISHED_EVENT}
+ * does, before anything of the answer is drawn. Each is followed by exactly one
+ * finish with the same `threadId` and `runId`.
+ */
+export const RUN_STARTED_EVENT = "ag-ui-run-started";
+
+/**
  * An interaction has finished, whatever ended it. `detail` is
  * {@link RunFinishedDetail}, listing the tools that ran and which side ran them.
  *
@@ -931,6 +939,15 @@ export const AGENT_CHANGE_EVENT = "ag-ui-agent-change";
  */
 export const TABS_EVENT = "ag-ui-tabs";
 
+/**
+ * A chat could not read the capabilities document at `data-capabilities-url`, so it hides every
+ * optional surface. With `data-threads-url` it also sends nothing into a conversation that already
+ * exists, unless the server answered `404`, which says that there is no document. Fires once for each
+ * read that failed, a `404` and one that `retryCapabilities()` made included. `detail` is
+ * {@link CapabilitiesErrorDetail}.
+ */
+export const CAPABILITIES_ERROR_EVENT = "ag-ui-capabilities-error";
+
 /** The per-tab `sessionStorage` key base of a chat's open threads. */
 export const TABS_KEY: `${typeof STORAGE_ROOT}.open-threads` = `${STORAGE_ROOT}.open-threads`;
 
@@ -977,6 +994,12 @@ export const SKILLS_TAG = "ag-ui-skills";
 export const SKILL_DRAFT_EVENT = "ag-ui-skill-draft";
 
 /**
+ * A person's write in the stored-skill editor was kept by the server. Fired by
+ * `<ag-ui-skills>`, and by a chat for its own panel. `detail` is {@link SkillsChangeDetail}.
+ */
+export const SKILLS_CHANGE_EVENT = "ag-ui-skills-change";
+
+/**
  * A routine's last result was picked in `<ag-ui-routines>`, to open the thread
  * it ran in. `detail` is {@link EditorOpenThreadDetail}.
  *
@@ -986,6 +1009,12 @@ export const SKILL_DRAFT_EVENT = "ag-ui-skill-draft";
  * neither, the event is all.
  */
 export const ROUTINES_OPEN_THREAD_EVENT = "ag-ui-routines-open-thread";
+
+/**
+ * A person's write in the routines view was kept by the server. Fired by
+ * `<ag-ui-routines>`, and by a chat for its own panel. `detail` is {@link RoutinesChangeDetail}.
+ */
+export const ROUTINES_CHANGE_EVENT = "ag-ui-routines-change";
 
 /**
  * A chat with `data-editors="external"` was asked, from one of its own entry

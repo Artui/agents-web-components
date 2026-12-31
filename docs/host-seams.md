@@ -129,9 +129,43 @@ chat.navigate = (path) => router.push(path); // SPA: in-page, no reload
 
 Route map + `navigate()` and the reload model are the same feature seen from two ends.
 
+**`ag-ui-run-started`** *(event)*: an interaction's first run has started.
+`detail: { threadId, runId }` (typed `RunStartedDetail`), exported as `RUN_STARTED_EVENT`. It bubbles and
+is composed.
+
+```js
+chat.addEventListener("ag-ui-run-started", ({ detail }) => {
+  trace.open(detail.threadId, detail.runId); // your own code
+});
+```
+
+It fires on the server's `RUN_STARTED`, so `runId` is always known and always the server's, and it fires
+before anything of the answer is drawn. A send, a Retry, a Continue, a queued message and a run the chat
+joins all fire it. A request the server refused or never answered fires nothing here, though the
+interaction still ends with its `ag-ui-run-finished`. A send refused because another run holds the thread,
+whose run the chat then joins, is told by the joined run's id.
+
+It fires **once per interaction**, as `ag-ui-run-finished` does, and each start gets exactly one finish with
+the same `threadId` and `runId`:
+
+- The rounds a page tool or an approval answered in this chat adds are not announced, and `runId` stays the
+  first run's.
+- A run left and joined again, after a switch of thread and back, fires again under the same id, and that
+  start has its own finish.
+- An approval answered elsewhere takes the waiting run off the chat with no finish. The finish comes later,
+  with the same id: when the run that goes on ends, when the chat finds it over, or as `"stopped"` when the
+  person leaves the thread or sends something new first, or the chat leaves the page. A send that is refused,
+  or stopped before the server answers it, counts: the earlier run is told `"stopped"`, then the send's own
+  end, with no `runId`. So does one refused for another run whose join ends before that run starts. A run that
+  goes on is not announced again.
+- Where the chat has taken the waiting run up again, by joining it or by showing its next approval, leaving
+  the thread or the page still tells one finish, under its id.
+
+A run the chat only found over, below, has no start.
+
 **`ag-ui-run-finished`** *(event)* — an interaction has ended, and here is what ran in it.
-`detail: { threadId, tools: readonly ToolRun[], invalidated, outcome, error? }` (typed `RunFinishedDetail`),
-where each `ToolRun` is `{ name, side: "server" | "client" }` in settle order. `threadId` is the
+`detail: { threadId, runId?, tools: readonly ToolRun[], invalidated, outcome, error? }` (typed
+`RunFinishedDetail`), where each `ToolRun` is `{ name, side: "server" | "client" }` in settle order. `threadId` is the
 thread the run belonged to, which is not always the one on screen: a run that a new chat or a
 thread switch stopped still reports once its request closes. `outcome` is how the interaction
 ended: `"completed"`, `"stopped"` (Stop, a new chat or a thread switch cut it off, or the server
@@ -141,6 +175,12 @@ person is offered to go on; see
 [A run that meets the round limit](concepts.md#a-run-that-meets-the-round-limit)). Ignore an `outcome` you do not know: more may be added.
 A failed run also carries `error: { message, code?, status? }` (typed `RunErrorDetail`); see
 [A failed run](#a-failed-run).
+
+`runId` is the one `ag-ui-run-started` gave. It is absent when nothing started: the request was refused or
+stopped before the server answered it, or the chat only found the run over. Such a finish has no start. A
+send that waits on a conversation that could not be loaded posts nothing, and fires neither event. Nor does
+one in a conversation that already exists while the
+[capabilities document](agents.md#a-conversation-that-already-exists) is unread.
 
 **This is the seam for a host that renders data the agent can change.** A server-side tool writes
 without your page's knowledge: nothing else the element dispatches implies "something may have moved
@@ -227,10 +267,10 @@ A run a switch stopped reports `outcome: "stopped"` whichever thread is on scree
 so a listener that marks attention or counts completions tells a cancelled run's late event from a
 finished one by `outcome`, not by `threadId`.
 
-**Deferring a switch until the run is over** keys on `running` and `data-running`, never on this
-event: it fires for a stopped run too, late, and a stale one can arrive while the next run is live.
-`data-running` toggles only for the live run, and there is no running-change event, so watch the
-attribute:
+**Deferring a switch until the run is over** asks `running`, and takes `ag-ui-run-finished` only as the
+moment to ask. The event alone is not the answer: it fires for a stopped run too, late, a stale one can
+arrive while the next run is live, and a queued message's run starts right after the end. So wait a task,
+then ask the chat:
 
 ```js
 let queued = null;
@@ -241,7 +281,7 @@ const release = () => {
     void chat.switchThread(id);
   }
 };
-new MutationObserver(release).observe(chat, { attributes: true, attributeFilter: ["data-running"] });
+chat.addEventListener("ag-ui-run-finished", () => setTimeout(release));
 myBar.onPick = (id) => {
   if (chat.running) {
     queued = id;
@@ -250,6 +290,9 @@ myBar.onPick = (id) => {
   }
 };
 ```
+
+Whether the conversation is empty has no event: the element carries `data-empty` while it is, so chrome
+that needs to know styles on the attribute or watches it.
 
 `sharedState` above is the richer channel and this is not a replacement for it — but it is not a
 substitute the other way round either, because shared state requires the *agent* to emit
@@ -344,7 +387,7 @@ row under it.
 **`ag-ui-run-finished`** tells a host why. On a failed run its detail carries
 `error: { message, code?, status? }` (typed `RunErrorDetail`), with each key present only when the
 failure carried it: `code` is the `RUN_ERROR` event's code, the JSON `code` of a run `POST` the
-server refused, or `stalled` when the run's stream sent no event for `data-stall-seconds`, and `status` is that refused `POST`'s HTTP status. `message` is the failure's own
+server refused, `stalled` when the run's stream sent no event for `data-stall-seconds`, `unreachable` when a request got no answer from the server, or `disconnected` when the connection was lost, or the stream closed, before the run ended, and `status` is that refused `POST`'s HTTP status. `message` is the failure's own
 words, not the string the bubble shows. So a host can tell a refused sign-in from a timeout and
 show its own prompt:
 

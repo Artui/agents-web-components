@@ -2,7 +2,7 @@
  * A run that defers more than one call.
  *
  * Every earlier approval test gates exactly one call, and one card sitting under
- * one "running…" reads as the thing being asked about. Three of them do not:
+ * one "running..." reads as the thing being asked about. Three of them do not:
  * three copies of one question, asked one at a time, three cards below the calls
  * they gate — while all three of those calls claim to be running. The wire
  * answers each interrupt independently, so this is where the UI has to.
@@ -266,7 +266,7 @@ describe("a deferred call does not claim to be running", () => {
   });
 
   it("stays running for a frontend tool, which really is running", async () => {
-    // The narrow half of the finding: `ask_user` sits at "running…" while its
+    // The narrow half of the finding: `ask_user` sits at "running..." while its
     // card is open and that is correct — the browser is executing it, waiting on
     // a person. Only a *deferred* call claimed something false.
     const el = document.createElement(ELEMENT_TAG) as AgUiChat;

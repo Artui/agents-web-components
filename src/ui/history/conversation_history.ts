@@ -9,6 +9,7 @@ import {
   type ClientConversationStore,
   type ContinueRecord,
   type ForkRecord,
+  KEPT_UNDER,
   type NavigationCheckpoint,
   SessionStorageStore,
   type ThreadMeta,
@@ -39,6 +40,7 @@ import type { Transcript } from "../transcript/transcript.js";
 import type { UiStrings } from "../ui_strings.js";
 import type { CheckpointMenu, CheckpointVerb } from "./checkpoint_menu.js";
 import { keptContinue } from "./kept_continue.js";
+import { LoadFailure } from "./load_failure.js";
 import { postToFork } from "./post_to_fork.js";
 import { resumableRun } from "./resumable_run.js";
 import type { ThreadDrawer } from "./thread_drawer.js";
@@ -131,6 +133,23 @@ export interface ConversationHistoryHost {
   readonly redraw: (messages: readonly Message[]) => void;
   /** Whether the store in use reads its threads from the server `data-threads-url` names. */
   readonly readsServerThreads: () => boolean;
+  /**
+   * Whether the server may keep the conversations, but the chat has not learnt so: the capabilities
+   * document has not answered, could not be read, or names the threads and is not applied yet.
+   */
+  readonly threadsUnsure: () => boolean;
+  /**
+   * Wait for the capabilities document and take up what it says, which remounts the chat onto the
+   * server's threads when it names them. Resolves {@link threadsUnsure} as it then stands.
+   */
+  readonly readThreads: () => Promise<boolean>;
+  /**
+   * Run `restore`, and wait too for the one that took its place if the element was put back on the
+   * page meanwhile, as taking up a capabilities document does.
+   */
+  readonly throughRemounts: (restore: () => Promise<void>) => Promise<void>;
+  /** Ask for a capabilities document that could not be read again, while {@link threadsUnsure}. */
+  readonly askThreadsAgain: () => void;
   /** The conversation's own client, or `null` until one is built. */
   readonly client: () => AgUiClient | null;
   /** The conversation's own client, built on first use. */
@@ -199,6 +218,12 @@ export interface ConversationHistoryHost {
   readonly threadsListed: (threads: readonly ThreadMeta[]) => void;
   /** The status the thread list the element holds gives `threadId`, or `null`. */
   readonly listedStatus: (threadId: string) => ThreadStatus | null;
+  /** Say `message` to a screen reader, unless the chat is collapsed. */
+  readonly announce: (message: string) => void;
+  /** Clear what stands on screen of a conversation that did not load, now that it has. */
+  readonly clearUnloaded: () => void;
+  /** Such a conversation is drawn, by whichever restore loaded it: its title is known now. */
+  readonly nowLoaded: () => void;
   /** Offer Continue for a run an earlier page left, under the conversation just drawn. */
   readonly offerContinue: (ending: ContinueRecord["ending"]) => void;
   /** A thread was deleted, so whatever the element kept about it goes too. */
@@ -222,6 +247,8 @@ interface RunHold {
   readonly release: () => void;
   /** Whether nothing has let go of it, which for a hold no host's send waits on means no Stop. */
   readonly held: () => boolean;
+  /** Take it again, after a Stop let go of it. */
+  readonly retake: () => void;
 }
 
 /**
@@ -241,11 +268,11 @@ interface Fork extends Required<Pick<ClientSeed, "endpoint" | "earlier">> {
 
 /**
  * The conversation a restore set out to restore: which restore, by its
- * generation, and the store and thread it reads.
+ * generation, and the record and thread it reads.
  */
 interface RestoreClaim {
   readonly generation: number;
-  readonly store: ClientConversationStore;
+  readonly record: ClientConversationStore | string;
   readonly threadId: string;
 }
 
@@ -317,6 +344,12 @@ export class ConversationHistory {
   #fork: Fork | null = null;
   /** Set while {@link drawFork} lets go of its hold, which sends the turn it read for. */
   #forkRead = false;
+  /** What says that the conversation on screen could not be loaded, until it has; or `null`. */
+  #unloaded: LoadFailure | null = null;
+  /** Whether that restore had a run to resume, which leaving the thread then stops. */
+  #unresumed = false;
+  /** The hold of a restore that does not know yet whether the server keeps the conversation. */
+  #awaiting: RunHold | null = null;
   /** The thread switch under way and the promise that settles it, or `null`. */
   #switching: { readonly threadId: string; readonly done: Promise<void> } | null = null;
 
@@ -344,6 +377,40 @@ export class ConversationHistory {
     return this.#fork;
   }
 
+  /** Whether the conversation on screen could not be loaded, so that nothing may be sent into it. */
+  get unloaded(): boolean {
+    return this.#unloaded !== null;
+  }
+
+  /** Whether a keyboard's focus is on the button of the line that says so. */
+  get unloadedFocused(): boolean {
+    return this.#unloaded?.focused === true;
+  }
+
+  /** Whether the restore under way waits to learn if the server keeps the conversation. */
+  get awaitsThreads(): boolean {
+    return this.#awaiting !== null;
+  }
+
+  /** Hold the composer for that restore again: a Stop ends a send that waited, not the wait. */
+  holdAgain(): void {
+    this.#awaiting?.retake();
+  }
+
+  /** Load a conversation that could not be loaded again, and say so when it still cannot be. */
+  async loadAgain(): Promise<void> {
+    // A store that rejects has not loaded it either.
+    await this.rehydrate(null).catch(() => undefined);
+    this.sayUnloaded();
+  }
+
+  /** Say so to a screen reader, when it is so. */
+  sayUnloaded(): void {
+    if (this.#unloaded !== null) {
+      this.#host.announce(this.#unloaded.text);
+    }
+  }
+
   /** Point at the thread the store says is active. */
   adoptActiveThread(): void {
     this.#threadId = this.#host.conversationStore().threadId();
@@ -351,7 +418,16 @@ export class ConversationHistory {
 
   /** Make a freshly minted thread the active one. */
   startThread(): void {
+    this.#stopUnresumed();
     this.#threadId = mintThread(this.#host.conversationStore());
+  }
+
+  /** Leaving a thread stops the run a failed load left waiting to resume, as it stops any other. */
+  #stopUnresumed(): void {
+    if (this.#unresumed) {
+      this.#unresumed = false;
+      this.#host.conversationStore().saveCheckpoint(this.#threadId, null);
+    }
   }
 
   /**
@@ -371,6 +447,7 @@ export class ConversationHistory {
   /** Forget the messages the last restore seeded, with the rest of the run. */
   forgetRestored(): void {
     this.#forgetSeeded();
+    this.#awaiting = null;
     // A restore still loading or replaying must stop too, or New chat during a
     // slow load would draw the conversation being left into the new one and hand
     // it to the new chat's client as its history.
@@ -387,6 +464,11 @@ export class ConversationHistory {
   #forgetSeeded(): void {
     this.#restored = [];
     this.#fork = null;
+    if (this.#unloaded !== null) {
+      this.#unloaded = null;
+      // Which may say that this conversation could not be loaded.
+      this.#host.hint.hidden = true;
+    }
     // The element clears the conversation through here, so a continuation
     // still saving afterwards learns the conversation is no longer this one.
     this.#cleared += 1;
@@ -477,11 +559,12 @@ export class ConversationHistory {
   async #switchTo(threadId: string, previous: string): Promise<void> {
     this.#host.cancelRun();
     this.#host.resetState();
+    this.#stopUnresumed();
     this.#host.conversationStore().setActiveThread(threadId);
     this.#threadId = threadId;
     this.#host.setRunning(false);
     try {
-      await this.rehydrate("switch");
+      await this.#host.throughRemounts(() => this.rehydrate("switch"));
     } catch (error) {
       // Only while this switch is still the one on screen: a newer switch, a
       // new chat or a delete has moved the thread on, and undoing that would
@@ -749,6 +832,10 @@ export class ConversationHistory {
       this.#refuse(
         this.#loading === null ? strings.continueWhileRunning : strings.continueWhileLoading,
       );
+      return true;
+    }
+    if (this.unloaded) {
+      this.#refuse(this.#host.strings().conversationNotLoaded);
       return true;
     }
     if (this.#host.input.value.trim() === "") {
@@ -1088,6 +1175,16 @@ export class ConversationHistory {
    * parked on are then left open, neither answered nor offered, until a later restore learns
    * more. A turn sent meanwhile moves the conversation on, so the client answers them as not
    * finished in that request.
+   *
+   * **A load that failed ends the restore there.** What came, if anything, is an older copy: it is
+   * drawn with {@link LoadFailure} under it, no run is resumed or joined, and {@link unloaded} keeps
+   * everything from being sent until a later restore has loaded the thread. One asked for from that
+   * line leaves the screen as it is until then, and the checkpoint stays for it.
+   *
+   * **A conversation the server may keep is not loaded until the chat knows.** With a capabilities
+   * document still unread, the copy drawn is this tab's. The restore then goes on, holding the
+   * composer, until the document has answered: a remount restores the server's copy in its place,
+   * a server without threads leaves this one, and a failed read is a failed load.
    */
   async rehydrate(reason: ThreadDetail["reason"] | null, inPlace?: InPlaceRestore): Promise<void> {
     // Claimed before awaiting, and checked by `#restoring` wherever the restore
@@ -1109,14 +1206,14 @@ export class ConversationHistory {
     // thread can be a new chat's, and the store scoped to the next principal.
     const threadId = this.#threadId;
     const store = this.#host.conversationStore();
-    // Claimed with the generation, store and thread just taken, whether or not
+    // Claimed with the generation, record and thread just taken, whether or not
     // there is a checkpoint: a restore of the same conversation that finds none
     // has found it resumed or forgotten already, so an older one has nothing
     // left there to forget. Claiming only with a checkpoint would differ only
     // where one was written after this restore started, which an older restore
     // should not wipe either, so no test tells the two apart. See
     // `#claimedByCurrent`.
-    this.#claim = { generation, store, threadId };
+    this.#claim = { generation, record: recordOf(store), threadId };
     const checkpoint = store.loadCheckpoint(threadId);
     const kept = this.#tabStore()?.loadFork(threadId) ?? null;
     const seedFork = (): void => {
@@ -1147,6 +1244,8 @@ export class ConversationHistory {
     // the chat free to start this one. Every other restore but the first follows
     // a clear, and `forgetRestored` settled and forgot the wait then.
     this.#endWait();
+    // Every other restore follows a clear, which forgets this.
+    const retried = inPlace === undefined && this.unloaded;
     const restored =
       checkpoint === null
         ? new Promise<void>((resolve) => {
@@ -1155,6 +1254,11 @@ export class ConversationHistory {
         : null;
     const waiting = this.#loading;
     const hold = this.#host.holdRun(restored);
+    // Not one nothing was sent in, which the server cannot hold more of, nor a restore in place,
+    // whose conversation this page has followed.
+    const unsure =
+      inPlace === undefined && store.isUnsent?.(threadId) !== true && this.#host.threadsUnsure();
+    this.#awaiting = unsure ? hold : null;
     try {
       // Held while the store answers. A remote store answers after first paint,
       // and a conversation it is still fetching is more likely to have messages
@@ -1167,12 +1271,14 @@ export class ConversationHistory {
         this.#host.element.setAttribute("data-restoring", "");
       }
       let messages: readonly Message[] | null;
+      let failed: boolean;
       try {
         messages = await (inPlace === undefined
           ? store.loadMessages(threadId)
           : this.#loadAnew(store, threadId));
+        failed = store.loadFailed?.(threadId) === true;
       } finally {
-        if (generation === this.#generation) {
+        if (generation === this.#generation && this.#awaiting === null) {
           this.#host.element.removeAttribute("data-restoring");
         }
       }
@@ -1194,10 +1300,12 @@ export class ConversationHistory {
       }
       const approvals = answered ?? NO_APPROVALS;
       const unknown = answered === null && this.#host.approvalsUnknown(threadId);
+      const unloaded = this.#unloaded;
+      const leftFocus = unloaded?.focused === true;
       let drawn: (() => void) | null = null;
       let called: readonly string[] = [];
       if (inPlace !== undefined) {
-        if (unknown) {
+        if (unknown || failed) {
           inPlace.failed();
           return;
         }
@@ -1210,6 +1318,26 @@ export class ConversationHistory {
         }
         this.#forgetSeeded();
         seedFork();
+      }
+      if (retried && !failed) {
+        // With the line still on screen; at once where nothing is in doubt.
+        failed = await this.#unread(generation);
+        if (!this.#restoring(generation)) {
+          this.#forgetStopped(store, threadId, checkpoint);
+          return;
+        }
+      }
+      this.#unresumed = failed && checkpoint !== null;
+      if (retried) {
+        if (failed) {
+          return;
+        }
+        this.#host.clearUnloaded();
+        this.#forgetSeeded();
+        seedFork();
+      }
+      if (leftFocus) {
+        this.#host.input.focus();
       }
       this.#restoreFork(threadId, messages ?? []);
       // Before any message is drawn, so a stored load of an offered guide reads as one.
@@ -1230,7 +1358,7 @@ export class ConversationHistory {
             metadata: { outcome: TOOL_OUTCOME.INTERRUPTED },
           }),
           new Set(
-            unknown
+            unknown || failed
               ? lastTurnCalls(messages)
               : checkpoint === null
                 ? approvals.map(({ toolCallId }) => toolCallId as string)
@@ -1262,9 +1390,24 @@ export class ConversationHistory {
         this.#forgetStopped(store, threadId, checkpoint);
         return;
       }
+      let told = reason === null;
+      if (this.#awaiting === hold && !failed) {
+        // Drawn, so said now: the server's copy, if one replaces it, is said as it is drawn. Only
+        // Try again gives no reason, and it has waited for the document above.
+        this.#host.threadChanged(threadId, reason as ThreadDetail["reason"]);
+        told = true;
+        failed = await this.#unread(generation);
+        if (!this.#restoring(generation)) {
+          this.#forgetStopped(store, threadId, checkpoint);
+          return;
+        }
+      }
       // A thread whose run is still going ends on its turn because the answer
       // is still coming, which the reattach below is about to show.
-      if (checkpoint === null && !running) {
+      if (failed) {
+        this.#unresumed = checkpoint !== null;
+        this.#drawUnloaded();
+      } else if (checkpoint === null && !running) {
         this.#noticeIfRunUnfinished(threadId, messages);
         if (left !== null && !unknown && approvals.length === 0 && !this.#goesOn(threadId)) {
           this.#host.offerContinue(left.ending);
@@ -1274,10 +1417,16 @@ export class ConversationHistory {
       // still current: one that was stopped returned above, so two quick
       // switches report the second alone. Before a resume, because the resume
       // is a run, and waiting for it reported the change a whole answer late.
-      if (reason !== null) {
+      if (reason !== null && !told) {
         this.#host.threadChanged(threadId, reason);
       }
       inPlace?.drew(called);
+      if (failed) {
+        return;
+      }
+      if (unloaded !== null) {
+        this.#host.nowLoaded();
+      }
       if (checkpoint !== null) {
         // A listener is host code, and can stop the restore as a replayed
         // renderer can. Resuming then answered the call into the conversation
@@ -1317,11 +1466,48 @@ export class ConversationHistory {
       // which "drops the waiting send on a drawer switch, and a send then
       // carries the picked thread" in `ag_ui_chat_send_during_restore.test.ts`
       // holds.
+      if (this.#awaiting === hold) {
+        this.#knowsThreads();
+      }
       hold.release();
       if (this.#loading === waiting) {
         this.#endWait();
       }
     }
+  }
+
+  /** Wait until the chat knows whether the server keeps the conversation: `true` if it cannot learn. */
+  async #unread(generation: number): Promise<boolean> {
+    const unread = await this.#host.readThreads();
+    if (this.#restoring(generation)) {
+      this.#knowsThreads();
+    }
+    return unread;
+  }
+
+  #knowsThreads(): void {
+    this.#awaiting = null;
+    this.#host.element.removeAttribute("data-restoring");
+  }
+
+  /** Say under what is drawn that the conversation could not be loaded, and offer to load it again. */
+  #drawUnloaded(): void {
+    const { conversationUnavailable, conversationOutdated, conversationTryAgain } =
+      this.#host.strings();
+    const failure = new LoadFailure(
+      this.#host.transcript.isEmpty() ? conversationUnavailable : conversationOutdated,
+      conversationTryAgain,
+      () => {
+        // First: it says where the conversation is to be loaded from.
+        this.#host.askThreadsAgain();
+        return this.loadAgain();
+      },
+    );
+    this.#unloaded = failure;
+    // Asking an earlier turn again would send it without the later ones.
+    this.#host.actions.withdrawRetry();
+    this.#host.transcript.appendBlock(failure.element);
+    this.sayUnloaded();
   }
 
   /**
@@ -1402,15 +1588,17 @@ export class ConversationHistory {
    * has in two cases. It is this restore, when only the element left the page,
    * which moves no generation: a move or a framework re-render is not a
    * farewell, and the restore connecting starts has to find the checkpoint to
-   * resume from. Or it is a newer restore of the same thread in the same store
-   * -- `reload()`, switching away and back, or the element connecting again --
-   * which read the checkpoint as it started, or found it gone, and answers for
-   * it from then on: its resume clears it, and when it is stopped in turn this
-   * same rule decides.
+   * resume from. Or it is a newer restore of the same thread in the same record
+   * -- `reload()`, switching away and back, the element connecting again, or
+   * the remount onto what a capabilities document names -- which read the
+   * checkpoint as it started, or found it gone, and answers for it from then
+   * on: its resume clears it, and when it is stopped in turn this same rule
+   * decides.
    *
    * A newer restore's case does not forget it: if the element leaves the page
-   * while the newer one loads, that one stands down keeping the checkpoint for
-   * the reconnect, and a store that no longer held it would leave no run to resume.
+   * while the newer one loads, or that load fails, that one stands down keeping
+   * the checkpoint for the next, and a store that no longer held it would leave
+   * no run to resume.
    *
    * Written to the store and the thread it was read from. After a handover
    * that is the previous principal's: the built-in store's clear is a removal
@@ -1439,28 +1627,20 @@ export class ConversationHistory {
 
   /**
    * Whether the restore now current claimed the conversation a stopped restore
-   * read its checkpoint from: the same thread, in the same store.
+   * read its checkpoint from: the same thread, in the same record.
    *
    * A claim from an earlier generation speaks for nobody: the conversation was
    * cleared after it was made, so whatever it would have resumed was stopped,
    * and that holds of a stopped restore's own claim as much as of any other.
-   * The store is compared as an object, because a store the host assigned
-   * since is a different record of the conversation, and the one the
-   * checkpoint was read from still has to forget it.
-   *
-   * As an object, a store the element builds for itself -- the built-in one
-   * under a namespace, and the remote one `data-threads-url` wraps around it
-   * -- is a different one after a reconnect, which builds it afresh over the
-   * same storage, so a restore from before the reconnect forgets the
-   * checkpoint there once it answers. The reconnect's own restore read it as
-   * it started and resumes from that copy, as a newer restore always did here;
-   * what that copy cannot survive is the element leaving again before the
-   * load answers.
+   * The record is what {@link recordOf} answers rather than the store, because
+   * connecting builds the element's own stores afresh over the same storage. A
+   * store the host assigned since is a different record of the conversation, and
+   * the one the checkpoint was read from still has to forget it.
    *
    * One `&&` of three, so coverage cannot tell whether any is held. Dropping
    * the generation fails "forgets the checkpoint when New chat stops the
    * resume, so the call ends as not finished", where the claim is the stopped
-   * restore's own; dropping the store fails "still refuses a send for the newer
+   * restore's own; dropping the record fails "still refuses a send for the newer
    * restore once the older has stood down", whose host replaces the store
    * between the two; dropping the thread fails "forgets the checkpoint of a
    * thread switched away from, though the next has one of its own".
@@ -1468,7 +1648,9 @@ export class ConversationHistory {
   #claimedByCurrent(store: ClientConversationStore, threadId: string): boolean {
     const claim = this.#claim;
     return (
-      claim?.generation === this.#generation && claim.store === store && claim.threadId === threadId
+      claim?.generation === this.#generation &&
+      claim.record === recordOf(store) &&
+      claim.threadId === threadId
     );
   }
 
@@ -1788,6 +1970,15 @@ function isRestoredToolCall(value: unknown): value is RestoredToolCall {
   }
   const call = value as { id?: unknown; function?: { name?: unknown } };
   return typeof call.id === "string" && typeof call.function?.name === "string";
+}
+
+/**
+ * What `store` keeps its checkpoints in, to tell whether two stores are one record: the storage keys
+ * of the built-in one, any other itself, and under the server's threads the one they wrap.
+ */
+function recordOf(store: ClientConversationStore): ClientConversationStore | string {
+  const local = store instanceof RemoteConversationStore ? store.local : store;
+  return local instanceof SessionStorageStore ? local[KEPT_UNDER] : local;
 }
 
 const NO_APPROVALS: readonly Interrupt[] = [];

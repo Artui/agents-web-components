@@ -28,7 +28,8 @@ interface RefusedField {
 }
 
 /**
- * Build the routine form over `draft`, offering `tools` to pre-approve.
+ * Build the routine form over `draft`, offering `tools` to pre-approve. With none the form
+ * has no box for them, unless they could not be read (`toolsUnread`): the box then says so.
  *
  * A destructive tool is granted only through an inline confirmation naming it
  * destructive; one already in `draft.confirmDestructive` (held by the routine)
@@ -47,6 +48,7 @@ export function buildRoutineForm(
   strings: RoutinesStrings,
   onSubmit: () => void,
   host: HTMLElement | null = null,
+  toolsUnread = false,
 ): RoutineForm {
   const form = partElement("form", "skill-form routine-form", "routine-form");
   form.noValidate = true;
@@ -207,20 +209,19 @@ export function buildRoutineForm(
     });
   }
 
-  const grant = partElement("fieldset", "skill-field routine-tools", "routine-tools");
-  const grantLegend = fieldLabel("legend", strings.routineTools);
-  const grantHint = hintLine(
-    tools.length === 0 ? strings.routineNoTools : strings.routineToolsHint,
-  );
-  grant.append(grantLegend, grantHint);
   const granted = new Set(draft.preapprovedTools);
   const confirmed = new Set(draft.confirmDestructive);
-  for (const tool of tools) {
-    grant.append(toolRow(tool, granted, confirmed, strings));
+  const grants: HTMLElement[] = [];
+  if (tools.length > 0 || toolsUnread) {
+    const grant = partElement("fieldset", "skill-field routine-tools", "routine-tools");
+    grant.append(
+      fieldLabel("legend", strings.routineTools),
+      hintLine(toolsUnread ? strings.routineToolsUnread : strings.routineToolsHint),
+      ...tools.map((tool) => toolRow(tool, granted, confirmed, strings)),
+      errorLine("preapprovedTools", () => grant.querySelector<HTMLElement>("input[type=checkbox]")),
+    );
+    grants.push(grant);
   }
-  grant.append(
-    errorLine("preapprovedTools", () => grant.querySelector<HTMLElement>("input[type=checkbox]")),
-  );
   // The controls a refusal marks; a day or a tool is one of several, so none of them is.
   const marked: readonly HTMLElement[] = [name, prompt, every, zone.input];
 
@@ -229,7 +230,7 @@ export function buildRoutineForm(
     field("name", strings.routineName, name),
     field("prompt", strings.routinePrompt, prompt, strings.routinePromptHint),
     when,
-    grant,
+    ...grants,
   );
 
   return {

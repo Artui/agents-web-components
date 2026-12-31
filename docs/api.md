@@ -26,6 +26,11 @@ paths.
 | `UnreadDetail` | type | `detail` shape of the `ag-ui-unread` event (`{ unread, threadIds }`). |
 | `ThreadsChangeDetail` | type | `detail` shape of the `ag-ui-threads-change` event (`{ threads }`). |
 | `OpenEditorDetail` | type | `detail` shape of the `ag-ui-open-editor` event (`{ editor, fromConversation, connectorId? }`). |
+| `CapabilitiesErrorDetail` | type | `detail` shape of the `ag-ui-capabilities-error` event (`{ url, status }`). |
+| `RoutinesChangeDetail` | type | `detail` shape of the `ag-ui-routines-change` event (`{ id, change }`). |
+| `RoutinesChange` | type | What was done to a routine: `created`, `edited`, `paused`, `resumed` or `deleted`. |
+| `SkillsChangeDetail` | type | `detail` shape of the `ag-ui-skills-change` event (`{ id, change }`). |
+| `SkillsChange` | type | What was done to a stored skill: `created`, `edited`, `enabled`, `disabled`, `shared` or `unshared`. |
 | `AgUiAgents` | class | The headless `<ag-ui-agents>` provider: the agents directory, the inbox, and the chat it mounts on an entry. See [Several agents under one provider](agents.md#several-agents-under-one-provider). |
 | `defineAgents()` | function | Register `<ag-ui-agents>`; a no-op if it is already registered, and throws if another class holds the tag. |
 | `AgentEntry` | type | One directory entry: `id`, `name`, `description`, `endpoint` and one URL per route, `null` where the mount serves none (`routines_url`, `capabilities_url`, `connectors_url`, `widgets_url` and `mentions_url` may be absent from an older server), and `capabilities`, optional: what the mount declares of AG-UI's `AgentCapabilities`. |
@@ -48,13 +53,13 @@ paths.
 | --- | --- | --- |
 | `AgUiClient` | class | Orchestration layer over an AG-UI `AbstractAgent`. |
 | `AgUiRunRequest` | type | What `run` takes, on the element and on `AgUiClient` (`{ forwardedProps, runId?, message? }`). |
-| `AgUiClientConfig` / `AgUiClientHandlers` / `AgUiRunInputs` | type | Client config, lifecycle handlers, per-run input providers. |
+| `AgUiClientConfig` / `AgUiClientHandlers` / `AgUiRunInputs` | type | Client config, lifecycle handlers, per-run input providers. The optional `AgUiClientHandlers.onRunStarted(runId)` hears each round's `RUN_STARTED`. The optional `onTakesUp()` says, before any request, that the interaction takes up a run that had started before it. It is called `onTakesUp(holder)` when a refused start is answered by joining the run that holds the thread, `holder` being that run's id. |
 | `AgUiToolCall` / `ToolExecution` / `ExecuteTool` | type | Tool-call shape, execution result, executor signature. |
 | `AgUiMessageIds` | type | Which message `AgUiClientHandlers.onTextEnd` completed: its `messageId`, and the `runId` its `RUN_STARTED` named. |
 | `ToolOutcome` | type | The `TOOL_OUTCOME` values as a union. |
 | `toolStatusFromOutcome` | function | Map a wire outcome to the card status it settles into; anything absent or unrecognised is a success. |
 | `ConnectionLostError` | class | Raised (→ `onError`) when a run's stream closes with no terminal AG-UI event. |
-| `RunErrorInfo` | type | The second argument `AgUiClientHandlers.onError` gets for a `RUN_ERROR`, or for a non-2xx run POST whose JSON body carries a string `code`: that `code`. For such a body, the message is the body's `error` when it is a string. |
+| `RunErrorInfo` | type | The second argument `AgUiClientHandlers.onError` gets for a `RUN_ERROR`, or for a non-2xx run POST whose JSON body carries a string `code`: that `code`. For such a body, the message is the body's `error` when it is a string. A stream closed without ending the run gives `code: "disconnected"` with `worded: true`: the message is already the chat's own words. |
 | `createHttpAgent(options)` | function | Default agent factory (wraps `HttpAgent`). |
 | `AgentFactory` / `HttpAgentOptions` | type | Factory signature and its options. |
 | `ResolveInterrupts` | type | Resolver for server-side-tool approval interrupts (one decision per interrupt). |
@@ -109,7 +114,8 @@ paths.
 | `Skill` | type | A launchable prompt (chip / `/`-command). |
 | `EditorSkill` | type | A stored skill as the skill editor endpoint serves it. |
 | `EditorSkillDraft` | type | What the skill editor sends to create or replace one. |
-| `RunFinishedDetail` / `ToolRun` | type | `ag-ui-run-finished` detail: the tools an interaction ran, which side ran them, and how it ended. |
+| `RunStartedDetail` | type | `ag-ui-run-started` detail: the thread, and the `runId` the server gave the interaction's first run. |
+| `RunFinishedDetail` / `ToolRun` | type | `ag-ui-run-finished` detail: the tools an interaction ran, which side ran them, how it ended, and the `runId` of its start, absent when it had none. |
 | `MissedCallsDetail` | type | `ag-ui-missed-calls` detail: the thread, and the calls that ran on it that no `ag-ui-run-finished` lists, or that one listed before they had run. |
 | `RunErrorDetail` | type | Why a run failed: `{ message, code?, status? }`, the `error` of a failed run-finished detail and what `formatRunError` is handed. |
 | `CustomAgentDetail` | type | `ag-ui-custom` detail: an AG-UI `CUSTOM` event's `name` and `value`, verbatim. |
@@ -244,9 +250,12 @@ paths.
 | `OPEN_EDITOR_EVENT` | The open-an-editor CustomEvent name (`ag-ui-open-editor`), fired cancelable under `data-editors="external"`; see [The editors on a page of their own](editors.md#the-editors-on-a-page-of-their-own). Importable from the root and from `./chat`, `./skills`, `./routines` and `./connectors`, with its `OpenEditorDetail` type. |
 | `SKILL_DRAFT_EVENT` | The draft-a-skill CustomEvent name (`ag-ui-skill-draft`), fired cancelable by `<ag-ui-skills>`; importable from `./skills`. See [The skills element](editors.md#the-skills-element). |
 | `ROUTINES_OPEN_THREAD_EVENT` | The open-a-routine's-thread CustomEvent name (`ag-ui-routines-open-thread`), fired cancelable by `<ag-ui-routines>` for a last result; importable from `./routines`. See [The routines element](editors.md#the-routines-element). |
+| `ROUTINES_CHANGE_EVENT` | The kept-routine-write CustomEvent name (`ag-ui-routines-change`), fired by `<ag-ui-routines>`, and by a chat for its own panel; importable from `./routines`. See [Keeping a list fresh](editors.md#keeping-a-list-fresh). |
+| `SKILLS_CHANGE_EVENT` | The kept-skill-write CustomEvent name (`ag-ui-skills-change`), fired by `<ag-ui-skills>`, and by a chat for its own panel; importable from `./skills`. See [Keeping a list fresh](editors.md#keeping-a-list-fresh). |
 | `WIDGET_SAVED_EVENT` | The widget-saved CustomEvent name (`ag-ui-widget-saved`), fired on the chat when a surface is saved as a widget, with `WidgetSavedDetail`; importable from `./a2ui`, which fires it, and from `./widget`. See [A2UI surfaces](server-pushed-ui.md#a2ui-surfaces). |
 | `OPEN_THREAD_EVENT` | The open-another-thread CustomEvent name (`ag-ui-open-thread`), fired cancelable by a child-session link or a parent breadcrumb; see [Child sessions](tool-calls.md#child-sessions). |
 | `THREAD_TITLE_EVENT` | The thread-title CustomEvent name (`ag-ui-thread-title`). |
+| `CAPABILITIES_ERROR_EVENT` | The unread-capabilities CustomEvent name (`ag-ui-capabilities-error`), fired by a chat for each read of its capabilities document that failed; see [When the document could not be read](agents.md#when-the-document-could-not-be-read). |
 | `TABS_EVENT` | The tabs CustomEvent name (`ag-ui-tabs`); see [Open threads (tabs)](header-and-panel.md#open-threads-tabs). |
 | `THREADS_CHANGE_EVENT` | The thread-list CustomEvent name (`ag-ui-threads-change`), fired by a chat watching its list under `data-thread-status`. |
 | `AGENTS_TAG` | The provider's tag name (`ag-ui-agents`). |
@@ -261,6 +270,7 @@ paths.
 | `DOCK_WIDTH_EVENT` | The docked panel's width CustomEvent name (`ag-ui-dock-width`). |
 | `UNREAD_EVENT` | The unread-count CustomEvent name (`ag-ui-unread`). |
 | `THEME_EVENT` | The theme-change CustomEvent name (`ag-ui-theme`), `detail` `{ scheme }`. |
+| `RUN_STARTED_EVENT` | The interaction-started CustomEvent name (`ag-ui-run-started`), with `RunStartedDetail`; see [Host seams](host-seams.md#host-seams-the-spa-story). |
 | `RUN_FINISHED_EVENT` | The interaction-finished CustomEvent name (`ag-ui-run-finished`). |
 | `MISSED_CALLS_EVENT` | The CustomEvent name for calls that no interaction-finished event lists as run (`ag-ui-missed-calls`); see [Host seams](host-seams.md#host-seams-the-spa-story). |
 | `CUSTOM_AGENT_EVENT` | The agent-`CUSTOM` CustomEvent name (`ag-ui-custom`). |

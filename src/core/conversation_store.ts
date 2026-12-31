@@ -185,6 +185,9 @@ export interface ClientConversationStore {
    * as "this id is new", and only the store that minted the id can make the
    * second one. A thread picked from the drawer was never minted here, so it is
    * still fetched.
+   *
+   * Asked too while the capabilities document is unread: a thread that is not known to be new is
+   * held until it is, since the server may hold more of it.
    */
   isUnsent?(threadId: string): boolean;
   /**
@@ -233,7 +236,24 @@ export interface ClientConversationStore {
    * any, so a stored `load_capability` call for one reads as reading that guide.
    */
   guidesOffered?(threadId: string): readonly string[] | null;
+  /**
+   * Whether the last {@link loadMessages} of `threadId` could not read the conversation, so that
+   * what it returned is `null` or an older copy. The element then says so with a button that loads
+   * it again, and sends nothing into the thread until a load answers `false`: a run posts the whole
+   * conversation, and the server would store it without the turns that did not load.
+   *
+   * Optional: asked as each load resolves. A store without it is taken at its word, and one whose
+   * load rejects is treated as it was before this existed. Answer `false` for a thread that is
+   * empty, or that the server does not know.
+   */
+  loadFailed?(threadId: string): boolean;
 }
+
+/**
+ * What a {@link SessionStorageStore} keeps its keys under: two with the same are one record. A symbol
+ * no entry exports, so that it is no part of what a host may call.
+ */
+export const KEPT_UNDER: unique symbol = Symbol("ag-ui-chat storage root");
 
 const THREAD_SUFFIX = "thread";
 const THREADS_SUFFIX = "threads";
@@ -278,6 +298,10 @@ export class SessionStorageStore implements ClientConversationStore {
 
   constructor(namespace = "") {
     this.#root = rootFor(namespace);
+  }
+
+  get [KEPT_UNDER](): string {
+    return this.#root;
   }
 
   /**

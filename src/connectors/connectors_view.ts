@@ -1,6 +1,8 @@
 import { CONNECTOR_AUTHORIZED_MESSAGE, ICON_PLUS } from "../constants.js";
+import { ListReads } from "../core/list_reads.js";
 import { spinner } from "../ui/busy/spinner.js";
 import { headerButton } from "../ui/shell/header_button.js";
+import type { PanelScreen } from "../ui/shell/panel_view.js";
 import { footerEnd } from "../ui/skill_editor/footer_end.js";
 import type {
   AlwaysAllowOutcome,
@@ -51,6 +53,12 @@ interface Waiting {
 /** The two ways an editor's screen ends a connection. */
 type Ending = "sign-out" | "remove";
 
+/** What an accepted write changed of a connector, as far as its answer or the request says. */
+type Written = Partial<ConnectorEntry>;
+
+/** What the list still owes the screen it is coming to. */
+type Arriving = { announce: string; readonly id?: string | undefined };
+
 /** One of them: its button, the question it asks first where it asks, and the buttons that ask or send. */
 interface EndControls {
   readonly button: HTMLButtonElement;
@@ -75,8 +83,9 @@ interface Choice {
  * by `<ag-ui-connectors>` on a page of its own, into the {@link PanelView}
  * each hands it.
  *
- * Every answer is for the screen that asked: moving to another screen drops
- * what is still in flight, and leaving the waiting screen stops listening.
+ * A read's answer is for the screen that asked: moving to another screen drops
+ * it, and leaving the waiting screen stops listening. A write's answer is kept:
+ * once its screen is left, the status line says it, and no screen is replaced.
  */
 export class ConnectorsView {
   readonly #host: ConnectorsViewHost;
@@ -87,8 +96,22 @@ export class ConnectorsView {
   readonly #tests = new Map<string, ConnectorTest>();
   /** The last test asked of each connector: an older one, or one forgotten since, is not kept. */
   readonly #testing = new Map<string, symbol>();
-  readonly #rows = new Map<string, HTMLElement>();
+  /** The rows drawn last, each with the entry it was drawn from. */
+  readonly #rows = new Map<
+    string,
+    { readonly entry: ListedConnector; readonly row: HTMLElement }
+  >();
+  readonly #reads = new ListReads<Answer<readonly ListedConnector[]>>(
+    () => this.#api.available(),
+    (answer) => this.#take(answer),
+  );
+  /** What the list is to do as the screen the view comes to, until it is drawn. */
+  #arriving: Arriving | null = null;
+  /** The connectors this list asked a test of, so that a newer drawing of it asks no second one. */
+  readonly #asked = new Set<string>();
   #waiting: Waiting | null = null;
+  /** The add form's popup, opened blank inside the click, until a Connect takes it over. */
+  #blank: Window | null = null;
   /** The waiting screen's alert line, which a blocked popup or a failed callback fills. */
   #line: HTMLElement | null = null;
   /** The approval cards' Always allow writes, one after another: each reads the entry the last wrote. */
@@ -144,7 +167,7 @@ export class ConnectorsView {
     this.#writes = outcome.catch(() => undefined);
     return outcome.then((done) => {
       if (done.kind === "saved") {
-        this.refresh();
+        void this.refresh();
       }
       return done;
     });
@@ -169,11 +192,12 @@ export class ConnectorsView {
     }
   }
 
-  /** A run saved or removed a connector: an open list loads again. */
-  refresh(): void {
-    if (this.#screen === "list") {
-      this.#showList();
-    }
+  /**
+   * Read the list again and draw it in place. A read that fails leaves the list on screen as it
+   * is. Another screen stays, and settles at once: the way back from it reads the list anyway.
+   */
+  refresh(): Promise<void> {
+    return this.#screen === "list" ? this.#reads.read() : Promise.resolve();
   }
 
   get #strings(): ConnectorsStrings {
@@ -186,11 +210,16 @@ export class ConnectorsView {
 
   #enter(screen: Screen | null): void {
     this.#generation += 1;
+    this.#reads.drop();
+    this.#arriving = null;
+    this.#asked.clear();
     this.#screen = screen;
     this.#shown = null;
     this.#endControls.clear();
     this.#asking = null;
     this.#held = null;
+    this.#blank?.close();
+    this.#blank = null;
     if (this.#waiting !== null) {
       window.removeEventListener("message", this.#onMessage);
       this.#waiting.channel?.close();
@@ -209,9 +238,74 @@ export class ConnectorsView {
     });
   }
 
-  /** What a refusal says: the server's message, else the panel's own. */
-  #refused(answer: Refusal): string {
-    return answer.error ?? this.#strings.connectorSaveFailed;
+  /**
+   * Draw what an accepted write changed, `written`, on its row: the list may not be read. Then hand
+   * the answer to the screen that sent it, the one of `generation`. Once that is left,
+   * the list is read again where it shows and says `done`, or the status line says the refusal,
+   * naming the connector unless its row is back on screen. `left` then sends what an accepted write
+   * still needs. An answer for a view since closed or opened anew is dropped.
+   */
+  #answered<T>(
+    { id, name }: { readonly id: string; readonly name: string },
+    answer: Promise<Answer<T>>,
+    written: (value: T) => Written,
+    here: (answer: Answer<T>) => void,
+    done: string,
+    generation = this.#generation,
+    left?: (value: T) => void,
+  ): void {
+    const client = this.#client;
+    const fromRow = generation === this.#generation && this.#screen === "list";
+    void answer.then((result) => {
+      const stayed = generation === this.#generation;
+      if (!stayed) {
+        if (client !== this.#client) {
+          return;
+        }
+        // Its test is from before the write.
+        this.#forget(id);
+      }
+      if (result.ok) {
+        this.#redrawRow(id, written(result.value));
+      }
+      if (stayed) {
+        here(result);
+        return;
+      }
+      if (result.ok) {
+        this.#elsewhere(done, true);
+        left?.(result.value);
+      } else {
+        const onRow = fromRow && this.#rows.get(id)?.row.isConnected;
+        this.#elsewhere(this.#refused(result, onRow ? undefined : name), false);
+      }
+    });
+  }
+
+  /**
+   * Read the list again where it shows, and say what became of a write whose screen is gone: a
+   * refusal on any screen, an accepted one on the list alone, as another screen is left as it is.
+   */
+  #elsewhere(said: string, accepted: boolean): void {
+    void this.refresh();
+    if (said === "" || (accepted && this.#screen !== "list")) {
+      return;
+    }
+    this.#host.view.announce(said);
+    // A list on its way is a new screen, which says it again.
+    if (this.#arriving !== null) {
+      this.#arriving.announce = said;
+    }
+  }
+
+  /**
+   * What a refusal says: the server's message, else the panel's own. With `name`, for a write whose
+   * screen is gone, it names the connector.
+   */
+  #refused(answer: Refusal, name?: string): string {
+    const strings = this.#strings;
+    const reason = answer.error ?? strings.connectorSaveFailed;
+    return name === undefined ? reason : fill(strings.connectorRefusedElsewhere, { name, reason });
   }
 
   #test(entry: ConnectorEntry): Promise<ConnectorTest> {
@@ -225,71 +319,121 @@ export class ConnectorsView {
     });
   }
 
-  /** Drop a connector's test, one still running included. */
+  /** Drop a connector's test, one still running included, so that the list asks anew. */
   #forget(id: string): void {
     this.#tests.delete(id);
     this.#testing.delete(id);
+    this.#asked.delete(id);
   }
 
   // The list.
 
   #showList(announce = "", id?: string): void {
     this.#enter("list");
-    this.#then(this.#api.available(), (answer) => {
-      const asked = answer.ok ? answer.value.find((entry) => entry.id === id) : undefined;
-      if (asked !== undefined) {
-        this.#showEntry(asked);
-        return;
-      }
-      const strings = this.#strings;
-      if (!answer.ok) {
+    this.#arriving = { announce, id };
+    void this.#reads.read();
+  }
+
+  /** The list's newest answer: the screen the view came to, or a newer drawing of it. */
+  #take(answer: Answer<readonly ListedConnector[]>): void {
+    const arriving = this.#arriving;
+    const strings = this.#strings;
+    const { view } = this.#host;
+    if (!answer.ok) {
+      if (arriving !== null) {
         const line = element("p", "skill-editor-unavailable", strings.connectorsUnavailable);
         line.setAttribute("part", "connector-unavailable");
         line.setAttribute("role", "alert");
-        this.#host.view.show({ title: strings.connectors, body: [line] });
-        return;
+        view.show({ title: strings.connectors, body: [line] });
+        view.announce(arriving.announce);
+        this.#arriving = { announce: "" };
       }
-      const add = headerButton("new-connector", strings.connectorAdd, ICON_PLUS);
-      add.addEventListener("click", () => this.#showAdd());
-      this.#rows.clear();
-      for (const { id: listed } of answer.value) {
-        // The list says anew whether each may be used.
-        if (this.#tests.get(listed)?.kind === "unavailable") {
-          this.#forget(listed);
-        }
+      return;
+    }
+    const listed = answer.value;
+    const asked = listed.find((entry) => entry.id === arriving?.id);
+    if (asked !== undefined) {
+      this.#showEntry(asked);
+      return;
+    }
+    for (const { id } of listed) {
+      // The list says anew whether each may be used.
+      if (this.#tests.get(id)?.kind === "unavailable") {
+        this.#forget(id);
       }
-      const rows = element("div", "skill-rows");
-      rows.setAttribute("part", "connector-rows");
-      for (const entry of answer.value) {
-        const row = readOnly(entry) ? this.#readOnlyRow(entry) : this.#row(entry);
-        this.#rows.set(entry.id, row);
-        rows.append(row);
+    }
+    this.#drawList(listed, arriving);
+  }
+
+  /** Draw the list's screen with `listed`, and test each connector that has no answer yet. */
+  #drawList(listed: readonly ListedConnector[], arriving: Arriving | null): void {
+    const strings = this.#strings;
+    const { view } = this.#host;
+    this.#arriving = null;
+    const add = headerButton("new-connector", strings.connectorAdd, ICON_PLUS);
+    add.addEventListener("click", () => this.#showAdd());
+    const rows = element("div", "skill-rows");
+    rows.setAttribute("part", "connector-rows");
+    // A connector this list has no more must not come back with a later drawing from the rows.
+    this.#rows.clear();
+    for (const entry of listed) {
+      const row = readOnly(entry) ? this.#readOnlyRow(entry) : this.#row(entry);
+      this.#rows.set(entry.id, { entry, row });
+      rows.append(row);
+    }
+    const screen: PanelScreen =
+      listed.length === 0
+        ? { title: strings.connectors, actions: [add], body: [this.#empty()] }
+        : {
+            title: strings.connectors,
+            sub: String(listed.length),
+            actions: [add],
+            body: [rows],
+            footer: [this.#addButton("skill-editor-btn skill-editor-btn--block")],
+          };
+    if (arriving === null) {
+      view.redraw(screen);
+    } else {
+      view.show(screen);
+      view.announce(arriving.announce);
+    }
+    for (const entry of listed) {
+      if (
+        !readOnly(entry) &&
+        testable(entry) &&
+        !this.#tests.has(entry.id) &&
+        !this.#asked.has(entry.id)
+      ) {
+        this.#asked.add(entry.id);
+        this.#then(this.#test(entry), () => this.#redrawRow(entry.id));
       }
-      this.#host.view.show(
-        answer.value.length === 0
-          ? { title: strings.connectors, actions: [add], body: [this.#empty()] }
-          : {
-              title: strings.connectors,
-              sub: String(answer.value.length),
-              actions: [add],
-              body: [rows],
-              footer: [this.#addButton("skill-editor-btn skill-editor-btn--block")],
-            },
+    }
+  }
+
+  /**
+   * Draw a connector's row again, with what a write changed, unless a newer list has it no more.
+   * A test's answer alone leaves a read-only row as it is.
+   */
+  #redrawRow(id: string, written?: Written): void {
+    const drawn = this.#rows.get(id);
+    if (drawn === undefined || (written === undefined && readOnly(drawn.entry))) {
+      return;
+    }
+    const entry = { ...drawn.entry, ...written } as ListedConnector;
+    const row = readOnly(entry) ? this.#readOnlyRow(entry) : this.#row(entry);
+    this.#host.view.keepFocus(() => drawn.row.replaceWith(row));
+    this.#rows.set(id, { entry, row });
+  }
+
+  /** Draw the list on screen without a removed connector, unless a newer one is on its way. */
+  #dropRow(id: string): void {
+    if (this.#screen === "list" && this.#arriving === null) {
+      const rest = [...this.#rows.values()].map((drawn) => drawn.entry);
+      this.#drawList(
+        rest.filter((entry) => entry.id !== id),
+        null,
       );
-      this.#host.view.announce(announce);
-      for (const entry of answer.value) {
-        if (readOnly(entry)) {
-          continue;
-        }
-        if (testable(entry) && !this.#tests.has(entry.id)) {
-          this.#then(this.#test(entry), () => {
-            const fresh = this.#row(entry);
-            (this.#rows.get(entry.id) as HTMLElement).replaceWith(fresh);
-            this.#rows.set(entry.id, fresh);
-          });
-        }
-      }
-    });
+    }
   }
 
   /** A connector's own screen: read-only for one the caller only connects to. */
@@ -472,15 +616,35 @@ export class ConnectorsView {
         ];
   }
 
+  /**
+   * Come to the list and say `said` of an accepted or unusable write. Sent from one of its rows,
+   * the list on screen is read again and drawn in place, so that scroll and focus stay.
+   */
+  #toList(said: string): void {
+    if (this.#screen !== "list") {
+      this.#showList(said);
+      return;
+    }
+    void this.refresh();
+    this.#host.view.announce(said);
+  }
+
   /** `DELETE authorize/`: the caller's own credential goes, and nothing else. */
   #signOut(entry: ReadOnlyConnector): void {
-    this.#then(this.#api.signOut(entry.id), (answer) => {
-      if (answer.ok) {
-        this.#showList(fill(this.#strings.connectorSignedOut, entry));
-      } else {
-        this.#host.view.announce(this.#refused(answer));
-      }
-    });
+    const done = fill(this.#strings.connectorSignedOut, entry);
+    this.#answered(
+      entry,
+      this.#api.signOut(entry.id),
+      () => ({ authorized: false }),
+      (answer) => {
+        if (answer.ok) {
+          this.#toList(done);
+        } else {
+          this.#host.view.announce(this.#refused(answer));
+        }
+      },
+      done,
+    );
   }
 
   /** The section of the tools only a connector's view calls, below the model's. */
@@ -533,26 +697,27 @@ export class ConnectorsView {
   }
 
   #setEnabled(entry: ConnectorEntry, enabled: boolean): void {
-    const strings = this.#strings;
+    const done = enabled ? "" : fill(this.#strings.connectorIsOff, entry);
     this.#write(
-      entry.id,
+      entry,
       () => this.#api.setEnabled(entry.id, enabled),
       (answer) => {
         if (answer.ok) {
-          this.#showList(enabled ? "" : fill(strings.connectorIsOff, entry));
+          this.#toList(done);
         } else if (notUsable(answer)) {
           this.#sayNotUsable(entry, this.#refused(answer));
         } else {
           this.#host.view.announce(this.#refused(answer));
         }
       },
+      done,
     );
   }
 
   /** A write refused with the host's reason, which the list did not carry yet: show it where the person is. */
   #sayNotUsable(entry: ConnectorEntry, reason: string): void {
     if (this.#screen === "list") {
-      this.#showList(reason);
+      this.#toList(reason);
     } else {
       this.#showDetail(
         { ...entry, unavailableReason: reason },
@@ -647,9 +812,16 @@ export class ConnectorsView {
       const tokenValue = preset?.token === true ? token.value.trim() : null;
       // Opened before the request, while the click still allows a popup.
       const popup = tokenValue === null ? window.open("", POPUP_NAME, POPUP_FEATURES) : null;
-      this.#then(
-        this.#api.create(name.value.trim(), url.value.trim(), shared.checked),
+      this.#blank = popup;
+      const typed = { id: "", name: name.value.trim() };
+      const generation = this.#generation;
+      this.#answered(
+        typed,
+        this.#api.create(typed.name, url.value.trim(), shared.checked),
+        (made) => made,
         (answer) => {
+          // The popup is this handler's from here: closed, or taken over by the Connect.
+          this.#blank = null;
           if (!answer.ok) {
             popup?.close();
             const at = new Map([
@@ -674,6 +846,14 @@ export class ConnectorsView {
             this.#authorizeWith(answer.value, tokenValue);
           }
         },
+        fill(strings.connectorSaved, typed),
+        generation,
+        (made) => {
+          // The token was given with the save, so it still goes.
+          if (tokenValue !== null && made.unavailableReason === null) {
+            this.#authorizeWith(made, tokenValue, generation);
+          }
+        },
       );
     });
     const cancel = button("skill-editor-btn skill-editor-btn--ghost", strings.connectorCancel);
@@ -687,16 +867,23 @@ export class ConnectorsView {
   }
 
   /** A token preset: the token goes to `authorize/`, then the server is tested at once. */
-  #authorizeWith(entry: ConnectorEntry, token: string): void {
-    this.#then(this.#api.authorize(entry.id, token), (answer) => {
-      if (answer.ok) {
-        this.#showDetail({ ...entry, authorized: true });
-      } else if (notUsable(answer)) {
-        this.#sayNotUsable(entry, this.#refused(answer));
-      } else {
-        this.#showDetail(entry, this.#refused(answer));
-      }
-    });
+  #authorizeWith(entry: ConnectorEntry, token: string, generation = this.#generation): void {
+    this.#answered(
+      entry,
+      this.#api.authorize(entry.id, token),
+      () => ({ authorized: true }),
+      (answer) => {
+        if (answer.ok) {
+          this.#showDetail({ ...entry, authorized: true });
+        } else if (notUsable(answer)) {
+          this.#sayNotUsable(entry, this.#refused(answer));
+        } else {
+          this.#showDetail(entry, this.#refused(answer));
+        }
+      },
+      fill(this.#strings.connectorSaved, entry),
+      generation,
+    );
   }
 
   // Connect: the popup and its message.
@@ -895,10 +1082,8 @@ export class ConnectorsView {
     this.#host.view.announce(announce);
     if (cached === undefined && testable(entry)) {
       this.#then(this.#test(entry), (test) => {
-        const draw = (): void => {
-          this.#drawDetail(entry, test);
-          this.#host.view.announce(announce);
-        };
+        // In place, so that what the status line says by then stays.
+        const draw = (): void => this.#drawDetail(entry, test, true);
         // Drawing replaces the question, and the focus in it with it.
         if (this.#asking !== null) {
           this.#held = draw;
@@ -1086,16 +1271,22 @@ export class ConnectorsView {
   }
 
   /** Send a write, unless the connector is being signed out of or removed. */
-  #write<T>(id: string, send: () => Promise<T>, next: (value: T) => void): void {
-    if (!this.#ending.has(id)) {
-      this.#then(this.#track(id, send()), next);
+  #write(
+    entry: ConnectorEntry,
+    send: () => Promise<Answer<ConnectorEntry>>,
+    here: (answer: Answer<ConnectorEntry>) => void,
+    done: string,
+  ): void {
+    if (!this.#ending.has(entry.id)) {
+      const answer = this.#track(entry.id, send());
+      this.#answered(entry, answer, (saved) => saved, here, done);
     }
   }
 
   /**
    * Sign out of a connector, or remove it, from the editor's screen: `ended` is said once it is
-   * done, by `next` on that screen. The answer is for that connector's screen, drawn again or
-   * not, or for the list; another screen is left as it is.
+   * done, by `next` on that screen, drawn again or not. Any other screen is left as it is: a
+   * refusal is said in its status line, and the list is read again where it shows.
    */
   #end(
     kind: Ending,
@@ -1122,29 +1313,31 @@ export class ConnectorsView {
       if (answer.ok) {
         this.#forget(entry.id);
       }
-      const here = this.#shown === entry.id;
-      if (!here && this.#screen !== "list") {
-        return;
-      }
-      const said = answer.ok ? fill(ended, entry) : this.#refused(answer);
-      if (!here) {
-        // Read again after a refusal too: its rows waited for the answer.
-        this.#showList(said);
+      if (this.#shown !== entry.id) {
+        // The list is read again after a refusal too: its rows waited for the answer.
+        const said = answer.ok ? fill(ended, entry) : this.#refused(answer, entry.name);
+        // Its row waited for the answer, which the list may not be read again to say.
+        if (answer.ok && kind === "remove") {
+          this.#dropRow(entry.id);
+        } else {
+          this.#redrawRow(entry.id, answer.ok ? { authorized: false } : {});
+        }
+        this.#elsewhere(said, answer.ok);
         return;
       }
       if (answer.ok) {
-        next(said);
+        next(fill(ended, entry));
         return;
       }
       this.#paintWaits();
       if (this.#asking !== null) {
         this.#closeQuestion(kind);
       }
-      this.#host.view.announce(said);
+      this.#host.view.announce(this.#refused(answer));
     });
   }
 
-  #drawDetail(entry: ConnectorEntry, test: ConnectorTest | undefined): void {
+  #drawDetail(entry: ConnectorEntry, test: ConnectorTest | undefined, again = false): void {
     const strings = this.#strings;
     const body: Node[] = [address(entry.url)];
     const footer: Node[] = [];
@@ -1223,7 +1416,7 @@ export class ConnectorsView {
       one.classList.add("connector-write");
     }
     this.#paintWaits();
-    this.#host.view.show({ title: entry.name, body, footer });
+    this.#host.view[again ? "redraw" : "show"]({ title: entry.name, body, footer });
   }
 
   /** Append the tools screen's body to `body`, and return its Save button. */
@@ -1335,13 +1528,14 @@ export class ConnectorsView {
           viewUri: tool.viewUri,
         });
       }
+      const done = fill(strings.connectorSaved, entry);
       this.#write(
-        entry.id,
+        entry,
         () => this.#api.update(entry.id, { name: entry.name, tools }),
         (answer) => {
           if (answer.ok) {
             this.#forget(entry.id);
-            this.#showList(fill(strings.connectorSaved, entry));
+            this.#showList(done);
           } else if (signInGone(answer)) {
             this.#tests.set(entry.id, { kind: "signIn" });
             this.#showDetail(entry, this.#refused(answer));
@@ -1352,6 +1546,7 @@ export class ConnectorsView {
             this.#host.view.announce(this.#refused(answer));
           }
         },
+        done,
       );
     });
     this.#afterEnding.push(save);
@@ -1566,6 +1761,7 @@ function rowBox(entry: ListedConnector, status: string): HTMLElement {
     row.setAttribute("part", "connector-row connector-row-off");
   }
   row.dataset["status"] = status;
+  row.dataset["row"] = entry.id;
   return row;
 }
 

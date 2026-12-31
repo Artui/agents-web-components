@@ -166,7 +166,8 @@ may move it to, and on the list with `createScopes`, the scopes a new skill may 
   choice, and the server's default applies.
 
 The move is of the skill as it is saved, so the button is off while the form holds changes, and a line
-says to save them first. When it is done, the list and the `/` palette are read again: a colleague's skill
+says to save them first. **Turn off** waits in the same way, since an accepted one leaves the form:
+under the same line, or, where the server offers no move, one like it over the form's buttons. When it is done, the list and the `/` palette are read again: a colleague's skill
 that was taken back is then gone from the list. A refusal stays on the form with the server's message,
 under Name when the name is taken in the other scope.
 
@@ -194,6 +195,9 @@ The palette catches up without a reload: after each save or move from the editor
 `user-key`, and whenever a run sends `ag_ui.skills_changed` CUSTOM event (still
 forwarded to the page as `ag-ui-custom`). A `user-key` handover also closes the editor and drops
 what it held, the previous principal's skill bodies included.
+
+The page hears each write the server kept, from the chat's own editor too, as `ag-ui-skills-change`:
+see [Keeping a list fresh](editors.md#keeping-a-list-fresh).
 
 #### Styling the editor
 
@@ -236,8 +240,9 @@ refuses. The view's bar adds a routine, and a row opens its
 form: name, prompt, a weekly or every-few-hours schedule, the timezone, and the tools each run
 may use without asking. Those are the tools of the server's `grantable` list that are gated
 (`destructive`), since granting one that asks no one changes nothing, plus any the routine
-already holds, so it can be taken away; each is named in words (`list_projects` reads "List
-projects"). A destructive tool is marked, and granting it asks first, naming it destructive; the grant is then sent in `confirmDestructive`
+already holds, so it can be taken away. With none to offer, the form has no box for tools; when the
+list's `grantable` cannot be read, the box stays and says so (`routineToolsUnread`). Each tool is named in
+words (`list_projects` reads "List projects"). A destructive tool is marked, and granting it asks first, naming it destructive; the grant is then sent in `confirmDestructive`
 on every save, as the server requires. Make this a routine, at the foot of the list, in the
 header's More menu once a prompt is on screen, and as `makeRoutine()`, opens the form with the conversation's own prompts as the routine's, named as the header names the conversation: a
 conversation opened with a bare `/name` is named by that skill's title, or the command in words
@@ -251,6 +256,9 @@ where the server and its queue say how it ended (django-ag-ui 0.139.0 or later; 
 refused save shows its message under the field the server names, and above the form when it names
 none. The words are the server's, unless you set a string for its code, such as
 `routineRefused:name_too_long` (see [a refusal and its field](contract/routines.md#a-refusal-and-its-field)).
+
+The page hears each write the server kept, from the chat's own panel too, as `ag-ui-routines-change`.
+Run now fires nothing: see [Keeping a list fresh](editors.md#keeping-a-list-fresh).
 
 Writes are JSON and carry `getHeaders()`, so a CSRF header reaches them as it reaches the skill
 editor. With `data-threads-url` on the same mount, a thread a routine started carries a badge with

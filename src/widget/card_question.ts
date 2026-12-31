@@ -2,7 +2,7 @@ import { WIDGET_ERROR_EVENT } from "../constants.js";
 import type { AgUiWidget } from "./ag_ui_widget.js";
 import { placeButtons } from "./place_buttons.js";
 import type { CardQuestionText, WidgetErrorDetail, WidgetStrings } from "./types.js";
-import { asQuestion, button, markFailed, part, write } from "./utils.js";
+import { asQuestion, button, emit, markFailed, part, write } from "./utils.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
 
 /** What the line under a question says, in whatever words the list has by then. */
@@ -134,13 +134,7 @@ export class CardQuestion {
     this.#say(line, false, true);
     this.#close();
     const id = this.#card.getAttribute("widget-id") as string;
-    this.#card.dispatchEvent(
-      new CustomEvent<WidgetErrorDetail>(WIDGET_ERROR_EVENT, {
-        detail: { id, during, status },
-        bubbles: true,
-        composed: true,
-      }),
-    );
+    emit<WidgetErrorDetail>(this.#card, WIDGET_ERROR_EVENT, { id, during, status });
   }
 
   #ask(): void {

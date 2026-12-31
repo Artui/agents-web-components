@@ -92,4 +92,24 @@ describe("PanelView", () => {
     expect(view.isOpen).toBe(false);
     expect([p.body?.textContent, p.status?.textContent]).toEqual(["", ""]);
   });
+
+  it("goes to the heading, not another button, when a control outside any row goes", () => {
+    const view = new PanelView(
+      () => "Back",
+      () => {},
+      { atRoot: () => true },
+    );
+    document.body.append(view.element);
+    const button = (part: string) => {
+      const made = document.createElement("button");
+      made.setAttribute("part", part);
+      return made;
+    };
+    const gone = button("gone");
+    view.show({ title: "Skills", body: [gone] });
+    gone.focus();
+    view.redraw({ title: "Skills", body: [button("other")] });
+    expect(document.activeElement).toBe(parts(view).title);
+    view.element.remove();
+  });
 });

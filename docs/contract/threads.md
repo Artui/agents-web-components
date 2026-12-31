@@ -201,7 +201,10 @@ thread, are the same answer:
 }
 ```
 
-The component falls back to its local cache on any non-OK answer, and never asks for a thread it
+The component falls back to its local cache on any non-OK answer. After any but a `404` it also says
+that the conversation could not be loaded, and posts no run on the thread until it has:
+[A conversation that could not be loaded](../durability.md#a-conversation-that-could-not-be-loaded).
+So answer `404` only for a thread the caller does not have. It never asks for a thread it
 minted and has not sent, so a first visit does not cost a `404`.
 
 A thread whose last run finished, as recorded:

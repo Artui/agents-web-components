@@ -71,6 +71,11 @@ do when the server is unreachable. The element does not retry; a request after t
 A synchronous `getHeaders` is read in the same tick as before, so it changes nothing about when a
 request goes out.
 
+A [capabilities document](agents.md#a-conversation-that-already-exists) refused with `401` holds a
+conversation that already exists: the chat says that it could not be loaded, and sends nothing into it.
+Once the page has a token that works, `chat.retryCapabilities()` reads the document and then the conversation, as the
+chat's own **Try again** does.
+
 ### Retrying a `401` once
 
 A token can expire between the moment `getHeaders` hands it over and the moment the server reads
@@ -84,7 +89,7 @@ refuses with `401` goes once more, after awaiting `getHeaders` again, so a host 
 
 It is **off by default**, so nothing changes until a host sets it, and it is read at each request.
 Only requests that are safe to send twice retry: the tool and skill catalogs, the run index, the
-thread list and each thread's detail, the thread watch (poll and stream), the run log a reattach
+capabilities document, the thread list and each thread's detail, the thread watch (poll and stream), the run log a reattach
 replays and probes, a thread's rename, delete and read mark, and a `GET` or `HEAD` through
 `request()`. **Under this attribute the agent run `POST`, uploads, transcription, Stop's
 `cancel/`, a task's steer, answer and cancel, and any other write through `request()` are sent
@@ -207,6 +212,11 @@ function Assistant() {
 }
 ```
 
+A property set on an element that is on the page before its `defineX()` has run is kept, on
+`<ag-ui-chat>` and every other element of the package: the element takes it when it is defined,
+before its first request. One it would refuse then is named in the console, and the element goes on
+without it. A method is not there to call until the element is defined.
+
 Writing it as `<ag-ui-chat ref={...} />` in JSX and configuring in the ref callback mostly works —
 the catalog requests are held back one microtask precisely so a ref assigned in the same commit is
 honoured — but the thread-history request is **not** deferred, so that one goes out with whatever
@@ -225,8 +235,13 @@ await chat.reload();
 
 `reload()` re-runs everything the element loads on startup (tool catalog, skills, thread history)
 with the configuration as it then stands. It is a reload, not a merge: the in-flight run is
-cancelled and the transcript is rebuilt from the persisted history, so call it when configuration
-lands rather than between turns.
+cancelled, messages waiting to be sent are cleared and the transcript is rebuilt from the persisted
+history, so call it when configuration lands rather than between turns. Its promise resolves once the
+conversation on screen has loaded, or the chat says that it could not be.
+
+When the missing token also failed the read of a
+[capabilities document](agents.md#a-conversation-that-already-exists), `chat.retryCapabilities()` reads it again and
+keeps a message the person sent meanwhile, which `reload()` clears.
 
 ### The same boundary in four frameworks
 
@@ -277,7 +292,7 @@ creates it. The snippets below were run against React 17.0.2 and 18.3.1 with MUI
 
 **A hook that owns the element.** It creates, configures and appends in an effect, listens with
 `addEventListener`, and removes both listeners and the element on unmount. Event names are the
-constants in the [API reference](api.md#constants): `ag-ui-run-finished`, `ag-ui-thread`,
+constants in the [API reference](api.md#constants): `ag-ui-run-started`, `ag-ui-run-finished`, `ag-ui-thread`,
 `ag-ui-custom`, `ag-ui-feedback` and the rest. They bubble and are composed, so a listener on the
 element is enough.
 

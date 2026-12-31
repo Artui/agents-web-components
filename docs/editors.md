@@ -37,7 +37,9 @@ Both elements share these rules:
 - **URL.** Its own URL attribute wins; else the bound chat's same attribute; else, under a
   provider, the URL the agent on screen lists in the directory. With none, the element draws
   nothing. **`url`** *(read-only)* is the one in use, and **`reload()`** reads it again from
-  the list.
+  the list, dropping an open form with what was typed in it.
+- **Refreshing.** An element does not see changes made elsewhere, such as in another tab or by
+  your own code. After one, call **`refresh()`**: see [Keeping a list fresh](#keeping-a-list-fresh).
 - **Requests.** Bound to a chat, they go through `chat.request()`; under a provider, through
   `provider.request()`, which sends the provider's `headers` and `getHeaders()`; so the headers
   and cookie policy are the ones the page already set. Alone, they go through `fetch` with the
@@ -77,16 +79,85 @@ Both elements share these rules:
   body that is not a JSON object), the element says so under its title, "Routines could not be
   loaded." (or Skills, or Connectors), in an alert a screen reader reads out, with **Try again**
   below it (parts `editor-unavailable` and `editor-retry`). The button has the chat read the
-  document again, as `chat.getCapabilities({ retry: true })` does, and the element opens if its
-  surface is now declared. The chat's draft and a run in flight are kept. The chat then takes up
+  document again, as [`chat.retryCapabilities()`](agents.md#when-the-document-could-not-be-read)
+  does, and the element opens if its surface is now declared. Each read that fails, the button's
+  included, fires `ag-ui-capabilities-error` on the chat. The chat's draft and a run in flight are kept. The chat then takes up
   the surfaces it was missing, once a run in flight settles, and the other elements bound to it
-  ask again as it does. `chat.reload()` reads the document again too, but stops the run.
+  ask again as it does. `chat.reload()` reads the document again too, but stops the run and clears the messages that wait.
 - **Strings.** `strings` translates the view's text, merged over the English, with the same
   keys as the chat's `strings` for that view, plus `back` (the arrow's label) and `tryAgain`
   ([their defaults](i18n.md#the-editor-elements-own-keys)).
 
 Neither element is in the main `/bundle`. Without a build step, load `/routines/bundle` or
 `/skills/bundle`; each carries the element and its view, and none of the chat or the provider.
+
+## Keeping a list fresh
+
+**`refresh()`**, on `<ag-ui-routines>`, `<ag-ui-skills>` and `<ag-ui-connectors>`, reads the list
+again and draws it in place: the scroll position, the focus and the status line stay. When the read
+fails, the list on screen stays as it is. With a form or a connector's screen open, that screen stays
+with everything typed in it, and the list is read on the way back.
+
+It returns a promise that never rejects. It resolves:
+
+- once the new list is drawn, or its read has failed;
+- at once while a form or a connector's screen is open, so before the list is read;
+- at once while the element shows no list: off the page, without a URL, or while the chat's
+  capabilities document holds it shut or could not be read.
+
+Calls in one task share one read. A call while a read is out reads again, and both promises resolve
+with the newer list.
+
+**`ag-ui-routines-change`** and **`ag-ui-skills-change`** say that a person's write was kept by the
+server. Each fires once for each write, bubbles, is composed and cannot be cancelled. Its `detail` is
+`{ id, change }`, where `id` is the routine or the skill and `change` is one of these words:
+
+| Event | `change` |
+| --- | --- |
+| `ag-ui-routines-change` (`ROUTINES_CHANGE_EVENT`, `RoutinesChangeDetail`) | `created`, `edited`, `paused`, `resumed`, `deleted` |
+| `ag-ui-skills-change` (`SKILLS_CHANGE_EVENT`, `SkillsChangeDetail`) | `created`, `edited`, `enabled`, `disabled`, `shared`, `unshared` |
+
+A later version may add a word, so ignore one you do not know.
+
+The chat fires the same events, from `<ag-ui-chat>`, for what a person writes in its own Routines and
+Skills panels. One listener on the document hears both, so a list on the page can follow the chat's
+panel:
+
+```js
+document.addEventListener("ag-ui-routines-change", (event) => {
+  const list = document.querySelector("ag-ui-routines");
+  // The element that fired it shows its own write already.
+  if (event.target !== list) {
+    void list.refresh();
+  }
+});
+```
+
+What fires nothing:
+
+- a write that was refused, or whose answer did not arrive or could not be read;
+- a read, `refresh()` and `reload()`, so calling `refresh()` from either event does not loop;
+- **Run now**, which starts a run and leaves the routine as it was;
+- anything done to a connector: there is no event for connectors;
+- a skill or a connector that a run saved, which the chat forwards as `ag-ui-custom`
+  (`ag_ui.skills_changed`, `ag_ui.connectors_changed`);
+- a change made elsewhere, such as in another tab.
+
+An answer can come after the person has moved on. The event still fires, even once the element has
+loaded again or left the page (then only a listener on the element itself hears it). A form opened
+since then stays as it is, and the list has the write on the way back. A refusal that comes after its
+form was left, or after its row went off screen, is said in the view's status line and names the
+routine or the skill: `routineRefusedElsewhere`, `skillRefusedElsewhere`, and
+`newSkillRefusedElsewhere` for a new skill sent without a name. While the form or the row is still on
+screen, the refusal is worded as before. The connectors do the same: see
+[A write answered late](connectors.md#a-write-answered-late).
+
+**A row's button keeps the person's place.** After Pause or Resume, a skill's or a connector's Turn
+on, or a connector's Sign out, the list is drawn in place: it stays where it is scrolled to, and focus
+stays on that control, or goes to the row once the control is gone. A deleted routine leaves no
+control to return to, so focus goes to the next row, to the one before when the last was deleted, and
+to New routine when none is left. It moves only where it was on the deleted row or on nothing: focus
+the person has put elsewhere meanwhile stays there.
 
 ## The routines element
 
@@ -104,6 +175,7 @@ list, Pause or Resume, Run now and the form are the chat's [routines](skills.md#
   chat bound by `for` or the property switches to that thread, and a provider opens it on the
   agent on screen. Alone, the event is all there is. A routine the server sends with
   `canOpenThread: false` shows its last result as plain text, which fires nothing.
+- **A write** fires `ag-ui-routines-change`: see [Keeping a list fresh](#keeping-a-list-fresh).
 - **Strings** are `AgUiRoutinesStrings`, the chat's routines keys (`routines`, `newRoutine`,
   `makeRoutine`, `pause`, `resume`, `runNow` and the form's) plus `back`, "Back to the routines"
   by default, and `tryAgain`.
@@ -136,7 +208,8 @@ sharing](skills.md#sharing-a-skill-and-taking-it-back), are the chat's [skill ed
   ```
 - **The palette follows.** After each write, the element calls the bound chat's
   `refreshSkills()`. When a run in that chat sends `ag_ui.skills_changed`
-  CUSTOM event, the list reloads.
+  CUSTOM event, the list is read again, as `refresh()` reads it.
+- **A write** fires `ag-ui-skills-change`: see [Keeping a list fresh](#keeping-a-list-fresh).
 - **Strings** are `AgUiSkillsStrings`, the chat's skill editor keys (`skills`, `newSkill`,
   `noSkills`, `draftSkill`, `writeSkill`, `turnOn`, `turnOff` and the form's) plus `back`,
   "Back to the skills" by default, and `tryAgain`.

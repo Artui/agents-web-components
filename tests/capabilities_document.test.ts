@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readCapabilitiesDocument } from "../src/core/capabilities_document.js";
 
 function reply(body: unknown, status = 200): (url: string) => Promise<Response> {
@@ -48,11 +48,13 @@ describe("readCapabilitiesDocument", () => {
     expect(read.document).toBeNull();
     expect(read.surfaces.size).toBe(0);
     expect(read.problem).toBe(`answered 404, ${NOT_APPLIED}`);
+    expect(read.status).toBe(404);
   });
 
-  it("reads a rejected request as level 0", async () => {
+  it("reads a rejected request as level 0, with no status", async () => {
     const read = await readCapabilitiesDocument("/d", () => Promise.reject(new TypeError("x")));
     expect(read.document).toBeNull();
+    expect(read.status).toBe(0);
     expect(read.problem).toBe(`could not be read as JSON, ${NOT_APPLIED}`);
   });
 
@@ -116,5 +118,36 @@ describe("readCapabilitiesDocument", () => {
     expect(read.problem).toBe(
       "declares no surfaces list, so every optional surface is hidden; declares contractVersion (none), below 1",
     );
+  });
+
+  describe("against the clock", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("fails a read whose body never ends, ten seconds from the request", async () => {
+      const read = readCapabilitiesDocument("/d", async () =>
+        Object.assign(new Response(), { json: () => new Promise(() => {}) }),
+      );
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await read).toMatchObject({
+        document: null,
+        status: 0,
+        problem: "did not answer within 10 seconds, so every optional surface is hidden",
+      });
+    });
+
+    it("leaves no clock running after an answer, nor stops its request", async () => {
+      let signal: AbortSignal | null | undefined;
+      await readCapabilitiesDocument("/d", async (_, init) => {
+        ({ signal } = init);
+        return Response.json({ contractVersion: 1, surfaces: [] });
+      });
+      expect(vi.getTimerCount()).toBe(0);
+      expect(signal?.aborted).toBe(false);
+    });
   });
 });

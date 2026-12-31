@@ -1,7 +1,9 @@
 import type { AbstractAgent } from "@ag-ui/client";
 import type { Message } from "@ag-ui/core";
 import { DetachedHttpAgent } from "./detached_http_agent.js";
+import { DisconnectedStreamError } from "./disconnected_stream_error.js";
 import { normalizeLineEndings } from "./normalize_line_endings.js";
+import { UnreachableServerError } from "./unreachable_server_error.js";
 import {
   isSafeMethod,
   retryUnauthorized,
@@ -123,13 +125,15 @@ export function createHttpAgent(options: HttpAgentOptions): AbstractAgent {
           ].sort();
           warnOnCrossOriginCredentials(url, credentialNames, options.trustedOrigins ?? [], warned);
           if (fresh === undefined) {
-            return fetch(url, withCredentials(init, options.credentials));
+            return fetch(url, withCredentials(init, options.credentials)).catch(noAnswer);
           }
           const headers = new Headers(init?.headers);
           for (const [name, value] of Object.entries(fresh)) {
             headers.set(name, value);
           }
-          return fetch(url, withCredentials({ ...init, headers }, options.credentials));
+          return fetch(url, withCredentials({ ...init, headers }, options.credentials)).catch(
+            noAnswer,
+          );
         },
         // The one write this fetch ever makes is the run `POST`.
         (isSafeMethod(init) ? options.retryUnauthorized : options.retryUnauthorizedRun)?.() ===
@@ -149,6 +153,13 @@ export function createHttpAgent(options: HttpAgentOptions): AbstractAgent {
   });
 }
 
+/** A `fetch` that rejects with a `TypeError` got no answer, unlike one a header source failed. */
+function noAnswer(error: unknown): never {
+  throw error instanceof TypeError
+    ? new UnreachableServerError(error.message, { cause: error })
+    : error;
+}
+
 /**
  * An SSE answer with its line endings made LF, and watched for `stallMs` of
  * silence when that is set: `@ag-ui/client` (1.0.5) splits events on LF LF
@@ -163,8 +174,37 @@ function asEventStream(
   if (!type.startsWith("text/event-stream") || response.body === null) {
     return response;
   }
-  const body = response.body.pipeThrough(normalizeLineEndings());
+  const body = markDisconnect(response.body).pipeThrough(normalizeLineEndings());
   return new Response(stallMs === undefined ? body : watchStall(body, stallMs, signal), response);
+}
+
+/**
+ * `body`, whose read rejecting with a `TypeError` is a connection lost midway. An abort rejects
+ * with an `AbortError`, which is passed on as it is.
+ */
+function markDisconnect(body: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> {
+  const reader = body.getReader();
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      let chunk: ReadableStreamReadResult<Uint8Array>;
+      try {
+        chunk = await reader.read();
+      } catch (error) {
+        controller.error(
+          error instanceof TypeError
+            ? new DisconnectedStreamError(error.message, { cause: error })
+            : error,
+        );
+        return;
+      }
+      if (chunk.done) {
+        controller.close();
+      } else {
+        controller.enqueue(chunk.value);
+      }
+    },
+    cancel: (reason) => reader.cancel(reason),
+  });
 }
 
 /** Signature of the agent factory the element calls to build its agent. */

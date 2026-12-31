@@ -150,6 +150,9 @@ function skillEntry({ by: _by, ...skill }, moves) {
 
 /** Whether /editors/?down holds its capabilities document back, for the elements to say so. */
 let editorsCapabilitiesDown = false;
+/** Whether the three editors' lists cannot be read, as /editors/ asks to show a refresh() that fails. */
+let editorListsDown = false;
+const EDITOR_LISTS = ["/routines/routines/", "/skills/editor/", "/connectors/available/"];
 
 // Two shared skills of other people: one of a name the user may want too, and one whose
 // maker is not known, which cannot be taken back.
@@ -977,6 +980,17 @@ async function handleAgent(res, body, host) {
   const prompt = lastUserText(messages);
   const mentions = messages.findLast((message) => message.role === "user")?.metadata?.mentions;
 
+  // A server that fails with nothing to say for itself, and one that hangs up unanswered.
+  if (/\bserver error\b/i.test(prompt)) {
+    res.writeHead(500, { "Content-Type": "text/html" });
+    res.end("<!doctype html><title>Server Error (500)</title><h1>Server Error (500)</h1>");
+    return;
+  }
+  if (/\bno answer\b/i.test(prompt)) {
+    res.destroy();
+    return;
+  }
+
   // A run POST refused as a lapsed session is, with a 403 and no code.
   if (/\bsigned out\b/i.test(prompt)) {
     res.writeHead(403, { "Content-Type": "application/json" });
@@ -1024,6 +1038,18 @@ async function handleAgent(res, body, host) {
     await streamText(res, id("msg"), ["That took a moment. ", "Here is the answer."]);
     emit(res, { type: "RUN_FINISHED", threadId, runId });
     res.end();
+    return;
+  }
+
+  // An answer whose connection drops partway: half of it, and then the socket is closed.
+  if (/\bhang up midway\b/i.test(prompt)) {
+    const messageId = id("msg");
+    emit(res, { type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
+    for (const delta of ["Here is the first half of an answer, ", "and the second ", "is on its way"]) {
+      emit(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta });
+      await sleep(300);
+    }
+    res.destroy();
     return;
   }
 
@@ -2827,6 +2853,8 @@ const GRANTABLE = [
   { name: "look", destructive: false },
   { name: "drop_table", destructive: true },
 ];
+// An agent with none, and a list in a shape the view cannot read. A page asks by header.
+const OTHER_GRANTABLE = { none: [], unread: "look, drop_table" };
 const ROUTINE_RUN_MS = 4000;
 const routineRows = [];
 const routineThreads = new Map();
@@ -3149,7 +3177,8 @@ function routinesRoute(req, res, path) {
   const [, routineId, action] = match;
   if (routineId === undefined) {
     if (req.method === "GET") {
-      json(200, { routines: routineRows.map(routineBody), grantable: GRANTABLE, canDelete: true });
+      const grantable = OTHER_GRANTABLE[req.headers["x-demo-tools"]] ?? GRANTABLE;
+      json(200, { routines: routineRows.map(routineBody), grantable, canDelete: true });
     } else {
       routineWrite(req, res, json, undefined);
     }
@@ -3192,6 +3221,17 @@ const server = createServer((req, res) => {
   // The pages are matched on their path alone, so `/page/?readout` is the same
   // page as `/page/`. The API routes below still match the whole URL.
   const path = req.url.split("?")[0];
+  if (req.method === "POST" && (path === "/editor-lists/down/" || path === "/editor-lists/up/")) {
+    editorListsDown = path === "/editor-lists/down/";
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  if (editorListsDown && req.method === "GET" && EDITOR_LISTS.includes(path)) {
+    res.writeHead(503, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ error: "down" }));
+    return;
+  }
   if (
     detachedRoute(req, res, path) ||
     runCheckpointsRoute(req, res, path) ||

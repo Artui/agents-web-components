@@ -116,10 +116,9 @@ describe("AgUiClient", () => {
     expect(handlers.calls).toEqual([
       "start",
       "reasoning-start",
-      // The wire reports the buffer before each delta lands, so the first call
-      // is empty and the block is only complete on the last one.
-      "reasoning:",
+      // Each delta with what came before it, and the whole block again at its end.
       "reasoning:weigh",
+      "reasoning:weighing the options",
       "reasoning:weighing the options",
       "reasoning-end",
       "delta:the answer",

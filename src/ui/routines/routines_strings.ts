@@ -42,7 +42,6 @@ export type RoutinesStrings = Pick<
   | "routineName"
   | "routineNext"
   | "routineNextYours"
-  | "routineNoTools"
   | "routineOnDays"
   | "routinePaused"
   | "routinePausedBecause"
@@ -52,6 +51,7 @@ export type RoutinesStrings = Pick<
   | `routineRefused:${string}`
   | "routineResumedStatus"
   | "routineSaveFailed"
+  | "routineRefusedElsewhere"
   | "routineSaved"
   | "routineSchedule"
   | "routineSettled"
@@ -59,6 +59,7 @@ export type RoutinesStrings = Pick<
   | "routineTimezone"
   | "routineTools"
   | "routineToolsHint"
+  | "routineToolsUnread"
   | "routineWeekdays"
   | "routineWeekly"
   | "routines"
@@ -101,7 +102,7 @@ export const DEFAULT_ROUTINES_STRINGS: RoutinesStrings = {
   routineDeleteKept: "The conversations it started are kept.",
   routineDeletePrompt: "Delete {name}?",
   routineDeleted: "Deleted {name}",
-  routineDeleting: "Deleting…",
+  routineDeleting: "Deleting...",
   routineLastAt: "{state}, {time}",
   routineLastCancelled: "Cancelled",
   routineLastFailed: "Failed",
@@ -115,7 +116,6 @@ export const DEFAULT_ROUTINES_STRINGS: RoutinesStrings = {
   routineName: "Name",
   routineNext: "Next {time}",
   routineNextYours: "Next {time}, your time",
-  routineNoTools: "This agent has no tools to pre-approve.",
   routineOnDays: "{days} at {time}",
   routinePaused: "Paused",
   routinePausedBecause: "Paused: {reason}",
@@ -124,6 +124,7 @@ export const DEFAULT_ROUTINES_STRINGS: RoutinesStrings = {
   routinePromptHint: "What the agent is asked each time the routine runs.",
   routineResumedStatus: "{name} is on again",
   routineSaveFailed: "The routine could not be saved.",
+  routineRefusedElsewhere: "{name}: {reason}",
   routineSaved: "Saved {name}",
   routineSchedule: "When it runs",
   routineSettled: "{name}: {state}",
@@ -131,6 +132,7 @@ export const DEFAULT_ROUTINES_STRINGS: RoutinesStrings = {
   routineTimezone: "Timezone",
   routineTools: "Pre-approved tools",
   routineToolsHint: "A run uses these without asking. Every other tool still waits for you.",
+  routineToolsUnread: "This agent's tools could not be read, so none can be added here.",
   routineWeekdays: "Weekdays at {time}",
   routineWeekly: "On days of the week",
   routines: "Routines",

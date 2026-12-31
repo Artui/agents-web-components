@@ -177,9 +177,13 @@ function emitter(s: AgentSubscriber, state: EmitState, agent: FakeAgentInternals
       dispatch(s, "onRunStartedEvent", {
         event: { type: EventType.RUN_STARTED, threadId: "thread", runId },
       }),
-    // Only the buffer: the component reads that and not the event, and stating
-    // an event here would be inventing a delta the caller never supplied.
-    text: (textMessageBuffer) => dispatch(s, "onTextMessageContentEvent", { textMessageBuffer }),
+    // The client's buffer is the message before the delta, so what the caller gives, the whole
+    // text so far, is one delta after an empty buffer.
+    text: (delta) =>
+      dispatch(s, "onTextMessageContentEvent", {
+        event: { type: EventType.TEXT_MESSAGE_CONTENT, messageId: "msg", delta },
+        textMessageBuffer: "",
+      }),
     textStart: (messageId) =>
       dispatch(s, "onTextMessageStartEvent", {
         event: { type: EventType.TEXT_MESSAGE_START, messageId, role: "assistant" },
@@ -335,7 +339,10 @@ function emitter(s: AgentSubscriber, state: EmitState, agent: FakeAgentInternals
     reasoning: (delta) => {
       // The buffer as it stands *before* this delta is appended, which is what
       // the real client passes.
-      dispatch(s, "onReasoningMessageContentEvent", { reasoningMessageBuffer: state.reasoning });
+      dispatch(s, "onReasoningMessageContentEvent", {
+        event: { type: EventType.REASONING_MESSAGE_CONTENT, messageId: "reasoning", delta },
+        reasoningMessageBuffer: state.reasoning,
+      });
       state.reasoning += delta;
     },
     reasoningEnd: () => {

@@ -183,6 +183,8 @@ export class Transcript {
    */
   mountScroller(jumpButton: HTMLButtonElement, signal: AbortSignal, onJump: () => void): void {
     jumpButton.addEventListener("click", onJump, { signal });
+    // What the last connection's reader had missed; this one starts at the foot.
+    delete jumpButton.dataset["missed"];
     this.#scroller = createStickToBottom({
       viewport: this.#host.messages,
       onMissedContent: (missed) => {
@@ -559,6 +561,14 @@ export class Transcript {
     undo?: { readonly label: string; readonly onActivate: () => void },
   ): void {
     this.ensureGroup().appendChild(renderRunNotice(icon, text, kind, undo));
+    this.updateEmptyState();
+    this.follow();
+  }
+
+  /** Put `element` at the foot of the list, outside any turn. */
+  appendBlock(element: HTMLElement): void {
+    this.#currentGroup = null;
+    this.#host.messages.append(element);
     this.updateEmptyState();
     this.follow();
   }

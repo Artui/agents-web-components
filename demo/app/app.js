@@ -64,7 +64,7 @@ const DE = {
   decisionApproved: "von dir bestätigt",
   decisionDeclined: "von dir abgelehnt",
   resizePanel: "Panelgröße ändern",
-  toolRunning: "läuft…",
+  toolRunning: "läuft...",
   toolDeferred: "wartet auf dich",
   toolHeld: "wartet auf die anderen",
   toolGroupWaiting: "wartet auf dich: {count}",
@@ -201,7 +201,16 @@ function mount(pathname, restart) {
       { signal },
     );
   }
+  // Each run the page hears start and end, with the id the two share.
+  const logRun = (log, type, detail) => {
+    const ended = detail.outcome === undefined ? "" : ` (${detail.outcome})`;
+    const id = detail.runId === undefined ? "no runId" : tail(detail.runId);
+    $(log).append(el("li", {}, `${type}${ended}: ${id}`));
+  };
   if (on("failures")) {
+    for (const name of ["ag-ui-run-started", "ag-ui-run-finished"]) {
+      chat.addEventListener(name, ({ type, detail }) => logRun("fl-runs", type, detail), { signal });
+    }
     chat.addEventListener(
       "ag-ui-run-finished",
       (event) => {
@@ -410,6 +419,21 @@ function mount(pathname, restart) {
   };
   const germanNotices = a2uiFlag("a2ui-notices");
   const eagerGauge = a2uiFlag("a2ui-eager");
+  const pinOnSave = a2uiFlag("a2ui-pin");
+  // The mock reads this header on the pin route and answers as a server with none would.
+  $("a2ui-no-pin").addEventListener(
+    "change",
+    (event) => {
+      const { "x-demo-no-pin": _, ...headers } = chat.headers;
+      chat.headers = event.target.checked ? { ...headers, "x-demo-no-pin": "1" } : headers;
+    },
+    { signal },
+  );
+  $("a2ui-no-pin").checked = false;
+  // The pin is a write the mock wants a CSRF token on, from the chat that saves and from the list.
+  if (pinOnSave) {
+    chat.headers = { ...chat.headers, "X-CSRFToken": "demo-token" };
+  }
   $("cfg-i18n").addEventListener(
     "change",
     (event) => {
@@ -555,6 +579,7 @@ function mount(pathname, restart) {
     catalog,
     ...(germanNotices && { strings: A2UI_NOTICES_DE }),
     blockRemoteImages,
+    pinOnSave,
     onError: (message) => {
       console.warn("A2UI", message);
       const { code, message: text, path } = message.error;
@@ -1338,6 +1363,70 @@ function mount(pathname, restart) {
     census();
   }
 
+  // A pinned list beside the chat, which follows what a save pins there.
+  if (pinOnSave) {
+    void (async () => {
+      const { chartComponent: widgetChart, defineWidgets } = await import("/widget.bundle.js");
+      if (signal.aborted) {
+        return;
+      }
+      defineWidgets();
+      const list = document.createElement("ag-ui-widgets");
+      list.setAttribute("data-widgets-url", "/widgets/");
+      list.setAttribute("pinned", "");
+      list.headers = { "X-CSRFToken": "demo-token" };
+      list.catalog = withChart(widgetChart());
+      $("a2ui-pinned").append(list);
+    })();
+  }
+
+  // ── A routine form with tools, and one without ───────────────────────────────
+
+  if (on("routines")) {
+    void (async () => {
+      const { defineRoutines } = await import("/routines.bundle.js");
+      if (signal.aborted) {
+        return;
+      }
+      defineRoutines();
+      // An element of its own has no way to set a header but its CSRF pair, which the mock reads
+      // here as the tools this agent has.
+      const mount = (into, tools) => {
+        const element = document.createElement("ag-ui-routines");
+        element.setAttribute("data-routines-url", "/routines/routines/");
+        if (tools !== "") {
+          element.setAttribute("data-csrf-header", "X-Demo-Tools");
+          element.setAttribute("data-csrf-token", tools);
+        }
+        if ($("rt-dark").checked) {
+          element.setAttribute("theme", "dark");
+        }
+        $(into).replaceChildren(element);
+      };
+      mount("rt-with-tools", "");
+      mount("rt-without-tools", "none");
+      $("rt-unread").addEventListener(
+        "change",
+        (event) => mount("rt-without-tools", event.target.checked ? "unread" : "none"),
+        { signal },
+      );
+      $("rt-unread").checked = false;
+      $("rt-dark").addEventListener(
+        "change",
+        (event) => {
+          for (const element of document.querySelectorAll(".routine-pair ag-ui-routines")) {
+            if (event.target.checked) {
+              element.setAttribute("theme", "dark");
+            } else {
+              element.removeAttribute("theme");
+            }
+          }
+        },
+        { signal },
+      );
+    })();
+  }
+
   // ── Deleting and sharing widgets ─────────────────────────────────────────────
 
   if (on("widget-changes")) {
@@ -1703,6 +1792,64 @@ function mount(pathname, restart) {
     $("fork-state").textContent = `${event.detail.reason}: ${event.detail.threadId}`;
   }, { signal });
 
+  // ── A conversation that would not load ───────────────────────────────────────
+
+  const serverAnswers = (how) => {
+    $("unl-answer").value = how;
+    const { "x-demo-load": _, ...headers } = chat.headers;
+    chat.headers = how === "" ? headers : { ...headers, "x-demo-load": how };
+  };
+  const failing = () => $("unl-answer").value || "503";
+  $("unl-answer").addEventListener("change", (event) => serverAnswers(event.target.value), { signal });
+  $("unl-placement").addEventListener("change", (event) => {
+    chat.setAttribute("placement", event.target.value);
+  }, { signal });
+  $("unl-open").addEventListener("click", () => {
+    serverAnswers(failing());
+    chat.newChat();
+    void chat.switchThread("launch");
+  }, { signal });
+  $("unl-older").addEventListener("click", async () => {
+    const how = failing();
+    serverAnswers("");
+    chat.newChat();
+    const thread = encodeURIComponent(chat.threadId);
+    await chat.sendMessage("Plan the summer party");
+    await fetch(`/checkpoints/threads/${thread}/elsewhere/`, { method: "POST" });
+    serverAnswers(how);
+    void chat.reload();
+  }, { signal });
+  const documentAnswers = (how) => {
+    $("unl-document").value = how;
+    const { "x-demo-document": _, ...headers } = chat.headers;
+    chat.headers = how === "" ? headers : { ...headers, "x-demo-document": how };
+  };
+  $("unl-document").addEventListener("change", (event) => documentAnswers(event.target.value), { signal });
+  // The document is read once per URL, and its attribute while connecting: another URL and a remount.
+  $("unl-reload").addEventListener("click", async () => {
+    const how = $("unl-document").value;
+    serverAnswers("");
+    documentAnswers("");
+    chat.newChat();
+    const thread = encodeURIComponent(chat.threadId);
+    await chat.sendMessage("Plan the summer party");
+    await fetch(`/checkpoints/threads/${thread}/elsewhere/`, { method: "POST" });
+    documentAnswers(how);
+    const { parentNode, nextSibling } = chat;
+    chat.remove();
+    chat.setAttribute("data-capabilities-url", `/checkpoints/capabilities/?read=${Date.now()}`);
+    chat.toggleAttribute("data-threads-cache", false);
+    if ($("unl-bodies").checked) {
+      chat.setAttribute("data-threads-cache", "false");
+      chat.conversationStore.local?.saveMessages(chat.threadId, []);
+    }
+    parentNode.insertBefore(chat, nextSibling);
+  }, { signal });
+  $("unl-recover").addEventListener("click", () => {
+    serverAnswers("");
+    documentAnswers("");
+  }, { signal });
+
   // ── Runs that outlive their connection ───────────────────────────────────────
 
   $("det-a").addEventListener("click", () => void chat.switchThread("detached-a"), { signal });
@@ -1737,12 +1884,14 @@ function mount(pathname, restart) {
   // ── An approval answered elsewhere ───────────────────────────────────────────
 
   if (scenario?.slug === "approval-elsewhere") {
+    chat.addEventListener("ag-ui-run-started", ({ type, detail }) => logRun("ae-log", type, detail), { signal });
     for (const name of ["ag-ui-run-finished", "ag-ui-missed-calls"]) {
       chat.addEventListener(name, ({ detail }) => {
         const line = document.createElement("li");
         const calls = detail.tools.map((tool) => tool.name).join(", ") || "no calls";
         const outcome = detail.outcome === undefined ? "" : ` (${detail.outcome})`;
-        line.textContent = `${name}${outcome}: ${calls}`;
+        const id = detail.runId === undefined ? "" : ` ${tail(detail.runId)}`;
+        line.textContent = `${name}${outcome}${id}: ${calls}`;
         $("ae-log").append(line);
       }, { signal });
     }

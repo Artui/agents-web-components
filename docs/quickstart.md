@@ -112,7 +112,7 @@ another origin, add `credentials="include"` too; see
 | `data-attachment-accept` | — | `<input accept>` list for client-side type filtering (e.g. `image/*,.pdf`). The server stays authoritative. |
 | `data-attachment-max-bytes` | — | Client-side upload size cap in bytes (default 10 MiB; `0` disables). The server stays authoritative. |
 | `data-transcribe-url` | — | URL of the voice-transcription endpoint ; reveals the composer's mic button. See [Voice input](api.md#voice-input). |
-| `data-capabilities-url` | — | URL of the server's capabilities document. Set, the chat uses only the optional surfaces the document names (each still needs its own attribute), and none while it is missing or unreadable. Unset, every surface follows its attribute as before. See [A lone chat's capabilities document](agents.md#a-lone-chats-capabilities-document). |
+| `data-capabilities-url` | — | URL of the server's capabilities document. Set, the chat uses only the optional surfaces the document names (each still needs its own attribute), and none while it is missing or unreadable, which `ag-ui-capabilities-error` tells the page and `retryCapabilities()` tries again. With `data-threads-url`, a conversation that already exists sends nothing until the document has been read (ten seconds at most, then the read has failed) or answered `404`. Unset, every surface follows its attribute as before. See [A lone chat's capabilities document](agents.md#a-lone-chats-capabilities-document). |
 | `data-theme-toggle` | — | Boolean: show a built-in header light⇄dark toggle (persists per tab). Off by default. See [Theme toggle](theming.md#theme-toggle). |
 | `data-strings` | `strings` | Partial JSON override of the UI string table (localization). The property wins key-by-key over the attribute; a value that will not parse is ignored and reported on the console. See [Internationalization](i18n.md#internationalization-i18n). |
 | `data-icon-url` | — | Header (and launcher) icon image URL. A slotted `slot="icon"` wins; see [Header & launcher icon](theming.md#header-and-launcher-icon). |
@@ -262,7 +262,7 @@ the `copyCode` / `copied` / `copyFailed` strings.
 `setSkills`, `refreshSkills`, `openSkillEditor`, `closeSkillEditor`, `openRoutines`, `makeRoutine`, `routineSeed`, `closeRoutines`, `openConnectors`, `closeConnectors`, `sendMessage`, `run`, `attachFile`, `appendMessage`, `retryLastTurn`, `quote`, `chatAbout`, `offerQuoteInPage`,
 `enableCharts`, `newChat`, `setCollapsed`, `toggleCollapsed`, `setMaximized`, `toggleMaximized`,
 `describeSurface`, `moveTo`, `resetSize`, `toggleTheme`, `openThreads`, `closeThreads`, `switchThread`, `deleteThread`, `renameThread`, `stop`, `scrollToLatest`, `focusComposer`, `openTab`, `closeTab`,
-`openCheckpoints`, `closeCheckpoints`, `toggleCheckpoints`, `refreshPlace`, `checkRuns`, `request`, `getCapabilities`, `tokenValues` and `reload`.
+`openCheckpoints`, `closeCheckpoints`, `toggleCheckpoints`, `refreshPlace`, `checkRuns`, `request`, `getCapabilities`, `retryCapabilities`, `tokenValues` and `reload`.
 
 `request(url, init?)` is `fetch` as the element authenticates: `headers` and `getHeaders()` under
 `init.headers` (which win per key), and `credentials` unless `init` names its own. A destination

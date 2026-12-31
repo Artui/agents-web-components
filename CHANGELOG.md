@@ -7,6 +7,222 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.86.0] — 2026-12-31
+
+### Added
+
+- **`refresh()` on `<ag-ui-routines>`, `<ag-ui-skills>` and `<ag-ui-connectors>`** reads the list again after a change
+  made elsewhere, and keeps the scroll position, the focus and the status line. An open form stays with everything typed
+  in it, and the list is read on the way back. The promise never rejects. With a form open it resolves at once, before
+  the list is read: [Keeping a list fresh](https://artui.github.io/agents-web-components/editors/#keeping-a-list-fresh).
+
+  Host opt-in: call it when something else on your page changed a routine, a skill or a connector. The element does not
+  see changes made elsewhere by itself.
+- **The page hears what a person changes in the routines and the skills**, as `ag-ui-routines-change` and
+  `ag-ui-skills-change`, each with `{ id, change }`. They fire once for each write the server kept and never for a refused
+  one, from the element, and from `<ag-ui-chat>` for its own panels. Run now fires nothing, and neither does a change to a
+  connector. New exports: `ROUTINES_CHANGE_EVENT`, `RoutinesChange` and `RoutinesChangeDetail`, also from `./routines`;
+  `SKILLS_CHANGE_EVENT`, `SkillsChange` and `SkillsChangeDetail`, also from `./skills`.
+
+  Host opt-in: listen for them. Calling `refresh()` from a listener does not loop.
+- **A store of your own can say that a load failed**: the optional `loadFailed(threadId)` of
+  `ClientConversationStore`, which `RemoteConversationStore` has. It gives your store what the entry under *Fixed*
+  describes.
+
+  Host opt-in: add the method to a store that reads from a server. A store without it works as before.
+
+- **The page hears that the chat could not read what the server offers, and can try again without a reload.** A
+  capabilities document (`data-capabilities-url`) that could not be read hides history, attachments, routines and the
+  other optional surfaces, and only the console said so. `<ag-ui-chat>` now fires `ag-ui-capabilities-error` for each
+  read that failed, with `{ url, status }`, and `retryCapabilities()` reads the document again after a failure. The
+  surfaces come back with the draft, a run in flight, the reader's place and the focus kept. After a good read it does
+  nothing: [When the document could not be read](https://artui.github.io/agents-web-components/agents/#when-the-document-could-not-be-read).
+  New exports: `CAPABILITIES_ERROR_EVENT` and `CapabilitiesErrorDetail`.
+
+  Host opt-in: listen for the event and offer to try again. The chat itself draws no error for the surfaces it hides; it
+  says only that a conversation that already exists could not be loaded, as the entry under *Fixed* describes. A page
+  that listens too late can await `getCapabilities()`, which answers `undefined` after a failed read.
+- **The page hears when a run starts**, as `ag-ui-run-started` with `{ threadId, runId }`, the `runId` being the one the
+  server gave in `RUN_STARTED`. It fires before anything of the answer is drawn, for a send, a Retry, a Continue and a
+  run the chat joins, once for each interaction, and each start gets exactly one `ag-ui-run-finished` with the same ids.
+  That event now carries an optional `runId`, absent when nothing started: a request refused or stopped before the server
+  answered, or a run the chat only found over. New exports: `RUN_STARTED_EVENT` and `RunStartedDetail`. A client of your
+  own hears each round through the optional `onRunStarted(runId)` of `AgUiClientHandlers`, and through its
+  optional `onTakesUp()` that an interaction takes up a run that had started before:
+  [Host seams](https://artui.github.io/agents-web-components/host-seams/#host-seams-the-spa-story).
+
+  Host opt-in: listen for the event. A page that reads the run id some other way, or watches `data-running` to learn that
+  a run began, can use it in their place.
+- **A saved widget can be pinned as it is saved**: `registerA2ui(chat, { pinOnSave: true })`. It sends the request a
+  widget's own Pin button makes, then fires `ag-ui-widget-pinned` on the chat, which a pinned `<ag-ui-widgets>` list
+  follows. A pin that fails leaves the widget saved and says so under the surface. A translated host adds `savePinFailed`
+  to the `strings` it gives `registerA2ui`; the line is the part `a2ui-save-pin-failed`. `./a2ui` now also exports
+  `WIDGET_PINNED_EVENT` and `WidgetPinnedDetail`.
+
+  Host opt-in: set `pinOnSave`. Without it a save does what it did.
+
+### Changed
+
+- **A list of routines, skills or connectors that is read again stays where it was.** When a run saves a skill or a
+  connector, an open list keeps its scroll position, its focus and its status line; it used to jump to the top and take
+  the focus. When that read fails, the list on screen stays, where the line that it could not be loaded took its place.
+
+  Host opt-in: none.
+- **An ellipsis is three dots in every default string**: `...`, never the single character. It was
+  mixed, so routines said `Deleting…` where widgets said `Deleting...`.
+
+  Host opt-in: none. A test or a script that matches a default string by its text, such as
+  `Ask anything…` or `running…`, matches it with three dots now.
+- **The header's menu, the `/` and `@` menus and the list of checkpoints follow the shadow tokens.**
+  Each had a shadow of its own. They now cast the frame's, `--ag-ui-frame-shadow` under
+  `--ag-ui-shadow`, which is deeper in the dark scheme. The dim behind the history drawer is a token,
+  `--ag-ui-drawer-backdrop`, and looks as before.
+
+  Host opt-in: none. A host that sets `--ag-ui-shadow` sees it on these too, `none` included.
+- **A 500 and a send that reached no server say so in words.** The bubble showed
+  `HTTP 500: Internal Server Error`, or a whole error page, and `Failed to fetch`,
+  `NetworkError when attempting to fetch resource.` or `Load failed` by browser. It reads *The server
+  ran into a problem. Try again in a moment.* (`runErrorServer`) and *Could not reach the server.
+  Check your connection and try again.* (`runErrorUnreachable`). A 500 whose JSON body has a `code`,
+  or an `error`, `detail` or `message` string, shows what it showed, as does every other failure.
+  A request with no answer now carries `code: "unreachable"` in `RunErrorDetail`, with the browser's
+  words still its `message`. A connection lost while an answer was arriving showed `network error`,
+  `Error in input stream` or `Load failed`; it reads *The connection was lost before the answer was
+  finished. Check your connection and try again.* (`runErrorDisconnected`) and carries
+  `code: "disconnected"`, and what was drawn of the answer stays. A stream that closed properly without ending the run
+  carries that code too, where it had none. It still reads `connectionLost` (*Connection lost*), so a host's own words
+  for it stay; `RunErrorInfo` marks such a message with `worded`.
+
+  Host opt-in: none. Translate the three strings if you translate the others. A `formatRunError` or
+  an `ag-ui-run-finished` listener that took a missing `code` for a lost connection reads
+  `unreachable` and `disconnected`.
+- **The routine form has no box for tools when the agent has none to pre-approve.** It showed the box with a line saying
+  so. When the list's `grantable` cannot be read, the box stays and says that, in the new string `routineToolsUnread`,
+  where it used to say there were no tools. A translated host adds `routineToolsUnread` to its `strings`.
+
+  Host opt-in: none. A test that looks for `routine-tools` in the form of an agent with no tools finds nothing now.
+
+### Removed
+
+- **The string `routineNoTools`** is gone from `UiStrings`, since the form no longer says it.
+
+  Host opt-in: a table of strings typed as `UiStrings`, or a part of it, must delete the entry or it no longer compiles.
+  An untyped table that still has it does no harm.
+
+### Fixed
+
+- **The last words that arrived are on screen.** A streaming answer was drawn one delta behind, and only its end caught
+  it up, so an answer cut off by a lost connection, a stall or a Stop never showed the last delta it received, though the
+  stored conversation held it. Reasoning was drawn the same way. Each delta of both is now drawn as it arrives. With `data-text-animation="word"`, an answer that
+  came in one delta and was already on screen is not animated again when it ends.
+
+  Host opt-in: none. `onTextDelta` of `AgUiClientHandlers` is now given the text with the current delta, as it says, and
+  `onReasoningDelta` the reasoning with it.
+- **A stream that closes during a later run on it is not read as completed.** A join can replay one run and go on
+  to the next on one stream. Closed properly in the middle of the second, it passed for finished: no failed bubble,
+  and `ag-ui-run-finished` said `completed`. It now fails as `disconnected`.
+
+  Host opt-in: none.
+- **A connection that fails after the run ended leaves the run as it ended.** A connection dropped, or gone silent past
+  `data-stall-seconds`, after `RUN_FINISHED` but before the response closed drew a failed bubble saying the answer was
+  not finished, and `ag-ui-run-finished` said `failed`. After `RUN_ERROR` it drew a second bubble, and the event carried
+  the connection's failure in place of the server's.
+
+  Host opt-in: none.
+
+- **A property set on an element before its `defineX()` has run is kept**, on `<ag-ui-chat>` and on `<ag-ui-agents>`,
+  `<ag-ui-answer>`, `<ag-ui-inbox>`, `<ag-ui-threads>`, `<ag-ui-routines>`, `<ag-ui-skills>`, `<ag-ui-connectors>`,
+  `<ag-ui-widget>` and `<ag-ui-widgets>`. `getHeaders`, `headers`, `confirmPredicate` and every other public field went
+  back to its default when the element was defined, so a page that set `getHeaders` first had its writes refused with a
+  `403`. A property with a setter (`endpoint`, `maxLength`, the `chat` of a list, the `catalog` of a widget, ...) never
+  reached the element, and later assignments did not either. The element now takes each of them when it is defined, before
+  its first request. One it refuses, or only reads, is named in the console.
+
+  Host opt-in: none. A page that waited for `customElements.whenDefined()` to set them can stop, and works as before.
+- **The reader's place and the focus survive the capabilities document.** Its answer is applied by a remount, which put
+  a reader back at the foot of the conversation and dropped the focus from anything but the composer.
+
+  Host opt-in: none.
+- **A message sent on a conversation that could not be loaded no longer costs it its earlier turns.** When
+  `data-threads-url` could not give a conversation (no connection, a `401`, a `503`, a page in place of JSON), the chat
+  looked empty, or showed the older copy the tab held, and the next message was stored as the whole conversation. The
+  chat now says that the conversation could not be loaded, with a *Try again* button, and sends nothing into it until it
+  has: what was typed stays in the composer, a message already waiting keeps waiting, and `sendMessage`, `run` and
+  `retryLastTurn` resolve `false`. A new conversation, and one the server answers `404` for, are not affected:
+  [A conversation that could not be loaded](https://artui.github.io/agents-web-components/durability/#a-conversation-that-could-not-be-loaded).
+
+  Host opt-in: none. **A translated host adds three strings**: `conversationUnavailable`, `conversationOutdated` and
+  `conversationTryAgain`. The new parts are `load-failure`, `load-failure-text` and `load-failure-retry`. A server that
+  answers another status than `404` for a thread it does not have now blocks sending there.
+- **A conversation cannot be continued from the tab's copy while the capabilities document is unread.** With
+  `data-capabilities-url` and `data-threads-url`, a message sent before the document answered, or after its read failed,
+  went out with the turns this tab held, and the server's conversation was overwritten with them. A conversation that
+  already exists now sends nothing until the document has been read. A message sent during the first read waits in the row
+  of waiting messages, and goes out by itself once the conversation has loaded. After a failed read the chat says that the
+  conversation could not be loaded, and *Try again* reads the document first, then the conversation, as
+  `retryCapabilities()` now does too. **A read that gives no answer within 10 seconds has failed**; nothing ended it
+  before. New conversations send at once, and so does every one when the document answers `404` or does not name
+  `threads`. `reload()` and `switchThread()` resolve once the conversation has then loaded, or could not be. A document
+  whose URL is set or changed after the chat connected is read by the load that needs it:
+  [A conversation that already exists](https://artui.github.io/agents-web-components/agents/#a-conversation-that-already-exists).
+
+  Host opt-in: none, and it reaches every page that sets both attributes: while the document cannot be read, the people
+  using it cannot continue a conversation that already exists. It used to switch only the optional features off. **A
+  server without a document has to answer `404` for it**: another status, or a page in place of JSON, now holds those
+  conversations. A page that gets its token after the chat is on the page calls `retryCapabilities()` then: it keeps a
+  message that waits and sends it, while `reload()` clears it.
+  A store of your own without `isUnsent` has every conversation it restores treated as existing. An
+  `<ag-ui-routines>`, `<ag-ui-skills>` or `<ag-ui-connectors>` bound to the chat says after those 10 seconds that it could
+  not be loaded, where it stayed blank.
+- **The run a navigating tool left is no longer lost when the chat is moved while its conversation loads.** With
+  `data-threads-url`, a move in the page during the load deleted what the run is resumed from. When the load that
+  followed failed, or the page was left before it answered, the tool's result was never sent and the agent stopped
+  halfway. It is now kept until the run is resumed, once, or the person starts a new chat or opens another conversation.
+
+  Host opt-in: none.
+- **A save that is answered late no longer closes the form opened since.** Save a routine or a skill, or turn a skill on or
+  off, go back and open another form: the answer replaced that form with the list, and what was typed in it was lost. The
+  form now stays, and the list has the write on the way back. A late refusal of a save, which was shown nowhere, is now in
+  the status line. A refusal that lands once its form or row is off screen names the routine or the skill, so that it is
+  not read as the open form's. A refused delete of a routine that lands while a form is open is said the same way; it
+  showed on the row only on the way back.
+
+  Host opt-in: none. To translate or reword the named refusal, set `routineRefusedElsewhere`, `skillRefusedElsewhere` and
+  `newSkillRefusedElsewhere` (tokens `{name}` and `{reason}`; the last takes `{reason}` alone).
+- **Turn off on a skill's form loses nothing that was typed.** A refused one went back to the list; the form now stays and
+  shows the server's reason above its fields, and scrolls to it, as it now does for a refused save that names no field. An
+  accepted one dropped unsaved edits, so the button is now off while the form holds them, as Share is, under the same
+  words to save first (`skillMoveUnsaved`).
+
+  Host opt-in: none.
+- **A row's button keeps your place in the list.** Pausing, resuming or deleting a routine, turning a skill or a
+  connector on from its row, and signing out of a connector from its row drew the list from the top and moved focus to the
+  bar. The list now stays where it is scrolled to, with focus on that row. After a delete, focus goes to the next row,
+  else the one before, else New routine. A delete answered after you moved elsewhere leaves focus where you put it.
+
+  Host opt-in: none.
+- **A connector write answered after you left its screen is no longer dropped.** A refusal was not shown, and the list
+  could miss an accepted write until it was read again. A refusal is now in the status line, naming the connector, the
+  list is read again where it shows, and no other screen is replaced. A preset's token is still sent once its connector
+  is saved, and the blank popup of Save and connect closes when the form is left.
+
+  Host opt-in: none. To translate or reword the named refusal, set `connectorRefusedElsewhere` (tokens `{name}` and
+  `{reason}`).
+- **`<ag-ui-agents>` asks for its directory once when its class is defined after its tag.** An element already on the
+  page when `defineAgents()` ran, or one written as markup into a page that had run it, asked twice.
+
+  Host opt-in: none.
+- **An `<ag-ui-inbox>` opened while off the page is placed as one opened on it.** Its `open` set before it was attached
+  left the popover unshifted, so a badge near a viewport edge drew it past that edge, until the window was resized.
+
+  Host opt-in: none.
+- **The mark of a failed run sits level with the first line of its words.** It sat about 8px above it, beside the empty
+  space over the first paragraph. The mark moved down and the words did not. Its box is now one line tall, so the mark
+  stays centred in a larger host font, line height or `--ag-ui-glyph-size`.
+
+  Host opt-in: none. A host that pushed the mark down with a margin of its own on `::part(message-failed-icon)` should
+  drop it.
+
 ## [0.85.0] — 2026-12-31
 
 ### Added
@@ -4853,7 +5069,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.85.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.86.0...HEAD
+[0.86.0]: https://github.com/Artui/agents-web-components/compare/v0.85.0...v0.86.0
 [0.85.0]: https://github.com/Artui/agents-web-components/compare/v0.84.0...v0.85.0
 [0.84.0]: https://github.com/Artui/agents-web-components/compare/v0.83.0...v0.84.0
 [0.83.0]: https://github.com/Artui/agents-web-components/compare/v0.82.0...v0.83.0

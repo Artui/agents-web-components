@@ -7,6 +7,7 @@ import type { ConnectorsViewHost } from "../connectors/types.js";
 import {
   ATTACHMENT_EVENT,
   BAR_HEIGHT_EVENT,
+  CAPABILITIES_ERROR_EVENT,
   CHART_ACTIVITY_TYPE,
   COMPACTION_ACTIVITY_TYPE,
   CONNECTORS_CHANGED_CUSTOM_NAME,
@@ -111,6 +112,7 @@ import { buildHeader } from "../ui/shell/build_header.js";
 import { buildLauncher } from "../ui/shell/build_launcher.js";
 import { collapseGlyph } from "../ui/shell/collapse_glyph.js";
 import type { HeaderOverflow } from "../ui/shell/header_overflow.js";
+import { holdFocus } from "../ui/shell/hold_focus.js";
 import { isUnreadBadgeEnabled } from "../ui/shell/is_unread_badge_enabled.js";
 import { PanelView } from "../ui/shell/panel_view.js";
 import { readLauncherIconUrl } from "../ui/shell/read_launcher_icon_url.js";
@@ -160,7 +162,9 @@ import {
 } from "./conversation_store.js";
 import { type AgentFactory, createHttpAgent } from "./create_http_agent.js";
 import { DetachedRuns } from "./detached_runs.js";
+import { earlyProperties } from "./early_properties.js";
 import type { BarHeightDetail } from "./events/bar_height_detail.js";
+import type { CapabilitiesErrorDetail } from "./events/capabilities_error_detail.js";
 import type { CustomAgentDetail } from "./events/custom_agent_detail.js";
 import type { DockWidthDetail } from "./events/dock_width_detail.js";
 import type { MaximizeDetail } from "./events/maximize_detail.js";
@@ -388,6 +392,9 @@ function findAnchor(root: Node, selector: string): Element | null {
  * {@link getContext}.
  */
 export class AgUiChat extends HTMLElement {
+  /** What the page set before the class was defined. First, ahead of the defaults of the other fields. */
+  readonly #early = earlyProperties(this);
+
   /** Agent factory; override to inject a custom or fake agent (tests). */
   agentFactory: AgentFactory = createHttpAgent;
 
@@ -1199,6 +1206,10 @@ export class AgUiChat extends HTMLElement {
   #applyAfterRun = false;
   /** Set while {@link #applyCapabilities} takes the element out and puts it back. */
   #applying = false;
+  /** The hold as {@link #applyCapabilities} last remounted: a host's send that waited goes on waiting. */
+  #carried: object | null = null;
+  /** Over once the restore of the last connect is. */
+  #restored: Promise<void> = Promise.resolve();
   /**
    * The send {@link sendMessage} or the retry {@link retryLastTurn} has taken
    * whose run has not started yet; null otherwise. `running` turns on only a
@@ -1604,7 +1615,11 @@ export class AgUiChat extends HTMLElement {
       readJsonAttribute: (name) => readJsonAttribute(this, name),
       request: (url) => this.request(url),
       send: (content) => {
-        this.#hand(content, []);
+        if (this.#busy() || !this.#refusesUnloaded()) {
+          this.#hand(content, []);
+        } else if (this.#input.value === "") {
+          this.#putBack(content, []);
+        }
       },
       submit: () => {
         this.#submit();
@@ -1708,6 +1723,14 @@ export class AgUiChat extends HTMLElement {
       },
       send: (content, mentions) => this.sendMessage(content, { mentions }),
       readsServerThreads: () => this.#readsServerThreads(),
+      threadsUnsure: () => this.#threadsUnsure(),
+      readThreads: () => this.#readThreads(),
+      throughRemounts: (restore) => this.#throughRemounts(restore),
+      askThreadsAgain: () => {
+        if (this.#threadsUnsure()) {
+          this.#rereadCapabilities();
+        }
+      },
       redraw: (messages) => {
         this.#eraseTranscript();
         this.#replayAll(messages);
@@ -1750,6 +1773,9 @@ export class AgUiChat extends HTMLElement {
             this.#tellOfWaitingRun();
           },
           held: () => this.#sending === hold,
+          retake: () => {
+            this.#sending = hold;
+          },
         };
       },
       cancelRun: () => this.#cancelRun(),
@@ -1796,12 +1822,24 @@ export class AgUiChat extends HTMLElement {
         this.#childSessions.listed(threads);
       },
       listedStatus: (threadId) => this.#childSessions.status(threadId),
+      announce: (message) => {
+        if (!this.collapsed) {
+          this.#announcer.announce(message);
+        }
+      },
+      clearUnloaded: () => this.#detachConversation(),
+      nowLoaded: () => {
+        this.#titleMessages = this.#history.restored;
+        this.#retitle();
+        void this.#history.refreshDrawer();
+      },
       offerContinue: (ending) => this.#runHandlers.restoreOffer(ending),
       threadDeleted: (threadId) => {
         this.#forgetUnread([threadId]);
         this.#childSessions.deleted(threadId);
       },
     });
+    this.#early.putBack();
   }
 
   /** Attributes the element reacts to after it has been connected. */
@@ -2407,6 +2445,9 @@ export class AgUiChat extends HTMLElement {
   }
 
   connectedCallback(): void {
+    if (!this.#connectedBefore) {
+      this.#early.handOver();
+    }
     // A fresh signal per connection: disconnecting aborted the last one, and
     // with it every listener the last connection added.
     this.#connection = new AbortController();
@@ -2562,7 +2603,7 @@ export class AgUiChat extends HTMLElement {
     // A key changed while the element was away handed it over all the same,
     // and the restore is the arriving principal's: reported as the live change
     // is. An adoption is not a handover, and restores the same conversation.
-    void this.#history.rehydrate(changed && held !== "" ? "rescope" : "restore");
+    this.#restored = this.#history.rehydrate(changed && held !== "" ? "rescope" : "restore");
     if (changed) {
       // The last of what a live change does: a drawer left open across the
       // move still lists the threads of the principal who left, titles and
@@ -2630,8 +2671,13 @@ export class AgUiChat extends HTMLElement {
    * startup requests authenticated, without removing and re-inserting the node.
    *
    * A reload, not a merge: the in-flight run is cancelled and the transcript is
-   * rebuilt from persisted history, so anything streamed since is dropped. Call
-   * it once, when configuration lands, not between turns.
+   * rebuilt from persisted history, so anything streamed since is dropped, and so
+   * is a message that waits to be sent. Call it once, when configuration lands,
+   * not between turns. Where only the capabilities document could not be read,
+   * {@link retryCapabilities} reads it again and keeps what waits.
+   *
+   * Resolves once the conversation on screen is loaded, or could not be, a
+   * document that lands meanwhile and changes where it is loaded from included.
    */
   async reload(): Promise<void> {
     this.#rereadCapabilities();
@@ -2642,8 +2688,21 @@ export class AgUiChat extends HTMLElement {
       this.#tools.fetchCatalog(),
       this.#skills.fetch(),
       this.#mentionsMenu.fetch(),
-      this.#history.rehydrate("restore"),
+      this.#throughRemounts(() => this.#history.rehydrate("restore")),
     ]);
+  }
+
+  /**
+   * Run `restore`, and wait too for each restore that connecting again meanwhile started in its
+   * place, so that what a host awaits ends with the conversation on screen.
+   */
+  async #throughRemounts(restore: () => Promise<void>): Promise<void> {
+    let connected = this.#restored;
+    await restore();
+    while (connected !== this.#restored) {
+      connected = this.#restored;
+      await connected;
+    }
   }
 
   /**
@@ -2662,6 +2721,8 @@ export class AgUiChat extends HTMLElement {
     this.#chatRegistration.leave();
     this.#stopWatch();
     this.#cancelRun();
+    // A run answered elsewhere is still owed its end, and nothing here hears of it again.
+    this.#runHandlers.settleOwed();
     this.#excerpts.detachPageOffer();
     this.#attachments.dispose();
     this.#voice.dispose();
@@ -2722,6 +2783,7 @@ export class AgUiChat extends HTMLElement {
       const held = this.#sending !== null && this.#sending !== this.#restoreHold?.hold;
       if (held || this.#history.continuation !== null) {
         this.#stopRun();
+        this.#history.holdAgain();
       }
       return Promise.resolve();
     }
@@ -3076,8 +3138,9 @@ export class AgUiChat extends HTMLElement {
     if (heard !== "before") {
       this.#missedCalls.opened(before, false);
     }
-    // An offered approval leaves with the redraw, which then follows a run still going.
-    if (status !== "running" || this.#offer !== null) {
+    // An offered approval leaves with the redraw, which then follows a run still going. A
+    // conversation that did not load is loaded first, or the run would go on without its turns.
+    if (status !== "running" || this.#offer !== null || this.#history.unloaded) {
       this.#restoreInPlace(forget, (called) => {
         // The restore asked again: a run going, or waiting, when it was found may be over.
         const now = runOver(status) ? status : (this.#follower.found(threadId) ?? status);
@@ -3116,6 +3179,7 @@ export class AgUiChat extends HTMLElement {
       this.#missedCalls.tell(threadId, restored, new Set(added));
       this.#emit<RunFinishedDetail>(RUN_FINISHED_EVENT, {
         threadId,
+        ...this.#runHandlers.takeOwed(),
         tools: called.map((name) => this.#toolRun(name)),
         invalidated: [],
         outcome: status === "failed" ? "failed" : "completed",
@@ -3225,14 +3289,14 @@ export class AgUiChat extends HTMLElement {
         }
         const putBack = holdPlace(this.#messages);
         if (this.#offer !== null) {
+          this.#runHandlers.goesOnElsewhere(this.#history.threadId);
           this.#offer.leave();
           this.#showRunning(false);
         }
         this.#detachConversation();
         return () => {
           if (putBack()) {
-            // A frame on, once the scroll has been heard: the jump button then says what is below.
-            requestAnimationFrame(() => this.#transcript.follow());
+            this.#followNextFrame();
           }
         };
       },
@@ -3556,6 +3620,8 @@ export class AgUiChat extends HTMLElement {
    * attribute, or when the read failed or was not a JSON object. A read still
    * in flight is awaited, and a first call starts it. With `retry`, a read that
    * failed is made again, and nothing else is: not the draft, a run or the history.
+   * {@link retryCapabilities} is the same for a page that offers to try again. Either loads a
+   * conversation that was held for want of the document. A read with no answer in ten seconds failed.
    */
   async getCapabilities({
     retry = false,
@@ -3563,7 +3629,7 @@ export class AgUiChat extends HTMLElement {
     readonly retry?: boolean;
   } = {}): Promise<CapabilitiesDocument | undefined> {
     if (retry) {
-      this.#rereadCapabilities();
+      this.#retryCapabilities();
     }
     this.#readCapabilities();
     const held = this.#capabilities;
@@ -3573,10 +3639,33 @@ export class AgUiChat extends HTMLElement {
     return (await held.read).document ?? undefined;
   }
 
+  /**
+   * Read the capabilities document again after a read that failed, which
+   * {@link CAPABILITIES_ERROR_EVENT} said, and bring back the surfaces it names. The draft, the
+   * reader's place and the focus are kept, and so is a run in flight, which the surfaces wait for.
+   * After a read that answered it asks nothing, nor before the first one or off the page. A read in
+   * flight is shared.
+   *
+   * The promise never rejects. It resolves what {@link getCapabilities} does, once the read is
+   * over: `undefined` when it failed again, which fires the event again.
+   */
+  async retryCapabilities(): Promise<CapabilitiesDocument | undefined> {
+    if (this.#connected) {
+      this.#retryCapabilities();
+    }
+    return (await this.#capabilities?.read)?.document ?? undefined;
+  }
+
   /** `data-capabilities-url`, with an empty value meaning unset. */
   #capabilitiesUrl(): string | null {
     const url = this.getAttribute("data-capabilities-url");
     return url === null || url === "" ? null : url;
+  }
+
+  /** The read of the document the attribute names now, or `null` when it was not asked for yet. */
+  #heldCapabilities(): HeldCapabilities | null {
+    const held = this.#capabilities;
+    return held?.url === this.#capabilitiesUrl() ? held : null;
   }
 
   /**
@@ -3584,12 +3673,10 @@ export class AgUiChat extends HTMLElement {
    * one only once its document has answered and names it (level 0 otherwise).
    */
   #declares(surface: SurfaceName): boolean {
-    const url = this.#capabilitiesUrl();
-    if (url === null) {
+    if (this.#capabilitiesUrl() === null) {
       return true;
     }
-    const held = this.#capabilities;
-    return held?.url === url && held.result?.surfaces.has(surface) === true;
+    return this.#heldCapabilities()?.result?.surfaces.has(surface) === true;
   }
 
   /** Each optional surface and the route its attribute names; `thread-runs` rides on threads. */
@@ -3637,12 +3724,12 @@ export class AgUiChat extends HTMLElement {
    */
   #readCapabilities(): void {
     const url = this.#capabilitiesUrl();
-    if (url === null || this.#capabilities?.url === url) {
+    if (url === null || this.#heldCapabilities() !== null) {
       return;
     }
     const held: HeldCapabilities = {
       url,
-      read: readCapabilitiesDocument(url, (target) => this.request(target)),
+      read: readCapabilitiesDocument(url, (target, init) => this.request(target, init)),
       result: null,
     };
     this.#capabilities = held;
@@ -3655,15 +3742,65 @@ export class AgUiChat extends HTMLElement {
         console.warn(`<ag-ui-chat>: the capabilities document at ${url} ${result.problem}.`);
       }
       this.#applyCapabilities();
+      if (result.document === null) {
+        // Last, so that a listener that reads again finds this read over.
+        const { status } = result;
+        this.#emit<CapabilitiesErrorDetail>(CAPABILITIES_ERROR_EVENT, { url, status });
+      }
     });
   }
 
-  /** Read a document that failed again; one that answered, or is in flight, is kept. */
-  #rereadCapabilities(): void {
-    if (this.#capabilities?.result?.document === null) {
-      this.#capabilities = null;
+  /**
+   * Read a document that failed again; one that answered, or is in flight, is kept. Returns
+   * whether it is asked for.
+   */
+  #rereadCapabilities(): boolean {
+    if (this.#capabilities?.result?.document !== null) {
+      return false;
+    }
+    this.#capabilities = null;
+    this.#readCapabilities();
+    return true;
+  }
+
+  /** {@link #rereadCapabilities}, and load the conversation that was held for want of the document. */
+  #retryCapabilities(): void {
+    if (this.#rereadCapabilities() && this.#history.unloaded) {
+      void this.#history.loadAgain();
+    }
+  }
+
+  /**
+   * Whether `data-threads-url` is set but the document has not settled if it may be used, so that
+   * this tab's copy of a conversation may be an older one. A `404` settles it: there is no document.
+   */
+  #threadsUnsure(): boolean {
+    if (
+      this.#capabilitiesUrl() === null ||
+      this.#threadStore !== null ||
+      !this.hasAttribute("data-threads-url")
+    ) {
+      return false;
+    }
+    const result = this.#heldCapabilities()?.result ?? null;
+    if (result === null) {
+      return true;
+    }
+    return result.document === null ? result.status !== 404 : result.surfaces.has("threads");
+  }
+
+  /** Wait for the document; resolves {@link #threadsUnsure} as it then stands. */
+  async #readThreads(): Promise<boolean> {
+    // The attribute may name a document nobody has asked for yet, set since the chat connected.
+    this.#readCapabilities();
+    // Again after a failed read that a listener had made once more, or for a URL set meanwhile.
+    while (this.#capabilities?.result === null) {
+      await this.#capabilities.read;
       this.#readCapabilities();
     }
+    // Applied by now, which stopped the restore that asks if it names the conversations: the read
+    // applies it before this goes on, and one put off by a run was applied as that was cancelled.
+    return this.#threadsUnsure();
   }
 
   /** Remount onto the surfaces the document declares, unless a run is in flight. */
@@ -3671,7 +3808,8 @@ export class AgUiChat extends HTMLElement {
     if (!this.#connected || this.#effectiveSurfaces() === this.#builtSurfaces) {
       return;
     }
-    if (this.#busy()) {
+    // A restore that waits for this very answer is no reason to put it off.
+    if (this.#busy() && !this.#history.awaitsThreads) {
       this.#applyAfterRun = true;
       return;
     }
@@ -3682,6 +3820,11 @@ export class AgUiChat extends HTMLElement {
     // keeps its text and selection by itself, but not how far a long draft was scrolled.
     const typing = this.#root.activeElement === this.#input;
     const { scrollTop } = this.#input;
+    const refocus = holdFocus(this.#root, () => this.#focusedElement());
+    const putBack = holdPlace(this.#messages);
+    const missed = this.#jumpButton.dataset["missed"] === "true";
+    const retrying = this.#history.unloadedFocused;
+    this.#carried = this.#sending;
     this.#applying = true;
     this.remove();
     parent.insertBefore(this, next);
@@ -3689,7 +3832,28 @@ export class AgUiChat extends HTMLElement {
     if (typing) {
       this.focusComposer();
       this.#input.scrollTop = scrollTop;
+    } else if (retrying) {
+      // Its line is gone, as after any other load that worked.
+      this.#input.focus();
+    } else {
+      refocus();
     }
+    const conversation = this.#conversation;
+    const started = this.#runsStarted;
+    void this.#restored.then(() => {
+      // Not in a conversation opened meanwhile, nor under a turn sent since, which goes to the foot.
+      if (conversation !== this.#conversation || started !== this.#runsStarted) {
+        return;
+      }
+      if (putBack() && missed) {
+        this.#followNextFrame();
+      }
+    });
+  }
+
+  /** A frame on, once a scroll put back has been heard: the jump button then says what is below. */
+  #followNextFrame(): void {
+    requestAnimationFrame(() => this.#transcript.follow());
   }
 
   /** Apply a document that landed mid-run, now that the run settled. */
@@ -3885,6 +4049,7 @@ export class AgUiChat extends HTMLElement {
     this.#emit<ToggleDetail>(TOGGLE_EVENT, { collapsed });
     if (opening) {
       this.#focusOnOpen();
+      this.#history.sayUnloaded();
     }
   }
 
@@ -4948,6 +5113,7 @@ export class AgUiChat extends HTMLElement {
    * history stays.
    */
   #dropConversation(): void {
+    this.#runHandlers.settleOwed();
     this.#detachConversation();
     this.#missedCalls = new MissedCalls(this.#toldCalls);
     // Every change of thread comes through here, and the rows offered were for the one left.
@@ -5039,7 +5205,7 @@ export class AgUiChat extends HTMLElement {
   async retryLastTurn(): Promise<boolean> {
     // Refused for whatever refuses a send, since it starts a run on the same
     // client: a held send and a picked checkpoint's continuation included.
-    if (this.#busy()) {
+    if (this.#busy() || this.#refusesUnloaded()) {
       return false;
     }
     // Held from here as a send is, since the run starts a microtask after it is
@@ -5659,10 +5825,13 @@ export class AgUiChat extends HTMLElement {
     // (a host's text) is dropped with the run it waited on, and its files go
     // back to the tray. Also reached from disconnectedCallback, where a DOM
     // move is not a farewell either.
-    for (const { attachments } of this.#queued.splice(0)) {
-      unsent.push(...attachments);
+    // The element's own remount onto other surfaces discards nothing: what waits stays in its row.
+    if (!this.#applying) {
+      for (const { attachments } of this.#queued.splice(0)) {
+        unsent.push(...attachments);
+      }
+      this.#renderQueued();
     }
-    this.#renderQueued();
     this.#decision.abort();
     this.#client?.cancel();
     // A stopped action is not asked for again: the user stopped it, and what
@@ -6101,6 +6270,20 @@ export class AgUiChat extends HTMLElement {
     }
   }
 
+  /**
+   * Whether the conversation could not be loaded, having said so at the composer: a turn sent into
+   * it would be stored as the whole of it. Every way a run starts here asks this first.
+   */
+  #refusesUnloaded(): boolean {
+    if (!this.#history.unloaded) {
+      return false;
+    }
+    this.#composerHint.textContent = this.#strings.conversationNotLoaded;
+    this.#composerHint.hidden = false;
+    this.#announcer.announce(this.#strings.conversationNotLoaded);
+    return true;
+  }
+
   /** Whether a run, a send or retry held short of its run, or a continuation is in flight. */
   #busy(): boolean {
     return this.#running || this.#sending !== null || this.#history.continuation !== null;
@@ -6134,7 +6317,8 @@ export class AgUiChat extends HTMLElement {
     this.#follower.idled();
     this.#applyDeferredCapabilities();
     // That may restore the thread again, and the turn stays in the row behind it, one just pushed too.
-    if (this.#sending !== null) {
+    // So does one that waited for a load that then failed, until the conversation has loaded.
+    if (this.#sending !== null || this.#history.unloaded) {
       this.#renderQueued();
       return;
     }
@@ -6258,6 +6442,9 @@ export class AgUiChat extends HTMLElement {
       this.#composerHint.hidden = false;
       return;
     }
+    if (!this.#busy() && this.#refusesUnloaded()) {
+      return;
+    }
     // Recorded for recall as it is taken, since it leaves the box either way and
     // the queue sends it on, which records nothing.
     this.#hand(content, this.#takeTurn(content));
@@ -6332,7 +6519,9 @@ export class AgUiChat extends HTMLElement {
    * would orphan the first. A send is in flight from the moment it is taken
    * rather than from its run's start, so nothing is sent from a
    * {@link SUBMIT_EVENT} listener or for a second call in the same task
-   * either. Nor with no `endpoint`, which says so in the transcript. Nor
+   * either. Nor with no `endpoint`, which says so in the transcript. Nor into
+   * a conversation that could not be loaded, until it has, which one that already
+   * exists is with `data-threads-url` and a capabilities document that could not be read. Nor
    * behind a reload's restore that will resume a run a navigating tool
    * interrupted, since that restore ends by starting the run.
    *
@@ -6351,7 +6540,8 @@ export class AgUiChat extends HTMLElement {
    * anonymous conversation adopts it rather than replacing it, and stops
    * nothing. A second call while one waits is
    * refused, as a second call in the same task is. It waits the same way while
-   * a fork's earlier turns are read for a turn the composer holds. Under {@link detachRuns}, a
+   * a fork's earlier turns are read for a turn the composer holds, and while the capabilities
+   * document that says where the conversation is kept is unread. Under {@link detachRuns}, a
    * restore that finds its thread's run still going joins it, and the send
    * waits for that run to end as well, then goes out ahead of anything the
    * composer parked meanwhile; a Stop, or anything that reaches one, during
@@ -6500,12 +6690,13 @@ export class AgUiChat extends HTMLElement {
       // asked again from the top, as for a call made now. Held by "drops the
       // waiting send and the queued turn when New chat is pressed".
       if (this.#sending !== waiting) {
-        return false;
+        // But for the remount onto the server's threads, whose restore it then waits for.
+        return this.#carried === waiting && this.#startRun(turn, start);
       }
       this.#sending = null;
       return this.#startRun(turn, start);
     }
-    if (this.#busy()) {
+    if (this.#busy() || this.#refusesUnloaded()) {
       return false;
     }
     const send = {};

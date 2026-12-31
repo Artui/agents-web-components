@@ -9,7 +9,12 @@ of the required part is [`capabilities.schema.json`](capabilities.schema.json).
 
 `GET <capabilities_url>` answers `200` with a JSON object. It is sent through the chat's
 `request()`, so it carries the host's headers and credentials like every other surface request.
-Any other status, a body that is not JSON, or a JSON value that is not an object, reads as level 0.
+Any other status, a body that is not JSON, or a JSON value that is not an object, reads as level 0, and
+so does no answer within ten seconds.
+
+A server without a document answers `404`. Any other failure leaves the chat not knowing whether the
+server keeps `threads`, and a chat with `data-threads-url` then
+[sends nothing into a conversation that already exists](../agents.md#a-conversation-that-already-exists).
 
 ## Body
 
@@ -50,4 +55,6 @@ provider, it behaves as before.
 ## Levels
 
 The document declares surfaces, not a level. Level 0 is the AG-UI run POST alone: what a chat with
-`data-capabilities-url` uses when the document is missing, unreadable or has no `surfaces` list.
+`data-capabilities-url` uses when the document is missing, unreadable or has no `surfaces` list. A
+document that could not be read is [told to the page](../agents.md#when-the-document-could-not-be-read),
+which can have the chat read it again.
