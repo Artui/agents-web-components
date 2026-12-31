@@ -85,3 +85,23 @@ describe("a write that the server kept", () => {
     expect(server.reads("/r/")).toBe(2);
   });
 });
+
+describe("a refused Turn off", () => {
+  it("is in view on a form scrolled to its end", async () => {
+    const at = mountEditor("skills");
+    at.el.style.height = "360px";
+    await settleEditor();
+    at.inRow("1", "skill-row-button").click();
+    const body = at.part("panel-view-body");
+    body.scrollTop = body.scrollHeight;
+    expect(body.scrollTop).toBeGreaterThan(100);
+    server.refuse.set("PATCH", 403);
+    at.part("skill-turn-off").click();
+    await settleEditor();
+    const line = at.part("skill-form-error").getBoundingClientRect();
+    const box = body.getBoundingClientRect();
+    expect(line.height).toBeGreaterThan(0);
+    expect(line.top).toBeGreaterThanOrEqual(box.top - 1);
+    expect(line.bottom).toBeLessThanOrEqual(box.bottom + 1);
+  });
+});

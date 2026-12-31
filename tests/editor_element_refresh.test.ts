@@ -134,6 +134,22 @@ describe.each(KINDS)("refresh() on the $kind element", ({ kind, names, open, fie
     expect(at.names()).toEqual(names.slice(1));
   });
 
+  it("still owes the list a read asked for over the form, when an older one answers after it", async () => {
+    const at = await mounted();
+    server.held.set("GET", []);
+    const older = at.el.refresh();
+    await Promise.resolve();
+    at.part(open).click();
+    dropFirst(kind);
+    await at.el.refresh();
+    server.release("GET");
+    server.held.delete("GET");
+    await older;
+    at.part("back-button").click();
+    await settleEditor();
+    expect(at.names()).toEqual(names.slice(1));
+  });
+
   it.each([500, 0])("keeps the list on screen when the read fails with %s", async (status) => {
     const at = await mounted();
     const rows = at.parts(`${kind.slice(0, -1)}-row`);
