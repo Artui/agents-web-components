@@ -198,7 +198,7 @@ export interface UiStrings extends ConnectorsStrings {
   resumeUnavailable: string;
   /**
    * Said when a turn was not taken because the conversation it continues could not be read from
-   * the server: a composer hint for a resume, and the run's error in a fork.
+   * the server: a composer hint for a resume and for a message, and the run's error in a fork.
    */
   conversationNotLoaded: string;
   /** Said in the chat when the conversation could not be loaded and none of it is on screen. */
