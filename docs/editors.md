@@ -145,7 +145,16 @@ What fires nothing:
 An answer can come after the person has moved on. The event still fires, even once the element has
 loaded again or left the page (then only a listener on the element itself hears it). A form opened
 since then stays as it is, and the list has the write on the way back. A refusal that comes after its
-form was left is said in the view's status line.
+form was left, or after its row went off screen, is said in the view's status line and names the
+routine or the skill: `routineRefusedElsewhere`, `skillRefusedElsewhere`, and
+`newSkillRefusedElsewhere` for a new skill sent without a name. While the form or the row is still on
+screen, the refusal is worded as before. The connectors do the same: see
+[A write answered late](connectors.md#a-write-answered-late).
+
+**A row's button keeps the person's place.** After Pause or Resume, or a skill's Turn on, the list is
+drawn in place: it stays where it is scrolled to, and focus stays on that control, or goes to the
+row once Turn on is gone. A deleted routine leaves no control to return to, so focus goes to the next
+row, to the one before when the last was deleted, and to New routine when none is left.
 
 ## The routines element
 

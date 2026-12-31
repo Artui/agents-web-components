@@ -15,6 +15,29 @@ function field(form: HTMLFormElement, key: string): HTMLElement {
 }
 
 describe("buildSkillForm", () => {
+  it("tells on each edit whether the fields differ from the draft, to whoever listens", () => {
+    const draft = {
+      name: "a",
+      description: "",
+      body: "",
+      userInvocable: true,
+      modelInvocable: true,
+    };
+    const heard: boolean[] = [];
+    const listening = buildSkillForm(draft, DEFAULT_UI_STRINGS, vi.fn(), null, (unsaved) =>
+      heard.push(unsaved),
+    );
+    const alone = buildSkillForm(draft, DEFAULT_UI_STRINGS, vi.fn());
+    for (const { form } of [listening, alone]) {
+      const name = form.querySelector<HTMLInputElement>("input") as HTMLInputElement;
+      for (const value of ["b", "a"]) {
+        name.value = value;
+        name.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    }
+    expect(heard).toEqual([true, false]);
+  });
+
   it("reads back the draft it was built over, with the two reach switches", () => {
     const built = buildSkillForm(DRAFT, DEFAULT_UI_STRINGS, () => {});
     expect(built.read()).toEqual(DRAFT);

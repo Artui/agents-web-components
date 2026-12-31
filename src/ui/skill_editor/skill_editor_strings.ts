@@ -26,6 +26,8 @@ export type SkillEditorStrings = Pick<
   | "skillOff"
   | "skillReach"
   | "skillSaveFailed"
+  | "skillRefusedElsewhere"
+  | "newSkillRefusedElsewhere"
   | "skillSaved"
   | "skillShare"
   | "skillShareAgent"
@@ -81,6 +83,8 @@ export const DEFAULT_SKILL_EDITOR_STRINGS: SkillEditorStrings = {
   skillOff: "Off",
   skillReach: "Who can use it",
   skillSaveFailed: "The skill could not be saved.",
+  skillRefusedElsewhere: "/{name}: {reason}",
+  newSkillRefusedElsewhere: "New skill: {reason}",
   skillSaved: "Saved /{name}",
   skillTurnedOff: "/{name} is off",
   skillShare: "Share",

@@ -570,6 +570,10 @@ export interface UiStrings extends ConnectorsStrings {
   skillsUnavailable: string;
   /** Shown for a refused write whose answer carried no message. */
   skillSaveFailed: string;
+  /** A refused write whose form or row is no longer on screen. Tokens: `{name}`, `{reason}`. */
+  skillRefusedElsewhere: string;
+  /** The same for a new skill that was sent without a name. Token: `{reason}`. */
+  newSkillRefusedElsewhere: string;
 
   // ── Routines ────────────────────────────────────────────────────────────────
   /** The routines view's title and its header control. */
@@ -588,6 +592,8 @@ export interface UiStrings extends ConnectorsStrings {
   routinesUnavailable: string;
   /** Shown for a refused write whose answer carried no message. */
   routineSaveFailed: string;
+  /** A refused write whose form or row is no longer on screen. Tokens: `{name}`, `{reason}`. */
+  routineRefusedElsewhere: string;
   /**
    * What a refused write says for the server's `code`, such as `routineRefused:name_too_long`, in
    * place of the server's own message. Tokens: the values the server sends with it, such as `{limit}`.
@@ -1130,6 +1136,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   skillMoveUnsaved: "Save your changes first. This applies to the skill as it is saved.",
   skillsUnavailable: "Skills could not be loaded.",
   skillSaveFailed: "The skill could not be saved.",
+  skillRefusedElsewhere: "/{name}: {reason}",
+  newSkillRefusedElsewhere: "New skill: {reason}",
 
   routines: "Routines",
   newRoutine: "New routine",
@@ -1140,6 +1148,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
     "A routine asks the agent the same thing on a schedule. Each run is a conversation of its own.",
   routinesUnavailable: "Routines could not be loaded.",
   routineSaveFailed: "The routine could not be saved.",
+  routineRefusedElsewhere: "{name}: {reason}",
   makeRoutine: "Make this a routine",
   routineName: "Name",
   routinePrompt: "Prompt",

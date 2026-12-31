@@ -166,7 +166,8 @@ may move it to, and on the list with `createScopes`, the scopes a new skill may 
   choice, and the server's default applies.
 
 The move is of the skill as it is saved, so the button is off while the form holds changes, and a line
-says to save them first. When it is done, the list and the `/` palette are read again: a colleague's skill
+says to save them first. **Turn off** waits in the same way, since an accepted one leaves the form:
+under the same line, or, where the server offers no move, one like it over the form's buttons. When it is done, the list and the `/` palette are read again: a colleague's skill
 that was taken back is then gone from the list. A refusal stays on the form with the server's message,
 under Name when the name is taken in the other scope.
 

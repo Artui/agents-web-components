@@ -126,18 +126,21 @@ export class PanelView {
 
   /**
    * Run `draw`, which puts new elements in place of old ones. Where that takes the focused control
-   * away, focus goes to the same control of the same row (`data-row`), else to the bar.
+   * away, focus goes to the same control of the same row (`data-row`), else to that row's first
+   * button, else to the bar.
    */
   keepFocus(draw: () => void): void {
     const active = this.#focused();
     const place = active === null ? null : placeOf(active);
+    const row = active === null ? "" : rowOf(active);
     draw();
     if (place === null || active?.isConnected === true) {
       return;
     }
-    const same = [...this.element.querySelectorAll<HTMLElement>("[part]")].find(
-      (one) => placeOf(one) === place,
-    );
+    const drawn = [...this.element.querySelectorAll<HTMLElement>("[part]")];
+    const same =
+      drawn.find((one) => placeOf(one) === place) ??
+      drawn.find((one) => row !== "" && one.tagName === "BUTTON" && rowOf(one) === row);
     same?.focus({ preventScroll: true });
     if (this.#focused() === null) {
       this.#focusBar();
@@ -190,8 +193,12 @@ export class PanelView {
   }
 }
 
+/** The row of a list `control` is in, or `""` outside one. */
+function rowOf(control: Element): string {
+  return control.closest<HTMLElement>("[data-row]")?.dataset["row"] ?? "";
+}
+
 /** Which control of which row `control` is, the same in every drawing of a list. */
 function placeOf(control: Element): string {
-  const row = control.closest<HTMLElement>("[data-row]")?.dataset["row"] ?? "";
-  return `${control.getAttribute("part")} ${row}`;
+  return `${control.getAttribute("part")} ${rowOf(control)}`;
 }

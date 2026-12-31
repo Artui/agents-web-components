@@ -252,7 +252,6 @@ export class RoutinesView {
     const strings = this.#host.strings();
     const { view } = this.#host;
     const show = (screen: PanelScreen): void => (again ? view.redraw(screen) : view.show(screen));
-    const refocus = !again && this.#questionFocused();
     const add = headerButton("new-routine", strings.newRoutine, ICON_PLUS);
     add.addEventListener("click", () => this.#edit(null, null));
     this.#add = add;
@@ -285,9 +284,6 @@ export class RoutinesView {
       body: [rows],
       footer,
     });
-    if (refocus) {
-      this.#focusQuestion();
-    }
   }
 
   /** Draw one row again in place, so an answer about it leaves the others, and focus, alone. */
@@ -300,21 +296,8 @@ export class RoutinesView {
     this.#host.view.keepFocus(() => drawn.replaceWith(this.#row(routine)));
   }
 
-  #focusQuestion(): void {
-    this.#question?.focus();
-  }
-
   #focusDelete(id: string): void {
     this.#rows.get(id)?.querySelector<HTMLElement>('[part~="routine-delete"]')?.focus();
-  }
-
-  #questionFocused(): boolean {
-    const question = this.#question;
-    if (question === null) {
-      return false;
-    }
-    const root = question.getRootNode() as Document | ShadowRoot;
-    return question.contains(root.activeElement);
   }
 
   #row(routine: Routine): HTMLElement {
@@ -475,7 +458,7 @@ export class RoutinesView {
       this.#redrawRow(before);
     }
     this.#redrawRow(id);
-    this.#focusQuestion();
+    this.#question?.focus();
   }
 
   /** Close the question, unless its answer was sent: what was sent cannot be taken back. */
@@ -525,7 +508,7 @@ export class RoutinesView {
     if (this.#screen !== "list") {
       return;
     }
-    this.#drawList();
+    this.#drawList(true);
     const next = this.#routines[Math.min(at, this.#routines.length - 1)];
     const landing = next === undefined ? null : this.#rows.get(next.id);
     (landing?.querySelector<HTMLElement>(".skill-row-open") ?? this.#add)?.focus();
@@ -600,7 +583,8 @@ export class RoutinesView {
     const here = generation === this.#generation;
     if (!result.ok) {
       if (here) {
-        this.#saveRefused(result, form);
+        const name = routine?.name ?? (draft.name.trim() || this.#host.strings().newRoutineTitle);
+        this.#saveRefused(result, form, name);
       }
       return;
     }
@@ -618,7 +602,7 @@ export class RoutinesView {
     const strings = this.#host.strings();
     if (!result.ok) {
       if (here) {
-        this.#host.view.announce(refusalInWords(result, strings, strings.routineSaveFailed));
+        this.#rowRefused(routine, result);
       }
       return;
     }
@@ -638,7 +622,7 @@ export class RoutinesView {
     }
     const strings = this.#host.strings();
     if (!result.ok) {
-      this.#host.view.announce(refusalInWords(result, strings, strings.routineSaveFailed));
+      this.#rowRefused(routine, result);
       return;
     }
     this.#last.set(routine.id, {
@@ -757,20 +741,36 @@ export class RoutinesView {
     this.#host.view.announce(fillUiString(strings.routineSettled, { name: routine.name, state }));
   }
 
-  /** Say why a save was refused: in its form, or in the status line once that is gone. */
-  #saveRefused(refusal: RoutinesRefusal, form: RoutineForm): void {
+  /** Say why a save was refused: in its form, or in the status line, naming it, once that is gone. */
+  #saveRefused(refusal: RoutinesRefusal, form: RoutineForm, name: string): void {
     const strings = this.#host.strings();
     const said = refusalInWords(refusal, strings, strings.routineSaveFailed);
     if (form.form.isConnected) {
       form.showError(said, refusal.field);
     } else {
-      this.#host.view.announce(said);
+      this.#refusedElsewhere(name, said);
     }
   }
 
+  /** Say why a row's button was refused, naming the routine once its row is off screen. */
+  #rowRefused(routine: Routine, refusal: RoutinesRefusal): void {
+    const strings = this.#host.strings();
+    const said = refusalInWords(refusal, strings, strings.routineSaveFailed);
+    if (this.#rows.get(routine.id)?.isConnected) {
+      this.#host.view.announce(said);
+    } else {
+      this.#refusedElsewhere(routine.name, said);
+    }
+  }
+
+  #refusedElsewhere(name: string, reason: string): void {
+    const template = this.#host.strings().routineRefusedElsewhere;
+    this.#host.view.announce(fillUiString(template, { name, reason }));
+  }
+
   /**
-   * A write the server accepted: the list takes its answer. The form it came from gives way to the
-   * list; one opened since stays, with what was typed in it.
+   * A write the server accepted: the list takes its answer, drawn in place where it shows. The form
+   * it came from gives way to the list; one opened since stays, with what was typed in it.
    */
   #landed(saved: Routine, template: string, form: RoutineForm | null): void {
     const known = this.#routines.some((routine) => routine.id === saved.id);
@@ -778,8 +778,10 @@ export class RoutinesView {
       ? this.#routines.map((routine) => (routine.id === saved.id ? saved : routine))
       : [saved, ...this.#routines];
     this.#reads.written();
-    if (this.#screen === "list" || form?.form.isConnected) {
+    if (form?.form.isConnected) {
       this.#showList();
+    } else if (this.#screen === "list") {
+      this.#drawList(true);
     }
     this.#host.view.announce(fillUiString(template, { name: saved.name }));
   }
