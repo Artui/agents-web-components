@@ -2,6 +2,7 @@ import type { AbstractAgent } from "@ag-ui/client";
 import type { Message } from "@ag-ui/core";
 import { DetachedHttpAgent } from "./detached_http_agent.js";
 import { normalizeLineEndings } from "./normalize_line_endings.js";
+import { UnreachableServerError } from "./unreachable_server_error.js";
 import {
   isSafeMethod,
   retryUnauthorized,
@@ -123,13 +124,15 @@ export function createHttpAgent(options: HttpAgentOptions): AbstractAgent {
           ].sort();
           warnOnCrossOriginCredentials(url, credentialNames, options.trustedOrigins ?? [], warned);
           if (fresh === undefined) {
-            return fetch(url, withCredentials(init, options.credentials));
+            return fetch(url, withCredentials(init, options.credentials)).catch(noAnswer);
           }
           const headers = new Headers(init?.headers);
           for (const [name, value] of Object.entries(fresh)) {
             headers.set(name, value);
           }
-          return fetch(url, withCredentials({ ...init, headers }, options.credentials));
+          return fetch(url, withCredentials({ ...init, headers }, options.credentials)).catch(
+            noAnswer,
+          );
         },
         // The one write this fetch ever makes is the run `POST`.
         (isSafeMethod(init) ? options.retryUnauthorized : options.retryUnauthorizedRun)?.() ===
@@ -147,6 +150,13 @@ export function createHttpAgent(options: HttpAgentOptions): AbstractAgent {
       ? { initialMessages: [...options.initialMessages] }
       : {}),
   });
+}
+
+/** A `fetch` that rejects with a `TypeError` got no answer, unlike one a header source failed. */
+function noAnswer(error: unknown): never {
+  throw error instanceof TypeError
+    ? new UnreachableServerError(error.message, { cause: error })
+    : error;
 }
 
 /**

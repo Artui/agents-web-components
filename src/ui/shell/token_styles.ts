@@ -193,6 +193,12 @@ export const TOKEN_STYLES: string = `
   /* Surface — set --ag-ui-shadow: none for a flush, embedded panel. */
   --_frame-shadow: var(--ag-ui-frame-shadow, 0 1px 2px light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.04)), 0 12px 32px -16px light-dark(rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.7)));
   --_shadow: var(--ag-ui-shadow, var(--_frame-shadow));
+  /* A switch, as above, for what floats over the panel: the header's menu, the
+     / and @ menus and the list of checkpoints. Unset they cast the frame's shadow
+     and not --_shadow, which a placement takes from a flush frame while these
+     still float. */
+  --_shadow-set: var(--ag-ui-shadow);
+  --_drawer-backdrop: var(--ag-ui-drawer-backdrop, rgba(20, 20, 50, 0.32));
   --_font: var(--ag-ui-font, Inter, ui-sans-serif, system-ui, sans-serif);
   --_serif: var(--ag-ui-serif, Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif);
   --_font-size: var(--ag-ui-font-size, var(--_text-md));

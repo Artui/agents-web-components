@@ -459,6 +459,8 @@ the connection), each a key of the strings table:
 | `stalled` | `runErrorStalled`: set by the chat, not the server, when the stream sent no event for `data-stall-seconds` |
 | `identifier_too_long` | The server's own message, which names the field and the limit, and an offer (`runErrorNewChat`, part `run-error-offer`) that starts a new conversation, as New chat does |
 | `error`, or any other code | `runErrorFailed` |
+| `unreachable` | `runErrorUnreachable`: set by the chat, not the server, when a request got no answer, offline or refused |
+| none, from a run `POST` answered 500 that names no failure | `runErrorServer` |
 | none | The server's message, as before codes existed |
 
 Where a code is known, the server's message is not shown: a server may redact it, and a code is the part a client can put words to. A server that sends no code never promised
@@ -471,6 +473,14 @@ message and the new-conversation offer, exactly as the `RUN_ERROR` would. `onErr
 code in `RunErrorInfo` either way. A refusal with no `code`, or a body not sent as `application/json`, and a
 stream that drops, show the client's own error text, for example `HTTP 400: {"detail": ...}`,
 with no offer.
+
+Two failures with nothing of their own to show are worded instead. A 500 whose body is not a JSON
+object with an `error`, `detail` or `message` string (an error page, `Internal Server Error`, nothing)
+draws `runErrorServer`; one that has such a string keeps the client's text. A request the browser got
+no answer to draws `runErrorUnreachable`, whatever that browser calls it (`Failed to fetch`,
+`Load failed`), and takes the code `unreachable`. The browser's words are still the `message` that
+`formatRunError` and `ag-ui-run-finished` are given. Only the chat's own `HttpAgent` can tell this: an
+agent from your own `agentFactory` keeps its error's text unless it is built by `createHttpAgent`.
 
 With `show-usage` set, a finished turn ends with a muted line such as `1,234 in · 567 out
 tokens` (part `usage-line`), the sums of `inputTokens` and `outputTokens` over every usage entry
@@ -665,7 +675,7 @@ three `create_event` calls, and the wire takes a different answer for each. So e
 asked **at once**, each in its own tool card, above that call's own arguments — which is what says
 *which* call it is about. The prompt cannot: it comes from the tool, so all three read "Add this
 event to the board?". While the run waits, those cards read **`waiting for you`**
-(`data-status="deferred"`), not "running…" — nothing is running, the stream is over and the server
+(`data-status="deferred"`), not "running..." — nothing is running, the stream is over and the server
 is idle. One request carries every answer, so a card you approved reads **`waiting for the others`**
 (`data-held`) until the last is answered. A denied one is declined at once. A card asking a question shows its arguments in every `data-tool-display` mode, since
 hiding them would hide the answer to "which one is this".

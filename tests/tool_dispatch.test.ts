@@ -134,7 +134,7 @@ describe("a confirmPredicate that answers after the run ended", () => {
 
     expect(shadow(el).querySelector(".confirm")).toBeNull();
     expect(handler).not.toHaveBeenCalled();
-    // Settled rather than left reading "running…": dispatch took the card out
+    // Settled rather than left reading "running...": dispatch took the card out
     // of the end-of-run sweep before it waited.
     expect(toolCard(el)?.getAttribute("data-status")).toBe("interrupted");
     expect(shadow(el).querySelector(".stopped-note")).not.toBeNull();

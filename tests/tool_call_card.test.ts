@@ -25,7 +25,7 @@ const said = ({ element }: ToolCallCard) => {
   return [pill?.textContent, element.getAttribute("part"), pill?.getAttribute("part")];
 };
 const RUNNING = [
-  "running…",
+  "running...",
   "tool-card tool-card-pending",
   "tool-card-status tool-card-status-pending",
 ];
@@ -269,9 +269,9 @@ describe("ToolCallCard", () => {
   });
   it("moves between the two states that are not an outcome", () => {
     // A gated call is waiting on a person, not running — and at `pending` the
-    // pill said "running…" while the stream was over and the server idle.
+    // pill said "running..." while the stream was over and the server idle.
     const card = new ToolCallCard("create_event", { title: "Design sync" });
-    expect(card.element.querySelector(".tool-call-status")?.textContent).toBe("running…");
+    expect(card.element.querySelector(".tool-call-status")?.textContent).toBe("running...");
 
     card.mark("deferred");
     expect(card.element.getAttribute("data-status")).toBe("deferred");

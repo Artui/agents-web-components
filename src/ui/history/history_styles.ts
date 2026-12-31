@@ -60,7 +60,7 @@ export const HISTORY_STYLES: string = `
      the theme's answer tint over it; a theme that draws answers with no bubble
      leaves that tint transparent, and the panel showed what it covered. */
   background: linear-gradient(var(--_assistant-bg), var(--_assistant-bg)) var(--_bg);
-  box-shadow: 0 6px 24px rgb(0 0 0 / 12%);
+  box-shadow: var(--_shadow-set, var(--_frame-shadow));
   max-height: 60%;
   overflow-y: auto;
   /* Scrolling past the end of this must not scroll the page behind it. */
@@ -213,7 +213,7 @@ ${THEME_HOST.quiet} .checkpoint-action {
 .drawer-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(20, 20, 50, 0.32);
+  background: var(--_drawer-backdrop);
   opacity: 1;
   transition: opacity var(--_motion) var(--_ease);
 }

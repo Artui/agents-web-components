@@ -898,6 +898,13 @@
               a sign-in link instead, and the other failures keep their own words.
             </li>
             <li>
+              <strong>Server error and No answer.</strong> The first run POST is answered with a 500
+              and an error page, the second is hung up on unanswered. The bubbles read &ldquo;The
+              server ran into a problem.&rdquo; and &ldquo;Could not reach the server.&rdquo; with
+              Retry. The output above shows <code>status</code> 500 for the first, and for the
+              second the code <code>unreachable</code> with the browser's own words.
+            </li>
+            <li>
               <strong>Server cancels.</strong> The server ends the run with a cancelled outcome: the
               turn ends as a stop, with the Stopped note, no usage line, and the call it streamed
               settled as not finished.

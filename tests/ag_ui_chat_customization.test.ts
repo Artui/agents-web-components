@@ -111,7 +111,7 @@ describe("AgUiChat — UX & customization", () => {
       try {
         const el = mount({ "data-strings": "{not json" });
         expect(shadow(el).querySelector<HTMLTextAreaElement>(".input")?.placeholder).toBe(
-          "Ask anything…",
+          "Ask anything...",
         );
       } finally {
         warn.mockRestore();
@@ -152,7 +152,7 @@ describe("AgUiChat — UX & customization", () => {
       const html = chromeHtml(el);
       for (const literal of [
         "Assistant",
-        "Ask anything…",
+        "Ask anything...",
         "Chat history",
         "New chat",
         "Conversation",
@@ -373,7 +373,7 @@ describe("AgUiChat — UX & customization", () => {
         m.textContent?.includes("Connection lost"),
       );
       expect(error).toBeDefined();
-      // and the orphaned tool card is settled rather than stuck on "running…".
+      // and the orphaned tool card is settled rather than stuck on "running...".
       const card = root.querySelector(".tool-call");
       expect(card?.getAttribute("data-status")).toBe("interrupted");
       expect(card?.querySelector(".tool-call-result")?.textContent).toBe(
