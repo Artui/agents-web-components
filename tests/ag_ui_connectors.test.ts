@@ -2892,7 +2892,7 @@ describe("<ag-ui-connectors>", () => {
       expect(waits(el, "Turn on")).toBe("true");
       answer();
       await flush();
-      expect(status(el)).toBe("not found");
+      expect(status(el)).toBe("Linear: not found");
       expect(waits(el, "Turn on")).toBeNull();
     });
 
@@ -2931,7 +2931,7 @@ describe("<ag-ui-connectors>", () => {
       answer();
       await flush();
       expect(title(el)).toBe("Connectors");
-      expect(status(el)).toBe("not found");
+      expect(status(el)).toBe("Linear: not found");
 
       q<HTMLButtonElement>(el, ".skill-row-open").click();
       const answerNext = hold("DELETE /c/1/authorize/");
@@ -2944,7 +2944,7 @@ describe("<ag-ui-connectors>", () => {
       answerList();
       await flush();
       expect(title(el)).toBe("Connectors");
-      expect(status(el)).toBe("not found");
+      expect(status(el)).toBe("Linear: not found");
     });
 
     it("leaves another connector's screen as it is, its writes free", async () => {

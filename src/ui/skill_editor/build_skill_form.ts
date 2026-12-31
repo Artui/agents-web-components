@@ -28,13 +28,15 @@ function inputPart(key: TextField, invalid: boolean): string {
 
 /**
  * Build the editor's fields over `draft`, with `scope` among who can use the
- * skill; `onSubmit` runs on Enter in a one-line field.
+ * skill; `onSubmit` runs on Enter in a one-line field, and `edited` on every
+ * edit, told whether the fields differ from `draft`.
  */
 export function buildSkillForm(
   draft: EditorSkillDraft,
   strings: SkillEditorStrings,
   onSubmit: () => void,
   scope: SkillScopePart | null = null,
+  edited: (unsaved: boolean) => void = () => {},
 ): SkillForm {
   const form = document.createElement("form");
   form.className = "skill-form";
@@ -185,7 +187,11 @@ export function buildSkillForm(
   });
   // As the fields give it back: a textarea rewrites the line ends of what it is given.
   const saved = JSON.stringify(fields());
-  form.addEventListener("input", () => scope?.edited?.(JSON.stringify(fields()) !== saved));
+  form.addEventListener("input", () => {
+    const unsaved = JSON.stringify(fields()) !== saved;
+    scope?.edited?.(unsaved);
+    edited(unsaved);
+  });
 
   const clearErrors = (): void => {
     formError.hidden = true;

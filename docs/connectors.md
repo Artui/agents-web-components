@@ -172,8 +172,17 @@ and returns the focus to the button that asked. A refusal shows the server's mes
 screen as it was. Until the server answers a sign-out or a removal, the screen's other writes,
 Connect and Test again wait, and it cannot be called off. Sign out and Remove wait for each other
 write, but not for the test, whose answer they drop. A waiting button keeps focus and a press does
-nothing. An answer that comes once the list is showing is said there, and the list is read again.
-Nothing to opt into.
+nothing.
+
+### A write answered late
+
+Save, Save and connect, a preset's token, Turn on, Turn off, Sign out and Remove are all seen to when
+the answer comes after the person left the screen that sent it. No other screen is replaced. A
+refusal is said in the status line and names the connector (`connectorRefusedElsewhere`), unless the
+row it was pressed on is on screen again. An accepted write is in the list on the way back, or is read
+into the list on screen, which then says what was done. A preset's token is still sent after its
+connector is saved, and Save and connect closes the popup it opened blank once the form is left.
+Nothing to opt into. An approval card's Always allow is answered on the card, as before.
 
 ### The tools a connector's view calls
 
@@ -336,7 +345,7 @@ Every label is a key of the strings table, overridable like the chat's
 Remove's `connectorRemovePrompt` and `connectorRemoveBody`, with `connectorRemoveSharedPrompt` and
 `connectorRemoveSharedBody` in their place where the credential is everyone's, and the
 rest of the `connector*` keys in `ConnectorsStrings`. Templates take
-`{name}`, `{on}` and `{count}`. In the chat, `connectorProvenance` (`{name}`, `{host}`) is the
+`{name}`, `{on}` and `{count}`, and `connectorRefusedElsewhere` also `{reason}`. In the chat, `connectorProvenance` (`{name}`, `{host}`) is the
 line on a connector's card, `connectorProvenanceShared` the same for a connector the caller
 may not edit, and `connectorViewWithheld` the line in place of its view; a drawn view's
 `connectorViewProvenance`, `connectorViewProvenanceShared`, `connectorViewRefusedDomains`,

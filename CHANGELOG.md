@@ -59,13 +59,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A save that is answered late no longer closes the form opened since.** Save a routine or a skill, or turn a skill on or
   off, go back and open another form: the answer replaced that form with the list, and what was typed in it was lost. The
   form now stays, and the list has the write on the way back. A late refusal of a save, which was shown nowhere, is now in
-  the status line.
+  the status line. A refusal that lands once its form or row is off screen names the routine or the skill, so that it is
+  not read as the open form's.
+
+  Host opt-in: none. To translate or reword the named refusal, set `routineRefusedElsewhere`, `skillRefusedElsewhere` and
+  `newSkillRefusedElsewhere` (tokens `{name}` and `{reason}`; the last takes `{reason}` alone).
+- **Turn off on a skill's form loses nothing that was typed.** A refused one went back to the list; the form now stays and
+  shows the server's reason above its fields, and scrolls to it, as it now does for a refused save that names no field. An
+  accepted one dropped unsaved edits, so the button is now off while the form holds them, as Share is, under the same
+  words to save first (`skillMoveUnsaved`).
 
   Host opt-in: none.
-- **A refused Turn off stays on the skill's form.** It went back to the list, and what was typed was lost. The form now
-  shows the server's reason above its fields, and scrolls to it, as it now does for a refused save that names no field.
+- **A row's button keeps your place in the list.** Pausing, resuming or deleting a routine, and turning a skill on from
+  its row, drew the list from the top and moved focus to the bar. The list now stays where it is scrolled to, with focus
+  on that row. After a delete, focus goes to the next row, else the one before, else New routine.
 
   Host opt-in: none.
+- **A connector write answered after you left its screen is no longer dropped.** A refusal was not shown, and the list
+  could miss an accepted write until it was read again. A refusal is now in the status line, naming the connector, the
+  list is read again where it shows, and no other screen is replaced. A preset's token is still sent once its connector
+  is saved, and the blank popup of Save and connect closes when the form is left.
+
+  Host opt-in: none. To translate or reword the named refusal, set `connectorRefusedElsewhere` (tokens `{name}` and
+  `{reason}`).
 
 ## [0.85.0] — 2026-12-31
 

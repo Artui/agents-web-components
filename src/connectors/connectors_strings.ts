@@ -41,6 +41,7 @@ export const DEFAULT_CONNECTORS_STRINGS: ConnectorsStrings = {
   connectorSaveTest: "Save and test",
   connectorRequired: "Required.",
   connectorSaveFailed: "Could not save. Try again.",
+  connectorRefusedElsewhere: "{name}: {reason}",
   connectorConnectTitle: "Connect {name}",
   connectorWaiting: "Waiting for {name}",
   connectorWaitingBody:

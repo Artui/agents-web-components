@@ -18,6 +18,7 @@ import { SKILL_MOVES, SkillMove, type SkillMoveKind } from "./skill_move.js";
 import { skillScopeBadge } from "./skill_scope_badge.js";
 import { skillScopeChoice } from "./skill_scope_choice.js";
 import type { SkillScopePart } from "./skill_scope_part.js";
+import { UnsavedLine } from "./unsaved_line.js";
 
 /** What the skill editor needs from the element that owns it. */
 export interface SkillEditorHost {
@@ -305,17 +306,39 @@ export class SkillEditor {
       skill === null
         ? skillScopeChoice(this.#createScopes, strings)
         : this.#scopeOf(skill, strings, () => form);
-    const form: SkillForm = buildSkillForm(skill ?? BLANK, strings, () => save.click(), scope);
+    // Turn off acts on the skill as saved, so it waits for the save as Share does, under its line.
+    const unsaved = scope instanceof SkillMove ? scope.unsaved : new UnsavedLine(strings);
+    const turnOff =
+      skill?.enabled === true ? editorButton("skill-turn-off", strings.turnOff, "danger") : null;
+    const form: SkillForm = buildSkillForm(
+      skill ?? BLANK,
+      strings,
+      () => save.click(),
+      scope,
+      (changed) => {
+        if (turnOff === null) {
+          return;
+        }
+        unsaved.mark(turnOff, changed);
+        // Share's line is in the form already; without it, the footer takes one while it is needed.
+        if (!(scope instanceof SkillMove)) {
+          if (changed) {
+            turnOff.before(unsaved.element);
+          } else {
+            unsaved.element.remove();
+          }
+        }
+      },
+    );
     const cancel = editorButton("skill-cancel", strings.cancel, "ghost");
     cancel.addEventListener("click", () => this.back());
     save.addEventListener("click", () => {
       void this.#save(skill, form);
     });
     const footer: HTMLElement[] = [];
-    if (skill?.enabled === true) {
-      const turnOff = editorButton("skill-turn-off", strings.turnOff, "danger");
+    if (turnOff !== null) {
       turnOff.addEventListener("click", () => {
-        void this.#setEnabled(skill, false, form);
+        void this.#setEnabled(skill as EditorSkill, false, form);
       });
       footer.push(turnOff);
     }
@@ -372,7 +395,8 @@ export class SkillEditor {
     if (!result.ok) {
       form.hold(false);
       move.refused();
-      this.#refused(form, result.message ?? strings[kind.failed], result.field ?? "scope");
+      const message = result.message ?? strings[kind.failed];
+      this.#refused(form, skill.name, message, result.field ?? "scope");
       return;
     }
     this.#host.onChanged();
@@ -393,7 +417,9 @@ export class SkillEditor {
     const here = client === this.#client;
     if (!result.ok) {
       if (here) {
-        this.#refused(form, result.message ?? this.#host.strings().skillSaveFailed, result.field);
+        const name = skill?.name ?? draft.name.trim();
+        const message = result.message ?? this.#host.strings().skillSaveFailed;
+        this.#refused(form, name, message, result.field);
       }
       return;
     }
@@ -411,7 +437,8 @@ export class SkillEditor {
     const strings = this.#host.strings();
     if (!result.ok) {
       if (here) {
-        this.#refused(form, result.message ?? strings.skillSaveFailed, result.field);
+        const message = result.message ?? strings.skillSaveFailed;
+        this.#refused(form, skill.name, message, result.field);
       }
       return;
     }
@@ -421,18 +448,28 @@ export class SkillEditor {
     this.#tell(skill.id, enabled ? "enabled" : "disabled");
   }
 
-  /** Say why a write was refused: in the form it came from, or in the status line once that is gone. */
-  #refused(form: SkillForm | null, message: string, field: string | null): void {
+  /**
+   * Say why a write was refused: in the form it came from, or in the status line. Once that form,
+   * or the row the write came from, is off screen, the line names the skill.
+   */
+  #refused(form: SkillForm | null, name: string, message: string, field: string | null): void {
     if (form?.form.isConnected) {
       form.showError(message, field);
-    } else {
-      this.#host.view.announce(message);
+      return;
     }
+    if (form === null && this.#screen === "list") {
+      this.#host.view.announce(message);
+      return;
+    }
+    const strings = this.#host.strings();
+    const template = name === "" ? strings.newSkillRefusedElsewhere : strings.skillRefusedElsewhere;
+    this.#host.view.announce(fillUiString(template, { name, reason: message }));
   }
 
   /**
-   * A write the server accepted: the list takes its answer, and the palette refetches. The form it
-   * came from gives way to the list; one opened since stays, with what was typed in it.
+   * A write the server accepted: the list takes its answer, drawn in place where it shows, and the
+   * palette refetches. The form it came from gives way to the list; one opened since stays, with
+   * what was typed in it.
    */
   #landed(saved: EditorSkill, template: string, form: SkillForm | null): void {
     const known = this.#skills.some((skill) => skill.id === saved.id);
@@ -440,8 +477,10 @@ export class SkillEditor {
       ? this.#skills.map((skill) => (skill.id === saved.id ? saved : skill))
       : [saved, ...this.#skills];
     this.#reads.written();
-    if (this.#screen === "list" || form?.form.isConnected) {
+    if (form?.form.isConnected) {
       this.#showList();
+    } else if (this.#screen === "list") {
+      this.#drawList(true);
     }
     this.#host.view.announce(fillUiString(template, { name: saved.name }));
     this.#host.onChanged();

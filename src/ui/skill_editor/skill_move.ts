@@ -4,6 +4,7 @@ import { editorButton } from "./editor_button.js";
 import type { SkillEditorStrings } from "./skill_editor_strings.js";
 import { skillScopeBadge } from "./skill_scope_badge.js";
 import type { SkillScopePart } from "./skill_scope_part.js";
+import { UnsavedLine } from "./unsaved_line.js";
 
 /** One of the two moves: where it takes the skill, and the keys of its texts. */
 export interface SkillMoveKind {
@@ -56,8 +57,9 @@ function line(name: string, text: string): HTMLParagraphElement {
  */
 export class SkillMove implements SkillScopePart {
   readonly element: HTMLElement = document.createElement("div");
+  /** Why Share is off while the form holds changes, for whatever else is off for that. */
+  readonly unsaved: UnsavedLine;
   readonly #button: HTMLButtonElement;
-  readonly #unsaved: HTMLElement;
   readonly #question: HTMLElement;
   readonly #answers: readonly HTMLButtonElement[];
   readonly #status: HTMLElement;
@@ -73,10 +75,7 @@ export class SkillMove implements SkillScopePart {
   ) {
     this.#sendingText = strings[move.sending];
     this.#button = editorButton("skill-share", strings[move.button]);
-    this.#unsaved = line("unsaved", strings.skillMoveUnsaved);
-    this.#unsaved.setAttribute("part", "editor-hint skill-share-unsaved");
-    this.#unsaved.className = "skill-field-hint skill-share-unsaved";
-    this.#unsaved.hidden = true;
+    this.unsaved = new UnsavedLine(strings);
     const row = document.createElement("div");
     row.className = "skill-share-row";
     row.append(...skillScopeBadge(skill, strings), this.#button);
@@ -104,7 +103,7 @@ export class SkillMove implements SkillScopePart {
     this.#question.hidden = true;
     this.#question.append(prompt, ...lines, agree, cancel, this.#status);
     this.element.className = "skill-share";
-    this.element.append(row, this.#unsaved, this.#question);
+    this.element.append(row, this.unsaved.element, this.#question);
 
     this.#button.addEventListener("click", () => {
       this.#question.hidden = false;
@@ -128,14 +127,9 @@ export class SkillMove implements SkillScopePart {
   }
 
   edited(unsaved: boolean): void {
-    this.#button.disabled = unsaved;
-    this.#unsaved.hidden = !unsaved;
+    this.unsaved.mark(this.#button, unsaved);
     if (unsaved) {
-      this.#button.setAttribute("aria-describedby", this.#unsaved.id);
       this.#leave();
-    } else {
-      // A hidden line would still describe the button.
-      this.#button.removeAttribute("aria-describedby");
     }
   }
 

@@ -52,6 +52,7 @@ export type RoutinesStrings = Pick<
   | `routineRefused:${string}`
   | "routineResumedStatus"
   | "routineSaveFailed"
+  | "routineRefusedElsewhere"
   | "routineSaved"
   | "routineSchedule"
   | "routineSettled"
@@ -124,6 +125,7 @@ export const DEFAULT_ROUTINES_STRINGS: RoutinesStrings = {
   routinePromptHint: "What the agent is asked each time the routine runs.",
   routineResumedStatus: "{name} is on again",
   routineSaveFailed: "The routine could not be saved.",
+  routineRefusedElsewhere: "{name}: {reason}",
   routineSaved: "Saved {name}",
   routineSchedule: "When it runs",
   routineSettled: "{name}: {state}",

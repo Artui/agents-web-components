@@ -16,6 +16,7 @@ const KINDS = [
     offAfter: 1,
     saved: "written",
     second: "Weekly report",
+    refusedNew: "written: No.",
   },
   {
     kind: "skills",
@@ -28,6 +29,7 @@ const KINDS = [
     offAfter: 0,
     saved: "/written",
     second: "/weekly-report",
+    refusedNew: "/written: No.",
   },
 ] as const;
 
@@ -125,7 +127,7 @@ describe.each(KINDS)("an answer that lands late, $kind", (each) => {
     await settleEditor();
     expect(at.part(typedIn)).toBe(field);
     expect(shownErrors(at)).toEqual([]);
-    expect(at.status()).toBe("No.");
+    expect(at.status()).toBe(each.refusedNew);
     expect(heard).toEqual([]);
   });
 
@@ -136,7 +138,7 @@ describe.each(KINDS)("an answer that lands late, $kind", (each) => {
     server.release("POST");
     await settleEditor();
     expect(at.names()).toHaveLength(2);
-    expect(at.status()).toBe("No.");
+    expect(at.status()).toBe(each.refusedNew);
   });
 });
 
@@ -168,12 +170,12 @@ describe("a refused Turn off", () => {
     at.inRow("2", "skill-turn-on").click();
     at.part("new-skill-button").click();
     const field = at.part("skill-body-input");
-    for (const _ of ["off", "on"]) {
+    for (const name of ["daily-digest", "weekly-report"]) {
       server.release("PATCH");
       await settleEditor();
       expect(at.part("skill-body-input")).toBe(field);
       expect(shownErrors(at)).toEqual([]);
-      expect(at.status()).toBe("No.");
+      expect(at.status()).toBe(`/${name}: No.`);
     }
   });
 
@@ -183,6 +185,6 @@ describe("a refused Turn off", () => {
     server.release("PATCH");
     await settleEditor();
     expect(at.names()).toHaveLength(2);
-    expect(at.status()).toBe("No.");
+    expect(at.status()).toBe("/daily-digest: No.");
   });
 });

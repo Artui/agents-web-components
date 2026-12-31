@@ -1,0 +1,497 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import recorded from "./fixtures/connectors.json";
+import { type MountedEditor, mountEditor, settleEditor } from "./helpers/mount_editor.js";
+
+const A = recorded.answers;
+const GITHUB = { ...A.reviewed.body, id: "1", name: "GitHub" };
+const LINEAR = { ...A.reviewed.body, id: "2", name: "Linear" };
+
+type Row = Record<string, unknown>;
+
+let rows: Row[];
+let seen: string[];
+/** The status a request answers with in place of its own answer, by `METHOD url`. */
+let refused: Map<string, number>;
+/** The requests that wait, in order, by `METHOD url`. */
+let held: Map<string, (() => void)[]>;
+let popups: { location: { href: string }; close: ReturnType<typeof vi.fn>; closed: boolean }[];
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+/** What the server does with a request: a read as of when it is asked, a write as it is answered. */
+function answer(method: string, url: string, body: Row): Response {
+  const status = refused.get(`${method} ${url}`);
+  if (status !== undefined) {
+    return json(status, { error: "No." });
+  }
+  const [id, action] = url.slice("/c/".length).split("/");
+  if (url === "/c/available/") {
+    return json(200, { connectors: rows });
+  }
+  if (action === "test") {
+    return json(200, A.firstTest.body ?? A.firstTest);
+  }
+  if (action === "authorize") {
+    rows = rows.map((row) => (row["id"] === id ? { ...row, authorized: method === "POST" } : row));
+    return method === "POST"
+      ? json(200, { id, authorized: true })
+      : new Response(null, { status: 204 });
+  }
+  if (method === "POST") {
+    const made = { ...A.created.body, id: "9", name: body["name"], url: body["url"] };
+    rows = [...rows, made];
+    return json(201, made);
+  }
+  if (method === "DELETE") {
+    rows = rows.filter((row) => row["id"] !== id);
+    return new Response(null, { status: 204 });
+  }
+  const { tools: _tools, ...written } = body;
+  rows = rows.map((row) => (row["id"] === id ? { ...row, ...written } : row));
+  return json(
+    200,
+    rows.find((row) => row["id"] === id),
+  );
+}
+
+beforeEach(() => {
+  document.body.replaceChildren();
+  rows = [GITHUB, LINEAR];
+  seen = [];
+  refused = new Map();
+  held = new Map();
+  popups = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit = {}) => {
+      const method = init.method ?? "GET";
+      const key = `${method} ${url}`;
+      seen.push(key);
+      const body = typeof init.body === "string" ? (JSON.parse(init.body) as Row) : {};
+      const read = method === "GET" ? answer(method, url, body) : null;
+      const waiting = held.get(key);
+      if (waiting !== undefined) {
+        await new Promise<void>((resolve) => waiting.push(resolve));
+      }
+      return read ?? answer(method, url, body);
+    }),
+  );
+  vi.spyOn(window, "open").mockImplementation(() => {
+    const popup = { location: { href: "" }, close: vi.fn(), closed: false };
+    popups.push(popup);
+    return popup as unknown as Window;
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+function hold(key: string): void {
+  held.set(key, []);
+}
+
+async function release(key: string): Promise<void> {
+  held.get(key)?.shift()?.();
+  await settleEditor();
+}
+
+function times(key: string): number {
+  return seen.filter((one) => one === key).length;
+}
+
+async function mounted(): Promise<MountedEditor> {
+  const at = mountEditor("connectors");
+  await settleEditor();
+  return at;
+}
+
+/** The first button reading `text` that no closed question hides. */
+function press(at: MountedEditor, text: string): void {
+  const found = [...(at.el.shadowRoot as ShadowRoot).querySelectorAll("button")].find(
+    (button) => button.textContent === text && button.closest("[hidden]") === null,
+  );
+  (found as HTMLButtonElement).click();
+}
+
+/** Open a connector's screen from its row, once its test has answered. */
+async function open(at: MountedEditor, id: string): Promise<void> {
+  at.inRow(id, "connector-row-button").click();
+  await settleEditor();
+}
+
+function back(at: MountedEditor): void {
+  at.part("back-button").click();
+}
+
+function add(at: MountedEditor): HTMLInputElement {
+  at.part("new-connector-button").click();
+  return at.part<HTMLInputElement>("connector-name-input");
+}
+
+/** Fill the add form and press its save. */
+function submit(at: MountedEditor, name = "Notion"): void {
+  add(at).value = name;
+  at.part<HTMLInputElement>("connector-url-input").value = "https://mcp.notion.example/mcp";
+  at.part("connector-save").click();
+}
+
+/** What the button on a connector's row reads. */
+function action(at: MountedEditor, id: string): string | null | undefined {
+  return at.inRow(id, "connector-action")?.textContent;
+}
+
+describe("Turn on from a row, answered after the person left the list", () => {
+  beforeEach(() => {
+    rows = [
+      { ...GITHUB, enabled: false },
+      { ...LINEAR, enabled: false },
+    ];
+  });
+
+  const PATCH = "PATCH /c/1/";
+
+  async function pressed(strings?: object): Promise<MountedEditor> {
+    const at = await mounted();
+    if (strings !== undefined) {
+      at.el.strings = strings;
+      await settleEditor();
+    }
+    hold(PATCH);
+    at.inRow("1", "connector-action").click();
+    return at;
+  }
+
+  it("says a refusal in the status line, naming the connector, and keeps the open screen", async () => {
+    refused.set(PATCH, 403);
+    const at = await pressed();
+    const field = add(at);
+    await release(PATCH);
+    expect(at.status()).toBe("GitHub: No.");
+    expect(at.part("connector-name-input")).toBe(field);
+  });
+
+  it("says it in the host's words", async () => {
+    refused.set(PATCH, 403);
+    const at = await pressed({ connectorRefusedElsewhere: "{reason} ({name})" });
+    add(at);
+    await release(PATCH);
+    expect(at.status()).toBe("No. (GitHub)");
+  });
+
+  it("keeps the open screen for an accepted one, and has it on the way back", async () => {
+    const at = await pressed();
+    const field = add(at);
+    await release(PATCH);
+    expect(at.part("connector-name-input")).toBe(field);
+    back(at);
+    await settleEditor();
+    expect(action(at, "1")).not.toBe("Turn on");
+  });
+
+  it("reads the list again in place for an accepted one, once the person is back on it", async () => {
+    const at = await pressed();
+    add(at);
+    back(at);
+    await settleEditor();
+    expect(action(at, "1")).toBe("Turn on");
+    at.inRow("2", "connector-row-button").focus();
+    await release(PATCH);
+    expect(action(at, "1")).not.toBe("Turn on");
+    expect((at.el.shadowRoot as ShadowRoot).activeElement).toBe(
+      at.inRow("2", "connector-row-button"),
+    );
+  });
+
+  it("says a refusal in today's words once the row is back on screen", async () => {
+    refused.set(PATCH, 403);
+    const at = await pressed();
+    add(at);
+    back(at);
+    await settleEditor();
+    await release(PATCH);
+    expect(at.status()).toBe("No.");
+  });
+
+  it("says a refusal that another row's accepted write left behind", async () => {
+    const at = await pressed();
+    refused.set("PATCH /c/2/", 403);
+    hold("PATCH /c/2/");
+    at.inRow("2", "connector-action").click();
+    await release(PATCH);
+    await release("PATCH /c/2/");
+    expect(at.status()).toBe("No.");
+  });
+
+  it("keeps a refusal that lands while the list is on its way", async () => {
+    refused.set(PATCH, 403);
+    const at = await pressed();
+    add(at);
+    hold("GET /c/available/");
+    back(at);
+    await release(PATCH);
+    await release("GET /c/available/");
+    await release("GET /c/available/");
+    expect(at.names()).toHaveLength(2);
+    expect(at.status()).toBe("GitHub: No.");
+  });
+
+  it("keeps it when that read fails", async () => {
+    refused.set(PATCH, 403);
+    const at = await pressed();
+    add(at);
+    refused.set("GET /c/available/", 500);
+    hold("GET /c/available/");
+    back(at);
+    await release(PATCH);
+    await release("GET /c/available/");
+    await release("GET /c/available/");
+    expect(at.part("connector-unavailable")).toBeDefined();
+    expect(at.status()).toBe("GitHub: No.");
+  });
+
+  it("keeps a refusal on a connector's screen whose test answers later", async () => {
+    refused.set(PATCH, 403);
+    rows = [{ ...GITHUB, enabled: false }, LINEAR];
+    const at = mountEditor("connectors");
+    hold("POST /c/2/test/");
+    await settleEditor();
+    hold(PATCH);
+    at.inRow("1", "connector-action").click();
+    at.inRow("2", "connector-row-button").click();
+    await release(PATCH);
+    expect(at.status()).toBe("GitHub: No.");
+    await release("POST /c/2/test/");
+    await release("POST /c/2/test/");
+    expect(at.parts("connector-tool-input").length).toBeGreaterThan(0);
+    expect(at.status()).toBe("GitHub: No.");
+  });
+
+  it("drops an answer for a list opened anew", async () => {
+    refused.set(PATCH, 403);
+    const at = await pressed();
+    at.el.reload();
+    await settleEditor();
+    await release(PATCH);
+    expect(at.status()).toBe("");
+  });
+});
+
+describe("Turn off and Save from a connector's screen, answered after it was left", () => {
+  it("says nothing of an accepted Turn off on another connector's screen", async () => {
+    const at = await mounted();
+    await open(at, "1");
+    hold("PATCH /c/1/");
+    at.part("connector-toggle").click();
+    back(at);
+    await settleEditor();
+    await open(at, "2");
+    await release("PATCH /c/1/");
+    expect(at.title()).toBe("Linear");
+    expect(at.status()).toBe("");
+  });
+
+  it("says an accepted Turn off on the list the person went back to", async () => {
+    const at = await mounted();
+    await open(at, "1");
+    hold("PATCH /c/1/");
+    at.part("connector-toggle").click();
+    back(at);
+    await settleEditor();
+    await release("PATCH /c/1/");
+    expect(at.status()).toBe("GitHub is off; its sign-in and tools are kept");
+  });
+
+  it("names a refused Turn off on the list the person went back to", async () => {
+    const at = await mounted();
+    await open(at, "1");
+    refused.set("PATCH /c/1/", 403);
+    hold("PATCH /c/1/");
+    at.part("connector-toggle").click();
+    back(at);
+    await settleEditor();
+    await release("PATCH /c/1/");
+    expect(at.status()).toBe("GitHub: No.");
+  });
+
+  it("says a refused Save, naming the connector", async () => {
+    const at = await mounted();
+    await open(at, "1");
+    refused.set("PUT /c/1/", 400);
+    hold("PUT /c/1/");
+    at.part("connector-save").click();
+    back(at);
+    await settleEditor();
+    await open(at, "2");
+    await release("PUT /c/1/");
+    expect(at.title()).toBe("Linear");
+    expect(at.status()).toBe("GitHub: No.");
+  });
+
+  it("says an accepted Save on the list, and tests the connector anew for it", async () => {
+    const at = await mounted();
+    await open(at, "1");
+    hold("PUT /c/1/");
+    at.part("connector-save").click();
+    back(at);
+    await settleEditor();
+    const tested = times("POST /c/1/test/");
+    await release("PUT /c/1/");
+    expect(at.status()).toBe("Saved GitHub");
+    expect(times("POST /c/1/test/")).toBe(tested + 1);
+  });
+});
+
+describe("a member's Sign out, answered after its row or screen was left", () => {
+  const DELETE = "DELETE /c/1/authorize/";
+
+  async function pressed(): Promise<MountedEditor> {
+    const member = { editable: false, tools: [], appTools: [], unavailableReason: null };
+    rows = [{ ...GITHUB, ...member }, LINEAR];
+    const at = await mounted();
+    hold(DELETE);
+    at.inRow("1", "connector-action").click();
+    return at;
+  }
+
+  it("says a refusal, naming the connector", async () => {
+    refused.set(DELETE, 403);
+    const at = await pressed();
+    const field = add(at);
+    await release(DELETE);
+    expect(at.status()).toBe("GitHub: No.");
+    expect(at.part("connector-name-input")).toBe(field);
+  });
+
+  it("says it was done on the list, and leaves another screen as it is", async () => {
+    const at = await pressed();
+    add(at);
+    back(at);
+    await settleEditor();
+    await release(DELETE);
+    expect(at.status()).toBe("Signed out of GitHub");
+  });
+});
+
+describe("the add form, answered after it was left", () => {
+  const POST = "POST /c/";
+
+  async function left(token = false): Promise<MountedEditor> {
+    const at = mountEditor("connectors");
+    if (token) {
+      at.el.setAttribute(
+        "data-connector-presets",
+        JSON.stringify([{ name: "Notion", url: "https://mcp.notion.example/mcp", token: true }]),
+      );
+    }
+    await settleEditor();
+    hold(POST);
+    if (token) {
+      add(at);
+      const preset = at.part<HTMLSelectElement>("connector-preset-input");
+      preset.value = "0";
+      preset.dispatchEvent(new Event("change"));
+      at.part<HTMLInputElement>("connector-token-input").value = "secret";
+      at.part("connector-save").click();
+    } else {
+      submit(at);
+    }
+    back(at);
+    await settleEditor();
+    return at;
+  }
+
+  it("closes the blank popup as the person leaves", async () => {
+    await left();
+    expect(popups[0]?.close).toHaveBeenCalledOnce();
+  });
+
+  it("says a refusal, naming what was typed", async () => {
+    refused.set(POST, 400);
+    const at = await left();
+    await release(POST);
+    expect(at.status()).toBe("Notion: No.");
+    expect(at.title()).toBe("Connectors");
+  });
+
+  it("lists the accepted connector, without opening its sign-in", async () => {
+    const at = await left();
+    await release(POST);
+    expect(at.title()).toBe("Connectors");
+    expect(at.names()).toContain("Notion");
+    expect(at.status()).toBe("Saved Notion");
+  });
+
+  it("still sends the token of an accepted one", async () => {
+    const at = await left(true);
+    await release(POST);
+    expect(times("POST /c/9/authorize/")).toBe(1);
+    expect(at.title()).toBe("Connectors");
+    expect(at.status()).toBe("Saved Notion");
+  });
+
+  it("says nothing of an accepted one on another screen", async () => {
+    const at = await left(true);
+    const field = add(at);
+    await release(POST);
+    expect(times("POST /c/9/authorize/")).toBe(1);
+    expect(at.status()).toBe("");
+    expect(at.part("connector-name-input")).toBe(field);
+  });
+
+  it("says a refused token, naming the connector", async () => {
+    refused.set("POST /c/9/authorize/", 403);
+    const at = await left(true);
+    await release(POST);
+    expect(at.status()).toBe("Notion: No.");
+  });
+});
+
+describe("an editor's Sign out and Remove, answered after their screen was left", () => {
+  const DELETE = "DELETE /c/1/";
+
+  async function removing(): Promise<MountedEditor> {
+    const at = await mounted();
+    await open(at, "1");
+    hold(DELETE);
+    at.part("connector-remove").click();
+    press(at, "Remove");
+    back(at);
+    await settleEditor();
+    return at;
+  }
+
+  it("says a refusal on another connector's screen, naming the connector", async () => {
+    refused.set(DELETE, 403);
+    const at = await removing();
+    await open(at, "2");
+    await release(DELETE);
+    expect(at.title()).toBe("Linear");
+    expect(at.status()).toBe("GitHub: No.");
+  });
+
+  it("leaves the add form as it is once it was done", async () => {
+    const at = await removing();
+    const field = add(at);
+    await release(DELETE);
+    expect(at.status()).toBe("");
+    expect(at.part("connector-name-input")).toBe(field);
+  });
+
+  it("names a refusal on the list, read again in place", async () => {
+    refused.set(DELETE, 403);
+    const at = await removing();
+    at.inRow("2", "connector-row-button").focus();
+    await release(DELETE);
+    expect(at.status()).toBe("GitHub: No.");
+    expect((at.el.shadowRoot as ShadowRoot).activeElement).toBe(
+      at.inRow("2", "connector-row-button"),
+    );
+  });
+});
