@@ -48,6 +48,7 @@ export {
   PAGE_MAP_LIMITS,
   ROUTINES_CHANGE_EVENT,
   RUN_FINISHED_EVENT,
+  RUN_STARTED_EVENT,
   SHEET_DETENT_EVENT,
   SKILLS_CHANGE_EVENT,
   STATE_EVENT,
@@ -125,6 +126,7 @@ export type { OpenThreadDetail } from "./core/events/open_thread_detail.js";
 export type { RoutinesChange, RoutinesChangeDetail } from "./core/events/routines_change_detail.js";
 export type { RunErrorDetail } from "./core/events/run_error_detail.js";
 export type { RunFinishedDetail } from "./core/events/run_finished_detail.js";
+export type { RunStartedDetail } from "./core/events/run_started_detail.js";
 export type { SheetDetentDetail } from "./core/events/sheet_detent_detail.js";
 export type { SkillsChange, SkillsChangeDetail } from "./core/events/skills_change_detail.js";
 export type { StateDetail } from "./core/events/state_detail.js";

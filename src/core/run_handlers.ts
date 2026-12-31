@@ -7,6 +7,7 @@ import {
   INVALIDATE_EVENT,
   MESSAGE_ROLE,
   RUN_FINISHED_EVENT,
+  RUN_STARTED_EVENT,
   SKILLS_CHANGED_CUSTOM_NAME,
   SUBAGENT_CUSTOM_NAME,
   TOOL_CALL_STATUS,
@@ -33,6 +34,7 @@ import type { CustomAgentDetail } from "./events/custom_agent_detail.js";
 import type { InvalidateDetail } from "./events/invalidate_detail.js";
 import type { RunErrorDetail } from "./events/run_error_detail.js";
 import type { RunFinishedDetail } from "./events/run_finished_detail.js";
+import type { RunStartedDetail } from "./events/run_started_detail.js";
 import type { ToolRun } from "./events/tool_run.js";
 import type { MessageRole } from "./message_role.js";
 import type { RunErrorFormatter } from "./run_error_formatter.js";
@@ -107,6 +109,8 @@ const IDENTIFIER_TOO_LONG = "identifier_too_long";
  * next conversation did.
  */
 interface RunLedger {
+  /** The run {@link RUN_STARTED_EVENT} named for this interaction, `null` until it fires. */
+  runId: string | null;
   /**
    * Tool calls made during the current interaction, in the order they started,
    * so {@link RUN_FINISHED_EVENT} can report them once the whole thing settles.
@@ -189,6 +193,7 @@ function saysWhatFailed(message: string): boolean {
 /** An empty ledger, for a conversation nothing has run in yet. */
 function emptyLedger(): RunLedger {
   return {
+    runId: null,
     tools: [],
     serverSettled: new Set<string>(),
     invalidated: new Set<string>(),
@@ -244,6 +249,8 @@ export class RunHandlers {
   #offered: HTMLElement | null = null;
   /** See {@link continues}. */
   #continues = false;
+  /** A run announced as started whose end is still to be told: see {@link goesOnElsewhere}. */
+  #owed: RunStartedDetail | null = null;
 
   constructor(host: RunHandlersHost) {
     this.#host = host;
@@ -268,6 +275,35 @@ export class RunHandlers {
   detach(): void {
     this.#ledger = emptyLedger();
     this.#continues = false;
+  }
+
+  /**
+   * The run on screen waited for an approval that was answered elsewhere, so it is taken off
+   * with no end told. What tells one names the start it had: the run that goes on, once joined
+   * here, or the chat finding it over ({@link takeOwed}).
+   */
+  goesOnElsewhere(threadId: string): void {
+    const { runId } = this.#ledger;
+    if (runId !== null) {
+      this.#owed = { threadId, runId };
+    }
+  }
+
+  /** The `runId` the next end is to carry, forgotten here, or nothing when no start is owed one. */
+  takeOwed(): { readonly runId?: string } {
+    const owed = this.#owed;
+    this.#owed = null;
+    return owed === null ? {} : { runId: owed.runId };
+  }
+
+  /** The conversation is being left: a start still owed its end is told it, as a switch tells a run's. */
+  settleOwed(): void {
+    const owed = this.#owed;
+    this.#owed = null;
+    if (owed !== null) {
+      // The caller is part-way through a reset, which a listener must not run inside.
+      queueMicrotask(() => this.#tellStopped(owed));
+    }
   }
 
   /**
@@ -375,6 +411,23 @@ export class RunHandlers {
         // indicator (and everything after) lands inside the well. Idempotent:
         // later rounds of the same turn reuse it.
         this.#host.transcript.runStarted();
+      },
+      onRunStarted: (runId, goesOn) => {
+        // A later round of the same interaction.
+        if (ledger.runId !== null) {
+          return;
+        }
+        const owed = this.#owed;
+        this.#owed = null;
+        if (owed !== null && goesOn) {
+          ledger.runId = owed.runId;
+          return;
+        }
+        if (owed !== null) {
+          this.#tellStopped(owed);
+        }
+        ledger.runId = runId;
+        this.#emit<RunStartedDetail>(RUN_STARTED_EVENT, { threadId, runId });
       },
       onStreamEvent: (type) => {
         if (type === "RUN_STARTED") {
@@ -790,15 +843,33 @@ export class RunHandlers {
     ledger.tools.length = 0;
     ledger.serverSettled.clear();
     ledger.invalidated.clear();
-    const { outcome, error } = ledger;
+    const { runId, outcome, error } = ledger;
+    ledger.runId = null;
     ledger.outcome = "completed";
     ledger.error = null;
+    this.#emit<RunFinishedDetail>(RUN_FINISHED_EVENT, {
+      threadId,
+      ...(runId === null ? this.takeOwed() : { runId }),
+      tools,
+      invalidated,
+      outcome,
+      ...(error === null ? {} : { error }),
+    });
+  }
+
+  /** Tell the end of a run that goes on without this chat, as one a switch cut off. */
+  #tellStopped(started: RunStartedDetail): void {
+    this.#emit<RunFinishedDetail>(RUN_FINISHED_EVENT, {
+      ...started,
+      tools: [],
+      invalidated: [],
+      outcome: "stopped",
+    });
+  }
+
+  #emit<T>(type: string, detail: T): void {
     this.#host.element.dispatchEvent(
-      new CustomEvent<RunFinishedDetail>(RUN_FINISHED_EVENT, {
-        detail: { threadId, tools, invalidated, outcome, ...(error === null ? {} : { error }) },
-        bubbles: true,
-        composed: true,
-      }),
+      new CustomEvent<T>(type, { detail, bubbles: true, composed: true }),
     );
   }
 
@@ -830,13 +901,10 @@ export class RunHandlers {
     for (const key of keys) {
       ledger.invalidated.add(key);
     }
-    this.#host.element.dispatchEvent(
-      new CustomEvent<InvalidateDetail>(INVALIDATE_EVENT, {
-        detail: { keys, reason: typeof payload.reason === "string" ? payload.reason : null },
-        bubbles: true,
-        composed: true,
-      }),
-    );
+    this.#emit<InvalidateDetail>(INVALIDATE_EVENT, {
+      keys,
+      reason: typeof payload.reason === "string" ? payload.reason : null,
+    });
   }
 }
 

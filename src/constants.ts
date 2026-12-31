@@ -83,6 +83,14 @@ export const STATE_EVENT = "ag-ui-state";
 export const ATTACHMENT_EVENT = "ag-ui-attachments";
 
 /**
+ * An interaction's first run has started, on the server's word. `detail` is
+ * {@link RunStartedDetail}. Fires once per interaction, as {@link RUN_FINISHED_EVENT}
+ * does, before anything of the answer is drawn. Each is followed by exactly one
+ * finish with the same `threadId` and `runId`.
+ */
+export const RUN_STARTED_EVENT = "ag-ui-run-started";
+
+/**
  * An interaction has finished, whatever ended it. `detail` is
  * {@link RunFinishedDetail}, listing the tools that ran and which side ran them.
  *

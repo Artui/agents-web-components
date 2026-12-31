@@ -42,7 +42,6 @@ export type RoutinesStrings = Pick<
   | "routineName"
   | "routineNext"
   | "routineNextYours"
-  | "routineNoTools"
   | "routineOnDays"
   | "routinePaused"
   | "routinePausedBecause"
@@ -60,6 +59,7 @@ export type RoutinesStrings = Pick<
   | "routineTimezone"
   | "routineTools"
   | "routineToolsHint"
+  | "routineToolsUnread"
   | "routineWeekdays"
   | "routineWeekly"
   | "routines"
@@ -116,7 +116,6 @@ export const DEFAULT_ROUTINES_STRINGS: RoutinesStrings = {
   routineName: "Name",
   routineNext: "Next {time}",
   routineNextYours: "Next {time}, your time",
-  routineNoTools: "This agent has no tools to pre-approve.",
   routineOnDays: "{days} at {time}",
   routinePaused: "Paused",
   routinePausedBecause: "Paused: {reason}",
@@ -133,6 +132,7 @@ export const DEFAULT_ROUTINES_STRINGS: RoutinesStrings = {
   routineTimezone: "Timezone",
   routineTools: "Pre-approved tools",
   routineToolsHint: "A run uses these without asking. Every other tool still waits for you.",
+  routineToolsUnread: "This agent's tools could not be read, so none can be added here.",
   routineWeekdays: "Weekdays at {time}",
   routineWeekly: "On days of the week",
   routines: "Routines",

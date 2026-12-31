@@ -5,7 +5,14 @@ import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import type { MissedCallsDetail } from "../src/core/events/missed_calls_detail.js";
 import type { RunFinishedDetail } from "../src/core/events/run_finished_detail.js";
 import resumed from "./fixtures/resumed_run.json";
-import { emailButton, missed, names, type Standing, stand } from "./helpers/detached_approvals.js";
+import {
+  emailButton,
+  missed,
+  names,
+  parkedAgain,
+  type Standing,
+  stand,
+} from "./helpers/detached_approvals.js";
 import {
   lastUserTurn,
   mount,
@@ -34,30 +41,6 @@ import {
 } from "./helpers/detached_threads.js";
 
 useDetachedChat();
-
-/** `t4` once the resumed run waits in turn, on a call of its own: the recorded rows, renamed. */
-function parkedAgain(): Standing {
-  const { row, page, detail } = JSON.parse(
-    JSON.stringify(resumed.parked)
-      .replaceAll("call-2", "call-9")
-      .replaceAll("delete_invoice", "send_email")
-      .replaceAll('"r7"', '"r8"'),
-  ) as typeof resumed.parked;
-  const { messages } = resumed.after.detail.body;
-  const answered = messages.findIndex((message) => message.toolCallId === "call-2") + 1;
-  const [asked] = detail.body.messages.slice(-1);
-  return {
-    row: { ...row, updated_at: "2026-01-01T00:00:02.000000+00:00" },
-    page,
-    detail: {
-      ...detail,
-      body: {
-        ...detail.body,
-        messages: [...messages.slice(0, answered), { ...asked, id: "id-8" }],
-      },
-    },
-  } as Standing;
-}
 
 /** The ways a chat follows, each looking at the thread as the server now lists it. */
 const LOOKING = [
@@ -148,6 +131,7 @@ describe.each(LOOKING)("a run that waits for an approval, under $by", (way) => {
       {
         threadId: "t4",
         tools: [{ name: "send_receipt", side: "server" }],
+        runId: "r8",
         invalidated: [],
         outcome: "completed",
       },

@@ -638,8 +638,8 @@ export interface UiStrings extends ConnectorsStrings {
   routineTools: string;
   /** Pre-approved tools hint. */
   routineToolsHint: string;
-  /** Shown when the mount offers no tool to grant. */
-  routineNoTools: string;
+  /** In place of the hint when the mount's tools could not be read, which is not having none. */
+  routineToolsUnread: string;
   /** Tag on a destructive tool. */
   routineDestructive: string;
   /** Confirmation before granting a destructive tool. Token: `{name}`. */
@@ -1185,7 +1185,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   routineTimezone: "Timezone",
   routineTools: "Pre-approved tools",
   routineToolsHint: "A run uses these without asking. Every other tool still waits for you.",
-  routineNoTools: "This agent has no tools to pre-approve.",
+  routineToolsUnread: "This agent's tools could not be read, so none can be added here.",
   routineDestructive: "Destructive",
   routineGrantDestructive:
     "{name} is destructive: every run may use it without asking you. Grant it anyway?",

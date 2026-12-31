@@ -9,6 +9,11 @@ export interface RunFinishedDetail {
    * reports once its request closes, and by then another thread is.
    */
   readonly threadId: string;
+  /**
+   * The `runId` of the {@link RUN_STARTED_EVENT} this ends. Absent when there was none: the
+   * interaction ended before the server started a run, or the chat only found the run over.
+   */
+  readonly runId?: string;
   /** In settle order. Empty when the interaction called no tools. */
   readonly tools: readonly ToolRun[];
   /**
