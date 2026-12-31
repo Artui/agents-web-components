@@ -26,6 +26,10 @@ paths.
 | `UnreadDetail` | type | `detail` shape of the `ag-ui-unread` event (`{ unread, threadIds }`). |
 | `ThreadsChangeDetail` | type | `detail` shape of the `ag-ui-threads-change` event (`{ threads }`). |
 | `OpenEditorDetail` | type | `detail` shape of the `ag-ui-open-editor` event (`{ editor, fromConversation, connectorId? }`). |
+| `RoutinesChangeDetail` | type | `detail` shape of the `ag-ui-routines-change` event (`{ id, change }`). |
+| `RoutinesChange` | type | What was done to a routine: `created`, `edited`, `paused`, `resumed` or `deleted`. |
+| `SkillsChangeDetail` | type | `detail` shape of the `ag-ui-skills-change` event (`{ id, change }`). |
+| `SkillsChange` | type | What was done to a stored skill: `created`, `edited`, `enabled`, `disabled`, `shared` or `unshared`. |
 | `AgUiAgents` | class | The headless `<ag-ui-agents>` provider: the agents directory, the inbox, and the chat it mounts on an entry. See [Several agents under one provider](agents.md#several-agents-under-one-provider). |
 | `defineAgents()` | function | Register `<ag-ui-agents>`; a no-op if it is already registered, and throws if another class holds the tag. |
 | `AgentEntry` | type | One directory entry: `id`, `name`, `description`, `endpoint` and one URL per route, `null` where the mount serves none (`routines_url`, `capabilities_url`, `connectors_url`, `widgets_url` and `mentions_url` may be absent from an older server), and `capabilities`, optional: what the mount declares of AG-UI's `AgentCapabilities`. |
@@ -244,6 +248,8 @@ paths.
 | `OPEN_EDITOR_EVENT` | The open-an-editor CustomEvent name (`ag-ui-open-editor`), fired cancelable under `data-editors="external"`; see [The editors on a page of their own](editors.md#the-editors-on-a-page-of-their-own). Importable from the root and from `./chat`, `./skills`, `./routines` and `./connectors`, with its `OpenEditorDetail` type. |
 | `SKILL_DRAFT_EVENT` | The draft-a-skill CustomEvent name (`ag-ui-skill-draft`), fired cancelable by `<ag-ui-skills>`; importable from `./skills`. See [The skills element](editors.md#the-skills-element). |
 | `ROUTINES_OPEN_THREAD_EVENT` | The open-a-routine's-thread CustomEvent name (`ag-ui-routines-open-thread`), fired cancelable by `<ag-ui-routines>` for a last result; importable from `./routines`. See [The routines element](editors.md#the-routines-element). |
+| `ROUTINES_CHANGE_EVENT` | The kept-routine-write CustomEvent name (`ag-ui-routines-change`), fired by `<ag-ui-routines>`, and by a chat for its own panel; importable from `./routines`. See [Keeping a list fresh](editors.md#keeping-a-list-fresh). |
+| `SKILLS_CHANGE_EVENT` | The kept-skill-write CustomEvent name (`ag-ui-skills-change`), fired by `<ag-ui-skills>`, and by a chat for its own panel; importable from `./skills`. See [Keeping a list fresh](editors.md#keeping-a-list-fresh). |
 | `WIDGET_SAVED_EVENT` | The widget-saved CustomEvent name (`ag-ui-widget-saved`), fired on the chat when a surface is saved as a widget, with `WidgetSavedDetail`; importable from `./a2ui`, which fires it, and from `./widget`. See [A2UI surfaces](server-pushed-ui.md#a2ui-surfaces). |
 | `OPEN_THREAD_EVENT` | The open-another-thread CustomEvent name (`ag-ui-open-thread`), fired cancelable by a child-session link or a parent breadcrumb; see [Child sessions](tool-calls.md#child-sessions). |
 | `THREAD_TITLE_EVENT` | The thread-title CustomEvent name (`ag-ui-thread-title`). |
