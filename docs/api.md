@@ -26,6 +26,7 @@ paths.
 | `UnreadDetail` | type | `detail` shape of the `ag-ui-unread` event (`{ unread, threadIds }`). |
 | `ThreadsChangeDetail` | type | `detail` shape of the `ag-ui-threads-change` event (`{ threads }`). |
 | `OpenEditorDetail` | type | `detail` shape of the `ag-ui-open-editor` event (`{ editor, fromConversation, connectorId? }`). |
+| `CapabilitiesErrorDetail` | type | `detail` shape of the `ag-ui-capabilities-error` event (`{ url, status }`). |
 | `RoutinesChangeDetail` | type | `detail` shape of the `ag-ui-routines-change` event (`{ id, change }`). |
 | `RoutinesChange` | type | What was done to a routine: `created`, `edited`, `paused`, `resumed` or `deleted`. |
 | `SkillsChangeDetail` | type | `detail` shape of the `ag-ui-skills-change` event (`{ id, change }`). |
@@ -253,6 +254,7 @@ paths.
 | `WIDGET_SAVED_EVENT` | The widget-saved CustomEvent name (`ag-ui-widget-saved`), fired on the chat when a surface is saved as a widget, with `WidgetSavedDetail`; importable from `./a2ui`, which fires it, and from `./widget`. See [A2UI surfaces](server-pushed-ui.md#a2ui-surfaces). |
 | `OPEN_THREAD_EVENT` | The open-another-thread CustomEvent name (`ag-ui-open-thread`), fired cancelable by a child-session link or a parent breadcrumb; see [Child sessions](tool-calls.md#child-sessions). |
 | `THREAD_TITLE_EVENT` | The thread-title CustomEvent name (`ag-ui-thread-title`). |
+| `CAPABILITIES_ERROR_EVENT` | The unread-capabilities CustomEvent name (`ag-ui-capabilities-error`), fired by a chat for each read of its capabilities document that failed; see [When the document could not be read](agents.md#when-the-document-could-not-be-read). |
 | `TABS_EVENT` | The tabs CustomEvent name (`ag-ui-tabs`); see [Open threads (tabs)](header-and-panel.md#open-threads-tabs). |
 | `THREADS_CHANGE_EVENT` | The thread-list CustomEvent name (`ag-ui-threads-change`), fired by a chat watching its list under `data-thread-status`. |
 | `AGENTS_TAG` | The provider's tag name (`ag-ui-agents`). |

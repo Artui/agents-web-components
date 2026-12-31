@@ -21,6 +21,7 @@ export {
   AGENTS_TAG,
   ATTACHMENT_EVENT,
   BAR_HEIGHT_EVENT,
+  CAPABILITIES_ERROR_EVENT,
   CHART_ACTIVITY_TYPE,
   COMPACTION_ACTIVITY_TYPE,
   CONNECTORS_NEED_CONNECT_CUSTOM_NAME,
@@ -110,6 +111,7 @@ export {
 } from "./core/create_http_agent.js";
 export type { AttachmentsDetail } from "./core/events/attachments_detail.js";
 export type { BarHeightDetail } from "./core/events/bar_height_detail.js";
+export type { CapabilitiesErrorDetail } from "./core/events/capabilities_error_detail.js";
 export type { CustomAgentDetail } from "./core/events/custom_agent_detail.js";
 export type { DockWidthDetail } from "./core/events/dock_width_detail.js";
 export type { FeedbackDetail } from "./core/events/feedback_detail.js";

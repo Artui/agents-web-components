@@ -29,6 +29,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Host opt-in: add the method to a store that reads from a server. A store without it works as before.
 
+- **The page hears that the chat could not read what the server offers, and can try again without a reload.** A
+  capabilities document (`data-capabilities-url`) that could not be read hides history, attachments, routines and the
+  other optional surfaces, and only the console said so. `<ag-ui-chat>` now fires `ag-ui-capabilities-error` for each
+  read that failed, with `{ url, status }`, and `retryCapabilities()` reads the document again after a failure. The
+  surfaces come back with the draft, a run in flight, the reader's place and the focus kept. After a good read it does
+  nothing: [When the document could not be read](https://artui.github.io/agents-web-components/agents/#when-the-document-could-not-be-read).
+  New exports: `CAPABILITIES_ERROR_EVENT` and `CapabilitiesErrorDetail`.
+
+  Host opt-in: listen for the event and offer to try again. The chat itself still draws no error, and hides what it could
+  not learn of. A page that listens too late can await `getCapabilities()`, which answers `undefined` after a failed read.
+
 ### Changed
 
 - **A list of routines, skills or connectors that is read again stays where it was.** When a run saves a skill or a
@@ -65,6 +76,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A property set on `<ag-ui-chat>` before `defineChat()` has run is kept.** `getHeaders`, `headers`, `strings`,
+  `confirmPredicate` and every other public field went back to its default when the element was defined, so a page that
+  set `getHeaders` first had its writes refused with a `403`. A property with a setter (`endpoint`, `credentials`,
+  `userKey`, `maxLength`, ...) never reached the element, and later assignments did not either. The element now takes
+  each of them when it is defined, before its first request.
+
+  Host opt-in: none. A page that waited for `customElements.whenDefined("ag-ui-chat")` to set them can stop, and works
+  as before. The other elements still need it.
+- **The reader's place and the focus survive the capabilities document.** Its answer is applied by a remount, which put
+  a reader back at the foot of the conversation and dropped the focus from anything but the composer.
+
+  Host opt-in: none.
 - **A message sent on a conversation that could not be loaded no longer costs it its earlier turns.** When
   `data-threads-url` could not give a conversation (no connection, a `401`, a `503`, a page in place of JSON), the chat
   looked empty, or showed the older copy the tab held, and the next message was stored as the whole conversation. The

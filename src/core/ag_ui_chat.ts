@@ -7,6 +7,7 @@ import type { ConnectorsViewHost } from "../connectors/types.js";
 import {
   ATTACHMENT_EVENT,
   BAR_HEIGHT_EVENT,
+  CAPABILITIES_ERROR_EVENT,
   CHART_ACTIVITY_TYPE,
   COMPACTION_ACTIVITY_TYPE,
   CONNECTORS_CHANGED_CUSTOM_NAME,
@@ -111,6 +112,7 @@ import { buildHeader } from "../ui/shell/build_header.js";
 import { buildLauncher } from "../ui/shell/build_launcher.js";
 import { collapseGlyph } from "../ui/shell/collapse_glyph.js";
 import type { HeaderOverflow } from "../ui/shell/header_overflow.js";
+import { holdFocus } from "../ui/shell/hold_focus.js";
 import { isUnreadBadgeEnabled } from "../ui/shell/is_unread_badge_enabled.js";
 import { PanelView } from "../ui/shell/panel_view.js";
 import { readLauncherIconUrl } from "../ui/shell/read_launcher_icon_url.js";
@@ -160,7 +162,9 @@ import {
 } from "./conversation_store.js";
 import { type AgentFactory, createHttpAgent } from "./create_http_agent.js";
 import { DetachedRuns } from "./detached_runs.js";
+import { earlyProperties } from "./early_properties.js";
 import type { BarHeightDetail } from "./events/bar_height_detail.js";
+import type { CapabilitiesErrorDetail } from "./events/capabilities_error_detail.js";
 import type { CustomAgentDetail } from "./events/custom_agent_detail.js";
 import type { DockWidthDetail } from "./events/dock_width_detail.js";
 import type { MaximizeDetail } from "./events/maximize_detail.js";
@@ -388,6 +392,9 @@ function findAnchor(root: Node, selector: string): Element | null {
  * {@link getContext}.
  */
 export class AgUiChat extends HTMLElement {
+  /** What the page set before the class was defined. First, ahead of the defaults of the other fields. */
+  readonly #early = earlyProperties(this);
+
   /** Agent factory; override to inject a custom or fake agent (tests). */
   agentFactory: AgentFactory = createHttpAgent;
 
@@ -1199,6 +1206,8 @@ export class AgUiChat extends HTMLElement {
   #applyAfterRun = false;
   /** Set while {@link #applyCapabilities} takes the element out and puts it back. */
   #applying = false;
+  /** Over once the restore of the last connect is. */
+  #restored: Promise<void> = Promise.resolve();
   /**
    * The send {@link sendMessage} or the retry {@link retryLastTurn} has taken
    * whose run has not started yet; null otherwise. `running` turns on only a
@@ -1817,6 +1826,7 @@ export class AgUiChat extends HTMLElement {
         this.#childSessions.deleted(threadId);
       },
     });
+    this.#early.putBack();
   }
 
   /** Attributes the element reacts to after it has been connected. */
@@ -2422,6 +2432,9 @@ export class AgUiChat extends HTMLElement {
   }
 
   connectedCallback(): void {
+    if (!this.#connectedBefore) {
+      this.#early.handOver();
+    }
     // A fresh signal per connection: disconnecting aborted the last one, and
     // with it every listener the last connection added.
     this.#connection = new AbortController();
@@ -2577,7 +2590,7 @@ export class AgUiChat extends HTMLElement {
     // A key changed while the element was away handed it over all the same,
     // and the restore is the arriving principal's: reported as the live change
     // is. An adoption is not a handover, and restores the same conversation.
-    void this.#history.rehydrate(changed && held !== "" ? "rescope" : "restore");
+    this.#restored = this.#history.rehydrate(changed && held !== "" ? "rescope" : "restore");
     if (changed) {
       // The last of what a live change does: a drawer left open across the
       // move still lists the threads of the principal who left, titles and
@@ -3247,8 +3260,7 @@ export class AgUiChat extends HTMLElement {
         this.#detachConversation();
         return () => {
           if (putBack()) {
-            // A frame on, once the scroll has been heard: the jump button then says what is below.
-            requestAnimationFrame(() => this.#transcript.follow());
+            this.#followNextFrame();
           }
         };
       },
@@ -3572,6 +3584,7 @@ export class AgUiChat extends HTMLElement {
    * attribute, or when the read failed or was not a JSON object. A read still
    * in flight is awaited, and a first call starts it. With `retry`, a read that
    * failed is made again, and nothing else is: not the draft, a run or the history.
+   * {@link retryCapabilities} is the same for a page that offers to try again.
    */
   async getCapabilities({
     retry = false,
@@ -3587,6 +3600,23 @@ export class AgUiChat extends HTMLElement {
       return undefined;
     }
     return (await held.read).document ?? undefined;
+  }
+
+  /**
+   * Read the capabilities document again after a read that failed, which
+   * {@link CAPABILITIES_ERROR_EVENT} said, and bring back the surfaces it names. The draft, the
+   * reader's place and the focus are kept, and so is a run in flight, which the surfaces wait for.
+   * After a read that answered it asks nothing, nor before the first one or off the page. A read in
+   * flight is shared.
+   *
+   * The promise never rejects. It resolves what {@link getCapabilities} does, once the read is
+   * over: `undefined` when it failed again, which fires the event again.
+   */
+  async retryCapabilities(): Promise<CapabilitiesDocument | undefined> {
+    if (this.#connected) {
+      this.#rereadCapabilities();
+    }
+    return (await this.#capabilities?.read)?.document ?? undefined;
   }
 
   /** `data-capabilities-url`, with an empty value meaning unset. */
@@ -3671,6 +3701,11 @@ export class AgUiChat extends HTMLElement {
         console.warn(`<ag-ui-chat>: the capabilities document at ${url} ${result.problem}.`);
       }
       this.#applyCapabilities();
+      if (result.document === null) {
+        // Last, so that a listener that reads again finds this read over.
+        const { status } = result;
+        this.#emit<CapabilitiesErrorDetail>(CAPABILITIES_ERROR_EVENT, { url, status });
+      }
     });
   }
 
@@ -3698,6 +3733,9 @@ export class AgUiChat extends HTMLElement {
     // keeps its text and selection by itself, but not how far a long draft was scrolled.
     const typing = this.#root.activeElement === this.#input;
     const { scrollTop } = this.#input;
+    const refocus = holdFocus(this.#root, () => this.#focusedElement());
+    const putBack = holdPlace(this.#messages);
+    const missed = this.#jumpButton.dataset["missed"] === "true";
     this.#applying = true;
     this.remove();
     parent.insertBefore(this, next);
@@ -3705,7 +3743,25 @@ export class AgUiChat extends HTMLElement {
     if (typing) {
       this.focusComposer();
       this.#input.scrollTop = scrollTop;
+    } else {
+      refocus();
     }
+    const conversation = this.#conversation;
+    const started = this.#runsStarted;
+    void this.#restored.then(() => {
+      // Not in a conversation opened meanwhile, nor under a turn sent since, which goes to the foot.
+      if (conversation !== this.#conversation || started !== this.#runsStarted) {
+        return;
+      }
+      if (putBack() && missed) {
+        this.#followNextFrame();
+      }
+    });
+  }
+
+  /** A frame on, once a scroll put back has been heard: the jump button then says what is below. */
+  #followNextFrame(): void {
+    requestAnimationFrame(() => this.#transcript.follow());
   }
 
   /** Apply a document that landed mid-run, now that the run settled. */
