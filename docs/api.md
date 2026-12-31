@@ -53,7 +53,7 @@ paths.
 | --- | --- | --- |
 | `AgUiClient` | class | Orchestration layer over an AG-UI `AbstractAgent`. |
 | `AgUiRunRequest` | type | What `run` takes, on the element and on `AgUiClient` (`{ forwardedProps, runId?, message? }`). |
-| `AgUiClientConfig` / `AgUiClientHandlers` / `AgUiRunInputs` | type | Client config, lifecycle handlers, per-run input providers. |
+| `AgUiClientConfig` / `AgUiClientHandlers` / `AgUiRunInputs` | type | Client config, lifecycle handlers, per-run input providers. The optional `AgUiClientHandlers.onRunStarted(runId, goesOn)` hears each round's `RUN_STARTED`; `goesOn` when the round takes up a run that had started before. |
 | `AgUiToolCall` / `ToolExecution` / `ExecuteTool` | type | Tool-call shape, execution result, executor signature. |
 | `AgUiMessageIds` | type | Which message `AgUiClientHandlers.onTextEnd` completed: its `messageId`, and the `runId` its `RUN_STARTED` named. |
 | `ToolOutcome` | type | The `TOOL_OUTCOME` values as a union. |
@@ -114,7 +114,8 @@ paths.
 | `Skill` | type | A launchable prompt (chip / `/`-command). |
 | `EditorSkill` | type | A stored skill as the skill editor endpoint serves it. |
 | `EditorSkillDraft` | type | What the skill editor sends to create or replace one. |
-| `RunFinishedDetail` / `ToolRun` | type | `ag-ui-run-finished` detail: the tools an interaction ran, which side ran them, and how it ended. |
+| `RunStartedDetail` | type | `ag-ui-run-started` detail: the thread, and the `runId` the server gave the interaction's first run. |
+| `RunFinishedDetail` / `ToolRun` | type | `ag-ui-run-finished` detail: the tools an interaction ran, which side ran them, how it ended, and the `runId` of its start, absent when it had none. |
 | `MissedCallsDetail` | type | `ag-ui-missed-calls` detail: the thread, and the calls that ran on it that no `ag-ui-run-finished` lists, or that one listed before they had run. |
 | `RunErrorDetail` | type | Why a run failed: `{ message, code?, status? }`, the `error` of a failed run-finished detail and what `formatRunError` is handed. |
 | `CustomAgentDetail` | type | `ag-ui-custom` detail: an AG-UI `CUSTOM` event's `name` and `value`, verbatim. |
@@ -269,6 +270,7 @@ paths.
 | `DOCK_WIDTH_EVENT` | The docked panel's width CustomEvent name (`ag-ui-dock-width`). |
 | `UNREAD_EVENT` | The unread-count CustomEvent name (`ag-ui-unread`). |
 | `THEME_EVENT` | The theme-change CustomEvent name (`ag-ui-theme`), `detail` `{ scheme }`. |
+| `RUN_STARTED_EVENT` | The interaction-started CustomEvent name (`ag-ui-run-started`), with `RunStartedDetail`; see [Host seams](host-seams.md#host-seams-the-spa-story). |
 | `RUN_FINISHED_EVENT` | The interaction-finished CustomEvent name (`ag-ui-run-finished`). |
 | `MISSED_CALLS_EVENT` | The CustomEvent name for calls that no interaction-finished event lists as run (`ag-ui-missed-calls`); see [Host seams](host-seams.md#host-seams-the-spa-story). |
 | `CUSTOM_AGENT_EVENT` | The agent-`CUSTOM` CustomEvent name (`ag-ui-custom`). |

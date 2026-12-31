@@ -167,6 +167,37 @@ describe("a run the chat starts", () => {
 
     expect(heard).toEqual(["start t1/r1", "stopped t1/r1"]);
   });
+
+  it("is told for a Continue after a run that met the round limit", async () => {
+    const { el, server, heard } = await onThread("t1", { "data-max-tool-rounds": "1" });
+    el.registerTool({
+      name: "scroll_to",
+      description: "Scroll.",
+      parameters: { type: "object" },
+      handler: () => "scrolled",
+    });
+    server.starts.push(
+      () =>
+        sse(
+          [
+            { type: "RUN_STARTED", threadId: "t1", runId: "r1" },
+            { type: "TOOL_CALL_START", toolCallId: "c1", toolCallName: "scroll_to" },
+            { type: "TOOL_CALL_ARGS", toolCallId: "c1", delta: "{}" },
+            { type: "TOOL_CALL_END", toolCallId: "c1" },
+            { type: "RUN_FINISHED", threadId: "t1", runId: "r1" },
+          ]
+            .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+            .join(""),
+        ),
+      () => sse(finishedRun("r2", "There")),
+    );
+    await el.sendMessage("Scroll");
+    await settle();
+    shadow(el).querySelector<HTMLButtonElement>('[part="run-notice-continue"]')?.click();
+    await settle();
+
+    expect(heard).toEqual(["start t1/r1", "round-limit t1/r1", "start t1/r2", "completed t1/r2"]);
+  });
 });
 
 describe("a run the server never started", () => {
