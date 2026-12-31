@@ -1,5 +1,6 @@
 import type { Message } from "@ag-ui/core";
 import { prettifyToolName } from "../ui/progress/prettify_tool_name.js";
+import { userTurnText } from "./user_turn_text.js";
 import { truncate } from "./utils.js";
 
 const TITLE_LIMIT = 60;
@@ -20,7 +21,7 @@ export function threadTitleFrom(
 ): string {
   for (const message of messages) {
     if (message.role === "user") {
-      const text = cleanText(message.content);
+      const text = userTurnText(message).replace(/\s+/g, " ").trim();
       if (text !== "") {
         const token = SKILL_TOKEN.exec(text)?.[1];
         const named = token === undefined ? text : (skillTitle(token) ?? prettifyToolName(token));
@@ -29,9 +30,4 @@ export function threadTitleFrom(
     }
   }
   return "";
-}
-
-/** Whitespace-collapsed message text, or `""` for non-string content. */
-function cleanText(content: unknown): string {
-  return typeof content === "string" ? content.replace(/\s+/g, " ").trim() : "";
 }

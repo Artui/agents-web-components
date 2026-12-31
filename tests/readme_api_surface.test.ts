@@ -173,6 +173,8 @@ const LIFECYCLE_CALLBACKS = new Set([
 const INTERNAL_ATTRIBUTES = new Set([
   // A drawn payload's own part, read to add its state beside it.
   "part",
+  // The name of a button on a drawn surface, which the bubble of its press says.
+  "aria-label",
   // The element's own stamp for its stylesheet, read to skip a frame that changes nothing.
   "data-fills-window",
   // Stamped on a tool-call card by the card itself, read back to find it again.

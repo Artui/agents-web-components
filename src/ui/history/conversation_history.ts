@@ -22,6 +22,7 @@ import { RemoteConversationStore, SERVER_MESSAGES } from "../../core/remote_conv
 import { RunIndex } from "../../core/run_index.js";
 import { toolStatusFromOutcome } from "../../core/tool_outcome.js";
 import { turnsBefore } from "../../core/turns_before.js";
+import { userTurnText } from "../../core/user_turn_text.js";
 import { answerUnansweredCalls, metadataOrTopLevel, toolCallIds } from "../../core/utils.js";
 import type { MaybeAsync } from "../../core/when_ready.js";
 import { skillNameFrom } from "../../skills/skill_name_from.js";
@@ -1552,7 +1553,8 @@ export class ConversationHistory {
       }
       const attachments = messageAttachments(message);
       if (text !== "" || attachments.length > 0) {
-        const bubble = this.#host.appendMessage(MESSAGE_ROLE.USER, text);
+        const drawn = this.#host.element.shadowRoot as ShadowRoot;
+        const bubble = this.#host.appendMessage(MESSAGE_ROLE.USER, userTurnText(message, drawn));
         markMentions(bubble, text, messageMentions(message));
         if (attachments.length > 0) {
           bubble.appendChild(renderAttachmentChips(attachments));

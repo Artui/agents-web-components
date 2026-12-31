@@ -13,6 +13,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   approval, a question or a confirmation is open. `running` and `data-running` stay on meanwhile, as before.
 
   Host opt-in: none. To mark the wait in your own page, style on `ag-ui-chat[data-asking]`.
+- **The notices of an A2UI surface can be translated.** `registerA2ui`'s `strings` takes `noticeCatalog`,
+  `noticeComponent`, `noticeCycle` and `noticeUnsent` beside the words of the save control:
+  [The words of an A2UI surface](https://artui.github.io/agents-web-components/i18n/#the-words-of-an-a2ui-surface).
+
+  Host opt-in: pass them in `strings`. Without them the notices are in English, as before.
+
+### Fixed
+
+- **A button on an A2UI surface no longer looks usable while the chat is busy.** A press during a run did nothing and said
+  nothing. The buttons that send an action are now disabled while the chat runs or waits for the person, and work again
+  once the run has settled. The keyboard's focus returns to the button pressed. A press that the chat refuses all the same
+  is said under the surface.
+
+  Host opt-in: none for the basic components. **A component of your own that sends an action** should draw its control
+  disabled while `scope.gate(action, apply)` passes `false`, which it now does in a chat as well as in a saved widget. One
+  that does not sends nothing while the chat is busy, and the surface says so.
+- **The bubble of a press on an A2UI surface no longer shows the action's JSON.** It says the action's `userMessage`, else
+  the button's label, else the action's name in words, live and after a reload, and so do the conversation's title and
+  preview and the prompt of *Make this a routine*. What is posted, what is stored and the text in `ag-ui-submit` are
+  unchanged.
+
+  Host opt-in: none. For the label of a component of your own to be read, mark its control `data-a2ui-control`.
 
 ## [0.84.0] — 2026-12-31
 

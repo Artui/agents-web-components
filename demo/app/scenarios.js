@@ -444,9 +444,14 @@ export const SCENARIOS = [
     title: "A2UI surfaces",
     since: "0.4.0",
     summary:
-      "A form drawn from A2UI 1.0 components by the ./a2ui entry, its action sent back as forwarded props, a component of this page's own beside the basic ones (0.41.0), and a broken surface reported to the host. Under a drawn surface, Save as a widget keeps it outside the chat (0.43.0): pick who sees it and whether it stays live. What you save is then on the Saved widgets page. A title with the word lost in it loses the answer (0.44.0): Save again at once and it is still being saved, after 8 seconds and it is saved, once. Slow to check and to save (0.84.0) holds both answers for 4 seconds: a spinner turns beside the words and inside Save, which takes no second press. The host component's surface has nothing to keep live. Block remote images (0.45.0) keeps a surface from loading an image of another server's. A chart drawn with the package's Chart component (0.48.0) can be saved as a widget too, which the charts of the Charts scenario cannot. A link in a surface, and a button that calls openUrl, fire ag-ui-link first (0.82.0), which the page can cancel for its own pages. A form that takes seconds to write keeps the dots at the foot of the answer until it is drawn, and a server that goes silent adds Still working after 30 seconds (0.84.0).",
+      "A form drawn from A2UI 1.0 components by the ./a2ui entry, its action sent back as forwarded props, a component of this page's own beside the basic ones (0.41.0), and a broken surface reported to the host. Under a drawn surface, Save as a widget keeps it outside the chat (0.43.0): pick who sees it and whether it stays live. What you save is then on the Saved widgets page. A title with the word lost in it loses the answer (0.44.0): Save again at once and it is still being saved, after 8 seconds and it is saved, once. Slow to check and to save (0.84.0) holds both answers for 4 seconds: a spinner turns beside the words and inside Save, which takes no second press. The host component's surface has nothing to keep live. Block remote images (0.45.0) keeps a surface from loading an image of another server's. A chart drawn with the package's Chart component (0.48.0) can be saved as a widget too, which the charts of the Charts scenario cannot. A link in a surface, and a button that calls openUrl, fire ag-ui-link first (0.82.0), which the page can cancel for its own pages. A form that takes seconds to write keeps the dots at the foot of the answer until it is drawn, and a server that goes silent adds Still working after 30 seconds (0.84.0). While the chat runs or waits for you a surface takes no press, and your bubble of one says what you did, never the JSON (0.85.0).",
     prompts: [
       ["A2UI form", "a2ui"],
+      ["Form in a long answer", "a2ui busy"],
+      ["Form beside a question", "a2ui ask"],
+      ["Button's label", "a2ui label"],
+      ["Gauge in a long answer", "a2ui gauge busy"],
+      ["Nothing to draw it with", "a2ui undrawn"],
       ["Slow form", "a2ui slow"],
       ["Silent server", "a2ui silent"],
       ["Host component", "a2ui gauge"],

@@ -1,3 +1,4 @@
+import { fillUiString } from "../../ui/fill_ui_string.js";
 import type { A2uiComponent } from "./a2ui_component.js";
 import type { A2uiError } from "./a2ui_error.js";
 import type { A2uiFunction } from "./a2ui_function.js";
@@ -10,6 +11,7 @@ import { idCounter } from "./id_counter.js";
 import { isObject } from "./is_object.js";
 import { joinPointer } from "./join_pointer.js";
 import { notice } from "./notice.js";
+import { DEFAULT_NOTICES, type NoticeStrings } from "./notice_strings.js";
 import type { OfferedData } from "./offered_data.js";
 import type { SurfaceScope } from "./surface_scope.js";
 import { toValidationResult } from "./to_validation_result.js";
@@ -32,6 +34,13 @@ export interface SurfaceOptions {
   readonly nextId?: (prefix: string) => string;
   /** Holds back events by name; absent, a live surface sends every one. */
   readonly gate?: ActionGate;
+  /**
+   * Called when a component sent an event while {@link gate} held it back: one that
+   * reads {@link SurfaceScope.gate} is drawn disabled and never does.
+   */
+  readonly onHeld?: () => void;
+  /** Words for what is not drawn; absent, the English ones. */
+  readonly strings?: NoticeStrings;
   /** Called when what {@link Surface.offers} holds, or what it reads, may have changed. */
   readonly onOffer?: () => void;
 }
@@ -75,14 +84,16 @@ export class Surface {
   readonly #watchers = new Set<Watcher>();
   readonly #reported = new Set<string>();
   readonly #nextId: (prefix: string) => string;
+  readonly #strings: NoticeStrings;
   #drawn: Bag | null = null;
+  #leaveGate: (() => void) | undefined;
 
   constructor(options: SurfaceOptions, model: DataModel = new DataModel()) {
     this.#options = options;
     this.#nextId = options.nextId ?? idCounter();
+    this.#strings = options.strings ?? DEFAULT_NOTICES;
     this.model = model;
     model.subscribe(() => this.#refresh());
-    options.gate?.subscribe(() => this.#refresh());
   }
 
   get surfaceId(): string {
@@ -118,6 +129,8 @@ export class Surface {
     node.dataset["a2uiSurface"] = this.surfaceId;
     const place: Place = { base: "", index: undefined, bag, ancestors: [], surface: node };
     node.append(this.#scope(place).child("root"));
+    // Only while drawn: a chat's gate outlives every surface it holds back.
+    this.#leaveGate = this.#options.gate?.subscribe(() => this.#refresh());
     return node;
   }
 
@@ -126,8 +139,10 @@ export class Surface {
     return this.#drawn === null ? [] : offersOf(this.#drawn);
   }
 
-  /** Stop every watcher of the last draw. */
+  /** Stop every watcher of the last draw, and following the gate. */
   dispose(): void {
+    this.#leaveGate?.();
+    this.#leaveGate = undefined;
     if (this.#drawn !== null) {
       this.#retire(this.#drawn);
       this.#drawn = null;
@@ -258,7 +273,9 @@ export class Surface {
     const type = definition.component;
     if (place.ancestors.includes(definition.id)) {
       this.report("VALIDATION_FAILED", `component ${definition.id} contains itself`, "/components");
-      return notice(`${type} ${definition.id} contains itself.`);
+      return notice(
+        fillUiString(this.#strings.noticeCycle, { component: type, id: definition.id }),
+      );
     }
     const catalogId = definition["@catalogId"];
     const renderer =
@@ -272,7 +289,7 @@ export class Surface {
         `component type ${type} is not in the catalog`,
         "/components",
       );
-      return notice(`This surface uses a ${type} component, which cannot be drawn here.`);
+      return notice(fillUiString(this.#strings.noticeComponent, { component: type }));
     }
     const bag = newBag();
     place.bag.bags.add(bag);
@@ -423,6 +440,7 @@ export class Surface {
         return;
       }
       if (!this.#allows(action)) {
+        this.#options.onHeld?.();
         return;
       }
       const userMessage =
