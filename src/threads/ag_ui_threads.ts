@@ -9,6 +9,7 @@ import {
   THREADS_CHANGE_EVENT,
   THREADS_SELECT_EVENT,
 } from "../constants.js";
+import { earlyProperties } from "../core/early_properties.js";
 import type { ThreadsChangeDetail } from "../core/events/threads_change_detail.js";
 import { RowTimes } from "../core/row_times.js";
 import { markdownToText } from "../ui/history/markdown_to_text.js";
@@ -67,6 +68,8 @@ export class AgUiThreads extends HTMLElement {
     "data-rename",
   ];
 
+  /** What the page set before the class was defined. First, ahead of the defaults of the other fields. */
+  readonly #early = earlyProperties(this);
   readonly #list: HTMLUListElement;
   readonly #empty: HTMLParagraphElement;
   readonly #emptyText: HTMLSlotElement;
@@ -177,6 +180,7 @@ export class AgUiThreads extends HTMLElement {
   }
 
   connectedCallback(): void {
+    this.#early.handOver();
     this.#root = this.getRootNode();
     this.#root.addEventListener(THREAD_EVENT, this.#onRootThread);
     this.#bind();

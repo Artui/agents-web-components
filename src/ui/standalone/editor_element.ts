@@ -7,6 +7,7 @@ import {
   THREAD_EVENT,
 } from "../../constants.js";
 import type { AgUiChat } from "../../core/ag_ui_chat.js";
+import { earlyProperties } from "../../core/early_properties.js";
 import type { OpenEditorDetail } from "../../core/events/open_editor_detail.js";
 import { PanelView } from "../shell/panel_view.js";
 import { textButton } from "../shell/text_button.js";
@@ -61,6 +62,8 @@ const CREDENTIALS_MODES: readonly string[] = ["omit", "same-origin", "include"];
  * `data-csrf-*` attributes are sent either way and win per header.
  */
 export abstract class EditorElement<S extends EditorStrings> extends HTMLElement {
+  /** What the page set before the class was defined. First, ahead of the defaults of the other fields. */
+  readonly #early = earlyProperties(this);
   /** The panel the editor's view draws into, filling the element. */
   protected readonly view: PanelView;
   readonly #defaults: S;
@@ -189,6 +192,7 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
   }
 
   connectedCallback(): void {
+    this.#early.handOver();
     this.#root = this.getRootNode();
     this.#root.addEventListener(THREAD_EVENT, this.#onRootThread);
     this.#bind();

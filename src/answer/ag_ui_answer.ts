@@ -8,6 +8,7 @@ import {
   ANSWER_STREAMING_EVENT,
   FEEDBACK_EVENT,
 } from "../constants.js";
+import { earlyProperties } from "../core/early_properties.js";
 import type { FeedbackDetail } from "../core/events/feedback_detail.js";
 import type { MessageFooterRenderer } from "../core/message_footer_renderer.js";
 import { readStallMs } from "../core/read_stall_ms.js";
@@ -93,6 +94,8 @@ function stringOrNull(value: unknown): string | null {
 export class AgUiAnswer extends HTMLElement {
   static readonly observedAttributes: string[] = ["src", "skill", "subject", "version", "open"];
 
+  /** What the page set before the class was defined. First, ahead of the defaults of the other fields. */
+  readonly #early = earlyProperties(this);
   /** Static request headers, sent with every request. */
   headers: Record<string, string> = {};
   /** Live request headers, read per request and laid over {@link headers} (CSRF, a rotating token). */
@@ -222,6 +225,7 @@ export class AgUiAnswer extends HTMLElement {
     );
     root.append(this.#trigger, this.#panel);
     this.#draw();
+    this.#early.putBack();
   }
 
   /** Where the answer stands. */
@@ -314,6 +318,7 @@ export class AgUiAnswer extends HTMLElement {
   }
 
   connectedCallback(): void {
+    this.#early.handOver();
     this.#ready = true;
     this.#syncLabel();
     this.#syncSubtitle();

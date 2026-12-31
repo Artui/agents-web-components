@@ -27,6 +27,20 @@ function delta(text: string): Event {
   return { type: "TEXT_MESSAGE_CONTENT", messageId: "m1", delta: text };
 }
 
+const THINKING = [
+  { type: "REASONING_START", messageId: "h1" },
+  { type: "REASONING_MESSAGE_START", messageId: "h1", role: "reasoning" },
+];
+const THOUGHT = [
+  { type: "REASONING_MESSAGE_END", messageId: "h1" },
+  { type: "REASONING_END", messageId: "h1" },
+];
+
+function thought(text: string): Event {
+  return { type: "REASONING_MESSAGE_CONTENT", messageId: "h1", delta: text };
+}
+
+const HALF_THOUGHT = [STARTED, ...THINKING, thought("Weigh "), thought("the "), thought("options")];
 const HALF = [STARTED, OPENED, delta("Half of "), delta("an answer"), delta(", and")];
 const WHOLE = [STARTED, OPENED, delta("The whole "), delta("answer."), CLOSED];
 
@@ -97,6 +111,7 @@ function texts(el: AgUiChat, selector: string): string[] {
 }
 
 const ANSWERS = ".message--assistant:not(.message--failed)";
+const THOUGHTS = ".thoughts-body";
 const FAILURES = ".message--failed .message-failed-text";
 
 /** A stall watch short enough to meet in a test, and long enough for the frames before it. */
@@ -170,6 +185,45 @@ describe("the last delta of a cut answer", () => {
 
     expect(texts(el, ANSWERS)).toEqual(["hello world"]);
     expect(texts(el, ".word")).toEqual([]);
+  });
+});
+
+describe("the last delta of reasoning that was cut", () => {
+  it.each([
+    ["the connection is lost", "cut", {}],
+    ["the stream closes early", "closed", {}],
+    ["the stream stalls", "held", STALL],
+  ] as const)("is drawn once, in its place, when %s", async (_, ending, attrs) => {
+    const { el, seen } = mount([HALF_THOUGHT], ending, attrs);
+
+    await ran(el, seen);
+
+    expect(texts(el, THOUGHTS)).toEqual(["Weigh the options"]);
+  });
+
+  it("is drawn when the person stops the run, and before that", async () => {
+    const { el, seen } = mount([HALF_THOUGHT], "held");
+
+    const sent = el.sendMessage("go");
+    await vi.waitFor(() => expect(texts(el, THOUGHTS)).toEqual(["Weigh the options"]));
+    await el.stop();
+    await sent;
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+
+    expect(texts(el, THOUGHTS)).toEqual(["Weigh the options"]);
+  });
+
+  it("is drawn once by reasoning that ends, with the answer after it", async () => {
+    const { el, seen } = mount(
+      [HALF_THOUGHT, THOUGHT, [OPENED, delta("Both."), CLOSED, FINISHED]],
+      "closed",
+      { "data-text-animation": "word" },
+    );
+
+    await ran(el, seen);
+
+    expect(texts(el, THOUGHTS)).toEqual(["Weigh the options"]);
+    expect(texts(el, ANSWERS)).toEqual(["Both."]);
   });
 });
 

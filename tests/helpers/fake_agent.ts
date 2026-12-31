@@ -339,7 +339,10 @@ function emitter(s: AgentSubscriber, state: EmitState, agent: FakeAgentInternals
     reasoning: (delta) => {
       // The buffer as it stands *before* this delta is appended, which is what
       // the real client passes.
-      dispatch(s, "onReasoningMessageContentEvent", { reasoningMessageBuffer: state.reasoning });
+      dispatch(s, "onReasoningMessageContentEvent", {
+        event: { type: EventType.REASONING_MESSAGE_CONTENT, messageId: "reasoning", delta },
+        reasoningMessageBuffer: state.reasoning,
+      });
       state.reasoning += delta;
     },
     reasoningEnd: () => {
