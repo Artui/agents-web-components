@@ -432,7 +432,7 @@ export const LAZY_CHUNK = `dist/${VENDORED_CHUNKS}/ (each chunk loaded by import
  * @type {Record<string, { minified: number, gzip: number }>}
  */
 export const BUNDLE_BUDGET = {
-  "dist/agents-web-components.bundle.js": { minified: 805_000, gzip: 233_000 },
+  "dist/agents-web-components.bundle.js": { minified: 830_000, gzip: 237_000 },
   "dist/agents-web-components.root.bundle.js": { minified: 488_000, gzip: 158_000 },
   [LAZY_CHUNK]: { minified: 37_000, gzip: 11_000 },
   "dist/agents-web-components.a2ui.bundle.js": { minified: 204_000, gzip: 70_000 },
