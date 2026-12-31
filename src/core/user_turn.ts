@@ -8,6 +8,10 @@ export interface UserTurn {
   readonly content: string;
   readonly attachments: readonly AttachmentRef[];
   readonly mentions: readonly MentionRef[];
+  /** The message's id, when who asked for the run chose it. */
+  readonly id?: string;
+  /** How many files were still uploading when it was sent, and so did not go with it. */
+  readonly leftUploading?: number;
 }
 
 /**

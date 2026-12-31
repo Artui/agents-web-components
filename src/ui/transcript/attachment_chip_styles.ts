@@ -66,13 +66,21 @@ export const ATTACHMENT_CHIP_STYLES: string = `
   white-space: nowrap;
 }
 
+/* What went wrong is a sentence, where a size is a word: it wraps, so that the
+   buttons after it stay in the chip on a narrow panel. It gives way before the
+   name does, which says which file it is about, down to the width of a word. */
 .attachment-chip--error .attachment-chip-size {
+  flex-shrink: 3;
+  min-width: 5.5em;
+  overflow-wrap: anywhere;
   color: var(--_danger-text);
+  white-space: normal;
 }
 
-/* The progress bar fills as the file uploads. */
+/* The progress bar fills as the file uploads. Of a width of its own: a share of
+   the chip's took the room the file's name needs. */
 .attachment-chip-bar {
-  flex-basis: 100%;
+  flex: 0 0 48px;
   height: 3px;
   border-radius: 2px;
   background: var(--_border);
@@ -82,7 +90,7 @@ export const ATTACHMENT_CHIP_STYLES: string = `
 .attachment-chip-bar-fill {
   height: 100%;
   background: var(--_accent);
-  transition: width 0.15s ease;
+  transition: width var(--_motion) var(--_ease);
 }
 
 /* As tall as the chip's inside, which its least height keeps. */

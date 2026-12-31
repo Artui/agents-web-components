@@ -7,6 +7,139 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.85.0] — 2026-12-31
+
+### Added
+
+- **The chat says when it is waiting for the person.** `asking` is true, and `data-asking` is on the element, while an
+  approval, a question or a confirmation is open. A sub-agent's open question is not counted. `running` and
+  `data-running` stay on meanwhile, as before.
+
+  Host opt-in: none. To mark the wait in your own page, style on `ag-ui-chat[data-asking]`.
+- **The notices of an A2UI surface can be translated.** `registerA2ui`'s `strings` takes `noticeCatalog`,
+  `noticeComponent`, `noticeCycle` and `noticeUnsent` beside the words of the save control:
+  [The words of an A2UI surface](https://artui.github.io/agents-web-components/i18n/#the-words-of-an-a2ui-surface).
+  `<ag-ui-widget>` takes all of them but `noticeUnsent` in its own `strings`, which are keys of `WidgetStrings`.
+
+  Host opt-in: pass them in `strings`, to `registerA2ui` and to a widget or a list of widgets. Without them the
+  notices are in English, as before.
+- **A collapsed chat says that it waits for you.** The round launcher and the sidebar's rail show a still dot; the bottom
+  bar and the sheet's strip show it with *Waiting for you*, in place of their moving mark. A screen reader hears the
+  words as the button's description. Before, a chat that waited behind its launcher looked idle, and behind its bar
+  looked busy.
+
+  Host opt-in: none. **A translated host adds one string**: `chatWaiting`. The new parts are `launcher-waiting`, on the
+  launcher, the rail and the bar, and `sheet-strip-waiting`; `launcher-waiting-mark` and `sheet-strip-waiting-mark` are
+  the boxes that place them. If your page draws its own mark over the launcher from
+  `data-asking`, there are now two:
+  [A collapsed chat that waits for you](https://artui.github.io/agents-web-components/header-and-panel/#a-collapsed-chat-that-waits-for-you).
+
+- **More states have a part of their own**, so that a page's `::part()` rule can change how each is drawn:
+  `tool-card-icon-<status>` and `tool-group-icon-<state>` for the mark of a tool card and of a step group,
+  `tool-group-held` for a group whose approved calls wait for another group's, `attachment-chip-error` and
+  `attachment-chip-size-error` for a file that did not upload and its reason, and `a2ui-notice-unsent` for the line of
+  a press that was not sent.
+
+  Host opt-in: none. Each stands beside the part the element had, so a rule you have still applies, but for one: a
+  group that is only held has `tool-group-held` where it had `tool-group-running`.
+
+### Changed
+
+- **An approval you gave says that it waits for the others.** One request carries every answer, so with three approvals
+  open the first one approved read *running...* and its spinner turned while nothing ran. It now reads *waiting for the
+  others*, and its mark is a closed ring that stands still, until the last is answered. The step group counts only the
+  ones you have not answered.
+
+  Host opt-in: none. **A translated host adds one string**: `toolHeld`. The `classic` and `code` themes write it on the
+  card, and the others say it to a screen reader, as they do every status. Such a card has the attribute `data-held` and
+  the parts `tool-card-held` and `tool-card-status-held`, where it had `tool-card-pending` and
+  `tool-card-status-pending`; its `data-status` is `pending` as before.
+- **A card with an open question or confirmation reads *waiting for you*, in every tool display mode.** It read
+  *running...* beside a turning spinner. Its mark, its words and its parts are now those of a card with an open
+  approval.
+
+  Host opt-in: none, but **a `::part()` rule may move**: while the prompt is open the card has the parts
+  `tool-card-deferred` and `tool-card-status-deferred` in place of `tool-card-pending` and `tool-card-status-pending`.
+  Its `data-status` is `pending` and `data-asking` is on it, as before.
+- **An answered approval keeps the decision and drops the controls.** Its disabled buttons stayed on the card. *approved
+  by you* or *declined by you* now stands in their place. Answered from the keyboard, the card keeps the focus, so Tab
+  goes on to the next approval; it used to fall to the page.
+
+  Host opt-in: none, but **a rule or a test that looks for the disabled buttons finds none**. The new part is
+  `approval-decision`. Gone from an answered card are `approval-actions`, `approval-button` with `approval-approve` and
+  `approval-deny`, `approval-modes`, `approval-error`, and `approval-always` unless it was ticked and the call approved.
+  `data-resolved` on the card is as before.
+
+### Fixed
+
+- **A button on an A2UI surface no longer looks usable while the chat is busy.** A press during a run did nothing and said
+  nothing. The buttons that send an action are now disabled while the chat runs or waits for the person, and work again
+  once the run has settled. The keyboard's focus returns to the button pressed. A press that the chat refuses all the same
+  is said under the surface.
+
+  Host opt-in: none for the basic components. **A component of your own that sends an action** should draw its control
+  disabled while `scope.gate(action, apply)` passes `false`, which it now does in a chat as well as in a saved widget. One
+  that does not sends nothing while the chat is busy, and the surface says so.
+- **The bubble of a press on an A2UI surface no longer shows the action's JSON.** It says the action's `userMessage`, else
+  the button's label, else the action's name in words, live and after a reload, and so do the conversation's title and
+  preview and the prompt of *Make this a routine*. The title and preview here are the ones the element derives: with
+  `data-threads-url`, the list shows the title and preview your server sends. What is posted, what is stored and the
+  text in `ag-ui-submit` are unchanged.
+
+  Host opt-in: none. For the label of a component of your own to be read, mark its control `data-a2ui-control`.
+- **A question you stopped is not answered with an empty text.** Stop while an `ask_user` question was open settled its
+  card as done, and told the agent in the next request that the answer was `""`. The card now reads *not finished*, the
+  agent is told that the call did not finish, and a reload shows the same. An answer given just before the Stop is kept.
+
+  Host opt-in: none. An `askUserRenderer` that resolves with `""` once its signal has fired is a stopped question too;
+  one that resolves with `""` before that is still an answer.
+- **Answering a second question no longer clears what you picked in the first.** Two questions with as many options and
+  as long a text shared one radio group.
+
+  Host opt-in: none. The `name` of the radio inputs is now `question-` and a number.
+- **A file in the composer is sent, or stays in the tray with a line that says why.** One line under the tray, the new
+  part `attachment-note`, goes away when it is no longer true, and is announced when a file or a press of Send brings it
+  up. During a run it says that files stay for now, since only text is queued (`filesWaitForRun`). After Send or Enter
+  with no text it says to wait for the upload (`filesStillUploading`), or that no file uploaded (`filesNotUploaded`).
+  Those presses did nothing before.
+
+  Host opt-in: none. Translate the three new strings, and style `::part(attachment-note)` if you draw the tray your own way.
+- **A file that did not upload is no longer dropped by the next message.** It stays in the tray as failed. The tray also
+  keeps its files where it used to be emptied without a word: a new chat, another thread, `reload()`, Retry, a move of the
+  element in the page (an unfinished upload starts again), and a file handed to `attachFile()` when the tray's code did
+  not load. The files of a waiting message come back to the tray when it is stopped, taken back, or left with its thread,
+  as do those of a message from the composer that no run started for, such as one a `submit` listener stopped. The tray
+  is emptied when `user-key` changes from one user to another or to none, and by a connect that finds no uploads
+  configured; a first `user-key` on an anonymous chat keeps the files.
+
+  Host opt-in: none. **A page that relied on `newChat()` to empty the tray** no longer gets that.
+- **A tray of many files scrolls.** It is at most 30% of the panel's height, so that the composer stays in the panel.
+
+  Host opt-in: none. If you draw the tray your own way, `::part(attachment-tray)` takes another `max-height`.
+- **Retry is offered only for an upload that can pass.** A file that is too large, of a type not allowed, or refused by the
+  server with `400`, `410`, `413`, `415` or `422` offers only Remove. `ag-ui-attachments` is now also dispatched when
+  Retry starts an upload, when a message's files come back to the tray and when a new user empties it, and once rather
+  than twice when an upload is removed.
+
+  Host opt-in: none. An error from an `uploadHandler` of your own can always be retried, as before.
+- **The note about a file still uploading stands under the message it is about**, not above it, and is announced. Its
+  words changed, to stay true once the upload is done: *Not in this message: files that were still uploading (1).*
+
+  Host opt-in: none. If you translate `attachmentsStillUploading`, check that yours still reads true later.
+- **Messages that wait say so on screen.** The row over the composer starts with *Waiting to send* (`queued`), in the new
+  part `queued-label`. In the page placement the row lines up with the composer.
+
+  Host opt-in: none.
+- **A skill the server resolves goes through the composer's queue.** Picked during a run it did nothing; it now waits its
+  turn. Picked with files ready, it takes them along.
+
+  Host opt-in: none.
+- **The upload bar moves at `--ag-ui-motion`.** It was drawn anew at each step, so it jumped. It is
+  also 48px wide, which leaves the file's name in view, and a long failure message wraps inside its chip, which keeps the
+  name and the buttons in view at 240px.
+
+  Host opt-in: none.
+
 ## [0.84.0] — 2026-12-31
 
 ### Added
@@ -4720,7 +4853,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.84.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.85.0...HEAD
+[0.85.0]: https://github.com/Artui/agents-web-components/compare/v0.84.0...v0.85.0
 [0.84.0]: https://github.com/Artui/agents-web-components/compare/v0.83.0...v0.84.0
 [0.83.0]: https://github.com/Artui/agents-web-components/compare/v0.82.0...v0.83.0
 [0.82.0]: https://github.com/Artui/agents-web-components/compare/v0.81.0...v0.82.0

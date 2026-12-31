@@ -260,6 +260,7 @@ export class ToolCallCard {
    */
   readonly subagentSlot: HTMLDivElement;
 
+  readonly #icon: HTMLSpanElement;
   readonly #status: HTMLSpanElement;
   readonly #nameLabel: HTMLSpanElement;
   readonly #argsSection: Section;
@@ -285,6 +286,7 @@ export class ToolCallCard {
   readonly #nestedResult: () => NonNullable<PayloadDisplay["nested"]>;
   readonly #locale: PayloadDisplay;
   #settled = false;
+  #state: ToolCallStatus = TOOL_CALL_STATUS.PENDING;
   /** The argument displays the region was last drawn with, as a key; null once the host's formatter drew it. */
   #argumentsKey: unknown;
   /** The argument displays last asked for, so {@link showExactArguments} can redraw under them. */
@@ -324,10 +326,9 @@ export class ToolCallCard {
 
     // Left empty in the DOM on purpose: the shadow CSS draws the spinner or
     // settled mark from `data-status`, keeping the glyphs themeable.
-    const icon = document.createElement("span");
-    icon.className = "tool-call-icon";
-    icon.setAttribute("part", "tool-card-icon");
-    icon.setAttribute("aria-hidden", "true");
+    this.#icon = document.createElement("span");
+    this.#icon.className = "tool-call-icon";
+    this.#icon.setAttribute("aria-hidden", "true");
 
     const label = document.createElement("span");
     label.className = "tool-call-name";
@@ -345,7 +346,7 @@ export class ToolCallCard {
     this.#decision.setAttribute("part", "tool-card-decision");
     this.#decision.hidden = true;
 
-    head.append(icon, label, this.#status, this.#decision);
+    head.append(this.#icon, label, this.#status, this.#decision);
 
     const argsSection = this.#section("args", strings.argumentsLabel);
     this.#argsSection = argsSection;
@@ -427,12 +428,23 @@ export class ToolCallCard {
   /**
    * Say whether a prompt is open on this call, a question it asked or a
    * confirmation it needs. A flag of its own beside the status, which stays
-   * `pending`: the call is still running as far as the status goes, and a card
-   * display mode that reads the status draws it exactly as before. The step
-   * group reads the flag to tell a call waiting on a person from one working.
+   * `pending`: its prompt is drawn beside the card and its arguments stay as
+   * the display mode has them, unlike a deferred call's. The icon, the pill and
+   * the parts read as a deferred call's do, and the step group reads the flag.
    */
   setAsking(asking: boolean): void {
     this.element.toggleAttribute("data-asking", asking);
+    this.#drawStatus();
+  }
+
+  /**
+   * Say whether this approved call is held until the run's other approvals are
+   * answered: one resume carries every answer, so until then nothing runs. A
+   * flag beside the `pending` status, as {@link setAsking}'s is.
+   */
+  setHeld(held: boolean): void {
+    this.element.toggleAttribute("data-held", held);
+    this.#drawStatus();
   }
 
   /**
@@ -684,6 +696,7 @@ export class ToolCallCard {
    * Setting the whole list replaces the previous modifier.
    */
   #setStatus(status: ToolCallStatus): void {
+    this.#state = status;
     // The CSS hides a delegation's Stop on an interrupted card.
     const panel =
       status === TOOL_CALL_STATUS.INTERRUPTED ? this.subagentSlot.firstElementChild : null;
@@ -691,9 +704,20 @@ export class ToolCallCard {
       leaveSubagentStop(panel);
     }
     this.element.setAttribute("data-status", status);
-    this.element.setAttribute("part", `tool-card tool-card-${status}`);
-    this.#status.setAttribute("part", `tool-card-status tool-card-status-${status}`);
-    this.#status.textContent = statusLabels(this.#strings)[status];
+    this.#drawStatus();
+  }
+
+  /** Write the pill and the parts from the status and, while it is `pending`, the two flags beside it. */
+  #drawStatus(): void {
+    const pending = this.#state === TOOL_CALL_STATUS.PENDING;
+    const held = pending && this.element.hasAttribute("data-held");
+    const asking = pending && this.element.hasAttribute("data-asking");
+    const status = asking ? TOOL_CALL_STATUS.DEFERRED : this.#state;
+    const part = held ? "held" : status;
+    this.element.setAttribute("part", `tool-card tool-card-${part}`);
+    this.#status.setAttribute("part", `tool-card-status tool-card-status-${part}`);
+    this.#icon.setAttribute("part", `tool-card-icon tool-card-icon-${part}`);
+    this.#status.textContent = held ? this.#strings.toolHeld : statusLabels(this.#strings)[status];
   }
 
   /**

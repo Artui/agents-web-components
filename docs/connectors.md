@@ -320,7 +320,7 @@ The `data-*` attributes named here are for scripts and tests: a page's CSS reach
 | `connector-seg-button` | Each button of that pair; the chosen one is also `connector-seg-button-pressed`. |
 | `new-connector-button` | The Add button in the view's bar, beside `header-button`. |
 | `connector-provenance` | In the chat, the line on a connector's tool-call card and its approval card; `data-connector-id` is its id. |
-| `approval-always` | On a connector call's approval card, the Always allow box and its label. |
+| `approval-always` | On a connector call's approval card, the Always allow box and its label. Once answered it stays only if it was ticked and the call approved. |
 | `approval-always-note` | The line in the box's place when its write was refused or failed. |
 | `approval-always-asks` | The line in the box's place on a read-only connector's card, or on the card of a tool the user may not always allow: every call asks. |
 | `connector-connect` | In the chat's transcript, the row for a connector a run left out for want of the caller's credential; `data-connector-id` is its id. |

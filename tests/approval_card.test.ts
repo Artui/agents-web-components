@@ -35,8 +35,11 @@ describe("requestApproval (inline card)", () => {
     node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
     expect(await decision).toBe(true);
     expect(card?.getAttribute("data-resolved")).toBe("approved");
-    expect(node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.disabled).toBe(true);
-    expect(node.querySelector<HTMLButtonElement>(".approval-btn--deny")?.disabled).toBe(true);
+    // Only the decision is left where the buttons were.
+    expect(node.querySelector(".approval-btn, .approval-actions")).toBeNull();
+    const last = card?.lastElementChild;
+    expect(last?.getAttribute("part")).toBe("approval-decision");
+    expect(last?.textContent).toBe("approved by you");
   });
 
   it("resolves false on deny and marks the card denied", async () => {
@@ -45,6 +48,8 @@ describe("requestApproval (inline card)", () => {
     node.querySelector<HTMLButtonElement>(".approval-btn--deny")?.click();
     expect(await decision).toBe(false);
     expect(node.querySelector(".approval")?.getAttribute("data-resolved")).toBe("denied");
+    expect(node.querySelector(".approval-decision")?.textContent).toBe("declined by you");
+    expect(node.querySelector(".approval-btn")).toBeNull();
   });
 
   it("falls back to the generic prompt with no message, and omits data-tool-name", async () => {
@@ -381,7 +386,18 @@ describe("editing the arguments before approving", () => {
 
     expect(await decision).toBe(true);
     expect(seen).toEqual([{ id: 8 }]);
-    expect((node.querySelector(".approval-error") as HTMLElement).hidden).toBe(true);
+    expect(node.querySelector(".approval-error")).toBeNull();
+  });
+
+  it("leaves no way to edit a call that was answered, and shows what was sent", async () => {
+    const { node, decision } = open(() => undefined);
+    const sent = JSON.stringify({ id: 8 });
+    field(node).value = sent;
+    node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
+    await decision;
+    expect(node.querySelector(".approval-mode")).toBeNull();
+    expect(field(node).disabled).toBe(true);
+    expect(field(node).value).toBe(sent);
   });
 
   it("denies without asking about the edit", async () => {
@@ -449,6 +465,20 @@ describe("editing through the argument projection", () => {
   function approve(node: HTMLElement): void {
     button(node, ".approval-btn--approve").click();
   }
+
+  it.each<[string]>([[".approval-btn--approve"], [".approval-btn--deny"]])(
+    "leaves no field of the form editable once %s answered the call",
+    async (answer) => {
+      const { node, decision } = open();
+      button(node, ".approval-mode--fields").click();
+      const fields = [...node.querySelectorAll<HTMLInputElement>(".approval-field-input")];
+      expect(fields.map((each) => each.disabled)).toEqual([false, false, false, false, false]);
+
+      button(node, answer).click();
+      await decision;
+      expect(fields.map((each) => each.disabled)).toEqual([true, true, true, true, true]);
+    },
+  );
 
   function settled(decision: Promise<boolean>): () => boolean {
     let done = false;
@@ -1090,6 +1120,7 @@ describe("a connector's call: its provenance line and Always allow", () => {
     node.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
     expect(await decision).toBe(true);
     expect(alwaysAllow.save).not.toHaveBeenCalled();
+    expect(node.querySelector(".approval-always")).toBeNull();
   });
 
   it("writes nothing when denied with the box ticked", async () => {
@@ -1100,6 +1131,8 @@ describe("a connector's call: its provenance line and Always allow", () => {
     node.querySelector<HTMLButtonElement>(".approval-btn--deny")?.click();
     expect(await decision).toBe(false);
     expect(alwaysAllow.save).not.toHaveBeenCalled();
+    // A ticked box left there would say it was allowed.
+    expect(node.querySelector(".approval-always")).toBeNull();
   });
 
   it("approves at once with the box ticked, never waiting on the write", async () => {

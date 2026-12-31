@@ -18,6 +18,7 @@ import {
   useDetachedChat,
 } from "./helpers/detached_chat.js";
 import { finishedRun, json, live, type Server, sse } from "./helpers/detached_server.js";
+import { settleChunks } from "./helpers/settle_chunks.js";
 
 useDetachedChat();
 
@@ -94,9 +95,9 @@ async function waitingChat() {
 }
 
 /** The same over the element's own store, which reads the thread from the server. */
-async function waitingServerChat() {
+async function waitingServerChat(attributes?: Record<string, string>) {
   quietAgentErrors();
-  const { el, server } = mount();
+  const { el, server } = mount(attributes);
   await el.switchThread("t1");
   await startLiveRun(el, server);
   pressStop(el);
@@ -115,6 +116,7 @@ async function waiting<Chat extends { el: AgUiChat; server: Server }>(chat: Chat
   return chat;
 }
 
+const PLAN = { id: "f1", name: "plan.pdf", mime: "application/pdf", size: 3 };
 const BOTH = ["Tell me the rest", "And another thing"];
 
 describe("a message refused because the run just stopped still holds the thread", () => {
@@ -523,7 +525,7 @@ describe("a chat left while a message waits for the stopped run", () => {
     pressStop(el);
     await settle();
     server.starts.push(heldBy());
-    void el.sendMessage("", [{ id: "f1", name: "plan.pdf", mime: "application/pdf", size: 3 }]);
+    void el.sendMessage("", [PLAN]);
     await vi.advanceTimersByTimeAsync(100);
     const input = shadow(el).querySelector("textarea") as HTMLTextAreaElement;
     input.value = "A draft";
@@ -531,6 +533,27 @@ describe("a chat left while a message waits for the stopped run", () => {
     await settle();
 
     expect(composed(el)).toBe("A draft");
+  });
+
+  it.each<[string, (el: AgUiChat) => unknown]>([
+    ["New chat", (el) => el.newChat()],
+    ["a move in the page", move],
+  ])("puts the files of a message back in the tray by %s", async (_, leave) => {
+    const { el, server } = await waitingServerChat({
+      "data-detach-runs": "",
+      "data-attachments-url": "/uploads/",
+    });
+    pressStop(el);
+    await settle();
+    server.starts.push(heldBy());
+    void el.sendMessage("Read it", [PLAN]);
+    await vi.advanceTimersByTimeAsync(100);
+    void leave(el);
+    await settle();
+    await settleChunks();
+
+    expect(composed(el)).toBe("Read it");
+    expect(shadow(el).querySelector(".attachment-tray")?.textContent).toContain("plan.pdf");
   });
 
   it("puts nothing back that was taken off the queue of the run joined instead", async () => {

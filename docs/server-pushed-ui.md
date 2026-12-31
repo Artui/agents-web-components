@@ -391,7 +391,7 @@ registerA2ui(chat, {
   `a2ui/v1/catalog.json` in this package, and its id is that file's URL;
 - starts a run for each action a surface sends, with the action in
   `forwardedProps.a2uiAction` and the user turn the server stores for it, so
-  the bubble drawn now is the one a reload shows.
+  the bubble drawn now is the one a reload shows. See [A press](#a-press).
 
 It returns the function that stops posting the catalog.
 
@@ -418,6 +418,32 @@ A surface restored from a stored conversation is drawn inert: its buttons do
 nothing and its inputs are disabled, because acting on it would send an action
 from a turn long past.
 
+### A press
+
+**While the chat runs or waits for the person, a surface takes no action.** Its buttons that send one
+are disabled from the press, or from any other run, until that run has settled, and so while an
+approval, a question or a confirmation is open. The fields stay usable, and so does a button that
+runs a function in the page, such as `openUrl`. A press is never kept for later, since the form can
+change under it. The focus returns to the button pressed, unless the person has moved it. A press the
+chat refuses all the same, such as one made while a send of yours is held, is said under the surface.
+
+**The person's bubble says what they did**: the action's `userMessage`, else the label of the button,
+else the action's name in words (`submit_release` is "Submit release"). The turn posted and stored is
+unchanged, with the action as JSON after that message, and `ag-ui-submit` hands you that text. The
+bubble a reload draws, the conversation's title and preview, and
+[Make this a routine](editors.md) leave the JSON out too. That is the title and preview the element
+derives: with `data-threads-url`, the list shows the title and preview your server sends. Two limits:
+
+- A title or a preview has no surface to read a label from, so it goes from the message to the name.
+- The label is read from the surface as it is drawn then. Where one button is drawn for each item of a
+  list, and their labels differ, the bubble says the name, because the action does not hold which was
+  pressed. Have the agent give such an action a `userMessage`.
+
+A turn is known by the id or the name the server gives it, so a message a person types is always
+drawn as they typed it, whatever it looks like.
+
+### Errors and notices
+
 **Errors go to the host.** A2UI's `error` message (`VALIDATION_FAILED`,
 `EXPRESSION_ERROR`, `EXECUTION_ERROR`, `INTEGRITY_ERROR`) is meant for the
 agent, but neither `@ag-ui/a2ui-middleware` nor a conforming server carries one back
@@ -426,7 +452,9 @@ yet. So a live surface hands each error, as the spec's
 (by default `console.warn`) once per draw of the surface; a redraw with new
 content reports again. It draws a notice where it could not draw, and starts
 no run. A component or a catalog this renderer does not hold is drawn as an
-`a2ui-notice`.
+`a2ui-notice`. The line under a surface whose press was not sent is one too, and has the part
+`a2ui-notice-unsent` as well. A button that takes no press is
+`ag-ui-chat::part(a2ui-button-control):disabled`.
 
 ### Images from other servers
 
@@ -523,9 +551,11 @@ components alone.
 sent it and a `SurfaceScope`, and returns an element. Read a bindable property
 through `scope.watch`, which calls back now and after each change; place
 children with `scope.child` or `scope.children`; send an action with `scope.act`.
-Draw the control that sends it disabled while `scope.gate(component.action, apply)`
-passes `false`: a saved widget takes no action it binds to nothing, and one at a
-time. In a chat it always passes `true`.
+Mark the control that sends it `data-a2ui-control`, which is where its label is read for the
+[bubble](#a-press), and draw it disabled while `scope.gate(component.action, apply)`
+passes `false`: a chat takes no action [while it is busy](#a-press), and a saved widget none it
+binds to nothing, and one at a time. A control that does not read it sends nothing then either, and a
+chat says so under the surface.
 A component that shows rows can offer them with `scope.offer`, so that a saved widget can
 [export them](widget.md#data-to-export); a chat does nothing with it yet.
 Set text as `textContent`: the values come from the agent, and nothing sanitises
@@ -683,7 +713,8 @@ chat.addEventListener("ag-ui-widget-saved", ({ detail }) => {
 });
 ```
 
-`options.strings` replaces any of the control's words; `A2uiStrings` lists them:
+`options.strings` replaces any of the control's words, and of the
+[notices a surface draws](i18n.md#the-words-of-an-a2ui-surface); `A2uiStrings` lists them:
 
 ```js
 registerA2ui(chat, {

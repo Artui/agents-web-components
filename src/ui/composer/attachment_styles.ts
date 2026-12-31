@@ -47,18 +47,46 @@ export const ATTACHMENT_STYLES: string = `
    The inline value here is only the default: the page placement overrides
    padding-inline further down to compute its reading-column gutter, and wins
    on specificity whichever way this declaration is written. Read the two
-   together before changing either. */
+   together before changing either.
+
+   The height is capped, and the rest scrolls, so that many files leave the composer in the
+   panel and some of the transcript in view. The scroll padding keeps the focus ring of a
+   chip's button inside when the focus scrolls to it. */
 .attachment-tray {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   padding: 8px 12px;
+  max-height: 30%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 8px;
 }
 
 /* The tray sets the hidden property while empty, and an author display beats
    the UA stylesheet's rule for it, so without this the empty tray keeps
    laying out and its padding is permanent dead space above the composer. */
 .attachment-tray[hidden] {
+  display: none;
+}
+
+/* Why the files above it are not being sent. Its row and the tray's share a
+   gutter, so the words start under the first chip. */
+.attachment-note {
+  padding: 0 12px 8px;
+  color: var(--_muted);
+  font-size: var(--_text-sm);
+  line-height: 1.4;
+}
+
+/* The reading column's gutter, which the page placement gives the composer. */
+:host([placement="page"]) .attachment-note {
+  padding-inline: max(12px, calc((100% - var(--_content-max-width)) / 2));
+}
+
+/* A collapsed embedded chat is its header bar alone, and has no composer for
+   what is waiting to stand over. */
+:host([collapsed][placement="embedded"]) :is(.attachment-tray, .attachment-note, .queued) {
   display: none;
 }
 

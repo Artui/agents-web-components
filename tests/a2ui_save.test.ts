@@ -361,8 +361,9 @@ describe("where a surface can be saved", () => {
       },
     });
     registerA2ui(host as unknown as A2uiHost);
-    expect(parts(drawIn(chat, surface("# Orders"))).find("")).toBeNull();
-    expect(chat.registration).not.toHaveProperty("dispose");
+    const node = drawIn(chat, surface("# Orders"));
+    expect(parts(node).find("")).toBeNull();
+    expect(() => chat.registration?.dispose?.(node)).not.toThrow();
   });
 
   it.each([

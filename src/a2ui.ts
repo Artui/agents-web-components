@@ -3,7 +3,9 @@ import type { A2uiHost } from "./a2ui/a2ui_host.js";
 import type { A2uiOptions, A2uiStrings } from "./a2ui/a2ui_options.js";
 import { a2uiRenderer } from "./a2ui/a2ui_renderer.js";
 import { actionRequest } from "./a2ui/action_request.js";
+import { ChatGate } from "./a2ui/chat_gate.js";
 import { idCounter } from "./a2ui/core/id_counter.js";
+import { DEFAULT_NOTICES } from "./a2ui/core/notice_strings.js";
 import { hostCatalog } from "./a2ui/host_catalog.js";
 import { overContextCap } from "./a2ui/over_context_cap.js";
 import { SaveControl } from "./a2ui/save_control.js";
@@ -44,7 +46,8 @@ type SavingHost = A2uiHost & Required<Pick<A2uiHost, (typeof SAVING_MEMBERS)[num
  * Registers the `a2ui-surface` activity renderer, posts this renderer's catalog,
  * with `options.catalog`'s components when the host adds some, as the context
  * entry the server reads its components from, and starts a run with
- * `forwardedProps.a2uiAction` for each action a live surface sends.
+ * `forwardedProps.a2uiAction` for each action a live surface sends. While the
+ * chat runs or waits for the person, the buttons that send one are disabled.
  * Returns the function that stops posting the catalog.
  *
  * Under a surface of a chat with `data-widgets-url` it offers to save the
@@ -70,23 +73,26 @@ export function registerA2ui(chat: A2uiHost, options: A2uiOptions = {}): () => v
     }
   };
   const saves = canSave(chat) ? surfaceSaves(chat, options.strings) : undefined;
-  const draw = a2uiRenderer(
-    renderers,
-    (action) => {
-      void chat.run(actionRequest(action, randomRunId()));
-    },
+  const surfaces = a2uiRenderer({
+    catalogs: renderers,
+    onAction: (action) => chat.run(actionRequest(action, randomRunId())),
     onError,
-    () => chat.locale,
-    saves?.controlFor,
-  );
+    locale: () => chat.locale,
+    gate: new ChatGate(chat),
+    strings: { ...DEFAULT_NOTICES, ...options.strings },
+    controlFor: saves?.controlFor,
+  });
   chat.registerActivityRenderer({
     type: "a2ui-surface",
     render: (content, context) => {
-      const node = draw(content, context);
+      const node = surfaces.render(content, context);
       saves?.drew(context.messageId, content);
       return node;
     },
-    ...(saves === undefined ? {} : { dispose: saves.dispose }),
+    dispose: (node) => {
+      surfaces.dispose(node);
+      saves?.dispose(node);
+    },
   });
   return chat.registerContext(() => {
     // Read at a run, not here: the host may set the URL or its headers after registering.

@@ -53,9 +53,10 @@ export interface SurfaceScope {
   act(action: unknown, component: A2uiComponent): void;
   /**
    * Call `apply` with whether the surface takes this action now, and again each
-   * time that changes: a saved widget holds back an action it binds to nothing,
-   * and every one while another is on its way. Draw the control disabled while
-   * it is `false`; {@link act} then does nothing anyway. Always `true` in a chat.
+   * time that changes: a chat holds back every event while it runs or waits for
+   * the person, and a saved widget an action it binds to nothing, and every one
+   * while another is on its way. Draw the control disabled while it is `false`:
+   * {@link act} then sends nothing, which a chat says under the surface.
    */
   gate(action: unknown, apply: (allowed: boolean) => void): void;
   /**

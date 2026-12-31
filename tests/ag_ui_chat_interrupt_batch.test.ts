@@ -9,7 +9,7 @@
  */
 
 import type { Interrupt } from "@ag-ui/core";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
@@ -238,22 +238,29 @@ describe("a deferred call does not claim to be running", () => {
     }
   });
 
-  it("goes back to running once approved, because then it is", async () => {
+  it("says it waits for the others once approved, and runs only when all are answered", async () => {
     const { el } = mountBatch();
 
     send(el, "import these three rows");
     await flush();
     const first = cards(el)[0] as HTMLElement;
     click(first, "approve");
-    // One microtask, so the decision is recorded but the run has not resumed:
-    // two cards are still open, and the approved tool is now the server's to run.
-    await Promise.resolve();
+    // The decision is recorded but the run has not resumed: one resume carries all three answers.
+    await flush();
+    const pill = (): string | null | undefined =>
+      first.querySelector(".tool-call-status")?.textContent;
     expect(first.getAttribute("data-status")).toBe("pending");
-    expect(first.querySelector(".tool-call-status")?.textContent).toBe("running…");
+    expect(first.hasAttribute("data-held")).toBe(true);
+    expect(pill()).toBe("waiting for the others");
+    expect(first.querySelector(".tool-call-decision")?.textContent).toBe("approved by you");
+    expect(first.getAttribute("part")).toBe("tool-card tool-card-held");
 
-    // Answer the rest so the run resumes and the real result lands.
-    click(cards(el)[1] as HTMLElement, "approve");
+    click(cards(el)[1] as HTMLElement, "deny");
+    await flush();
+    expect(pill()).toBe("waiting for the others");
+    // The last answer: the run resumes, so what was held runs, and its result lands.
     click(cards(el)[2] as HTMLElement, "approve");
+    await vi.waitFor(() => expect(first.hasAttribute("data-held")).toBe(false));
     await flush();
     expect(cards(el)[0]?.getAttribute("data-status")).toBe("done");
   });

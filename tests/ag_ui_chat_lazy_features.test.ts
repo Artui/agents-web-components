@@ -110,7 +110,7 @@ describe("the upload tray <ag-ui-chat> loads once uploads are configured", () =>
     document.body.appendChild(el);
     el.attachFile(file());
     await settleChunks();
-    expect(uploaded).toEqual(["notes.txt"]);
+    expect(uploaded).toEqual(["notes.txt", "notes.txt"]);
   });
 });
 

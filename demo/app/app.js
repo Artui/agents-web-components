@@ -45,6 +45,14 @@ $("chat").remove();
 defineChat();
 defineRoutines();
 
+// The notices of a surface, for registerA2ui.
+const A2UI_NOTICES_DE = {
+  noticeCatalog: "Diese Oberfläche nutzt den Katalog {catalog}, der hier nicht gezeichnet werden kann.",
+  noticeComponent: "Diese Oberfläche nutzt eine Komponente {component}, die hier nicht gezeichnet werden kann.",
+  noticeCycle: "{component} {id} enthält sich selbst.",
+  noticeUnsent: "Das wurde nicht gesendet. Bitte gleich noch einmal versuchen.",
+};
+
 // A localized string table, which is also the quickest check that every label
 // is sourced from UiStrings rather than hard-coded.
 const DE = {
@@ -57,6 +65,10 @@ const DE = {
   decisionDeclined: "von dir abgelehnt",
   resizePanel: "Panelgröße ändern",
   toolRunning: "läuft…",
+  toolDeferred: "wartet auf dich",
+  toolHeld: "wartet auf die anderen",
+  toolGroupWaiting: "wartet auf dich: {count}",
+  chatWaiting: "Wartet auf dich",
   toolDone: "✓ fertig",
   confirm: "Bestätigen",
   cancel: "Abbrechen",
@@ -382,6 +394,22 @@ function mount(pathname, restart) {
     },
     { signal },
   );
+  // Both are read by registerA2ui below, so each mounts another chat.
+  const a2uiFlag = (name) => {
+    const box = $(name);
+    box.checked = on("a2ui") && sessionStorage.getItem(`demo:${name}`) === "1";
+    box.addEventListener(
+      "change",
+      () => {
+        sessionStorage.setItem(`demo:${name}`, box.checked ? "1" : "0");
+        show(pathname);
+      },
+      { signal },
+    );
+    return box.checked;
+  };
+  const germanNotices = a2uiFlag("a2ui-notices");
+  const eagerGauge = a2uiFlag("a2ui-eager");
   $("cfg-i18n").addEventListener(
     "change",
     (event) => {
@@ -517,8 +545,15 @@ function mount(pathname, restart) {
 
   // A2UI surfaces from the second vendored file. Errors go to the host: this
   // page lists them in the A2UI scenario, and logs them as the default would.
+  const catalog = withChart(chartComponent());
+  if (eagerGauge) {
+    // A renderer that never reads scope.gate: its press is held back all the same, and said.
+    const { Gauge } = catalog.renderers;
+    catalog.renderers.Gauge = (component, scope) => Gauge(component, { ...scope, gate: (_, apply) => apply(true) });
+  }
   registerA2ui(chat, {
-    catalog: withChart(chartComponent()),
+    catalog,
+    ...(germanNotices && { strings: A2UI_NOTICES_DE }),
     blockRemoteImages,
     onError: (message) => {
       console.warn("A2UI", message);
@@ -1093,6 +1128,17 @@ function mount(pathname, restart) {
       $("cfg-above-out").textContent = "empty";
     }
   }, { signal });
+
+  // Files whose upload ends each way: the mock server reads which from the name, and the
+  // largest is over the default limit, so the chat refuses it without an upload.
+  for (const button of document.querySelectorAll("[data-attach-file]")) {
+    button.addEventListener("click", () => {
+      const bytes = button.dataset.attachFile.includes("large") ? 11 * 1024 * 1024 : 2048;
+      chat.attachFile(
+        new File([new Uint8Array(bytes)], button.dataset.attachFile, { type: "application/pdf" }),
+      );
+    }, { signal });
+  }
 
   // ── Threads ──────────────────────────────────────────────────────────────────
 

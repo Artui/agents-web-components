@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AttachmentRef } from "../src/core/attachment.js";
+import { UploadRefused } from "../src/core/upload_refused.js";
 import { AttachmentTray, type AttachmentTrayConfig } from "../src/ui/composer/attachment_tray.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 
@@ -234,19 +235,110 @@ describe("AttachmentTray", () => {
     tray.dispose();
     expect(calls[0]?.signal?.aborted).toBe(true);
     // Chips are left in place (the element is being torn down anyway).
-    expect(tray.isEmpty()).toBe(false);
+    expect(tray.element.querySelectorAll(".attachment-chip")).toHaveLength(1);
   });
 
-  it("re-applies the size guard on retry instead of uploading a rejected file", async () => {
-    const { tray, calls } = makeTray({ maxBytes: 5 });
-    tray.add(file("big.txt", "text/plain", 10));
+  it.each<[string, File]>([
+    ["too large", file("big.txt", "text/plain", 10)],
+    ["of another type", file("a.png", "image/png", 1)],
+  ])("offers no Retry for a file that is %s, only Remove", (_, refused) => {
+    const { tray, calls } = makeTray({ maxBytes: 5, accept: ".txt" });
+    tray.add(refused);
     expect(calls).toHaveLength(0);
-    // The ERROR chip always renders retry; ↻ must re-reject, not upload the 10-byte file.
-    tray.element.querySelector<HTMLButtonElement>(".attachment-chip-retry")?.click();
+    expect(tray.element.querySelector(".attachment-chip--error")).not.toBeNull();
+    expect(tray.element.querySelector(".attachment-chip-retry")).toBeNull();
+    expect(tray.element.querySelector(".attachment-chip-remove")).not.toBeNull();
+  });
+
+  it("offers no Retry once the server refused the file itself", async () => {
+    const { tray, calls } = makeTray();
+    tray.add(file());
+    calls[0]?.deferred.reject(new UploadRefused("Too large"));
     await flush();
-    expect(calls).toHaveLength(0);
     expect(tray.element.querySelector(".attachment-chip--error")?.textContent).toContain(
       "Too large",
     );
+    expect(tray.element.querySelector(".attachment-chip-retry")).toBeNull();
+  });
+
+  it("reports a Retry, after which a file is on its way again", async () => {
+    const { tray, calls, onChange } = makeTray();
+    tray.add(file());
+    calls[0]?.deferred.reject(new Error("offline"));
+    await flush();
+    onChange.mockClear();
+    onChange.mockImplementation(() => expect(tray.pendingCount()).toBe(1));
+    tray.element.querySelector<HTMLButtonElement>(".attachment-chip-retry")?.click();
+    expect(onChange).toHaveBeenCalledOnce();
+  });
+
+  it("reports a removal once, not again when the upload it stopped ends", async () => {
+    const { tray, calls, onChange } = makeTray();
+    tray.add(file());
+    onChange.mockClear();
+    tray.element.querySelector<HTMLButtonElement>(".attachment-chip-remove")?.click();
+    calls[0]?.deferred.reject(new Error("upload cancelled"));
+    await flush();
+    expect(onChange).toHaveBeenCalledOnce();
+  });
+
+  it("uploads nothing when a listener takes the tray down as a file goes in", () => {
+    const { tray, calls } = makeTray({ onChange: () => tray.dispose() });
+    tray.add(file());
+    expect(calls).toEqual([]);
+  });
+
+  it("reports a clear that took something, and only that", () => {
+    const { tray, onChange } = makeTray();
+    tray.clear();
+    expect(onChange).not.toHaveBeenCalled();
+    tray.add(file());
+    onChange.mockClear();
+    onChange.mockImplementation(() => expect(tray.isEmpty()).toBe(true));
+    tray.clear();
+    expect(onChange).toHaveBeenCalledOnce();
+  });
+
+  it("reports a file it is given back, once however often it is given", () => {
+    const { tray, onChange } = makeTray();
+    tray.restore(REF);
+    tray.restore(REF);
+    expect(tray.readyRefs()).toEqual([REF]);
+    expect(onChange).toHaveBeenCalledOnce();
+  });
+
+  it("draws the bar from nothing again on a Retry", async () => {
+    const { tray, calls } = makeTray();
+    tray.add(file());
+    calls[0]?.onProgress(0.5);
+    calls[0]?.deferred.reject(new Error("offline"));
+    await flush();
+    tray.element.querySelector<HTMLButtonElement>(".attachment-chip-retry")?.click();
+    expect(tray.element.querySelector<HTMLElement>(".attachment-chip-bar-fill")?.style.width).toBe(
+      "0%",
+    );
+  });
+
+  it("offers no further Retry once a second attempt is refused", async () => {
+    const { tray, calls } = makeTray();
+    tray.add(file());
+    calls[0]?.deferred.reject(new Error("offline"));
+    await flush();
+    tray.element.querySelector<HTMLButtonElement>(".attachment-chip-retry")?.click();
+    calls[1]?.deferred.reject(new UploadRefused("Not a document."));
+    await flush();
+    expect(tray.element.querySelector(".attachment-chip-retry")).toBeNull();
+    expect(tray.element.querySelector(".attachment-chip-remove")).not.toBeNull();
+  });
+
+  it("moves the bar it drew rather than drawing another", () => {
+    const { tray, calls } = makeTray();
+    tray.add(file());
+    const fill = tray.element.querySelector<HTMLElement>(".attachment-chip-bar-fill");
+    const remove = tray.element.querySelector(".attachment-chip-remove");
+    calls[0]?.onProgress(0.5);
+    expect(fill?.style.width).toBe("50%");
+    expect(tray.element.querySelector(".attachment-chip-bar-fill")).toBe(fill);
+    expect(tray.element.querySelector(".attachment-chip-remove")).toBe(remove);
   });
 });

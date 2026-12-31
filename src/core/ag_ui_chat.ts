@@ -201,6 +201,7 @@ import { ToldCalls } from "./told_calls.js";
 import type { TranscribeHandler } from "./transcribe_audio.js";
 import type { UploadHandler } from "./upload_attachment.js";
 import { type UserTurn, userTurn } from "./user_turn.js";
+import { userTurnText } from "./user_turn_text.js";
 import { isSafeMethod, retryUnauthorized, warnOnCrossOriginCredentials } from "./utils.js";
 import { type MaybeAsync, whenReady } from "./when_ready.js";
 import { type WriteFailureReport, writeStoredItem } from "./write_stored_item.js";
@@ -300,7 +301,7 @@ const ANSWER_REFUSALS: readonly (number | undefined)[] = [404, 409];
 
 const SERVER_PLACEHOLDER_TITLE = "New conversation";
 
-/** What a server derives as a thread's title: the first user text, 60 code points at most. */
+/** What a server derives as a thread's title: the first user text as stored, 60 code points at most. */
 function serverTitleFrom(messages: readonly Message[]): string {
   for (const message of messages) {
     const text =
@@ -1018,7 +1019,8 @@ export class AgUiChat extends HTMLElement {
   /**
    * Typed while a run was in flight or a fork was being read, oldest first; sent when
    * it settles. Its mentions always come along. Attachments come with a turn a refused
-   * start gave back and one sent while idle: Send behind a run leaves them in the tray.
+   * start gave back and one sent while idle: Send behind a run leaves them in the tray. Taken
+   * back or stopped, a turn puts its files there again.
    */
   readonly #queued: UserTurn[] = [];
   /** The row those show up in, above the composer. */
@@ -1157,7 +1159,7 @@ export class AgUiChat extends HTMLElement {
    */
   #tenure: object = {};
   /**
-   * The conversation on screen: replaced whenever {@link #resetConversation}
+   * The conversation on screen: replaced whenever {@link #dropConversation}
    * clears the transcript for another one, and captured by each frontend tool
    * call as it is dispatched. A call outlives the reset that stops its run, and
    * one resuming after it skips drawing into the new conversation. Not
@@ -1186,6 +1188,7 @@ export class AgUiChat extends HTMLElement {
   // the Send⇄Stop button: `agent.isRunning` is false between frontend-tool
   // rounds, but the user must still be able to stop there.
   #running = false;
+  #asking = false;
   /** Who called {@link stop} and waits for the run to settle; resolved by `#setRunning`. */
   #stopWaiters: (() => void)[] = [];
   /** The capabilities document, read once per URL and kept across remounts. */
@@ -1380,6 +1383,10 @@ export class AgUiChat extends HTMLElement {
       messages: this.#messages,
       emptyWrap: this.#emptyWrap,
       changed: () => this.#syncMakeRoutine(),
+      asking: (asking) => {
+        this.#asking = asking;
+        this.toggleAttribute("data-asking", asking);
+      },
       strings: () => this.#strings,
       allowImages: () => this.allowImages,
       resolveTool: (name) => this.#tools.resolve(name),
@@ -1465,7 +1472,7 @@ export class AgUiChat extends HTMLElement {
       redraw: (messages) => {
         // The transcript only: the client, the handlers and the run stay, since
         // the run being drawn is the one in flight.
-        this.#clearTranscript();
+        this.#eraseTranscript();
         if (!this.#replayAll(messages)) {
           return;
         }
@@ -1513,6 +1520,8 @@ export class AgUiChat extends HTMLElement {
       surfaceUrl: () => this.#surfaceUrl("attachments"),
       headersFor: (url) => this.#headersFor(url),
       credentialsOption: () => this.#credentialsOption(),
+      busy: () => this.#busy(),
+      announce: (message) => this.#announcer.announce(message),
     });
     this.#voice = new ComposerVoice({
       element: this,
@@ -1595,7 +1604,7 @@ export class AgUiChat extends HTMLElement {
       readJsonAttribute: (name) => readJsonAttribute(this, name),
       request: (url) => this.request(url),
       send: (content) => {
-        void this.sendMessage(content);
+        this.#hand(content, []);
       },
       submit: () => {
         this.#submit();
@@ -2410,7 +2419,7 @@ export class AgUiChat extends HTMLElement {
     // farewell, and the Stop on the way out dropped the queued messages because
     // recall already held them.
     if (this.#connectedBefore) {
-      this.#resetConversation();
+      this.#dropConversation();
       // The reset leaves the cancelled run's end unheard, so nothing else clears this.
       this.#setRunning(false);
     }
@@ -2749,6 +2758,7 @@ export class AgUiChat extends HTMLElement {
     this.#mentions.replace(text.startsWith(before) ? this.#mentions.standing(before) : []);
     this.#input.value = text;
     this.#composerHint.hidden = true;
+    this.#attachments.typed();
     this.#fitComposer();
     // As typing does: the next ArrowUp walks history from the newest turn again.
     this.#recallIndex = null;
@@ -3717,11 +3727,10 @@ export class AgUiChat extends HTMLElement {
    */
   routineSeed(): { readonly prompt: string; readonly name: string } | null {
     const messages = this.#client?.messages ?? this.#history.restored;
-    const asked = messages.flatMap((message) =>
-      message.role === "user" && typeof message.content === "string" && message.content.trim()
-        ? [message.content.trim()]
-        : [],
-    );
+    const asked = messages
+      .filter((message) => message.role === "user")
+      .map((message) => userTurnText(message, this.#messages).trim())
+      .filter((text) => text !== "");
     if (asked.length === 0) {
       return null;
     }
@@ -3928,6 +3937,16 @@ export class AgUiChat extends HTMLElement {
    */
   get running(): boolean {
     return this.#running;
+  }
+
+  /**
+   * Whether the chat is waiting for the person: an approval, a question or a
+   * confirmation is open. A sub-agent's open question is not counted.
+   * {@link running} stays true meanwhile, since the run goes on once it is
+   * answered. Reflected as `data-asking` on the element.
+   */
+  get asking(): boolean {
+    return this.#asking;
   }
 
   /**
@@ -4546,6 +4565,7 @@ export class AgUiChat extends HTMLElement {
     // Through the input handler, so the hint and slash palette come down too.
     this.#input.value = "";
     this.#mentions.replace([]);
+    this.#attachments.clear();
     this.#onInput();
     this.#setRunning(false);
     // The previous principal's marks go with their threads, unread: nobody saw them.
@@ -4909,7 +4929,7 @@ export class AgUiChat extends HTMLElement {
 
   /** Drop the in-memory run + transcript, leaving the thread id untouched. */
   #resetState(): void {
-    this.#resetConversation();
+    this.#dropConversation();
     // The composer's own history goes with the conversation it was typed
     // into. The path that makes this more than tidiness is the `user-key`
     // rescope, which purges storage and wipes the transcript precisely so the
@@ -4920,18 +4940,13 @@ export class AgUiChat extends HTMLElement {
   }
 
   /**
-   * Drop the in-memory run and transcript, and nothing the user typed.
+   * Drop the in-memory run and transcript, and nothing of the turn being written: its text, and
+   * the files in the tray, stay for the conversation that comes next.
    *
    * Split from {@link #resetState} for re-insertion, which rebuilds the
    * conversation from history but is not a new one, so the composer's recall
    * history stays.
    */
-  #resetConversation(): void {
-    this.#attachments.clear();
-    this.#dropConversation();
-  }
-
-  /** {@link #resetConversation} short of the attachment tray, which a fork keeps. */
   #dropConversation(): void {
     this.#detachConversation();
     this.#missedCalls = new MissedCalls(this.#toldCalls);
@@ -4957,18 +4972,13 @@ export class AgUiChat extends HTMLElement {
   }
 
   /**
-   * Wipe the rendered transcript and everything that indexes into it.
+   * Wipe the rendered transcript and everything that indexes into it. Not the attachment tray,
+   * which belongs to the next turn.
    *
    * Split from {@link #resetState} because a retry re-renders the transcript
    * while keeping the *client*: dropping the client there would take the
    * agent's message list with it, which is the thing being truncated.
    */
-  #clearTranscript(): void {
-    this.#attachments.clear();
-    this.#eraseTranscript();
-  }
-
-  /** {@link #clearTranscript} short of the attachment tray, which belongs to the next turn. */
   #eraseTranscript(): void {
     // Before the transcript goes: a render still queued would otherwise fire
     // against the wiped list and open a fresh bubble holding the discarded
@@ -5062,7 +5072,7 @@ export class AgUiChat extends HTMLElement {
       // restored history (static, no entrance animation), and only the new
       // answer arrives live. Streaming into the old transcript would put the
       // new answer underneath the one it replaces.
-      this.#clearTranscript();
+      this.#eraseTranscript();
       if (!this.#replayHeld(kept, hold)) {
         return false;
       }
@@ -5095,7 +5105,7 @@ export class AgUiChat extends HTMLElement {
     const { message } = request;
     const turn: Message[] =
       message === undefined ? [] : [{ id: message.id, role: "user", content: message.content }];
-    this.#clearTranscript();
+    this.#eraseTranscript();
     if (!this.#replayHeld([...client.messages, ...turn], hold)) {
       return false;
     }
@@ -5544,6 +5554,7 @@ export class AgUiChat extends HTMLElement {
     // After the palette: the mentions menu gives way to it when it opened.
     this.#mentionsMenu.onInput();
     this.#composerHint.hidden = true;
+    this.#attachments.typed();
     this.#fitComposer();
     // Typing puts the composer back in the user's hands: the next ArrowUp
     // starts from the newest turn again rather than continuing a walk through
@@ -5640,16 +5651,17 @@ export class AgUiChat extends HTMLElement {
    * screen with it, rather than staying for the person who stopped it.
    */
   #cancelRun(leaving = true): void {
-    if (leaving) {
-      this.#keepWaitingTurn();
-    }
+    const unsent = leaving ? this.#keepWaitingTurn() : [];
     // Local only: a run that asked to detach goes on on the server, which is
     // what leaving its thread wants. A Stop also asks the server: #stopRun.
     // Stopping discards what was waiting. A turn typed into the composer
     // entered the recall history as it left it; a turn a refused start parked
-    // (a host's text, or files) is dropped with the run it waited on. Also
-    // reached from disconnectedCallback, where a DOM move is not a farewell either.
-    this.#queued.length = 0;
+    // (a host's text) is dropped with the run it waited on, and its files go
+    // back to the tray. Also reached from disconnectedCallback, where a DOM
+    // move is not a farewell either.
+    for (const { attachments } of this.#queued.splice(0)) {
+      unsent.push(...attachments);
+    }
     this.#renderQueued();
     this.#decision.abort();
     this.#client?.cancel();
@@ -5669,20 +5681,27 @@ export class AgUiChat extends HTMLElement {
     // A checkpoint continuation is as much the run in flight -- the composer
     // offers Stop for it -- but it runs on a client the element does not hold.
     this.#history.stopContinuation();
+    // Last, with no send held. The run still reads as going, so the return is not announced.
+    this.#attachments.putBack(unsent, true);
+    this.#attachments.sync();
   }
 
   /**
    * Put a message still waiting for the stopped run back in the composer, ahead of what is there,
-   * when its thread is read from the server, which never got it. Any other store has it saved.
+   * when its thread is read from the server, which never got it, and return its files for the
+   * tray. Any other store has it saved.
    */
-  #keepWaitingTurn(): void {
+  #keepWaitingTurn(): AttachmentRef[] {
     const turn = (this.#history.continuation ?? this.#client)?.waiting ?? null;
-    if (turn === null || turn.content === "" || !this.#readsServerThreads()) {
-      return;
+    if (turn === null || !this.#readsServerThreads()) {
+      return [];
     }
-    const draft = this.#input.value;
-    const mentions = [...turn.mentions, ...this.#mentions.standing(draft)];
-    this.#putBack(draft === "" ? turn.content : `${turn.content}\n\n${draft}`, mentions);
+    if (turn.content !== "") {
+      const draft = this.#input.value;
+      const mentions = [...turn.mentions, ...this.#mentions.standing(draft)];
+      this.#putBack(draft === "" ? turn.content : `${turn.content}\n\n${draft}`, mentions);
+    }
+    return [...turn.attachments];
   }
 
   /** Write a turn that was sent back into the composer. */
@@ -6067,6 +6086,7 @@ export class AgUiChat extends HTMLElement {
     this.#send.dataset["state"] = running ? "running" : "idle";
     // For a host's CSS, as `data-empty` is: the same state, on the element.
     this.toggleAttribute("data-running", running);
+    this.#attachments.sync();
   }
 
   /** Let go of `hold` if it is still the one held, and send what queued behind it. */
@@ -6086,6 +6106,12 @@ export class AgUiChat extends HTMLElement {
     return this.#running || this.#sending !== null || this.#history.continuation !== null;
   }
 
+  /** Send what waits next, if anything does, and then say what is true of the files in the tray. */
+  #flushQueued(): void {
+    this.#sendNext();
+    this.#attachments.sync();
+  }
+
   /**
    * Send the next message that was typed while the run was going.
    *
@@ -6093,7 +6119,7 @@ export class AgUiChat extends HTMLElement {
    * starts a run of its own, and the next is sent when *that* one settles. Any
    * other shape would be a second sender racing the guard above.
    */
-  #flushQueued(): void {
+  #sendNext(): void {
     // Guarded here rather than at each caller, because this is what takes the
     // turn off the queue: a caller that ran while something was still in
     // flight would shift a turn off and lose it to the no-op in `sendMessage`.
@@ -6123,20 +6149,43 @@ export class AgUiChat extends HTMLElement {
     const next = this.#queued.shift();
     this.#renderQueued();
     if (next !== undefined) {
-      void this.sendMessage(next.content, next);
+      void this.#sendQueued(next);
+    }
+  }
+
+  /**
+   * Send a turn from the queue. The tray let go of its files for it, so they go back when no
+   * run starts for it, such as one a submit listener stopped. Not to the next person.
+   */
+  async #sendQueued(turn: UserTurn): Promise<void> {
+    const owner = this.userKey;
+    const sent = await this.#sendTurn(turn);
+    if (!sent && (owner === "" || owner === this.userKey)) {
+      this.#attachments.putBack(turn.attachments, true);
     }
   }
 
   /**
    * Draw what is waiting, as chips that can be taken back.
    *
-   * Visible and removable, because a message the user typed and cannot see is
-   * a message they will type again -- and one they changed their mind about
-   * has to be retractable before it is sent on their behalf.
+   * Visible, after a label that says they wait, and removable, because a
+   * message the user typed and cannot see is a message they will type again --
+   * and one they changed their mind about has to be retractable before it is
+   * sent on their behalf.
    */
   #renderQueued(): void {
     this.#queuedRow.replaceChildren();
     this.#queuedRow.hidden = this.#queued.length === 0;
+    if (this.#queuedRow.hidden) {
+      return;
+    }
+    const label = document.createElement("span");
+    label.className = "queued-label";
+    label.setAttribute("part", "queued-label");
+    label.textContent = this.#strings.queued;
+    // The row has the same words for its name.
+    label.setAttribute("aria-hidden", "true");
+    this.#queuedRow.append(label);
     for (const [index, turn] of this.#queued.entries()) {
       // A turn that is only files is shown by their names.
       const text = turn.content || turn.attachments.map((ref) => ref.name).join(", ");
@@ -6149,6 +6198,7 @@ export class AgUiChat extends HTMLElement {
       chip.setAttribute("aria-label", chip.title);
       chip.addEventListener("click", () => {
         this.#queued.splice(index, 1);
+        this.#attachments.putBack(turn.attachments);
         this.#renderQueued();
       });
       this.#queuedRow.appendChild(chip);
@@ -6193,9 +6243,9 @@ export class AgUiChat extends HTMLElement {
 
   #submit(): void {
     const content = this.#input.value.trim();
-    const attachments = this.#attachments.readyRefs();
-    // Allow an attachments-only message (no typed text), but nothing empty.
-    if (content === "" && attachments.length === 0) {
+    // Files alone are a message, but not while the chat is busy: a turn waits without them.
+    if (content === "" && (this.#busy() || this.#attachments.readyRefs().length === 0)) {
+      this.#attachments.refuse();
       return;
     }
     // Measured as sent, trimmed, so whitespace a script left around the text
@@ -6208,47 +6258,53 @@ export class AgUiChat extends HTMLElement {
       this.#composerHint.hidden = false;
       return;
     }
-    // The single choke point for Enter and Send. A second run cannot start
-    // while a run, a held send or a picked checkpoint is in flight: it would
-    // orphan the first, which is unabortable, and corrupt its pending tool
-    // cards. So the turn queues. Without attachments: they are the tray's state,
-    // with no second copy to park. Recorded for recall first, since it leaves
-    // the box either way and the queue sends it through `sendMessage`, which
-    // records nothing.
-    const mentions = this.#takeTurn(content);
+    // Recorded for recall as it is taken, since it leaves the box either way and
+    // the queue sends it on, which records nothing.
+    this.#hand(content, this.#takeTurn(content));
+  }
+
+  /**
+   * Send a turn of the user's with the files that are ready, or queue it without them.
+   *
+   * The single choke point for Enter, Send and a picked skill. A second run cannot start
+   * while a run, a held send or a picked checkpoint is in flight: it would
+   * orphan the first, which is unabortable, and corrupt its pending tool
+   * cards. So the turn queues. Without attachments: they are the tray's state,
+   * with no second copy to park, and the line under the tray says so.
+   */
+  #hand(content: string, mentions: readonly MentionRef[]): void {
     if (this.#busy()) {
-      if (content !== "") {
-        const turn = { content, attachments: [], mentions };
-        this.#queued.push(turn);
-        this.#renderQueued();
-        this.#announceWaiting(turn);
-      }
+      const turn = { content, attachments: [], mentions };
+      this.#queued.push(turn);
+      this.#renderQueued();
+      this.#announceWaiting(turn);
       return;
     }
-    // A file still uploading does not ride along (`readyRefs()` returns only
-    // settled ones), so say so while `hasPending()` still describes this send.
-    const pending = this.#attachments.pendingCount();
-    if (pending > 0) {
-      this.#transcript.appendNotice(
-        "\u{1F4CE}",
-        fillUiString(this.#strings.attachmentsStillUploading, { n: pending }),
-        "attachment-pending",
-      );
-    }
-    // The refs ride the message from here; drop the settled chips, keep any
-    // still uploading for a follow-up message.
+    // A file still uploading does not ride along (`readyRefs()` returns only settled
+    // ones), so the turn says how many do not, counted while that describes this send.
+    const turn = {
+      content,
+      attachments: this.#attachments.readyRefs(),
+      mentions,
+      leftUploading: this.#attachments.pendingCount(),
+    };
+    // The refs ride the message from here; what it does not carry stays in the tray.
     this.#attachments.clearReady();
     // Through the queue, which sends it now unless something has to be read first.
-    const turn = { content, attachments, mentions };
     this.#queued.push(turn);
     this.#flushQueued();
     this.#announceWaiting(turn);
   }
 
-  /** Say that `turn` waits, if it is still in the row: one sent at once says nothing. */
+  /**
+   * Say that `turn` waits, if it is still in the row, and that the files in the tray stay there:
+   * one sent at once says nothing.
+   */
   #announceWaiting(turn: UserTurn): void {
+    const files = this.#attachments.sync();
     if (this.#queued.includes(turn)) {
-      this.#announcer.announce(this.#strings.queued);
+      const { queued } = this.#strings;
+      this.#announcer.announce(files === null ? queued : `${queued}. ${files}`);
     }
   }
 
@@ -6309,11 +6365,15 @@ export class AgUiChat extends HTMLElement {
     content: string,
     carried: readonly AttachmentRef[] | SendMessageOptions = [],
   ): Promise<boolean> {
-    const turn = userTurn(content, carried);
+    return this.#sendTurn(userTurn(content, carried));
+  }
+
+  /** {@link sendMessage} for a turn as it stands, which the composer's queue holds. */
+  #sendTurn(turn: UserTurn): Promise<boolean> {
     return this.#startRun(turn, (client) => {
       this.#lastRun = null;
       this.#runHandlers.continues(false);
-      return client.send(content, turn);
+      return client.send(turn.content, turn);
     });
   }
 
@@ -6332,7 +6392,8 @@ export class AgUiChat extends HTMLElement {
    *
    * `message` is the user turn the server builds from the props and stores,
    * under its `id`. It is drawn as {@link sendMessage} draws a turn, as the
-   * user's bubble announced by {@link SUBMIT_EVENT}, but it is not in the first
+   * user's bubble announced by {@link SUBMIT_EVENT} (of an A2UI action's turn,
+   * the bubble leaves out the JSON), but it is not in the first
    * request's messages, which would put it in the conversation twice. It joins
    * this element's copy of the conversation when that request's run starts,
    * after the history it posted and before the reply, so every later request
@@ -6350,9 +6411,8 @@ export class AgUiChat extends HTMLElement {
    */
   run(request: AgUiRunRequest): Promise<boolean> {
     const { message } = request;
-    return this.#startRun(message === undefined ? null : userTurn(message.content, []), (client) =>
-      this.#runAction(client, request),
-    );
+    const turn = message && { ...userTurn(message.content, []), id: message.id };
+    return this.#startRun(turn ?? null, (client) => this.#runAction(client, request));
   }
 
   /**
@@ -6524,11 +6584,17 @@ export class AgUiChat extends HTMLElement {
    * Arming the composer's travel stays with {@link sendMessage}: continuing a
    * run is a change of context, and docks at once.
    */
-  #announceTurn({ content, attachments, mentions }: UserTurn): void {
-    const bubble = this.appendMessage(MESSAGE_ROLE.USER, content);
+  #announceTurn({ id, content, attachments, mentions, leftUploading = 0 }: UserTurn): void {
+    const text = userTurnText({ id, content }, this.#messages);
+    const bubble = this.appendMessage(MESSAGE_ROLE.USER, text);
     markMentions(bubble, content, mentions);
     if (attachments.length > 0) {
       bubble.appendChild(renderAttachmentChips(attachments));
+    }
+    if (leftUploading > 0) {
+      const left = fillUiString(this.#strings.attachmentsStillUploading, { n: leftUploading });
+      this.#transcript.appendNotice("\u{1F4CE}", left, "attachment-pending");
+      this.#announcer.announce(left);
     }
     this.#emit<SubmitDetail>(SUBMIT_EVENT, { content, attachments, mentions });
   }

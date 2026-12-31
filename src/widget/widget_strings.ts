@@ -1,3 +1,4 @@
+import { DEFAULT_NOTICES } from "../a2ui/core/notice_strings.js";
 import type { WidgetStrings } from "./types.js";
 
 /** The English text of a widget and of their list; a host's `strings` is merged over it. */
@@ -68,6 +69,9 @@ export const DEFAULT_WIDGET_STRINGS: WidgetStrings = {
   toolPayloadItems: "Items ({count})",
   toolPayloadFields: "Fields ({count})",
   toolPayloadItemOf: "{index} of {count}",
+  noticeCatalog: DEFAULT_NOTICES.noticeCatalog,
+  noticeComponent: DEFAULT_NOTICES.noticeComponent,
+  noticeCycle: DEFAULT_NOTICES.noticeCycle,
   listLoading: "Loading the widgets...",
   listFailed: "Could not load the widgets.",
   listRetrying: "Could not load the widgets. Trying again...",

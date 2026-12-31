@@ -173,6 +173,8 @@ const LIFECYCLE_CALLBACKS = new Set([
 const INTERNAL_ATTRIBUTES = new Set([
   // A drawn payload's own part, read to add its state beside it.
   "part",
+  // The name of a button on a drawn surface, which the bubble of its press says.
+  "aria-label",
   // The element's own stamp for its stylesheet, read to skip a frame that changes nothing.
   "data-fills-window",
   // Stamped on a tool-call card by the card itself, read back to find it again.
@@ -185,12 +187,13 @@ const INTERNAL_ATTRIBUTES = new Set([
   // Which menu over the composer last named its active row there, read as one closes.
   "aria-controls",
   // Read by a step group off the nodes it holds: a card's status, whether a
-  // question or confirmation is open on it or a stopped run waits for it,
+  // question or confirmation is open on it, its approval waits for the others or a stopped run waits for it,
   // whether it has arguments or a result to show, the record of who let it through, the group's own
   // disclosure state, and the name, task, answerable question and stop a
   // sub-agent panel stamps on itself; the panel reads its own phase and stop back.
   "data-status",
   "data-asking",
+  "data-held",
   "data-stopping",
   "data-has-args",
   "data-has-result",

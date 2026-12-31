@@ -46,6 +46,7 @@ interface Step {
 /**
  * The attributes the row is drawn from: each card's `data-status`, its
  * `data-asking` while a question or a confirmation is open on it, its
+ * `data-held` while its approval waits for the run's others, its
  * `data-stopping` while a stopped run waits for it, its
  * `data-has-result` once a result with text arrived, `data-decision` or
  * `data-answered-by` once the card records who let the call through, and the
@@ -56,6 +57,7 @@ interface Step {
 const WATCHED_ATTRIBUTES: readonly string[] = [
   "data-status",
   "data-asking",
+  "data-held",
   "data-stopping",
   "data-has-result",
   "data-decision",
@@ -122,6 +124,7 @@ export class ToolStepGroup {
   readonly #display: () => ToolGroupDisplayMode;
   readonly #list: HTMLDivElement;
   readonly #head: HTMLButtonElement;
+  readonly #icon: HTMLSpanElement;
   readonly #label: HTMLSpanElement;
   readonly #meta: HTMLSpanElement;
   readonly #stop: HTMLButtonElement;
@@ -151,10 +154,10 @@ export class ToolStepGroup {
     this.#head.setAttribute("part", "tool-group-head");
     this.#head.setAttribute("aria-expanded", "false");
 
-    const icon = document.createElement("span");
-    icon.className = "tool-group-icon";
-    icon.setAttribute("part", "tool-group-icon");
-    icon.setAttribute("aria-hidden", "true");
+    this.#icon = document.createElement("span");
+    this.#icon.className = "tool-group-icon";
+    this.#icon.setAttribute("part", "tool-group-icon");
+    this.#icon.setAttribute("aria-hidden", "true");
 
     this.#label = document.createElement("span");
     this.#label.className = "tool-group-label";
@@ -168,7 +171,7 @@ export class ToolStepGroup {
     chevron.className = "tool-group-chevron";
     chevron.setAttribute("aria-hidden", "true");
 
-    this.#head.append(icon, this.#label, this.#meta, chevron);
+    this.#head.append(this.#icon, this.#label, this.#meta, chevron);
     this.#head.addEventListener("click", () => {
       this.setOpen(this.element.getAttribute("data-open") !== "true");
     });
@@ -431,6 +434,8 @@ export class ToolStepGroup {
     // its status at running, so it is read off its own flag.
     const asking = steps.filter((step) => step.element.hasAttribute("data-asking")).length;
     const waiting = deferred + asking;
+    // Approved, and held until an approval in another group is answered: nothing works here either.
+    const held = open.length > 0 && open.every((step) => step.element.hasAttribute("data-held"));
     const total = steps.length;
 
     // Opens for a deferred step only. An approval renders inside its card, which
@@ -451,7 +456,7 @@ export class ToolStepGroup {
     }
 
     let state: GroupState = "done";
-    if (waiting > 0) {
+    if (waiting > 0 || held) {
       state = "waiting";
     } else if (open.length > 0) {
       state = "running";
@@ -460,8 +465,11 @@ export class ToolStepGroup {
     }
     this.element.setAttribute("data-state", state);
     // The state is also a part, because `::part()` takes no attribute selector;
-    // the whole list is rewritten so the old modifier goes.
-    this.element.setAttribute("part", `tool-group tool-group-${state}`);
+    // the whole list is rewritten so the old modifier goes. Held has a name of its own,
+    // since nothing in such a group is for the person to answer.
+    const part = waiting === 0 && held ? "held" : state;
+    this.element.setAttribute("part", `tool-group tool-group-${part}`);
+    this.#icon.setAttribute("part", `tool-group-icon tool-group-icon-${part}`);
     this.element.setAttribute("data-count", String(total));
 
     const only = total === 1 ? steps[0] : undefined;
@@ -485,6 +493,8 @@ export class ToolStepGroup {
     let named: Element | null = null;
     if (waiting > 0) {
       notes.push(fillUiString(strings.toolGroupWaiting, { count: waiting }));
+    } else if (held) {
+      notes.push(strings.toolHeld);
     } else if (delegating !== null) {
       named = delegating;
       notes.push(this.#delegationNote(delegating));

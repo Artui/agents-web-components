@@ -56,6 +56,11 @@ export interface UiStrings extends ConnectorsStrings {
    * order the two parts as its language needs.
    */
   expandUnread: string;
+  /**
+   * The words beside the still mark on the collapsed chat while it waits for the person: seen on
+   * the bottom bar and the sheet's strip, and read by a screen reader there and on the launcher.
+   */
+  chatWaiting: string;
   /** Built-in header theme toggle (light ⇄ dark). */
   toggleTheme: string;
 
@@ -176,7 +181,7 @@ export interface UiStrings extends ConnectorsStrings {
   runInterrupted: string;
   /** Tool-result content (and card text) when the page moved mid-run. */
   pageMoved: string;
-  /** Notice when Send ran while a file was still uploading. Token: `{n}`. */
+  /** Notice under a message sent while a file was still uploading. Token: `{n}`. */
   attachmentsStillUploading: string;
   /** Notice shown when a message was typed at an element with no `endpoint`. */
   notConnected: string;
@@ -255,8 +260,10 @@ export interface UiStrings extends ConnectorsStrings {
   // ── Tool-call card ──────────────────────────────────────────────────────────
   /** Status pill while the call runs. */
   toolRunning: string;
-  /** Status pill on a gated call the run deferred, waiting on a person. */
+  /** Status pill on a call waiting on a person: a gated one, or one with a question or a confirmation open. */
   toolDeferred: string;
+  /** Status pill on an approved call, and its row's note, while other approvals of the same run are open. */
+  toolHeld: string;
   /** Status pill on success. */
   toolDone: string;
   /** Status pill on error. */
@@ -704,6 +711,12 @@ export interface UiStrings extends ConnectorsStrings {
   remove: string;
   /** Remove-attachment button `aria-label`. */
   removeAttachment: string;
+  /** Line under the tray while the chat is busy, when no file can be sent. */
+  filesWaitForRun: string;
+  /** Line under the tray after Send with no text, while no file has finished uploading. */
+  filesStillUploading: string;
+  /** Line under the tray after Send with no text, when no file in it uploaded. */
+  filesNotUploaded: string;
 
   // ── Code blocks ─────────────────────────────────────────────────────────────
   /** Label on a code block's copy button. */
@@ -872,6 +885,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   maximize: "Maximize",
   restore: "Restore",
   expandUnread: "Expand — {count} unread",
+  chatWaiting: "Waiting for you",
   toggleTheme: "Toggle theme",
   copyCode: "Copy",
   copied: "Copied",
@@ -936,8 +950,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   runInterrupted: "The previous response didn’t finish — the page changed before it arrived.",
   pageMoved:
     "The page changed since you last looked at it. Call read_page to see the current page, then retry.",
-  attachmentsStillUploading:
-    "{n} file still uploading — it was not sent with this message and is still attached.",
+  attachmentsStillUploading: "Not in this message: files that were still uploading ({n}).",
   notConnected: "This chat isn’t connected to an agent, so the message wasn’t sent.",
   continueNeedsTurn: "Type the next turn in the composer first, then pick a run to continue.",
   continueWhileRunning: "Wait for the current answer or stop it, then pick a run to continue.",
@@ -975,6 +988,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
 
   toolRunning: "running…",
   toolDeferred: "waiting for you",
+  toolHeld: "waiting for the others",
   toolDone: "✓ done",
   toolError: "⚠ error",
   toolDeclined: "⊘ declined",
@@ -1186,6 +1200,9 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   retryUpload: "Retry upload",
   remove: "Remove",
   removeAttachment: "Remove attachment",
+  filesWaitForRun: "Files stay here for now. Send them when the chat has finished.",
+  filesStillUploading: "Wait for the upload to finish, then send.",
+  filesNotUploaded: "Files that did not upload can't be sent.",
 
   justNow: "just now",
   minutesAgo: "{n}m ago",

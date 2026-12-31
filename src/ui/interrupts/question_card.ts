@@ -42,6 +42,20 @@ export type QuestionRenderer = (
   options: { signal: AbortSignal },
 ) => Promise<string>;
 
+/**
+ * A radio group name no other question beside `host` has: a pick in one group clears the
+ * pick in another of its name, an answered card's too. Counted off the tree, which is as far
+ * as a group reaches, so the count needs no state outside it.
+ */
+function freeGroupName(host: Node): string {
+  const root = host.getRootNode() as ParentNode;
+  let count = 1;
+  while (root.querySelector(`input[name="question-${count}"]`) !== null) {
+    count += 1;
+  }
+  return `question-${count}`;
+}
+
 /** A single custom-answer text field. */
 function answerInput(placeholder: string): HTMLInputElement {
   const input = document.createElement("input");
@@ -95,9 +109,7 @@ export function requestQuestion(
     form.className = "question-options";
     form.setAttribute("part", "question-options");
 
-    // `name` scopes the radio group to this card so multiple open cards don't
-    // interfere; a per-card token keeps it unique without module state.
-    const group = `q-${choices.length}-${request.question.length}`;
+    const group = freeGroupName(host);
     const radios: HTMLInputElement[] = [];
     for (const choice of choices) {
       const label = document.createElement("label");

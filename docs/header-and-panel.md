@@ -152,6 +152,9 @@ one on screen with the drawer's own paths:
   one it shows Stop for, across every tool round, a Retry and a checkpoint continuation as well
   as a send. Reflected on the element as the `data-running` attribute, written by the element
   rather than by you, as `data-empty` is, so the chrome around the chat can style on it.
+- `asking` *(read-only)* — whether the chat is waiting for the person: an approval, a question or
+  a confirmation is open, the built-in card or your own renderer's. A sub-agent's open question is
+  not counted. `running` stays true meanwhile. Reflected as the `data-asking` attribute, written by the element.
 - `stop()` — stop the run in flight, as the Stop button and Esc do: the run ends with outcome
   `stopped`. Returns a `Promise<void>` that resolves once the run has settled, after its
   `ag-ui-run-finished` event, so `await chat.stop()` leaves the composer idle. A send that has not started its run yet, or a
@@ -366,7 +369,7 @@ the text colour.
 
 A collapsed widget is the one state where an answer can arrive with nothing on screen to say so,
 so the launcher carries a count of the answers that finished while it was closed (capped at `9+`).
-It is the only affordance here that is **on by default**; `data-unread-badge="false"` turns the
+It is **on by default**; `data-unread-badge="false"` turns the
 badge off.
 
 **Unseen answers are kept per thread.** Each answer counts against the thread it ran on, and a
@@ -395,6 +398,30 @@ implemented by the default `SessionStorageStore`.
 
 The count is also the launcher's accessible name (`Expand — 2 unread`, from the `expandUnread`
 string), because a coloured dot says nothing to a screen reader.
+
+#### A collapsed chat that waits for you
+
+While an approval, a question or a confirmation is open ([`asking`](#driving-the-conversation-from-your-own-chrome)),
+the collapsed chat shows a still accent dot, and no running mark moves. A sub-agent's open question is
+not counted by `asking`, so it shows no dot. The bottom bar and the sheet's
+strip show the words beside it, "Waiting for you" (the `chatWaiting` string). The round launcher and
+the rail show the dot alone, with the words as its tooltip and as the button's accessible description. Style
+it through the parts `launcher-waiting`, which is the launcher's, the rail's and the bar's, and
+`sheet-strip-waiting`. A chat that collapses to its header bar, or to nothing under `none`, shows no
+mark: style your own page on `data-asking`.
+
+The dot takes `--ag-ui-accent`. On the launcher and the rail the part is the dot, and on the bar and the
+strip its `::before` is. The box around it, `launcher-waiting-mark` or `sheet-strip-waiting-mark`, is what
+places it:
+
+```css
+/* A larger dot, at the launcher's top left corner. */
+ag-ui-chat::part(launcher-waiting) { width: 18px; height: 18px; }
+ag-ui-chat::part(launcher-waiting-mark) { inset: -4px auto auto -4px; }
+
+/* On the bar, the dot is drawn before the words. */
+ag-ui-chat[data-collapsed-to="bar"]::part(launcher-waiting)::before { background: crimson; }
+```
 
 #### Moving the launcher
 
@@ -478,7 +505,7 @@ sections above describe. It is live, like `placement`.
 
 - **`bar`: the component's own bar.** A strip along the whole bottom edge of the viewport, in
   place of the round launcher: the title, the [unread badge](#the-unread-badge), and a running
-  indicator while an interaction is in flight. Pressing the strip toggles the panel, which rises
+  indicator while an interaction is in flight, or [Waiting for you](#a-collapsed-chat-that-waits-for-you). Pressing the strip toggles the panel, which rises
   from the bar's right end with the bar still beneath it as the minimise target. The bar's
   history button opens the conversation list as a popover above the bar, without expanding the
   panel, its outer edge in line with the panel's on a wide viewport, and a second press closes
@@ -503,7 +530,7 @@ sections above describe. It is live, like `placement`.
   no popover.
 - **`peek`: the sheet's own strip.** Under `data-small-viewport="sheet"`, at or below the
   breakpoint, a collapsed panel stays a [bottom sheet](theming.md#the-peek-strip) resting low
-  at the bottom edge: a strip with the title, the unread badge, the running mark and a history
+  at the bottom edge: a strip with the title, the unread badge, the running or the waiting mark and a history
   button, over an undimmed page. A tap or a swipe up opens it at its lowest detent, and every
   way of closing the sheet lands back on it, firing `ag-ui-toggle` as the launcher does. It
   applies to every placement the sheet covers, `sidebar` and `side` included. Everywhere else,
@@ -661,7 +688,7 @@ a wide viewport does not apply: it comes back when the window is wide again.
 
 The bar is styled through the parts `bar` (the strip's wrapper, holding the launcher, the place and
 the history button) and `bar-history`, and the launcher's own parts (`launcher`, `rail-label`,
-`launcher-badge`) inside it.
+`launcher-badge`, `launcher-waiting`) inside it.
 
 **The place in the bar.** When [`getPlace`](host-seams.md#where-the-user-is-the-place-chip) (or the route map
 standing in for it) names a place, the strip shows it beside the title as quiet secondary text: the

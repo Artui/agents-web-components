@@ -1,8 +1,9 @@
 import type { A2uiHostCatalog } from "./a2ui_host_catalog.js";
 import type { A2uiErrorMessage } from "./core/a2ui_error_message.js";
+import type { NoticeStrings } from "./core/notice_strings.js";
 
-/** What the save control under a surface says; `A2uiOptions.strings` replaces any of it. */
-export interface A2uiStrings {
+/** What a surface's notices and the save control under it say; `A2uiOptions.strings` replaces any of it. */
+export interface A2uiStrings extends NoticeStrings {
   /** The button under the surface, and the form's name. */
   readonly saveOpen: string;
   /** The button once the surface was saved, since another save makes another widget. */
@@ -83,6 +84,9 @@ export interface A2uiOptions {
    * goes to the host; the default is `console.warn`.
    */
   readonly onError?: (message: A2uiErrorMessage) => void;
-  /** Words for the control that saves a surface as a widget, merged over the English ones. */
+  /**
+   * Words for the notices of a surface, and for the control that saves one as a
+   * widget, merged over the English ones.
+   */
   readonly strings?: Partial<A2uiStrings>;
 }

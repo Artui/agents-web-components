@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { uploadAttachment } from "../src/core/upload_attachment.js";
+import { UploadRefused } from "../src/core/upload_refused.js";
 import { type FakeXhrController, installFakeXhr } from "./helpers/fake_xhr.js";
 
 let xhr: FakeXhrController;
@@ -133,6 +134,22 @@ describe("uploadAttachment", () => {
     const promise = uploadAttachment(file(), { url: "/u/" });
     xhr.last().succeed(status, body);
     await expect(promise).rejects.toThrow(message);
+  });
+
+  it.each([400, 410, 413, 415, 422])(
+    "says of a %d that the file itself is refused",
+    async (status) => {
+      const promise = uploadAttachment(file(), { url: "/u/" });
+      xhr.last().succeed(status, JSON.stringify({ error: "no" }));
+      await expect(promise).rejects.toEqual(new UploadRefused("no"));
+      await expect(promise).rejects.toBeInstanceOf(UploadRefused);
+    },
+  );
+
+  it.each([401, 403, 408, 429, 500, 503])("leaves a %d open to a retry", async (status) => {
+    const promise = uploadAttachment(file(), { url: "/u/" });
+    xhr.last().succeed(status, "");
+    await expect(promise).rejects.not.toBeInstanceOf(UploadRefused);
   });
 
   it("rejects on a network error", async () => {

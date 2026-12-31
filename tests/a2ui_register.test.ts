@@ -144,11 +144,13 @@ describe("registerA2ui", () => {
     expect(request?.message?.content.startsWith("Ada\n\nA2UI user action:\n{")).toBe(true);
   });
 
-  it("gives each click of a live action its own run and its own user turn", () => {
+  it("gives each click of a live action its own run and its own user turn", async () => {
     const { chat, render, runs } = host();
     registerA2ui(chat);
     const button = (render(PROBE()) as HTMLElement).querySelector("button");
     button?.click();
+    // The surface takes another press once this one's run has settled.
+    await new Promise((resolve) => setTimeout(resolve));
     button?.click();
     const [first, second] = runs;
     expect(runs).toHaveLength(2);

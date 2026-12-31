@@ -19,6 +19,56 @@ const fields = (region: HTMLElement | null) =>
     row.querySelector("dd")?.textContent,
   ]);
 
+/** What a card says of its status: the pill's words, and the parts a host styles. */
+const said = ({ element }: ToolCallCard) => {
+  const pill = element.querySelector(".tool-call-status");
+  return [pill?.textContent, element.getAttribute("part"), pill?.getAttribute("part")];
+};
+const RUNNING = [
+  "running…",
+  "tool-card tool-card-pending",
+  "tool-card-status tool-card-status-pending",
+];
+
+describe("a pending card that waits", () => {
+  it("reads as waiting for the person while a prompt is open on it", () => {
+    const card = new ToolCallCard("ask_user", {});
+    card.setAsking(true);
+    expect(said(card)).toEqual([
+      "waiting for you",
+      "tool-card tool-card-deferred",
+      "tool-card-status tool-card-status-deferred",
+    ]);
+    expect(card.element.getAttribute("data-status")).toBe("pending");
+    card.setAsking(false);
+    expect(said(card)).toEqual(RUNNING);
+  });
+
+  it("reads as waiting for the others while it is held", () => {
+    const card = new ToolCallCard(
+      "create_event",
+      {},
+      undefined,
+      mergeUiStrings({ toolHeld: "gleich" }),
+    );
+    card.setHeld(true);
+    expect(said(card)).toEqual([
+      "gleich",
+      "tool-card tool-card-held",
+      "tool-card-status tool-card-status-held",
+    ]);
+    card.setHeld(false);
+    expect(said(card)).toEqual(RUNNING);
+  });
+
+  it.each(["setAsking", "setHeld"] as const)("keeps how it ended over %s", (flag) => {
+    const card = new ToolCallCard("create_event", {});
+    card.settle("interrupted", "Not finished.");
+    card[flag](true);
+    expect(said(card)[0]).toBe("◌ not finished");
+  });
+});
+
 describe("ToolCallCard", () => {
   it("renders the tool name, readable args, and a pending status", () => {
     const card = new ToolCallCard("fill_field", { name: "city", value: "Paris" });
@@ -115,7 +165,7 @@ describe("ToolCallCard", () => {
   it("renders a status icon element keyed off data-status (themed by CSS)", () => {
     const card = new ToolCallCard("fill_field", {});
     const icon = card.element.querySelector(".tool-call-icon");
-    expect(icon?.getAttribute("part")).toBe("tool-card-icon");
+    expect(icon?.getAttribute("part")).toBe("tool-card-icon tool-card-icon-pending");
     // The icon carries no text of its own — the glyph/spinner is pure CSS.
     expect(icon?.textContent).toBe("");
     card.settle("done", "ok");

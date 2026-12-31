@@ -111,7 +111,7 @@ AG-UI has no server-side cancel route: cancelling **aborts the streaming request
   instead. An interrupt that names no tool call has no result to carry either answer, so the next
   request's `resume` answers it as `cancelled`, approved or not; a reload, a Retry or a change
   of conversation before then drops that answer. An open **question card** (`ask_user`)
-  resolves with an empty answer. Reloading the page while a card is open does not decline it,
+  is closed, and its call is answered as not finished too. Reloading the page while a card is open does not decline it,
   because nobody answered: the call comes back not finished; see
   [MPA durability](durability.md#mpa-durability-surviving-full-page-reloads).
 - The new `onCancelled()` handler fires instead of `onError()`; `onSettled()` still follows
@@ -666,11 +666,17 @@ asked **at once**, each in its own tool card, above that call's own arguments �
 *which* call it is about. The prompt cannot: it comes from the tool, so all three read "Add this
 event to the board?". While the run waits, those cards read **`waiting for you`**
 (`data-status="deferred"`), not "running…" — nothing is running, the stream is over and the server
-is idle. A card asking a question shows its arguments in every `data-tool-display` mode, since
+is idle. One request carries every answer, so a card you approved reads **`waiting for the others`**
+(`data-held`) until the last is answered. A denied one is declined at once. A card asking a question shows its arguments in every `data-tool-display` mode, since
 hiding them would hide the answer to "which one is this".
 
-A **frontend** tool such as `ask_user` stays at "running…" while its card is open, because the
-browser really is running it. Only a deferred call was claiming something untrue.
+A **frontend** call that asks, an `ask_user` question or a confirmation, reads "waiting for you" in the
+same way, with its `data-status` at `pending` and `data-asking` beside it.
+
+**An answered card keeps the decision, not the controls.** In the buttons' place the part
+`approval-decision` says "approved by you" or "declined by you". An *Always allow* box stays if it was
+ticked and the call approved. Answered from the keyboard, the card keeps the focus, so Tab goes on to the
+next one.
 
 **What the card asks.** An AG-UI interrupt carries the question as `message`, and the default is the
 call spelled out — `Approve create_event({"title": "Design sync", …})?` — which is accurate and not
@@ -697,9 +703,10 @@ if your page renders the data it touched, listen for
 [`ag-ui-run-finished`](host-seams.md#host-seams-the-spa-story) and refetch.
 
 Like the question card, the approval card is customizable at three levels: **text** (`strings`:
-`approveAction` / `approvalPrompt` / `approve` / `deny` / `toolDeferred`), **CSS** (`::part()`:
+`approveAction` / `approvalPrompt` / `approve` / `deny` / `toolDeferred` / `toolHeld` /
+`decisionApproved` / `decisionDeclined`), **CSS** (`::part()`:
 `approval`, `approval-body`, `approval-actions`, `approval-button`, `approval-approve`,
-`approval-deny`, and `tool-card-approval` for the region inside the card), and **full replacement**
+`approval-deny`, `approval-decision`, and `tool-card-approval` for the region inside the card), and **full replacement**
 via `chat.approvalRenderer` — given the request (`message` + `toolName`) and a Stop `AbortSignal`,
 render your own UI and resolve `true`/`false`. A renderer is called **once per interrupt,
 concurrently**, so a host that can only ask one thing at a time should queue inside it:
@@ -730,8 +737,8 @@ chat.askUser = true; // opt in; off by default so the tool catalog is unchanged 
 
 `ask_user(question, options?, allow_custom?)` renders `options` as radio buttons, adds a free-text
 field when `allow_custom` is set (or when no options are given), and feeds the chosen or typed
-answer back through the normal frontend-tool path — no new protocol. A **Stop** dismisses an open
-question with an empty answer.
+answer back through the normal frontend-tool path — no new protocol. A **Stop** closes an open
+question, and its call is not finished: no answer is sent for it.
 
 The question card is **fully customizable** at three levels:
 
@@ -759,7 +766,7 @@ chat.askUserRenderer = (request, { signal }) =>
 `console.warn` naming the tool call. As with `approvalRenderer`, the renderer decides how the
 question looks, not whether it is asked, so the run carries on as if no renderer were set. The one
 exception is a rejection after the signal fired, which is how a renderer is expected to honour Stop:
-that wait resolves with an empty answer, as the built-in card does on the same signal, with no card
+that call is not finished, as with the built-in card on the same signal, with no card
 and no warning.
 
 ## DOM-driver and animation primitives

@@ -156,6 +156,47 @@ describe("ToolStepGroup", () => {
     });
   });
 
+  describe("a step approved while other approvals are open", () => {
+    const held = (): HTMLElement => {
+      const card = step("pending");
+      card.setAttribute("data-held", "");
+      return card;
+    };
+
+    it("is not counted as waiting for the person, beside one that is", () => {
+      const group = new ToolStepGroup(DEFAULT_UI_STRINGS, () => "full");
+      group.add(held(), "Create event");
+      group.add(step("deferred"), "Create event");
+      group.add(step("deferred"), "Create event");
+
+      expect(group.element.getAttribute("data-state")).toBe("waiting");
+      expect(text(group, ".tool-group-meta")).toBe("2 waiting for you");
+    });
+
+    it("waits for the others where they are in another group, then runs", async () => {
+      const group = new ToolStepGroup(DEFAULT_UI_STRINGS, () => "full");
+      const card = held();
+      group.add(step("done"), "Look up");
+      group.add(card, "Create event");
+
+      expect(group.element.getAttribute("data-state")).toBe("waiting");
+      expect(text(group, ".tool-group-label")).toBe("2 steps");
+      expect(text(group, ".tool-group-meta")).toBe("waiting for the others");
+
+      card.removeAttribute("data-held");
+      await observed();
+      expect(group.element.getAttribute("data-state")).toBe("running");
+      expect(text(group, ".tool-group-meta")).toBe("Create event");
+    });
+
+    it("leaves a group running while another of its steps works", () => {
+      const group = new ToolStepGroup(DEFAULT_UI_STRINGS, () => "full");
+      group.add(held(), "Create event");
+      group.add(step("pending"), "Look up");
+      expect(group.element.getAttribute("data-state")).toBe("running");
+    });
+  });
+
   describe("redrawing from a sub-agent panel", () => {
     /** A running step holding a panel in the phase it is given, as a delegation draws one. */
     function delegating(

@@ -217,3 +217,18 @@ describe("requestQuestion (inline card)", () => {
     expect(node.querySelector(".question")?.getAttribute("data-resolved")).toBe("cancelled");
   });
 });
+
+describe("the radio group of a question", () => {
+  it("is its own, beside one with as many choices and as long a question", () => {
+    const node = host();
+    void requestQuestion(node, { question: "Which day?", options: ["Mon", "Tue"] });
+    void requestQuestion(node, { question: "What size?", options: ["S", "M"], allowCustom: true });
+    void requestQuestion(node, { question: "Which one?", options: ["A", "B"] });
+
+    const names = [...node.querySelectorAll(".question")].map(
+      (card) => new Set(radios(card).map(({ name }) => name)),
+    );
+    expect(names.map(({ size }) => size)).toEqual([1, 1, 1]);
+    expect(new Set(names.flatMap((name) => [...name])).size).toBe(3);
+  });
+});

@@ -28,8 +28,9 @@ visible. Style them via the `tool-card-args` / `tool-card-result` parts, their h
 
 **A card names its status as a part.** `::part()` takes no attribute selector, so a rule on
 `tool-card-status` reaches every outcome alike. The card and its status pill each carry a modifier
-beside the base part, one of `pending`, `deferred`, `done`, `error`, `declined` or `interrupted`,
-and it is replaced whenever the status changes:
+beside the base part, one of `pending`, `deferred`, `held`, `done`, `error`, `declined` or `interrupted`,
+and it is replaced whenever the status changes. `deferred` is any call that waits for you, an open question
+or confirmation included; `held` is an approved one that waits for the run's other approvals:
 
 ```css
 ag-ui-chat::part(tool-card-error)        { border-color: crimson; }
@@ -70,7 +71,7 @@ Under `grouped` the row reads, by state:
 | State (also the part `tool-group-<state>`) | Label | Mark |
 | --- | --- | --- |
 | `running` | "Working through 3 steps", and the running step's label as a note | spinner |
-| `waiting` | "3 steps", with "1 waiting for you" | accent dot |
+| `waiting` | "3 steps", with "1 waiting for you" (the ones not answered yet), or "waiting for the others" when the rest are in another group | accent dot |
 | `done` | "Worked through 3 steps" | check |
 | `error` | "Worked through 3 steps", with "1 failed" in the danger colour | error mark |
 

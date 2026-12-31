@@ -1284,6 +1284,8 @@ async function handleAgent(res, body, host) {
   const a2uiAction = input.forwardedProps?.a2uiAction?.userAction;
   if (a2uiAction !== undefined) {
     const { name, context } = a2uiAction;
+    // Long enough to see the surface's buttons wait for the run the press started.
+    await sleep(2000);
     await streamText(res, id("msg"), [`Action "${name}" arrived with `, `${JSON.stringify(context)}.`]);
     emit(res, { type: "RUN_FINISHED", threadId, runId });
     res.end();
@@ -1312,7 +1314,22 @@ async function handleAgent(res, body, host) {
     const links = /\blinks\b/i.test(prompt);
     const slow = /\bslow\b/i.test(prompt);
     const silent = /\bsilent\b/i.test(prompt);
-    const said = links
+    const busy = /\bbusy\b/i.test(prompt);
+    const asks = /\bask\b/i.test(prompt);
+    const label = /\blabel\b/i.test(prompt);
+    const undrawn = /\bundrawn\b/i.test(prompt);
+    // The round after the question the form was drawn beside.
+    if (asks && messages.at(-1)?.role === "tool") {
+      await streamText(res, id("msg"), ["That is settled, so the form takes a press again."]);
+      emit(res, { type: "RUN_FINISHED", threadId, runId });
+      res.end();
+      return;
+    }
+    const said = undrawn
+      ? "Here are three things this page cannot draw."
+      : label
+      ? "Here is a button whose action has no message of its own."
+      : links
       ? "Here is an order, as links and as buttons that call openUrl."
       : formats
       ? "Here are a number, an amount, a day and a plural, in the page's language."
@@ -1325,7 +1342,11 @@ async function handleAgent(res, body, host) {
         : "Here is a small A2UI form.";
     await streamText(res, id("msg"), [said]);
     const messageId = id("a2ui-surface");
-    const operations = links
+    const operations = undrawn
+      ? a2uiUndrawn(postedCatalogId(input.context))
+      : label
+      ? a2uiLabel(postedCatalogId(input.context))
+      : links
       ? a2uiLinks(postedCatalogId(input.context))
       : formats
       ? a2uiFormats(postedCatalogId(input.context))
@@ -1348,7 +1369,7 @@ async function handleAgent(res, body, host) {
       emitToolResult(res, call, "The form is drawn.");
       await sleep(1500);
     }
-    drew(messageId, operations, chart ? "months" : gauge || images || formats || links ? null : "release");
+    drew(messageId, operations, chart ? "months" : gauge || images || formats || links || label || undrawn ? null : "release");
     emit(res, {
       type: "ACTIVITY_SNAPSHOT",
       messageId,
@@ -1358,6 +1379,18 @@ async function handleAgent(res, body, host) {
     });
     if (slow || silent) {
       await sleep(2000);
+    }
+    if (busy) {
+      const words = "The answer goes on for eight seconds, and until it ends the button takes no press.".split(" ");
+      emit(res, { type: "TEXT_MESSAGE_START", messageId: `${messageId}-after`, role: "assistant" });
+      for (const word of words) {
+        emit(res, { type: "TEXT_MESSAGE_CONTENT", messageId: `${messageId}-after`, delta: `${word} ` });
+        await sleep(8000 / words.length);
+      }
+      emit(res, { type: "TEXT_MESSAGE_END", messageId: `${messageId}-after` });
+    }
+    if (asks) {
+      emitToolCall(res, id("call"), "click_save", {}, id("msg"));
     }
     emit(res, { type: "RUN_FINISHED", threadId, runId });
     res.end();
@@ -2341,6 +2374,30 @@ function a2uiLinks(catalogId) {
   return [{ version: "1.0", createSurface: { surfaceId, catalogId, components } }];
 }
 
+/** A surface of one button whose action has no `userMessage`: the person's bubble says its label. */
+function a2uiLabel(catalogId) {
+  const surfaceId = id("label");
+  const components = [
+    { id: "root", component: "Button", child: "approve-label", variant: "primary", action: { event: { name: "approve_release" } } },
+    { id: "approve-label", component: "Text", text: "Approve the release" },
+  ];
+  return [{ version: "1.0", createSurface: { surfaceId, catalogId, components } }];
+}
+
+/** A component of an unknown type, one inside itself, and a surface under a catalog the page has not. */
+function a2uiUndrawn(catalogId) {
+  const components = [
+    { id: "root", component: "Column", children: ["dial", "loop"] },
+    { id: "dial", component: "Dial" },
+    { id: "loop", component: "Card", child: "loop" },
+  ];
+  const elsewhere = "https://other.example/catalog.json";
+  return [
+    { version: "1.0", createSurface: { surfaceId: id("undrawn"), catalogId, components } },
+    { version: "1.0", createSurface: { surfaceId: id("elsewhere"), catalogId: elsewhere, components: [] } },
+  ];
+}
+
 /** A surface with an image of this site's and one of another server's. */
 function a2uiImages(catalogId, host) {
   const surfaceId = id("images");
@@ -3203,8 +3260,17 @@ const server = createServer((req, res) => {
       const headers = new TextDecoder("latin1").decode(body.subarray(0, 1024));
       const name = /filename="([^"]*)"/.exec(headers)?.[1] || "upload.bin";
       const mime = /Content-Type:\s*([^\r\n]+)/i.exec(headers)?.[1]?.trim() || "";
+      // Uploads that stay on the way for a while, and one that fails as a server that is down does.
+      if (name.includes("slow")) {
+        await sleep(8000);
+      }
+      if (name.includes("fails")) {
+        res.writeHead(503, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "The server is busy." }));
+        return;
+      }
       if (name.includes("refused")) {
-        res.writeHead(400, { "Content-Type": "application/json" });
+        res.writeHead(415, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ error: "This server refuses the file." }));
         return;
       }

@@ -137,6 +137,7 @@ another origin, add `credentials="include"` too; see
 | `data-greeting` | — | CSS-only: `off` turns the [greeting layout](theming.md#the-greeting-on-an-empty-page) off under `placement="page"`, where it is on by default. Any other value turns it on under `placement="embedded"`. No other placement has it. |
 | `data-empty` | — | **Written by the element, not by you.** Present while the conversation has nothing in it, which is when the greeting shows. Public as a styling hook, so the chrome around a full-page chat can react to the same state, e.g. `ag-ui-chat[data-empty] ~ .page-footer { display: none }`. |
 | `data-running` | — | **Written by the element, not by you.** Present while an interaction is in flight, the same state that shows the Stop button (see the `running` property). Public as a styling hook, as `data-empty` is, so the chrome around the chat can react to it, e.g. `ag-ui-chat[data-running] ~ .toolbar button { pointer-events: none }`. |
+| `data-asking` | — | **Written by the element, not by you.** Present while the chat waits for the person: an approval, a question or a confirmation is open (see the `asking` property; a sub-agent's open question is not counted). `data-running` is present too, so `ag-ui-chat[data-running]:not([data-asking])` is a run that is working. |
 | `data-threads-search` | — | When the conversation list shows its search box: `auto` (absent, or any other value) from eight conversations, `always` over any list, `never` not at all. Live. See [The conversation list](theming.md#the-conversation-list). |
 | `data-thread-status` | — | Watch the conversation list for run status and unread: `poll` asks again every five seconds (or as often as `data-poll-interval` says) with the last ETag, `stream` follows the server's event stream (and polls when the server answers with JSON). Each list is handed on in `ag-ui-threads-change`. Needs a store with `watchThreads`, as `data-threads-url` gives. Live. See [Thread status](threads.md#thread-status). |
 | `data-small-viewport` | — | `off` keeps the desktop layout at every width, opting out of the [small-viewport override](theming.md#small-viewports); `sheet` draws the phone panel as a [bottom sheet](theming.md#bottom-sheet) instead of full screen. Styling, and read by script for the width `dockWidth` reports on a phone. Live. Everything that override sets is a token you can re-state. |
@@ -222,7 +223,7 @@ element after the fact.
 `autoInjectPageMap`, `getPlace`, `conversationStore`, `uploadHandler`, `transcribeHandler`, `navigationResult`,
 `skillContext`, `toolSummaries`, `formatToolPayload`, `formatRunError`, `renderMessageFooter`, `disposeMessageFooter`, `messageActions`,
 `formatRelativeTime`, `formatAgentName`, `strings`, `draft`, `starters`, `maxLength`,
-`resolvePageTarget`, `sharedState`, `anchor` (an element, which wins over the attribute's selector), `extraStyles` ([unstable](theming.md#d-extrastyles-the-last-mile)), plus the read-only `unread`, `unhandledActivityTypes`, `threadId`, `threadTitle`, `tabs`, `running`, `barHeight`, `dockWidth`, `uiStrings`, `colorScheme` and `locale`, and
+`resolvePageTarget`, `sharedState`, `anchor` (an element, which wins over the attribute's selector), `extraStyles` ([unstable](theming.md#d-extrastyles-the-last-mile)), plus the read-only `unread`, `unhandledActivityTypes`, `threadId`, `threadTitle`, `tabs`, `running`, `asking`, `barHeight`, `dockWidth`, `uiStrings`, `colorScheme` and `locale`, and
 the attribute mirrors `endpoint` / `userKey` / `userName` / `toolDisplay` / `toolGroupDisplay` / `collapsed` /
 `maximized` / `credentials` / `detachRuns` / `retryUnauthorized` / `retryUnauthorizedRun`.
 
@@ -250,7 +251,7 @@ arguments can fill comes before all of them.
 `sharedState` is AG-UI shared state, documented under
 [the run loop](concepts.md#the-run-loop-and-the-ag-ui-client); `unread` and `unhandledActivityTypes` are
 read-only counters, covered under [the unread badge](header-and-panel.md#the-unread-badge) and
-[finding out what arrived](server-pushed-ui.md#finding-out-what-arrived); `threadId`, `running`, `draft`, `stop()`, `renameThread()` and `scrollToLatest()` are covered under
+[finding out what arrived](server-pushed-ui.md#finding-out-what-arrived); `threadId`, `running`, `asking`, `draft`, `stop()`, `renameThread()` and `scrollToLatest()` are covered under
 [driving the conversation from your own chrome](header-and-panel.md#driving-the-conversation-from-your-own-chrome).
 
 Code blocks in an agent's answer carry a **copy button**, revealed on hover or
