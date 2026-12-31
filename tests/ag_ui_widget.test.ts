@@ -3976,3 +3976,78 @@ describe("defineWidget", () => {
     expect(() => defineWidget()).toThrow("<ag-ui-widget> is already defined by another class");
   });
 });
+
+describe("the notices of a widget's surface", () => {
+  /** A surface holding an unknown component and one inside itself, and one of an unknown catalog. */
+  function undrawable(): Recorded {
+    const body = structuredClone(recorded.detail.body);
+    const catalogId = body.catalogId;
+    const components = [
+      { id: "root", component: "Column", children: ["gauge", "loop"] },
+      { id: "gauge", component: "Gauge" },
+      { id: "loop", component: "Card", child: "loop" },
+    ];
+    const operations = [
+      { version: "1.0", createSurface: { surfaceId: "drawn", catalogId, components } },
+      { version: "1.0", createSurface: { surfaceId: "other", catalogId: "other", components } },
+    ];
+    return { ...recorded.detail, body: { ...body, operations } as typeof body };
+  }
+
+  const PORTUGUESE = {
+    noticeCatalog: "O catálogo {catalog} não pode ser desenhado aqui.",
+    noticeComponent: "{component} não pode ser desenhado aqui.",
+    noticeCycle: "{component} ({id}) contém-se a si mesmo.",
+  };
+  const ENGLISH_DRAWN = [
+    "This surface uses a Gauge component, which cannot be drawn here.",
+    "Card loop contains itself.",
+    "This surface uses the catalog other, which cannot be drawn here.",
+  ];
+  const PORTUGUESE_DRAWN = [
+    "Gauge não pode ser desenhado aqui.",
+    "Card (loop) contém-se a si mesmo.",
+    "O catálogo other não pode ser desenhado aqui.",
+  ];
+
+  const notices = (element: AgUiWidget) =>
+    [...find(element, "surface").querySelectorAll('[part~="a2ui-notice"]')].map(
+      (notice) => notice.textContent,
+    );
+
+  beforeEach(() => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    serve({ "GET 1/": [undrawable()] });
+  });
+
+  it("are English without strings of the host's", async () => {
+    const element = mount("1");
+    await settle();
+    expect(notices(element)).toEqual(ENGLISH_DRAWN);
+  });
+
+  it("are each the host's own words", async () => {
+    const element = mount("1");
+    element.strings = PORTUGUESE;
+    await settle();
+    expect(notices(element)).toEqual(PORTUGUESE_DRAWN);
+  });
+
+  it("follow a change of strings while the widget is drawn", async () => {
+    const element = mount("1");
+    await settle();
+    element.strings = PORTUGUESE;
+    expect(notices(element)).toEqual(PORTUGUESE_DRAWN);
+    element.strings = {};
+    expect(notices(element)).toEqual(ENGLISH_DRAWN);
+  });
+
+  it("leave the surface as it is where other strings change", async () => {
+    const element = mount("1");
+    await settle();
+    const drawn = find(element, "surface").firstElementChild;
+    element.strings = { pin: "Fixar" };
+    expect(find(element, "pin").textContent).toBe("Fixar");
+    expect(find(element, "surface").firstElementChild).toBe(drawn);
+  });
+});

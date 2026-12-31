@@ -5,6 +5,7 @@ import type { DataModel } from "../a2ui/core/data_model.js";
 import { drawSurfaces } from "../a2ui/core/draw_surfaces.js";
 import { idCounter } from "../a2ui/core/id_counter.js";
 import { isObject } from "../a2ui/core/is_object.js";
+import { DEFAULT_NOTICES } from "../a2ui/core/notice_strings.js";
 import type { OperationsOptions } from "../a2ui/core/operations_options.js";
 import type { SurfaceSet } from "../a2ui/core/surface_set.js";
 import type { UserAction } from "../a2ui/core/user_action.js";
@@ -122,6 +123,9 @@ const FAILURES: ReadonlySet<string | undefined> = new Set<keyof WidgetStrings>([
   "actionUnanswered",
   "consentInexact",
 ]);
+
+/** The texts a surface writes into itself, which the frame and the line under it do not redraw. */
+const SURFACE_NOTICES = ["noticeCatalog", "noticeComponent", "noticeCycle"] as const;
 
 /** The line under the surface, kept as its key so a change of `strings` redraws it. */
 interface Message {
@@ -249,6 +253,8 @@ export class AgUiWidget extends HTMLElement {
   /** What the console was told of the browser's tools, so a refresh does not repeat it. */
   readonly #told = new Set<string>();
   #strings: WidgetStrings = DEFAULT_WIDGET_STRINGS;
+  /** Each surface keeps this object for as long as it lives, so new `strings` are written into it. */
+  readonly #notices = { ...DEFAULT_NOTICES };
   #catalog: A2uiHostCatalog | null = null;
   #renderers: OperationsOptions["catalogs"] = this.#renderersOf(null);
   #connected = false;
@@ -381,7 +387,14 @@ export class AgUiWidget extends HTMLElement {
   }
 
   set strings(input: WidgetStringsInput) {
+    const before = this.#strings;
     this.#strings = { ...DEFAULT_WIDGET_STRINGS, ...input };
+    Object.assign(this.#notices, this.#strings);
+    const shown = this.#shown;
+    // A surface is drawn again only for its own words: that loses what a component holds, as a tab.
+    if (shown !== null && SURFACE_NOTICES.some((key) => before[key] !== this.#strings[key])) {
+      this.#draw(() => this.#drawSurfaces(shown.surfaces));
+    }
     this.#drawFrame();
     this.#drawMessages();
   }
@@ -661,6 +674,7 @@ export class AgUiWidget extends HTMLElement {
       locale: () => nearestLocale(this),
       live: detail.live,
       gate,
+      strings: this.#notices,
       nextId: this.#nextId,
       onAction: (action) => {
         if (this.#shown === shown) {
@@ -1054,7 +1068,7 @@ export class AgUiWidget extends HTMLElement {
   }
 
   #drawSurfaces(surfaces: SurfaceSet): void {
-    this.#surface.replaceChildren(...drawSurfaces(surfaces));
+    this.#surface.replaceChildren(...drawSurfaces(surfaces, this.#notices));
   }
 
   /**
