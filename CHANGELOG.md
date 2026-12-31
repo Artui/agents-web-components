@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.84.0] — 2026-12-31
+
 ### Added
 
 - **Saving a widget shows that it is working.** *Checking what can be saved...* and *Saving. This can take up to a
@@ -4718,7 +4720,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.83.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.84.0...HEAD
+[0.84.0]: https://github.com/Artui/agents-web-components/compare/v0.83.0...v0.84.0
 [0.83.0]: https://github.com/Artui/agents-web-components/compare/v0.82.0...v0.83.0
 [0.82.0]: https://github.com/Artui/agents-web-components/compare/v0.81.0...v0.82.0
 [0.81.0]: https://github.com/Artui/agents-web-components/compare/v0.80.0...v0.81.0
