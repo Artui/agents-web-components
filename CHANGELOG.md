@@ -117,7 +117,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the *Stopped* note went, the answer was drawn again with more in it, and the message sat in the queue. The message now
   stays where it was sent, under the note, and is sent again until the server takes it. Stop ends that wait. If the
   server has not let go after 30 seconds, the chat joins the run as before. Leaving the thread meanwhile puts the text
-  back in the composer when the thread is read from `data-threads-url`, whose server never got it.
+  back in the composer when the thread is read from `data-threads-url`, whose server never got it. Its attached files do
+  not come back, and a full page load during the wait loses the message there, as it loses a queued one.
 
   Host opt-in: none for the element. A page that drives `AgUiClient` itself passes `stopping`, which says whether it
   asked the server to stop a run, and can read the message that waits from `client.waiting`; without `stopping` nothing
