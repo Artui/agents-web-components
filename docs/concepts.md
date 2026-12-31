@@ -14,9 +14,9 @@ an AG-UI `AbstractAgent`. On the first send the element builds a client (via the
 4. This repeats until the agent stops calling frontend tools, bounded by `MAX_TOOL_ROUNDS`
    (10) — raise it with `data-max-tool-rounds`, or `AgUiClientConfig.maxToolRounds` when you
    drive the client yourself. The default suits a chat whose tools answer questions; a
-   page-driving deployment reaches it legitimately, one round per field filled, and the symptom
-   is not an error but an answer that stops mid-task. A value below 1 is ignored rather than
-   honoured — it would be a send that never runs the agent at all.
+   page-driving deployment reaches it legitimately, one round per field filled, and the run then
+   [stops at the limit](#a-run-that-meets-the-round-limit) mid-task. A value below 1 is ignored
+   rather than honoured — it would be a send that never runs the agent at all.
 
 Tool calls the client doesn't own (server-side tools the server already executed) are left alone —
 the loop doesn't re-run them, but their streamed `TOOL_CALL_RESULT` is rendered into the tool-call
@@ -94,6 +94,11 @@ AG-UI has no server-side cancel route: cancelling **aborts the streaming request
 - Partial assistant text already streamed **stays in the transcript** and is persisted via
   `onPersist`, so a reload shows the truncated exchange. A muted **"⏹ Stopped"** note is appended
   (`.stopped-note`) — a deliberate stop is not an error, so no bubble.
+- A frontend tool's handler cannot be interrupted, so a run stopped while one is running ends when
+  it returns. From the press until then the composer's button is **Stopping** (its accessible name
+  and tooltip, `aria-busy` and `aria-disabled`, with the spinner in place of the glyph) and is
+  announced once, and the call's card says *Finishing its last step* (part `tool-card-stopping`), as
+  does its folded row. A run with no handler running stops at once and shows none of this.
 - The run loop stops: tool calls collected before the abort are **not executed**, and no further
   round starts. A frontend tool handler already running completes and its result is kept, but it
   doesn't trigger a re-run, and the calls after it in the same round do not start. Each call that
@@ -127,7 +132,9 @@ transcript or the Stop button of the conversation that replaced it.
 
 With [`data-detach-runs`](#runs-that-outlive-their-connection), Stop, Escape and deleting the
 thread on screen also post the thread's `cancel/`; switching, New chat, `reload()`, a `user-key`
-change and removing the element still only abort the request, and the run carries on.
+change and removing the element still only abort the request, and the run carries on. The server
+ends the run a moment later, and a message sent before it has
+[waits for that](#a-message-sent-right-after-stop).
 
 ## Runs that outlive their connection
 
@@ -200,9 +207,10 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
 - **Stop asks the server.** Stop, Escape and deleting the thread on screen post
   `<url><id>/cancel/` with the element's headers and credentials, then abort as before. The run
   acts on it at its next lease renewal, about ten seconds on; a `404` means it had already ended
-  and is not reported.
+  and is not reported. Until then the server refuses a new message with a `409` that names the run,
+  and the chat [waits](#a-message-sent-right-after-stop) rather than joining what was stopped.
 - **A start on a busy thread joins the busy run.** A send the server refuses with `409` because
-  another run holds the thread (a Stop's cancel has not landed yet, or a second tab) joins that run
+  another run holds the thread (a second tab's, say) joins that run
   instead, and the turn waits at the front of the composer's queue, ahead of any typed since,
   attachments included, sent once that run has ended (a turn that is only files is shown by their
   names); a refused `run()` action is not sent again.
@@ -211,7 +219,8 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
   page tool's result, can be refused with a `409` that names the run just finished. Joining it would
   replay it and run the tool a second time. The same request is made once more instead, a quarter
   second later. A second refusal is shown as the error, with its Retry, and nothing more is sent by
-  itself; Retry asks the question from its start, page tools included.
+  itself; Retry asks the question from its start, page tools included. A run
+  [Continue started](#a-run-that-meets-the-round-limit) has Continue there instead, which runs none again.
 - **A question the server may already have waits for the snapshot.** That is one asked again with
   Retry, or one whose first round the server took and whose next, after a page tool, was refused. It
   goes to the front of the queue once the joined run's snapshot has arrived, and only when that lacks
@@ -241,6 +250,34 @@ returning an agent that does not override `connect` gets the store-only restore.
 wraps `createHttpAgent` passes `getEventsUrl` on with the rest of the options, which is how the
 late attribute reaches the default agent; `getEventsUrl` wins over `eventsUrl`, so a factory that
 points the run log elsewhere overrides `getEventsUrl`.
+
+### A message sent right after Stop
+
+The run a Stop ended may hold its thread on the server for some seconds more. A message sent in that
+time is refused with a `409` that names it, and the chat does not join that run again: the message
+stays in the transcript as sent, the *Stopped* note stays above it, and the same request is made
+again until the server takes it. The answer then streams as usual. A Retry, *Continue* and a `run()`
+action refused that way wait too.
+
+- **The wait has a limit.** The first ask comes after a quarter of a second, the pauses double up to two
+  seconds, and it ends after 30 seconds, when even a run whose worker died has lost its lease. The chat
+  then does what it does for any busy thread: it joins the run and queues the message.
+- **The chat is running meanwhile**, with its dots and a Stop button, so a second message waits in the
+  queue. Stop and Escape end the wait at once and send nothing more: the message stays in the thread
+  unanswered, as after a Stop before an answer's first word, and goes with the next one until you
+  leave the thread, when it is read from the server.
+- **A refusal that names another run**, at once or during the wait, joins that run as above. Any other
+  failure is the error it always was, with its Retry.
+- **Leaving keeps the words.** After a thread switch, New chat, `reload()` or a move in the page, a
+  message still waiting is in the thread when a store in the browser, or your own, holds it. A thread
+  read from `data-threads-url` has no copy, since the server never took the message, so its text goes
+  back into the composer, ahead of a draft there. Its files do not. A page load drops it there, as it
+  drops the queue and a draft.
+
+A host that drives `AgUiClient` itself opts in with `stopping`, a function of a run's id that says
+whether the host asked the server to stop it. Without it a `409` is treated as before, since `cancel()`
+alone stops nothing on the server. `client.waiting` is the turn that waits, or `null`: read it before
+you drop the client.
 
 ## How often a chat checks, and asking for a check
 
@@ -294,6 +331,83 @@ what it found is drawn:
 Under `data-thread-status` it asks about the open thread only. The list is not read again, and
 `ag-ui-threads-change` does not fire for it.
 
+## A run that meets the round limit
+
+When the page's tools have run in the last round one send may take, the chat stops there and says
+so: *The agent stopped at its limit of 10 steps*, with a **Continue** button. The number is this
+chat's own limit, `data-max-tool-rounds`, and a round can hold more than one call. The notice has
+the part `run-notice-round-limit`, its button `run-notice-continue`, and the strings are
+`roundLimitReached` and `continueRun`. A screen reader hears the notice's words, not that the
+assistant answered.
+
+**Continue** starts the next run from the results already there. They are in the conversation and
+its store, so no call runs again and no message is added. That run may take as many rounds again.
+The notice goes when any run starts: from Continue, a message, or a checkpoint.
+
+While **Continue** is offered, no answer has Retry: it would send the message alone, so every page
+tool would run a second time. The next answer has it again.
+
+If that run fails, **Continue** is offered again, under the failure. The button has the
+part `run-error-continue`, and it stands there however the run failed: refused by the server, broken
+off part-way, silent for `data-stall-seconds`, or not started at all because your `getContext`
+threw. Pressing it takes the failure and any half-written answer away and goes on from every result
+there is by then, those of the failed run included. A call the failure kept from running is told to
+the agent as not finished. The next run to start takes the button away. A Stop is not a failure, and
+offers nothing.
+
+- `ag-ui-run-finished` fires at the limit with `outcome: "round-limit"`, and again for the run
+  Continue starts.
+- After a reload, or a switch of thread and back, the notice or the failure is there again with its
+  **Continue**, in the same browser tab: see
+  [Continue after a reload](#continue-after-a-reload).
+- An answer to an approval is sent even if the limit is reached, so an approved call is not lost.
+  A host that answers approvals in code, without a person, is therefore not held by the limit, whether
+  it does so with an [`approvalRenderer`](#server-side-tool-approval-interrupts) on the element
+  (`async () => true`, for one) or with `resolveInterrupts` on `AgUiClient`: its run goes on for as
+  long as each round ends in an answered approval. Count the answers there.
+- A run joined again under `data-detach-runs` and a run continued from a checkpoint count their
+  own rounds and end the same way. A sub-agent runs on the server, inside a round, and has no limit
+  here.
+
+### Continue after a reload
+
+While **Continue** is offered, the chat keeps a small record of it in `sessionStorage`, beside the
+conversation: how the run ended (the limit, or the failure's message, code and status), which turn it
+was, and the results of its last round. A server's store (`data-threads-url`) needs those results. The
+run ended before the request that would have sent them, so the server has the calls alone. After a
+reload the cards say done, and the next request, from **Continue** or from a message, carries the real
+results. No page tool runs again. What the tools did to the page itself, such as a form they filled,
+is there after a reload only if your page keeps it.
+
+The record is dropped when a run starts at the server, on Stop, and when the thread is deleted. A
+request that fails before its run starts keeps it, and so does a page loaded again before the server
+answered. A change of
+[`user-key`](durability.md#who-the-stored-conversation-belongs-to-user-key) and
+`SessionStorageStore.purge` remove it with the conversation. It is used only if the history still ends
+at that turn. If another tab or device has moved the conversation on, or this browser's history holds a
+message the server refused, it is removed and nothing is offered.
+
+It is not offered:
+
+- in another tab or on another device, though a duplicated tab gets a copy of this tab's storage and
+  offers it too, and not with `data-threads-cache="false"` (`cacheMessages: false`), where nothing of
+  the conversation is kept in the browser. With a server's store the last round's calls come back
+  there as not finished, and the agent may make them again;
+- while the thread's run is still going or waits on an approval, or while the server cannot say so;
+- over a store of your own without the optional `loadContinue(threadId)` and
+  `saveContinue(threadId, record)`. To have it, keep the `ContinueRecord` you are given for the thread,
+  forget it when `record` is `null` and in `clear(threadId)`, and return it from `loadContinue`. It holds
+  tool results, so keep it only where you may keep the messages. A store that extends
+  `SessionStorageStore` or `MemoryStore` inherits `saveContinue`, so it keeps the last round's tool
+  results in the browser with nothing added. If yours changes what `saveMessages` keeps, to redact or
+  encrypt it, override `saveContinue` too; an empty method turns it off. A store that wraps one of
+  the two has it where it passes the calls on.
+
+A host that drives `AgUiClient` itself is told through the optional `onRoundLimit(limit)` handler,
+before `onSettled()`, and goes on with `resume()`. When that run fails, it calls
+`truncateToLastResult()` first, which drops the half-written answer and keeps every result. Interrupts it answers by itself, with nobody
+asked, are not bounded by the limit.
+
 ## A run the server stops
 
 A `RUN_FINISHED` whose outcome is `cancelled` is a run the server stopped, and it ends exactly as
@@ -313,9 +427,28 @@ does. The adapter sends it only to a client that declares AG-UI 1.0 on
 client gets a bare `RUN_FINISHED` and reads a finish. When you press Stop the server sees the
 request close and sends nothing, so the two never meet.
 
+## While a run goes on
+
+As long as a run is going, something at the foot of the answer moves: text that streams, the
+reasoning, a tool call's card, or else the three dots (part `pending`). So the dots show before the
+first token, while a tool call's arguments stream, after a skill is loaded, and between a tool's
+result and what follows. They stay last, below a card, a notice or an activity drawn while they
+show, and an answer with nothing moving at its foot is finished, and has its
+[action row](messages.md#message-actions-copy-retry-feedback). While the chat waits for you, on a confirmation, an
+approval or a question, there are none.
+
+A run that sends no event for 30 seconds adds *Still working* beside the dots (`stillWorking`, part
+`pending-quiet`) until the next event. Under a tool call's card, or reasoning, that is still moving
+by then, the dots come with the line, since a call that hangs spins as one that works; a page tool
+that runs that long gets them too. A card that says *Finishing its last step* after Stop gets
+neither. The line says only that the chat still waits: to give up on a
+connection that has gone silent, set `data-stall-seconds`. A host's own loader in the `pending`
+slot replaces the dots and the line.
+
 ## When a run fails, and what it cost
 
-A run that ends in `RUN_ERROR` draws a failed bubble with Retry. Its words come from the event's
+A run that ends in `RUN_ERROR` draws a failed bubble with Retry, or with Continue when
+[Continue started it](#a-run-that-meets-the-round-limit). Its words come from the event's
 `code` (the server's, or `abort`, which `@ag-ui/client` sets when something other than Stop cuts
 the connection), each a key of the strings table:
 
@@ -342,7 +475,8 @@ with no offer.
 With `show-usage` set, a finished turn ends with a muted line such as `1,234 in · 567 out
 tokens` (part `usage-line`), the sums of `inputTokens` and `outputTokens` over every usage entry
 of every round in the turn. A side no entry carried is left out (`usageInput`, `usageOutput`);
-a turn with no usage, a failed turn and a stopped one (by you or by the server) draw nothing. The line is not stored, so a conversation restored from history has none. The digits
+a turn with no usage, a failed turn and a stopped one (by you or by the server) draw nothing, and one that
+meets the round limit draws its own. The line is not stored, so a conversation restored from history has none. The digits
 are grouped with commas whatever the locale; the three templates take `{input}` and
 `{output}`.
 
@@ -574,6 +708,9 @@ concurrently**, so a host that can only ask one thing at a time should queue ins
 chat.approvalRenderer = (request, { signal }) =>
   myConfirmDialog(request.message ?? `Run ${request.toolName}?`, { signal });
 ```
+
+A renderer that answers without asking a person is not held by the round limit: see
+[A run that meets the round limit](#a-run-that-meets-the-round-limit).
 
 **A renderer that throws or rejects falls back to the built-in card** for that interrupt, with a
 `console.warn` naming it. The renderer decides how the question looks, not whether it is asked, so

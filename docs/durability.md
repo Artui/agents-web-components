@@ -86,8 +86,8 @@ data, so treat that as the default and turn it off:
 The value is any string that identifies the principal — a user id, an account id, a hash of one.
 It joins the storage namespace, so two principals in the same tab cannot reach each other's
 conversation, and **changing it purges everything the previous principal stored**: transcript,
-history drawer index and navigation checkpoints, for this element's namespace only. The tools they
-waived with *Always allow* are forgotten with it, so the next principal is asked again, and so is
+history drawer index, navigation checkpoints and the results a **Continue** goes on from, for this
+element's namespace only. The tools they waived with *Always allow* are forgotten with it, so the next principal is asked again, and so is
 [`sharedState`](host-seams.md#host-seams-the-spa-story): whatever the agent last wrote into it for them is cleared rather than
 sent on the next principal's first run, so a host that seeds shared state assigns it again for the
 principal who arrived.
@@ -144,7 +144,9 @@ the client:
 ```
 
 The client-only concerns (the active thread id, the navigation checkpoint) keep their local store
-either way, so reloads and navigating tools still work. What is lost is the offline fallback: when
+either way, so reloads and navigating tools still work. A
+[Continue](concepts.md#continue-after-a-reload) offered at the round limit is not there after a
+reload, since it would need tool results kept here. What is also lost is the offline fallback: when
 the thread endpoint is unreachable the transcript comes back empty rather than stale, and the
 drawer's offline list loses its previews — a preview being an excerpt of a message, which is the
 thing being kept off the client. Constructing the store yourself takes the same option:

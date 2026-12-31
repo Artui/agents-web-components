@@ -27,7 +27,8 @@ agent at a time.
 
 - **The directory.** `data-agents-url` answers `{ agents: [...] }`, each entry an `id`, `name`,
   `description`, `endpoint` and one URL per route its mount serves (`null` for one it does not),
-  and, from a server that declares them, its `capabilities`. It is read on connect and by `refresh()`, with the last ETag, and listed in **`agents`**
+  and, from a server that declares them, its `capabilities`. It is read on connect and by
+  **`refresh()`**, which reads the inbox again too, with the last ETag, and listed in **`agents`**
   *(read-only)* and **`ag-ui-agents-change`** (`AGENTS_CHANGE_EVENT`, detail `{ agents }`).
 - **Its chat** is the first `<ag-ui-chat>` inside it, or the element set as **`chat`**.
 - **Switching agents is a remount.** The chat is mounted on the entry **`agent`** names (the
@@ -68,8 +69,24 @@ agent at a time.
   when `data-inbox-transport` is `stream`, by the server's event stream (polled when the server
   answers with JSON). Each change is in **`inbox`** *(read-only)* and
   **`ag-ui-inbox-change`** (`INBOX_CHANGE_EVENT`, detail `{ threads }`), each row a `ThreadMeta`
-  with `agentId`. **`openThread(agentId, threadId)`** mounts the chat on that agent and opens the
+  with `agentId`. The event also fires, with the same rows, when an inbox that could not be read can
+  be again. Another `data-inbox-url` is another inbox: the rows of the last one go at once.
+  **`openThread(agentId, threadId)`** mounts the chat on that agent and opens the
   thread; for an agent the directory does not list (yet), it opens nothing.
+- **When something cannot be read.** **`ag-ui-agents-error`** (`AGENTS_ERROR_EVENT`, bubbling and
+  composed, detail `{ during, status }`) says that the directory (`during: "directory"`) or the
+  inbox (`"inbox"`) could not be. `status` is the HTTP status, a `200` whose body is not JSON
+  included, or `0` when no answer came. The directory is read only when asked, so it fires for each
+  read that fails: call `refresh()` to try again. The inbox goes on being asked for, so there it
+  fires once for an outage and again when the status changes. **`inboxState`** *(read-only)* is
+  `off` with no `data-inbox-url`, `loading` until the inbox is first read, `read`, or `failed` while
+  the last read did, `inbox` keeping the rows it had. A stream (`data-inbox-transport="stream"`) that
+  is refused, cannot be reached, sends what cannot be read or is cut before its first list counts as
+  a read that failed, and is tried again every five seconds. After a
+  failure it asks for the whole list, so the first frame brings the state back to `read`. A
+  `refresh()` that cannot read the inbox while its stream is open reopens the stream at once for the
+  same reason. A stream the server ends, or a proxy cuts after a list came, is reopened after five
+  seconds, and is a failure only if it cannot be.
 - **A child session on another agent opens through the provider.** The provider listens to its
   chat's cancelable [`ag-ui-open-thread`](tool-calls.md#child-sessions). When `detail.agentId` names a listed
   entry other than the one mounted, it calls `preventDefault()` and `openThread(agentId,
@@ -249,7 +266,9 @@ page, or only the pieces you need, each imported from its own entry.
   sits beneath it, so the inbox list and the threads stay reachable; the demo does the same.
   Switching the agent remounts the chat, as [described above](#several-agents-under-one-provider).
 - **Try it.** `make demo`, then `/agents/` for the whole page and `/agents/alone.html?piece=inbox`
-  (or `threads`, `chat`) for one piece imported alone, both against the mock server.
+  (or `threads`, `chat`) for one piece imported alone, both against the mock server. `/agents/?inbox=slow` and
+  `/agents/?inbox=failing` start with an inbox that is slow or answers 500, and *The inbox answers*
+  under *Demo tools* changes that.
 
 ## What needs the user, across agents
 
@@ -282,8 +301,17 @@ polling or by SSE as `data-inbox-transport` says, and redraws on each `ag-ui-inb
 - **What it counts.** One row per conversation whose `status` is `waiting` with at least one
   interrupt. The badge's number is the number of rows, not of interrupts; a row parked on several
   calls says how many more after its first, or words each when it is answered in place. **`items`** *(read-only)* is the rows, in the
-  provider's order (newest first). The host carries `data-count`, and `data-empty` when nothing
-  waits.
+  provider's order (newest first). The host carries `data-count`, and `data-empty` when the inbox
+  was read and nothing waits.
+- **Not read yet, and not readable.** Until the provider first reads its inbox the list says
+  `loading`, and when it could not be read `failed`, with a **Try again** button that calls the
+  provider's `refresh()`; `loading` stands there while it is out. Rows already on screen stay, under
+  `stale`: they may be out of date. Neither state sets `data-empty`, so
+  `ag-ui-inbox[data-count="0"]:not([data-empty])` matches them. The closed badge has the same words as
+  its accessible name, and shows `!` in place of the count when the read failed with no rows. An inbox
+  bound to no provider, or to one with no `data-inbox-url`, has nothing that reads it and says none of
+  these, `empty` included. A `provider` object of your own is taken as read unless it has an `inboxState`, and
+  offers Try again only if it has a `refresh()`.
 - **Binding.** `agents` names the provider's `id`, looked up in the inbox's own root, so a badge
   in a navbar outside the provider still reads it; a provider added later is picked up when it
   first lists its inbox or directory. Without `agents`, the nearest `<ag-ui-agents>` around it.
@@ -324,7 +352,8 @@ polling or by SSE as `data-inbox-transport` says, and redraws on each `ag-ui-inb
   give it no controls of its own, and a time in it is yours to keep current.
 - **Slots.** A child with **`slot="icon"`** replaces the badge's tray (an `<svg>` or `<img>` there
   is drawn at the tray's 20px; the tray is the fallback, so your navbar's own icon set can supply
-  the mark). **`slot="empty"`** replaces the empty text, which stays its fallback. A child in
+  the mark). **`slot="empty"`**, **`slot="loading"`** and **`slot="failed"`** each replace that text, which stays
+  the slot's fallback; Try again stays under a `failed` of yours. A child in
   **`slot="footer"`** sits under the list, in the badge's popover and in the list variant: a "See
   all" link to your own page, say. It gets a rule above it and the rows' inset, and a link takes
   the popover's text colour with no underline until hovered, all of which your own styles override, and keyboard focus can reach it without closing the popover. Nothing is in
@@ -352,17 +381,18 @@ polling or by SSE as `data-inbox-transport` says, and redraws on each `ag-ui-inb
   `answered`, `elsewhere` (a `409` or `404`: another answer, or the run's end, got there first)
   or `failed`, which draws `answerFailed` under the row and lets it be sent again. A destructive
   approval, a question, a client tool, a row whose agent is not listed, and every row on an older
-  server are answered in their conversation only. The row leaves when the provider's inbox next
-  lists it as answered. Keyboard focus stays on the control it was on (or the row's button, once
+  server are answered in their conversation only. From the press the row says what was decided,
+  `approved` or `denied` (part `decision`), or `answeredElsewhere` once the outcome is `elsewhere`,
+  until the provider's inbox next lists it as answered and it leaves. Keyboard focus stays on the control it was on (or the row's button, once
   Approve is busy) as the list redraws.
 - **`strings`** translates every piece of text (`label`, `badge` with `{count}`, `empty`,
-  `untitled`, `approval`, `question`, `external`, `destructive`, `more` with `{count}`,
-  `approve`, `deny`, `answerFailed`, and the times' `justNow`, `minutesAgo`, `hoursAgo`,
+  `loading`, `failed`, `stale`, `retry`, `untitled`, `approval`, `question`, `external`, `destructive`, `more` with `{count}`,
+  `approve`, `deny`, `approved`, `denied`, `answeredElsewhere`, `answerFailed`, and the times' `justNow`, `minutesAgo`, `hoursAgo`,
   `daysAgo`, `weeksAgo` with `{n}`), merged over the English.
 - **Styling.** Parts `badge`, `icon` (the built-in tray only), `count`, `panel`, `heading`,
   `list`, `row`, `row-button`, `mark`, `agent`, `row-time`, `summary`, `destructive`, `wording`, `actions`,
-  `approve-button`, `deny-button`, `answer-error`, `empty`, `footer`; slots `icon`, `empty`,
-  `footer`. The chat's colour tokens apply, plus
+  `approve-button`, `deny-button`, `decision`, `answer-error`, `empty`, `loading`, `failed`, `stale`,
+  `retry-button`, `footer`; slots `icon`, `empty`, `loading`, `failed`, `footer`. The chat's colour tokens apply, plus
   `--ag-ui-waiting` (the count and the marks), `--ag-ui-danger` (a destructive approval) and the
   [control sizes](theming.md#control-sizes) (*Approve* and *Deny* are `--ag-ui-control-size-lg`, as on
   a card in the chat), in the page's own `color-scheme`, since it sits in your chrome. The badge's

@@ -1,6 +1,7 @@
 import type { Interrupt, Message } from "@ag-ui/core";
 import {
   type ClientConversationStore,
+  type ContinueRecord,
   type NavigationCheckpoint,
   SessionStorageStore,
   type ThreadMeta,
@@ -208,6 +209,19 @@ export class RemoteConversationStore implements ClientConversationStore {
 
   saveCheckpoint(threadId: string, checkpoint: NavigationCheckpoint | null): void {
     this.#local.saveCheckpoint(threadId, checkpoint);
+  }
+
+  /** With `cacheMessages` off nothing is kept, and what was kept before it was is let go of. */
+  loadContinue(threadId: string): ContinueRecord | null {
+    if (this.#cacheMessages) {
+      return this.#local.loadContinue?.(threadId) ?? null;
+    }
+    this.saveContinue(threadId, null);
+    return null;
+  }
+
+  saveContinue(threadId: string, record: ContinueRecord | null): void {
+    this.#local.saveContinue?.(threadId, this.#cacheMessages ? record : null);
   }
 
   renameThread(threadId: string, title: string): void {

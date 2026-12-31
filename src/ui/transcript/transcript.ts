@@ -27,6 +27,7 @@ import type { UiStrings } from "../ui_strings.js";
 import { groupsToolSteps } from "./groups_tool_steps.js";
 import { interceptLinks } from "./intercept_links.js";
 import { messageAvatar } from "./message_avatar.js";
+import { PendingDots } from "./pending_dots.js";
 import { renderMarkdown } from "./render_markdown.js";
 import { renderOrWarn } from "./render_or_warn.js";
 import { wrapWords } from "./reveal_words.js";
@@ -115,8 +116,8 @@ export class Transcript {
   readonly #guides = new Map<string, Set<string>>();
   /** Follows the foot of the transcript, and stops when the reader scrolls away. */
   #scroller!: StickToBottom;
-  /** The `pending` slot around the indicator, while a run is being awaited. */
-  #pending: HTMLSlotElement | null = null;
+  /** The dots at the foot of the open answer, and the rule for when they show. */
+  readonly #dots: PendingDots;
   // The current assistant turn's grouping container. One `.answer`
   // wraps everything a single answer produces — streamed text, tool cards, the
   // pending indicator — so it can be boxed as one "well" by CSS. Opened on the
@@ -155,6 +156,12 @@ export class Transcript {
 
   constructor(host: TranscriptHost) {
     this.#host = host;
+    this.#dots = new PendingDots({
+      messages: host.messages,
+      group: () => this.ensureGroup(),
+      strings: host.strings,
+      grew: () => this.follow(),
+    });
     // A link in an answer or a drawn surface is offered to the host; one elsewhere (a footer, a card) is not.
     interceptLinks(host.messages, host.element, (anchor) => {
       const bubble = anchor.closest(".message--assistant");
@@ -268,7 +275,7 @@ export class Transcript {
   releaseTurn(): void {
     this.#currentGroup = null;
     this.#thoughts = null;
-    this.hidePending();
+    this.#dots.stop();
     this.#toolCards.clear();
   }
 
@@ -285,10 +292,12 @@ export class Transcript {
   }
 
   /**
-   * Say whether a prompt is open on the card of a running call. A call id of
-   * none, or one no card was held for, has no card to say it on.
+   * Say whether a prompt is open on the card of a running call, for as long as
+   * which the dots are down. A call id of none, or one no card was held for, has
+   * no card to say it on.
    */
   setAsking(callId: string | undefined, asking: boolean): void {
+    this.#dots.setAsking(callId, asking);
     this.#running.get(callId)?.setAsking(asking);
   }
 
@@ -447,46 +456,30 @@ export class Transcript {
     this.follow();
   }
 
-  /**
-   * Show a "thinking" indicator while the agent is being awaited — both the
-   * silent stretch before the first token and the gap after a tool result
-   * while the next round is requested. Idempotent.
-   *
-   * The whole indicator is the fallback of a `pending` slot, so a host's own
-   * loader replaces it. The screen-reader announcement is the announcer's and
-   * does not depend on which of the two is drawn.
-   */
-  showPending(): void {
-    if (this.#pending !== null) {
-      return;
-    }
-    const pending = document.createElement("div");
-    pending.className = "pending";
-    pending.setAttribute("part", "pending");
-    pending.setAttribute("role", "status");
-    pending.setAttribute("aria-label", this.#host.strings().thinking);
-    for (let i = 0; i < 3; i += 1) {
-      const dot = document.createElement("span");
-      dot.className = "pending-dot";
-      pending.appendChild(dot);
-    }
-    const slot = document.createElement("slot");
-    slot.name = "pending";
-    // A box of its own, so a host's loader is not stretched across the answer
-    // column the way a bare child of it would be, and one that asks for the
-    // full width still gets it.
-    slot.style.display = "flex";
-    slot.appendChild(pending);
-    this.#pending = slot;
-    this.ensureGroup().appendChild(slot);
-    this.updateEmptyState();
-    this.follow();
+  /** The run, or a further round of it, was asked for: opens the answer group, with its dots. */
+  runStarted(): void {
+    this.ensureGroup();
+    this.#dots.start();
   }
 
-  /** Remove the pending indicator if shown. */
-  hidePending(): void {
-    this.#pending?.remove();
-    this.#pending = null;
+  /** The run is over, however it ended: nothing drawn from here on brings the dots back. */
+  runEnded(): void {
+    this.#dots.stop();
+  }
+
+  /** An event of the run arrived. */
+  heard(): void {
+    this.#dots.heard();
+  }
+
+  /** The answer's text moved, or the round's stream ended. */
+  streamed(): void {
+    this.#dots.streamed();
+  }
+
+  /** The answer's text, or the reasoning, ended. */
+  settling(): void {
+    this.#dots.settling();
   }
 
   /**
@@ -718,15 +711,12 @@ export class Transcript {
   /**
    * The step group a new card joins. Consecutive cards share one, and so do
    * cards separated only by the group's own rendered output; anything else in
-   * between (text, a confirmation, a question) starts the next.
-   *
-   * The pending dots are not skipped over: a tool call takes them down before
-   * its card is drawn, so they are never what a card finds at the foot of the
-   * turn.
+   * between (text, a confirmation, a question) starts the next. The dots are
+   * skipped over: they stand below whatever the turn drew last.
    */
   #stepGroup(): ToolStepGroup {
     const answer = this.ensureGroup();
-    const last = answer.lastElementChild;
+    const last = this.#dots.lastDrawn(answer);
     const existing =
       last === null ? undefined : this.#stepGroups.get(this.#outputGroups.get(last) ?? last);
     if (existing !== undefined) {

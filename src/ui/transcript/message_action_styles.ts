@@ -64,6 +64,11 @@ export const MESSAGE_ACTION_STYLES: string = `
   background: var(--_border);
 }
 
+/* It does nothing while a run goes on. Hidden, not gone, so the row does not shift. */
+:host([data-running]) .message-action--retry {
+  visibility: hidden;
+}
+
 .message-action-icon {
   display: inline-flex;
   width: var(--_action-icon-size);

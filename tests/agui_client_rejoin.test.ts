@@ -216,6 +216,24 @@ describe("the history of a joined run", () => {
   });
 });
 
+it("a joined run's replay is a round, and the limit is reported at its end", async () => {
+  const limits: number[] = [];
+  const calls = WITHOUT_SNAPSHOT.slice(0, 1).concat(
+    { type: "TOOL_CALL_START", toolCallId: "page-1", toolCallName: "fill_field" },
+    { type: "TOOL_CALL_END", toolCallId: "page-1" },
+    WITHOUT_SNAPSHOT.slice(-1),
+  );
+  const { client, handlers } = configuredClient(
+    { executeTool: async () => ({ content: "ok" }), maxToolRounds: 1 },
+    [user("u-t-second-1", "Draw it")],
+    () => sse(streamOf(calls)),
+  );
+  handlers.onRoundLimit = (limit) => limits.push(limit);
+  await client.reattach();
+
+  expect(limits).toEqual([1]);
+});
+
 describe("the history when a replay has no opening snapshot", () => {
   it("is kept, and the run is written into it", async () => {
     const { client, saves } = await leftMidAnswer(() => sse(streamOf(WITHOUT_SNAPSHOT)));

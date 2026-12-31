@@ -135,8 +135,10 @@ where each `ToolRun` is `{ name, side: "server" | "client" }` in settle order. `
 thread the run belonged to, which is not always the one on screen: a run that a new chat or a
 thread switch stopped still reports once its request closes. `outcome` is how the interaction
 ended: `"completed"`, `"stopped"` (Stop, a new chat or a thread switch cut it off, or the server
-cancelled it; see [A run the server stops](concepts.md#a-run-the-server-stops)) or `"failed"`
-(the agent reported an error). Ignore an `outcome` you do not know: more may be added.
+cancelled it; see [A run the server stops](concepts.md#a-run-the-server-stops)), `"failed"`
+(the agent reported an error) or `"round-limit"` (it used all its rounds of page tools, and the
+person is offered to go on; see
+[A run that meets the round limit](concepts.md#a-run-that-meets-the-round-limit)). Ignore an `outcome` you do not know: more may be added.
 A failed run also carries `error: { message, code?, status? }` (typed `RunErrorDetail`); see
 [A failed run](#a-failed-run).
 
@@ -366,7 +368,7 @@ and returns a string, a node or `null`, the shapes `formatToolPayload` returns:
   `renderMessageFooter` node;
 - **`null`** keeps the chat's own words.
 
-The icon, Retry, and the new-conversation offer for an over-long identifier stay whatever it
+The icon, Retry or [Continue](concepts.md#a-run-that-meets-the-round-limit), and the new-conversation offer for an over-long identifier stay whatever it
 returns; hide the icon with `::part(message-failed-icon)` if your words carry their own. It is
 read per failure, so a host that sets it late is asked from the next failure on. A hook that
 throws is logged with `console.warn` and the chat's own words are drawn, Retry included.

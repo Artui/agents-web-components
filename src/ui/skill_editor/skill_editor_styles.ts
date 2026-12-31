@@ -208,7 +208,7 @@ export const SKILL_EDITOR_STYLES: string = `
 
 :where(.panel-view) .skill-editor-btn:disabled,
 .routine-delete-question .skill-editor-btn[aria-disabled="true"] {
-  opacity: 0.5;
+  opacity: var(--_disabled-opacity);
   cursor: default;
 }
 

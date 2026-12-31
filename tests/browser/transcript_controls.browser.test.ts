@@ -383,7 +383,7 @@ describe("an editor that loads its rules later", () => {
         getComputedStyle(cancel).opacity,
       ];
       const before = await drawn();
-      expect(before.at(-1)).toBe("0.6");
+      expect(before.at(-1)).toBe("0.5");
       el.openRoutines();
       await expect.poll(() => all(el, ".routine-buttons").length).toBeGreaterThan(0);
       el.closeRoutines();

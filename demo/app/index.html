@@ -797,6 +797,13 @@
               (<code>data-message-actions</code>).
             </li>
             <li>
+              <strong>Once the run is over.</strong> <em>Talks between its steps</em> says a
+              sentence before each of two calls. No row stands under either while the run goes on.
+              When it ends, the last answer has the row, with Retry. The <em>classic</em> and
+              <em>code</em> themes then draw one under each sentence too, without Retry: pick one
+              under <em>Themes</em> and type <em>do it step by step</em>.
+            </li>
+            <li>
               <strong>What a rating names.</strong> Send <em>Echo hello</em>, type <em>echo hello</em> in the
               composer, and rate both answers:
               they read the same, and the readout names two different messages, each with the run
@@ -917,6 +924,19 @@
               turn, and the card keeps the decision.
             </li>
             <li>
+              <strong>The step limit.</strong> This page sets
+              <code>data-max-tool-rounds="3"</code>. <em>Meet the step limit</em> fills a field in
+              each round, so the run stops with <em>Featured</em> still off: the notice says so, no
+              dots are left under it, and a screen reader is not told that the assistant answered.
+              Press <em>Continue</em> and only the last field is filled, then the answer comes. Send
+              something else instead and the notice goes. <em>Fail after the limit</em> stops the
+              same way, then the run <em>Continue</em> starts fails: <em>Continue</em> stands under
+              the failure, with no <em>Retry</em> beside it. Press it, and the failure goes and only
+              the last field is filled. Either way, load the page again before you press it:
+              <em>Continue</em> is still there, and still fills only the last field. This form
+              does not keep its values over a reload, so the other three are empty.
+            </li>
+            <li>
               <strong>Spotlight.</strong> <code>showHighlightOverlay</code> dims the page around the
               form for four seconds; the form stays usable underneath.
             </li>
@@ -986,6 +1006,10 @@
               <code>tool-card-status-&lt;status&gt;</code> and every group
               <code>tool-group-&lt;state&gt;</code>; tick the box to colour each from this page.
               Press Stop mid-run for <em>interrupted</em>.
+            </li>
+            <li>
+              <strong>A step that hangs.</strong> The call spins alone for thirty seconds. Then the
+              dots and <q>Still working</q> stand under it, until its result comes ten seconds later.
             </li>
           </ul>
         </div>
@@ -1478,6 +1502,9 @@
             <label class="ctl check" title="data-capabilities-url names a document with maxContextChars: the chat remounts"
               ><span>The server caps context at 12,000 characters</span> <input type="checkbox" id="a2ui-cap"
             /></label>
+            <label class="ctl check" title="Save as a widget: 4 seconds to read what may be saved, and 4 to save it"
+              ><span>Slow to check and to save</span> <input type="checkbox" id="a2ui-slow"
+            /></label>
             <label class="ctl check" title="registerA2ui's blockRemoteImages: the chat remounts"
               ><span>Block remote images</span> <input type="checkbox" id="a2ui-block-images"
             /></label>
@@ -1501,6 +1528,13 @@
               ChoicePicker as a list and another as chips, a CheckBox and a Button through
               <code>registerA2ui</code>, loaded from the second vendored file. The name is required: the button stays disabled with the
               rule's message until you type one.
+            </li>
+            <li>
+              <strong>A form that takes its time.</strong> <em>Slow form</em> writes a sentence, then
+              eight seconds of the form's arguments. The dots come back under the sentence and stay
+              last: under the call's card once it has its result, and under the form until the answer
+              ends. <em>Silent server</em> sends nothing for 35 seconds, and after 30 the dots read
+              <q>Still working</q>. Press Stop at any point and no dots are left.
             </li>
             <li>
               <strong>The page's language.</strong> <em>Formatted values</em> draws a number, an amount, a
@@ -2018,9 +2052,9 @@
             </li>
             <li>
               <strong>Stop, then Send at once.</strong> The cancel lands about three seconds after
-              it is asked for, so a turn sent in that window is refused with a 409: the element joins
-              the run again, the turn waits as a chip above the composer, and it is sent when the
-              run ends.
+              it is asked for, so a turn sent in that window is refused with a 409: it stays under
+              the <em>Stopped</em> note with the dots below it, and is answered once the run has
+              ended. Stop meanwhile ends the wait. New chat puts the words back in the composer.
             </li>
             <li>
               <strong>Both placements at both widths.</strong> Floating and embedded, at about 360px

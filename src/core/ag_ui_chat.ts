@@ -55,6 +55,7 @@ import { resolvePageMapHandle } from "../tools/resolve_page_map_handle.js";
 import { type RouteMap } from "../tools/route_map.js";
 import { ToolCatalog } from "../tools/tool_catalog.js";
 import { ToolDispatch } from "../tools/tool_dispatch.js";
+import { BusyButton } from "../ui/busy/busy_button.js";
 import type { ChartSpec } from "../ui/charts/chart_block.js";
 import type { ChartDrawer } from "../ui/charts/chart_drawer.js";
 import { chartSpecFrom } from "../ui/charts/chart_spec_from.js";
@@ -100,6 +101,7 @@ import { ChildSessions } from "../ui/progress/child_sessions.js";
 import { DeferredSubAgents } from "../ui/progress/deferred_subagents.js";
 import { RunAnnouncer } from "../ui/progress/run_announcer.js";
 import { renderRunNotice } from "../ui/progress/run_notice.js";
+import type { ToolCallCard } from "../ui/progress/tool_call_card.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
 import { type ToolDisplayMode, type ToolPayloadFormatter } from "../ui/progress/tool_call_card.js";
 import type { RoutinesPanel } from "../ui/routines/routines_panel.js";
@@ -136,7 +138,9 @@ import {
   AgUiClient,
   type AgUiClientHandlers,
   type AgUiRunRequest,
+  type AgUiToolCall,
   type InterruptResponse,
+  type ToolExecution,
 } from "./agui_client.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
 import { type AttachmentRef } from "./attachment.js";
@@ -147,6 +151,7 @@ import {
 } from "./capabilities_document.js";
 import { ChatRegistration } from "./chat_registry.js";
 import type { ClientSeed } from "./client_seed.js";
+import { ContinueOffers } from "./continue_offers.js";
 import {
   type ClientConversationStore,
   type NavigationCheckpoint,
@@ -828,11 +833,13 @@ export class AgUiChat extends HTMLElement {
   /** The action row under each finished answer, and the one row holding Retry. */
   readonly #actions = new AnswerActions({
     element: this,
+    messages: () => this.#messages,
     strings: () => this.#strings,
     retry: () => {
       void this.retryLastTurn();
     },
     retryable: () => this.#lastRun === null || this.#lastRun.request !== null,
+    running: () => this.#running,
     // Late-bound: the history is built in the constructor, after this field.
     threadId: () => this.#history.threadId,
     follow: () => this.#transcript.follow(),
@@ -869,6 +876,10 @@ export class AgUiChat extends HTMLElement {
   readonly #messages: HTMLDivElement;
   readonly #input: HTMLTextAreaElement;
   readonly #send: HTMLButtonElement;
+  /** {@link #send} as a Stop that is waiting for a page tool to return. */
+  readonly #stopButton: BusyButton;
+  /** The cards whose call is being executed, which is what a Stop may have to wait for. */
+  readonly #executing = new Set<ToolCallCard>();
   readonly #title: HTMLSpanElement;
   readonly #skillsMenu: SkillsMenu;
   readonly #drawer: ThreadDrawer;
@@ -978,6 +989,9 @@ export class AgUiChat extends HTMLElement {
     this.#syncMaximizeControl();
     this.#stampCollapseTarget();
     this.#syncSheet();
+    // The query answers after the resize event, and a size the host set is the same on
+    // both sides of the breakpoint, so nothing else places the panel by the rules it has now.
+    this.#onViewportResize();
   });
   /** The phone panel as a bottom sheet, rebuilt with the chrome on every connect. */
   #sheet: {
@@ -1009,6 +1023,10 @@ export class AgUiChat extends HTMLElement {
   readonly #queued: UserTurn[] = [];
   /** The row those show up in, above the composer. */
   readonly #queuedRow: HTMLDivElement = document.createElement("div");
+  /** The chat's latest run: the id its request sent, then the one its stream declares. */
+  #latestRun: string | null = null;
+  /** The runs a Stop here asked the server to end, less any a stream declared again since. */
+  readonly #stoppedRuns = new Set<string>();
   /** The references chosen for the text in the composer. */
   readonly #mentions = new ComposerMentions();
   /** The menu a trigger character opens, offered when `data-mentions-url` is set. */
@@ -1258,7 +1276,6 @@ export class AgUiChat extends HTMLElement {
     setAsking: (callId, asking) => this.#transcript.setAsking(callId, asking),
     ensureGroup: () => this.#transcript.ensureGroup(),
     strings: () => this.#strings,
-    hidePending: () => this.#transcript.hidePending(),
     updateEmptyState: () => this.#transcript.updateEmptyState(),
     follow: () => this.#transcript.follow(),
     request: (url) => this.request(url),
@@ -1344,6 +1361,8 @@ export class AgUiChat extends HTMLElement {
     this.#messages = document.createElement("div");
     this.#input = document.createElement("textarea");
     this.#send = document.createElement("button");
+    // Before the composer adds its own listener, so a press while busy never reaches it.
+    this.#stopButton = new BusyButton(this.#send);
     this.#title = document.createElement("span");
     this.#composerHint = document.createElement("div");
     this.#composerCounter = document.createElement("span");
@@ -1409,8 +1428,6 @@ export class AgUiChat extends HTMLElement {
       // Read live and compared, the way each client compares the one it was
       // built with: see #tenure.
       tenure: () => this.#tenure,
-      // The same, for the conversation on screen: see #conversation.
-      conversation: () => this.#conversation,
     });
     this.#runHandlers = new RunHandlers({
       element: this,
@@ -1436,6 +1453,7 @@ export class AgUiChat extends HTMLElement {
           void this.#history.drawFork();
         }
       },
+      continueRun: (afterFailure) => this.#continueRun(afterFailure),
       newChat: () => this.newChat(),
       showUsage: () => readFlag(this, "show-usage"),
       formatRunError: () => this.formatRunError,
@@ -1452,8 +1470,7 @@ export class AgUiChat extends HTMLElement {
           return;
         }
         // The run's start opened its group and dots, which the clear let go of.
-        this.#transcript.ensureGroup();
-        this.#transcript.showPending();
+        this.#transcript.runStarted();
       },
       park: (turn) => {
         // Ahead of the row: what is there was typed after this one was asked.
@@ -1672,9 +1689,7 @@ export class AgUiChat extends HTMLElement {
       takeTurn: (content) => this.#takeTurn(content),
       putBackTurn: (content, mentions) => {
         if (this.#input.value === "") {
-          this.#input.value = content;
-          this.#mentions.replace(mentions);
-          this.#fitComposer();
+          this.#putBack(content, mentions);
         }
       },
       continuationEnded: () => this.#flushQueued(),
@@ -1683,8 +1698,7 @@ export class AgUiChat extends HTMLElement {
         this.#dropConversation();
       },
       send: (content, mentions) => this.sendMessage(content, { mentions }),
-      readsServerThreads: () =>
-        this.#threadStore !== null && this.conversationStore === this.#threadStore.remote,
+      readsServerThreads: () => this.#readsServerThreads(),
       redraw: (messages) => {
         this.#eraseTranscript();
         this.#replayAll(messages);
@@ -1697,6 +1711,7 @@ export class AgUiChat extends HTMLElement {
       buildClient: (seed) => {
         // A continuation is a turn of its own, after which Retry re-asks it.
         this.#lastRun = null;
+        this.#runHandlers.continues(false);
         return this.#buildClient(seed);
       },
       releaseClient: () => {
@@ -1772,6 +1787,7 @@ export class AgUiChat extends HTMLElement {
         this.#childSessions.listed(threads);
       },
       listedStatus: (threadId) => this.#childSessions.status(threadId),
+      offerContinue: (ending) => this.#runHandlers.restoreOffer(ending),
       threadDeleted: (threadId) => {
         this.#forgetUnread([threadId]);
         this.#childSessions.deleted(threadId);
@@ -1894,6 +1910,11 @@ export class AgUiChat extends HTMLElement {
       this.#stampCollapseTarget();
       this.#syncDock();
       this.#syncSheet();
+      // The dock sync places a docked panel. A corner one leaves the phone layout or enters
+      // it here as it does at the breakpoint. Before the connect its stored spot is not known.
+      if (name === "data-small-viewport" && this.#connected) {
+        this.#onViewportResize();
+      }
       return;
     }
     // collapse-to changes the surface the way placement does -- a docked panel
@@ -5023,6 +5044,7 @@ export class AgUiChat extends HTMLElement {
         }
       }
       const client = this.#ensureClient();
+      this.#runHandlers.continues(false);
       const last = this.#lastRun;
       if (last !== null) {
         return await this.#retryAction(client, last.request, hold);
@@ -5041,12 +5063,8 @@ export class AgUiChat extends HTMLElement {
       // answer arrives live. Streaming into the old transcript would put the
       // new answer underneath the one it replaces.
       this.#clearTranscript();
-      for (const message of kept) {
-        this.#history.replay(message);
-        // A replay draws through host renderers, which can stop it the same way.
-        if (this.#sending !== hold) {
-          return false;
-        }
+      if (!this.#replayHeld(kept, hold)) {
+        return false;
       }
       await client.resume();
       return true;
@@ -5078,14 +5096,24 @@ export class AgUiChat extends HTMLElement {
     const turn: Message[] =
       message === undefined ? [] : [{ id: message.id, role: "user", content: message.content }];
     this.#clearTranscript();
-    for (const drawn of [...client.messages, ...turn]) {
-      this.#history.replay(drawn);
-      // A replay draws through host renderers, which can stop it as a send's save can.
+    if (!this.#replayHeld([...client.messages, ...turn], hold)) {
+      return false;
+    }
+    await this.#runAction(client, request);
+    return true;
+  }
+
+  /**
+   * Draw `messages` ahead of the run `hold` was taken for, and return whether it is still to
+   * start: a replay draws through host renderers, which can stop it as a send's save can.
+   */
+  #replayHeld(messages: readonly Message[], hold: object | null): boolean {
+    for (const message of messages) {
+      this.#history.replay(message);
       if (this.#sending !== hold) {
         return false;
       }
     }
-    await this.#runAction(client, request);
     return true;
   }
 
@@ -5608,9 +5636,13 @@ export class AgUiChat extends HTMLElement {
    * Stop the in-flight run: decline any confirmation card awaiting a decision
    * (the loop is suspended on it), then cancel the client run — the abort
    * closes the streaming request, which is AG-UI's cancel (the server
-   * observes the disconnect).
+   * observes the disconnect). `leaving` when the conversation goes off the
+   * screen with it, rather than staying for the person who stopped it.
    */
-  #cancelRun(): void {
+  #cancelRun(leaving = true): void {
+    if (leaving) {
+      this.#keepWaitingTurn();
+    }
     // Local only: a run that asked to detach goes on on the server, which is
     // what leaving its thread wants. A Stop also asks the server: #stopRun.
     // Stopping discards what was waiting. A turn typed into the composer
@@ -5640,6 +5672,32 @@ export class AgUiChat extends HTMLElement {
   }
 
   /**
+   * Put a message still waiting for the stopped run back in the composer, ahead of what is there,
+   * when its thread is read from the server, which never got it. Any other store has it saved.
+   */
+  #keepWaitingTurn(): void {
+    const turn = (this.#history.continuation ?? this.#client)?.waiting ?? null;
+    if (turn === null || turn.content === "" || !this.#readsServerThreads()) {
+      return;
+    }
+    const draft = this.#input.value;
+    const mentions = [...turn.mentions, ...this.#mentions.standing(draft)];
+    this.#putBack(draft === "" ? turn.content : `${turn.content}\n\n${draft}`, mentions);
+  }
+
+  /** Write a turn that was sent back into the composer. */
+  #putBack(content: string, mentions: readonly MentionRef[]): void {
+    this.#input.value = content;
+    this.#mentions.replace(mentions);
+    this.#fitComposer();
+  }
+
+  /** Whether the thread on screen is loaded from `data-threads-url` by the element's own store. */
+  #readsServerThreads(): boolean {
+    return this.#threadStore !== null && this.conversationStore === this.#threadStore.remote;
+  }
+
+  /**
    * Stop the run the user is looking at, for Stop, Escape and deleting the
    * thread: a run that detached is asked to stop on the server, since aborting
    * the request only lets go of it, and then let go of here as before.
@@ -5650,9 +5708,55 @@ export class AgUiChat extends HTMLElement {
   #stopRun(): void {
     const runs = this.#detachedRuns();
     if (runs !== null && this.#running) {
+      // A replay that has not named its run leaves the request's own id in `#latestRun`.
+      for (const runId of [this.#latestRun, this.#follower.going(this.#history.threadId)]) {
+        if (runId !== null) {
+          this.#stoppedRuns.add(runId);
+        }
+      }
       void runs.cancel(this.#history.threadId);
     }
-    this.#cancelRun();
+    this.#cancelRun(false);
+    // A task later, by which time whatever answers to a Stop, such as an open
+    // question or confirmation, has returned: what is left is a page handler,
+    // which cannot be interrupted. A run that stops at once shows nothing.
+    setTimeout(() => this.#sayStopping());
+  }
+
+  /**
+   * Execute a call, holding its card meanwhile. Read before the dispatch lets
+   * go of it, and `undefined` for a call that draws none, such as a skill load.
+   * The dispatch's own promise is returned, so the run takes no more turns of
+   * the microtask queue than it did.
+   */
+  #executeTool(call: AgUiToolCall): Promise<ToolExecution | null> {
+    const card = this.#transcript.card(call.id);
+    const executed = this.#dispatch.execute(call);
+    if (card !== undefined) {
+      this.#executing.add(card);
+      const forget = (): void => void this.#executing.delete(card);
+      void executed.then(forget, forget);
+    }
+    return executed;
+  }
+
+  /**
+   * Say that a run asked to stop is finishing a step: on the Stop button, on
+   * each card still running one, and once to a screen reader. A card of a
+   * conversation since left is off the page, and is not waited for.
+   */
+  #sayStopping(): void {
+    const cards = [...this.#executing].filter((card) => card.element.isConnected);
+    if (this.#stopButton.busy || cards.length === 0) {
+      return;
+    }
+    for (const card of cards) {
+      card.sayStopping();
+    }
+    this.#send.title = this.#strings.stopping;
+    this.#send.setAttribute("aria-label", this.#strings.stopping);
+    this.#stopButton.busy = true;
+    this.#announcer.announce(this.#strings.stopping);
   }
 
   /**
@@ -5930,6 +6034,8 @@ export class AgUiChat extends HTMLElement {
     }
     this.#showRunning(running);
     if (settled) {
+      // Before a queued turn goes out below them.
+      this.#actions.release();
       // Resolved here, so a waiter's continuation runs after the run-finished
       // event the same settle dispatches.
       for (const resolve of this.#stopWaiters.splice(0)) {
@@ -5942,8 +6048,19 @@ export class AgUiChat extends HTMLElement {
 
   /** {@link #setRunning} short of what a run's start and end set off. */
   #showRunning(running: boolean): void {
+    // An earlier answer's Retry hides while a run goes on, which drops a keyboard's focus on the body.
+    if (
+      running &&
+      this.#root.activeElement?.matches(".message-action--retry:focus-visible") === true
+    ) {
+      this.focusComposer();
+    }
     this.#running = running;
     this.#syncMakeRoutine();
+    // The run a Stop was waiting for has ended, or given way to another one.
+    if (this.#stopButton.busy) {
+      this.#stopButton.busy = false;
+    }
     const label = running ? this.#strings.stop : this.#strings.send;
     this.#send.title = label;
     this.#send.setAttribute("aria-label", label);
@@ -5954,6 +6071,10 @@ export class AgUiChat extends HTMLElement {
 
   /** Let go of `hold` if it is still the one held, and send what queued behind it. */
   #releaseHold(hold: object): void {
+    // What held it may have drawn a turn again for a run that never started.
+    if (!this.#running) {
+      this.#actions.release();
+    }
     if (this.#sending === hold) {
       this.#sending = null;
       this.#flushQueued();
@@ -6191,6 +6312,7 @@ export class AgUiChat extends HTMLElement {
     const turn = userTurn(content, carried);
     return this.#startRun(turn, (client) => {
       this.#lastRun = null;
+      this.#runHandlers.continues(false);
       return client.send(content, turn);
     });
   }
@@ -6234,12 +6356,43 @@ export class AgUiChat extends HTMLElement {
   }
 
   /**
+   * Go on from the results a run left at the round limit: a run with no turn of its own,
+   * refused as a send is while anything is in flight. `afterFailure` takes the failure, and
+   * what the failed run left of an answer, off the screen and out of the history first.
+   */
+  #continueRun(afterFailure: boolean): Promise<unknown> {
+    // The run takes the button away, and focus with it. Only a keyboard's: a tap would open one.
+    if (this.#root.activeElement?.matches(":focus-visible") === true) {
+      this.focusComposer();
+    }
+    return this.#startRun(null, async (client) => {
+      this.#runHandlers.continues(true);
+      if (afterFailure) {
+        const hold = this.#sending;
+        const kept = client.truncateToLastResult();
+        // The history was saved through the host's store, whose code may have stopped this.
+        if (this.#sending !== hold) {
+          return;
+        }
+        // Not the tray, which holds what the person is about to send.
+        this.#eraseTranscript();
+        this.#actions.hold();
+        if (!this.#replayHeld(kept, hold)) {
+          return;
+        }
+      }
+      await client.resume();
+    });
+  }
+
+  /**
    * Hand `request` to the client, as the action Retry answers for until its
    * run starts, when Retry is withdrawn: the server holds the action from then.
    */
   #runAction(client: AgUiClient, request: AgUiRunRequest): Promise<void> {
     const last: { request: AgUiRunRequest | null } = { request };
     this.#lastRun = last;
+    this.#runHandlers.continues(false);
     return client.run(request, () => {
       // Only while it is still the last one: a Stop or a new conversation since
       // has said what Retry answers for.
@@ -6472,7 +6625,14 @@ export class AgUiChat extends HTMLElement {
             },
           }),
       handlers: this.#reportingMissed(
-        this.#runHandlers.forClient(threadId),
+        this.#runHandlers.forClient(
+          threadId,
+          new ContinueOffers(
+            () => client.messages,
+            // No tenure to check: a handover detaches the table these are kept through.
+            (record) => this.conversationStore.saveContinue?.(threadId, record),
+          ),
+        ),
         threadId,
         () => client.messages,
         approval,
@@ -6491,7 +6651,7 @@ export class AgUiChat extends HTMLElement {
         return this.#tools.advertise();
       },
       getContext: () => this.#dispatch.buildContext(),
-      executeTool: (call) => this.#dispatch.execute(call),
+      executeTool: (call) => this.#executeTool(call),
       resolveInterrupts: (interrupts) => {
         approval.offered = true;
         approval.calls = interrupts.flatMap(({ toolCallId }) => toolCallId ?? []);
@@ -6532,6 +6692,7 @@ export class AgUiChat extends HTMLElement {
       // Live, so the attribute decides each request; never without the routes
       // that can rejoin or stop a run that outlived its connection.
       detach: () => this.#detachedRuns() !== null,
+      stopping: (runId) => this.#stoppedRuns.has(runId),
     });
     return client;
   }
@@ -6561,7 +6722,6 @@ export class AgUiChat extends HTMLElement {
       ...table,
       onToolCall: (call) => {
         if (conversation === this.#conversation && this.#toldCalls.has(threadId, call.id)) {
-          this.#transcript.hidePending();
           this.#transcript.settleThoughts();
           this.#transcript.cardFor(call);
           return;
@@ -6649,9 +6809,12 @@ export class AgUiChat extends HTMLElement {
     // One refused before that is still the chat's, by the id the round was sent with.
     agent.subscribe({
       onRunInitialized: ({ input }) => {
+        this.#latestRun = input.runId;
         this.#follower.drew(threadId, input.runId);
       },
       onRunStartedEvent: ({ event }) => {
+        this.#latestRun = event.runId;
+        this.#stoppedRuns.delete(event.runId);
         this.#follower.streams(threadId, event.runId);
       },
       onRunFinishedEvent: () => this.#follower.ended(),

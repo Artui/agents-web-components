@@ -27,6 +27,12 @@ export interface ThreadsWatchConfig {
   readonly changed: (rows: readonly ServerThreadRow[]) => void;
   /** The ETag of the list last seen, which a reconnecting stream names. */
   readonly etag: () => string | null;
+  /**
+   * A stream that could not be opened or read, with the HTTP status, `0` when no answer came.
+   * Not told of one that was stopped, the server ended, or was cut once a list had come: a proxy
+   * cuts streams that are well, and the reconnect that follows says whether this one was.
+   */
+  readonly failed?: (status: number) => void;
 }
 
 /**
@@ -45,11 +51,18 @@ export class ThreadsWatch {
   readonly #abort = new AbortController();
   #transport: ThreadsTransport;
   #cancel: (() => void) | null = null;
+  /** Whether a list ever came. */
+  #listed = false;
 
   constructor(config: ThreadsWatchConfig) {
     this.#config = config;
     this.#wait = config.wait ?? new PollClock().wait;
     this.#transport = config.transport;
+  }
+
+  /** Whether a stream is in use: `false` once a JSON answer to it left this watch polling. */
+  get streaming(): boolean {
+    return this.#transport === "stream";
   }
 
   /** Begin watching; the function returned stops it. */
@@ -91,8 +104,10 @@ export class ThreadsWatch {
 
   async #follow(): Promise<void> {
     const etag = this.#config.etag();
-    const source = this.#config.headers();
+    let status = 0;
+    let failed = true;
     try {
+      const source = this.#config.headers();
       const response = await retryUnauthorized(
         source,
         this.#config.headers,
@@ -109,14 +124,21 @@ export class ThreadsWatch {
         },
         this.#config.retryUnauthorized?.() === true,
       );
+      status = response.status;
       if (response.ok && response.body !== null) {
         await this.#read(response);
+        failed = false;
       }
     } catch {
       // A dropped connection or a stop; the stop is checked below.
     }
-    if (!this.#abort.signal.aborted) {
-      this.#lookAgain();
+    if (this.#abort.signal.aborted) {
+      return;
+    }
+    this.#lookAgain();
+    // Told after, so that whoever stops the watch on hearing it cancels that too.
+    if (failed) {
+      this.#config.failed?.(status);
     }
   }
 
@@ -133,7 +155,12 @@ export class ThreadsWatch {
     const decoder = new TextDecoder();
     let buffered = "";
     for (;;) {
-      const { value, done } = await reader.read();
+      const { value, done } = await reader.read().catch((error: unknown) => {
+        if (this.#listed) {
+          return { value: undefined, done: true as const };
+        }
+        throw error;
+      });
       if (done) {
         return;
       }
@@ -166,6 +193,7 @@ export class ThreadsWatch {
   }
 
   #take(etag: string | null, rows: readonly ServerThreadRow[]): void {
+    this.#listed = true;
     this.#config.seen(etag, rows);
     this.#config.changed(rows);
   }

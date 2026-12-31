@@ -231,4 +231,119 @@ describe("the last answer's action row, after the transcript stops growing", () 
     expect(gap(mounted.messages)).toBeLessThanOrEqual(SLACK_PX);
     expectRowShown(mounted);
   });
+
+  /** Steps of one run, each a sentence as tall as `lines`, held open until `release`. */
+  async function steps(lines: number): Promise<Mounted & { readonly release: () => void }> {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const mounted = mount(storeOf(null), async (emit) => {
+      emit.runStart();
+      for (let i = 0; i < 6; i += 1) {
+        const text = Array.from({ length: lines }, (_, at) => `step ${i}, line ${at}`).join("\n\n");
+        emit.textStart(`m${i}`);
+        emit.text(text);
+        emit.textEnd(text, `m${i}`);
+      }
+      await gate;
+      emit.runEnd();
+    });
+    // The one theme that shows the row of every answer in a turn, and not of the last alone.
+    mounted.el.setAttribute("theme", "classic");
+    await flush();
+    send(mounted, "six steps");
+    await flush();
+    expect(mounted.root.querySelectorAll(".message--assistant")).toHaveLength(6);
+    expect(mounted.root.querySelectorAll(".message-actions")).toHaveLength(0);
+    return { ...mounted, release: () => release() };
+  }
+
+  it("is followed when every row of a run comes up at its end", async () => {
+    const mounted = await steps(3);
+    expect(gap(mounted.messages)).toBeLessThanOrEqual(SLACK_PX);
+
+    mounted.release();
+    await flush();
+
+    expect(mounted.root.querySelectorAll(".message-actions")).toHaveLength(6);
+    expect(gap(mounted.messages)).toBeLessThanOrEqual(SLACK_PX);
+    expectRowShown(mounted);
+  });
+
+  it("does not move the step a reader went back to, though rows come up above it", async () => {
+    const mounted = await steps(12);
+    const step = mounted.root.querySelectorAll<HTMLElement>(".message--assistant").item(3);
+    const top = (): number =>
+      step.getBoundingClientRect().top - mounted.messages.getBoundingClientRect().top;
+    await scrollTo(mounted.messages, mounted.messages.scrollTop + top() + 40);
+    const before = top();
+    expect(before).toBeCloseTo(-40, 0);
+
+    mounted.release();
+    await flush();
+
+    const rows = [...mounted.root.querySelectorAll<HTMLElement>(".message-actions")];
+    expect(rows).toHaveLength(6);
+    expect(rows.every((row) => row.offsetHeight > 0)).toBe(true);
+    expect(top()).toBeCloseTo(before, 0);
+  });
+});
+
+describe("an earlier answer's Retry, while a run goes on", () => {
+  it("is hidden, since a press would do nothing, and leaves its row where it was", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const mounted = mount(storeOf(LONG_HISTORY.slice(0, 2)), async (emit) => {
+      emit.runStart();
+      await gate;
+      emit.textStart("m1");
+      emit.text("the next answer");
+      emit.textEnd("the next answer", "m1");
+      emit.runEnd();
+    });
+    await flush();
+    const row = lastActionRow(mounted);
+    const retry = row.querySelector<HTMLElement>(".message-action--retry");
+    const copy = row.querySelector<HTMLElement>(".message-action:not(.message-action--retry)");
+    if (retry === null || copy === null) {
+      throw new Error("expected Retry and Copy");
+    }
+    const left = copy.offsetLeft;
+    expect(getComputedStyle(retry).visibility).toBe("visible");
+
+    send(mounted, "one more question");
+    await flush();
+
+    expect(getComputedStyle(retry).visibility).toBe("hidden");
+    expect(getComputedStyle(copy).visibility).toBe("visible");
+    expect(copy.offsetLeft).toBe(left);
+
+    release();
+    await flush();
+    const shown = lastActionRow(mounted).querySelector<HTMLElement>(".message-action--retry");
+    expect(shown && getComputedStyle(shown).visibility).toBe("visible");
+  });
+
+  it.each([
+    ["hands a keyboard on it to the composer", ".message-action--retry", ".input"],
+    ["leaves a keyboard on Copy where it is", ".message-action--copy", ".message-action--copy"],
+  ])("%s as a run starts", async (_, focused, then) => {
+    const mounted = mount(storeOf(LONG_HISTORY.slice(0, 2)), async (emit) => {
+      emit.runStart();
+      await new Promise<never>(() => {});
+    });
+    await flush();
+    const button = lastActionRow(mounted).querySelector<HTMLElement>(focused);
+    button?.focus();
+    expect(button?.matches(":focus-visible")).toBe(true);
+
+    void mounted.el.sendMessage("one more question");
+    await flush();
+
+    expect(mounted.el.running).toBe(true);
+    expect(mounted.root.activeElement).toBe(mounted.root.querySelector(then));
+  });
 });

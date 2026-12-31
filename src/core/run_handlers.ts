@@ -12,18 +12,23 @@ import {
   TOOL_CALL_STATUS,
 } from "../constants.js";
 import { attachCopyButtons } from "../ui/excerpts/attach_copy_buttons.js";
+import { fillUiString } from "../ui/fill_ui_string.js";
 import type { ChildSessions } from "../ui/progress/child_sessions.js";
 import type { DeferredSubAgents } from "../ui/progress/deferred_subagents.js";
 import type { RunAnnouncer } from "../ui/progress/run_announcer.js";
+import { renderRunNotice } from "../ui/progress/run_notice.js";
 import type { AnswerActions } from "../ui/transcript/answer_actions.js";
 import type { AnswerStream } from "../ui/transcript/answer_stream.js";
 import { renderAnsweredByModel } from "../ui/transcript/answered_by_model.js";
 import { renderCitations } from "../ui/transcript/render_citations.js";
 import type { Transcript } from "../ui/transcript/transcript.js";
 import { type UsageTotals, usageLineText } from "../ui/transcript/usage_line_text.js";
+import { existingBar } from "../ui/transcript/utils.js";
 import type { UiStrings } from "../ui/ui_strings.js";
 import type { ActivityRegistry } from "./activity_registry.js";
 import type { AgUiClientHandlers, RunErrorInfo } from "./agui_client.js";
+import type { ContinueOffers } from "./continue_offers.js";
+import type { ContinueRecord } from "./conversation_store.js";
 import type { CustomAgentDetail } from "./events/custom_agent_detail.js";
 import type { InvalidateDetail } from "./events/invalidate_detail.js";
 import type { RunErrorDetail } from "./events/run_error_detail.js";
@@ -66,6 +71,11 @@ export interface RunHandlersHost {
   readonly noteUnread: (threadId: string) => void;
   /** An interaction on `threadId` settled, and how it ended. */
   readonly runSettled: (threadId: string, outcome: RunFinishedDetail["outcome"]) => void;
+  /**
+   * Start a run on the conversation as it stands, unless one is going. `afterFailure`
+   * draws the conversation again first, without what the failed run left of an answer.
+   */
+  readonly continueRun: (afterFailure: boolean) => Promise<unknown>;
   /** Start a new conversation, as the element's public `newChat` does. */
   readonly newChat: () => void;
   /** Whether `show-usage` is set, read when a turn settles. */
@@ -209,6 +219,10 @@ export class RunHandlers {
    * emptied by {@link detach}, so a table built before then keeps its own.
    */
   #ledger: RunLedger = emptyLedger();
+  /** What offers Continue, a notice or a button under a failure, until the next run starts or fails. */
+  #offered: HTMLElement | null = null;
+  /** See {@link continues}. */
+  #continues = false;
 
   constructor(host: RunHandlersHost) {
     this.#host = host;
@@ -232,6 +246,39 @@ export class RunHandlers {
    */
   detach(): void {
     this.#ledger = emptyLedger();
+    this.#continues = false;
+  }
+
+  /**
+   * Whether the run about to start goes on from stored results. One that then fails offers
+   * Continue in place of Retry, which would drop those results and run their tools again.
+   * It holds past the failure, for a run joined under `data-detach-runs` that fails as well.
+   */
+  continues(on: boolean): void {
+    this.#continues = on;
+  }
+
+  /** Offer Continue again for a run an earlier page left, drawn as its ending drew it. */
+  restoreOffer(ending: ContinueRecord["ending"]): void {
+    if ("limit" in ending) {
+      this.#drawRoundLimit(this.#roundLimitText(ending.limit));
+      return;
+    }
+    const { message, ...info } = ending.error;
+    this.#continues = true;
+    this.#drawFailure(message, info).classList.add("message--restored");
+  }
+
+  /** Let `control` offer Continue, alone: Retry would run again the tools whose results it goes on from. */
+  #offerContinue(control: HTMLElement): void {
+    this.#host.actions.withdrawRetry();
+    this.#offered = control;
+  }
+
+  /** Take Continue off the screen. */
+  #withdrawOffer(): void {
+    this.#offered?.remove();
+    this.#offered = null;
   }
 
   /**
@@ -243,11 +290,17 @@ export class RunHandlers {
    * run-finished detail. Taken here rather than read when the run settles,
    * because a stopped run settles after the reset that stopped it, when the
    * thread on screen is already the next one.
+   *
+   * `offers` keeps what the client's runs leave to go on from, for a reload.
    */
-  forClient(threadId: string): AgUiClientHandlers {
+  forClient(threadId: string, offers: ContinueOffers): AgUiClientHandlers {
     const ledger = this.#ledger;
     const attached = (): boolean => ledger === this.#ledger;
-    const { onSettled, onError, onCancelled, ...drawing } = this.#tableFor(ledger, threadId);
+    const { onSettled, onError, onCancelled, ...drawing } = this.#tableFor(
+      ledger,
+      threadId,
+      offers,
+    );
     const guarded = whileAttached({ onError, onCancelled }, attached);
     return {
       ...whileAttached(drawing, attached),
@@ -281,9 +334,9 @@ export class RunHandlers {
    * decides how much of it still runs once the table is detached. An answer is
    * attributed to `threadId`, the thread the client was built for.
    */
-  #tableFor(ledger: RunLedger, threadId: string): AgUiClientHandlers {
+  #tableFor(ledger: RunLedger, threadId: string, offers: ContinueOffers): AgUiClientHandlers {
     return {
-      onRunStart: () => {
+      onRunStart: (joined) => {
         // Per *round*, so guard on the turn: a run that calls three tools fires
         // this three times and the user needs telling once.
         if (!this.#host.running()) {
@@ -291,18 +344,31 @@ export class RunHandlers {
           this.#host.announcer.announce(this.#host.strings().announceResponding);
         }
         this.#host.setRunning(true);
-        // Open the answer group on the turn's first run so the pending
+        this.#withdrawOffer();
+        offers.requested();
+        // A run joined had started before this page asked, whatever the join then hears.
+        if (joined) {
+          offers.started();
+        }
+        // Opens the answer group on the turn's first run so the pending
         // indicator (and everything after) lands inside the well. Idempotent:
         // later rounds of the same turn reuse it.
-        this.#host.transcript.ensureGroup();
-        this.#host.transcript.showPending();
+        this.#host.transcript.runStarted();
+      },
+      onStreamEvent: (type) => {
+        if (type === "RUN_STARTED") {
+          offers.started();
+        }
+        this.#host.transcript.heard();
+        // The stream may stay open a while after the run it carried.
+        if (type === "RUN_FINISHED") {
+          this.#host.transcript.streamed();
+        }
       },
       onReasoningStart: () => {
-        // The model is thinking: swap the pending dots for a live thoughts
-        // region at the top of the turn's answer group.
-        this.#host.transcript.hidePending();
-        // A later round in the same turn finds the region already there, and
-        // restarts its clock and its live label.
+        // The model is thinking: a live thoughts region at the top of the
+        // turn's answer group. A later round in the same turn finds the region
+        // already there, and restarts its clock and its live label.
         this.#host.transcript.showThoughts().begin();
       },
       onReasoningDelta: (buffer) => {
@@ -312,15 +378,17 @@ export class RunHandlers {
         // Settle the header to how long it took, but leave the region expanded
         // until the answer text starts: it collapses on the first text delta.
         this.#host.transcript.settleThoughts();
+        this.#host.transcript.settling();
       },
       onTextDelta: (buffer) => {
-        this.#host.transcript.hidePending();
+        this.#host.transcript.streamed();
         // The answer has begun — fold the thoughts away so they don't crowd it.
         this.#host.transcript.collapseThoughts();
         this.#host.stream.queue(buffer);
         this.#host.stream.countDelta();
       },
       onTextEnd: (buffer, message, citations, metadata) => {
+        this.#host.transcript.settling();
         // A text message that carried no content is a declaration, not an
         // answer, and drawing one puts an empty bubble above every tool call.
         //
@@ -371,7 +439,6 @@ export class RunHandlers {
         this.#host.noteUnread(threadId);
       },
       onToolCall: (call) => {
-        this.#host.transcript.hidePending();
         // A call ends the reasoning before it, whether or not its end arrived,
         // and a turn of reasoning then calls has no text delta to settle it.
         this.#host.transcript.settleThoughts();
@@ -479,20 +546,6 @@ export class RunHandlers {
         this.#host.childSessions.attach(card, content);
         this.#host.transcript.markServerSettled(toolCallId);
         ledger.serverSettled.add(toolCallId);
-        // The card stops being the live thing the moment it settles, and the
-        // server goes straight back to the model with the result -- a wait with
-        // nothing on screen to own it, and the longest one in a run when the
-        // result is a large inlined attachment being re-sent with every request.
-        // The dots go back where ``onToolCall`` took them from, after the card,
-        // and whatever comes next clears them: reasoning, the first text delta,
-        // the round ending, or ``onSettled``'s terminal guarantee.
-        //
-        // Not the same case as the one ``ToolDispatch.execute`` refuses to show
-        // them for. That runs after the run has ended, so there is nothing left to
-        // clear them and they would hang -- which is what happened before 0.2.1
-        // and is why they were removed from here too. The terminal guarantee
-        // that shipped in the same release is what makes showing them safe now.
-        this.#host.transcript.showPending();
       },
       onTurnRefused: (content, attachments, mentions) => {
         // With its attachments: the tray let go of them with the send, so the
@@ -505,7 +558,6 @@ export class RunHandlers {
       onRunEnd: () => {
         // Per-round end; the button stays on Stop until the whole interaction
         // settles — the user must be able to cancel between tool rounds.
-        this.#host.transcript.hidePending();
         this.#host.stream.end();
       },
       onUsage: (usage) => {
@@ -514,45 +566,46 @@ export class RunHandlers {
       onError: (message, runError) => {
         ledger.announcedOutcome = true;
         this.#host.announcer.announce(this.#host.strings().announceFailed);
-        this.#host.transcript.hidePending();
-        const bubble = this.#failedBubble(message, runError);
-        // A failure is the one message whose action row is only worth having
-        // for Retry: there is nothing here worth copying and nothing to rate.
-        // A dropped connection with no way back was the whole of the gap --
-        // uploads had a retry and runs did not.
-        //
-        // Not a `run-notice`: that element's contract is that it "never
-        // settles, takes no action, and carries no controls", and is explicitly
-        // "distinct from an error, which is a failure". This is a failure, so
-        // it stays an error and gains the control instead.
-        this.#host.actions.attach(bubble, { rateable: false });
-        // An over-long thread id fails every run on this thread, Retry included;
-        // a new conversation mints fresh ids, so it is the one action that recovers.
-        if (runError?.code === IDENTIFIER_TOO_LONG) {
-          this.#offerNewChat(bubble);
+        this.#host.transcript.runEnded();
+        this.#withdrawOffer();
+        // Otherwise there is nothing to keep, and what was kept went if a run started.
+        if (this.#continues) {
+          offers.left({ error: errorDetail(message, runError) });
         }
-        this.#host.transcript.revealWords(bubble);
+        this.#host.transcript.revealWords(this.#drawFailure(message, runError));
         this.#host.stream.end();
       },
       onCancelled: () => {
         // Deliberate stop, not a failure: keep whatever partial text already
         // streamed and add a muted note instead of an error bubble.
         ledger.announcedOutcome = true;
+        offers.dropped();
         this.#host.announcer.announce(this.#host.strings().announceStopped);
-        this.#host.transcript.hidePending();
         this.#host.transcript.appendStoppedNote();
         this.#host.stream.end();
+      },
+      onRoundLimit: (limit) => {
+        ledger.outcome = "round-limit";
+        ledger.announcedOutcome = true;
+        offers.left({ limit });
+        const text = this.#roundLimitText(limit);
+        this.#host.announcer.announce(text);
+        this.#drawRoundLimit(text);
       },
       onSettled: () => {
         // Terminal guarantee: whatever path ended the run, return to rest.
         if (!ledger.announcedOutcome) {
           this.#host.announcer.announce(this.#host.strings().announceAnswerReady);
         }
+        if (ledger.outcome !== "failed") {
+          this.#continues = false;
+        }
         const line = usageLineText(this.#host.strings(), ledger.usage);
-        if (line !== null && ledger.outcome === "completed" && this.#host.showUsage()) {
+        const cut = ledger.outcome === "stopped" || ledger.outcome === "failed";
+        if (line !== null && !cut && this.#host.showUsage()) {
           this.#host.transcript.appendUsageLine(line);
         }
-        this.#host.transcript.hidePending();
+        this.#host.transcript.runEnded();
         this.#host.setRunning(false);
         this.#host.stream.end();
         // A tool card still pending at settle would hang forever: a call Stop or
@@ -569,6 +622,50 @@ export class RunHandlers {
         this.#host.transcript.closeGroup();
       },
     };
+  }
+
+  #roundLimitText(limit: number): string {
+    return fillUiString(this.#host.strings().roundLimitReached, { n: limit });
+  }
+
+  /** The notice that a run met its round limit, which offers Continue. */
+  #drawRoundLimit(text: string): void {
+    const notice = renderRunNotice("\u23F8\uFE0E", text, "round-limit", {
+      label: this.#host.strings().continueRun,
+      onActivate: () => this.#host.continueRun(false),
+      kind: "continue",
+    });
+    this.#offerContinue(notice);
+    this.#host.transcript.ensureGroup().append(notice);
+    this.#host.transcript.follow();
+  }
+
+  /**
+   * A failure's bubble and what is offered under it: Retry, or Continue in its place.
+   *
+   * Not a `run-notice`: a notice reports something that is not a failure. Its action row is only
+   * worth having for Retry, since there is nothing here worth copying and nothing to rate.
+   */
+  #drawFailure(message: string, runError: RunErrorInfo | undefined): HTMLDivElement {
+    const bubble = this.#failedBubble(message, runError);
+    if (this.#continues) {
+      this.#host.actions.attach(bubble, { rateable: false, retryable: false });
+      this.#offerContinue(
+        this.#offer(bubble, "run-error-continue", this.#host.strings().continueRun, () => {
+          void this.#host.continueRun(true);
+        }),
+      );
+    } else {
+      this.#host.actions.attach(bubble, { rateable: false });
+    }
+    // An over-long thread id fails every run on this thread, Retry included;
+    // a new conversation mints fresh ids, so it is the one action that recovers.
+    if (runError?.code === IDENTIFIER_TOO_LONG) {
+      this.#offer(bubble, "run-error-offer", this.#host.strings().runErrorNewChat, () => {
+        this.#host.newChat();
+      });
+    }
+    return bubble;
   }
 
   /**
@@ -635,19 +732,17 @@ export class RunHandlers {
     return bubble;
   }
 
-  /** Put the start-a-new-conversation offer under a failed `bubble` and its action row. */
-  #offerNewChat(bubble: HTMLDivElement): void {
+  /** Put a button named `part` under a failed `bubble` and its action row. */
+  #offer(bubble: HTMLElement, part: string, label: string, press: () => void): HTMLElement {
     const offer = document.createElement("button");
     offer.type = "button";
     offer.className = "suggestion-chip run-error-offer";
-    offer.setAttribute("part", "run-error-offer");
-    offer.textContent = this.#host.strings().runErrorNewChat;
-    offer.addEventListener("click", () => {
-      this.#host.newChat();
-    });
-    const row = bubble.nextElementSibling;
-    (row?.classList.contains("message-actions") === true ? row : bubble).after(offer);
+    offer.setAttribute("part", part);
+    offer.textContent = label;
+    offer.addEventListener("click", press);
+    (existingBar(bubble) ?? bubble).after(offer);
     this.#host.transcript.follow();
+    return offer;
   }
 
   /**

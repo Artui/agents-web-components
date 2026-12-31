@@ -280,6 +280,13 @@ export const MESSAGE_STYLES: string = `
   animation: ag-ui-pending 1.2s infinite ease-in-out both;
 }
 
+/* Beside the dots once a run has been quiet for a while. */
+.pending-quiet {
+  margin-inline-start: 6px;
+  color: var(--_muted);
+  font-size: var(--_text-sm);
+}
+
 .pending-dot:nth-child(2) {
   animation-delay: 0.16s;
 }

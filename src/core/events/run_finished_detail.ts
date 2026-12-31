@@ -30,13 +30,15 @@ export interface RunFinishedDetail {
    * How the interaction ended: `"completed"` when it ran to its end, `"stopped"`
    * when Stop, a new chat or a thread switch cut it off or the server cancelled
    * the run (a `RUN_FINISHED` whose outcome is `cancelled`), `"failed"` when the
-   * agent reported an error. Reported for a run the conversation has left
+   * agent reported an error, `"round-limit"` when it used all the rounds of page
+   * tools one send may take (`data-max-tool-rounds`) and the person is offered to go
+   * on: that is a further interaction, with an event of its own. Reported for a run the conversation has left
    * behind too, so a host can tell a cancelled run's late event from the live
    * run's own. A run the chat only found over reads `"completed"` when it was
    * cancelled or timed out, whose status the server gives as the same. A host should
    * ignore a value it does not know.
    */
-  readonly outcome: "completed" | "stopped" | "failed";
+  readonly outcome: "completed" | "stopped" | "failed" | "round-limit";
   /**
    * Why the run failed, present only when `outcome` is `"failed"`: the message,
    * and the code and HTTP status when the failure carried them. A host reads it

@@ -97,7 +97,13 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "run-notice-chart-undrawable",
     "run-notice-surface",
     "run-notice-not-connected",
+    "run-notice-round-limit",
+    // The one control a notice may carry, by what it does.
+    "run-notice-undo",
+    "run-notice-continue",
   ],
+  // The buttons under a failed run, one helper's parameter.
+  "#offer part": ["run-error-offer", "run-error-continue"],
   // a2ui Surface #decorate: `a2ui-<kebab-case type>` on each component it draws.
   a2ui_component: [
     "a2ui-text",
@@ -254,6 +260,8 @@ const DYNAMIC: Record<string, readonly string[]> = {
   "#row state": ["row", "row-active", "row-child"],
   // ag_ui_inbox #action(name, …): the two answers to an approval.
   "inbox #action": ["approve-button", "deny-button"],
+  // ag_ui_inbox slotted(name) and #actions: a line named by what it says.
+  "inbox lines": ["empty", "loading", "failed", "decision", "answer-error"],
   // widget/utils part(): the frame of the widget and of the list of them, one name per call.
   "widget part()": [
     "widget",
@@ -305,7 +313,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * which is the point. `helper` counts the templates that reach one through the
  * inbox's `made()` or the thread list's `make()`.
  */
-const RUNTIME_ASSEMBLED = { template: 33, variable: 9, helper: 3 };
+const RUNTIME_ASSEMBLED = { template: 34, variable: 10, helper: 3 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

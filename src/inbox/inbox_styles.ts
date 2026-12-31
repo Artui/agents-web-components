@@ -7,6 +7,7 @@ import { readableOn } from "../ui/shell/readable_on.js";
 
 export const INBOX_STYLES: string = `
 :host {
+  --_disabled-opacity: var(--ag-ui-disabled-opacity, 0.5);
   --_fg: var(--ag-ui-fg, light-dark(#1b1b1d, #ececee));
   --_bg: var(--ag-ui-bg, light-dark(#ffffff, #161618));
   --_accent: var(--ag-ui-accent, light-dark(#232326, #f0f0f2));
@@ -186,11 +187,21 @@ button {
 .approve {${PRIMARY_LOOK}
   font-weight: 600;
 }
-.action:hover:enabled {${HOVER_LOOK}
+.action:hover:enabled:not([aria-disabled="true"]) {${HOVER_LOOK}
 }
-.action:disabled {
-  opacity: 0.6;
+.action:is(:disabled, [aria-disabled="true"]) {
+  opacity: var(--_disabled-opacity);
   cursor: default;
+}
+.retry {
+  display: block;
+  margin: 0 10px 8px;
+}
+.decision {
+  align-self: center;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
 }
 .answer-error {
   flex-basis: 100%;
@@ -274,8 +285,10 @@ button:focus-visible,
   color: var(--_danger);
   font-weight: 600;
 }
-.empty {
-  display: block;
+.empty,
+.loading,
+.failed,
+.stale {
   margin: 0;
   padding: 8px 10px;
   color: var(--_ink-3);
@@ -312,7 +325,7 @@ button:focus-visible,
   .count {${FORCED_CHOSEN}
   }
   .badge:hover,
-  .action:hover:enabled {${FORCED_HOVER}
+  .action:hover:enabled:not([aria-disabled="true"]) {${FORCED_HOVER}
   }
   .mark {
     border: 2px solid CanvasText;

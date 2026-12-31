@@ -86,7 +86,7 @@ export const COMPOSER_STYLES: string = `
 .attach-btn:disabled,
 .voice-btn:disabled {
   cursor: default;
-  opacity: 0.6;
+  opacity: var(--_disabled-opacity);
 }
 
 /* The same trap the attachment tray carries a note about, two rules along: an
@@ -163,7 +163,7 @@ export const COMPOSER_STYLES: string = `
 }
 
 .send:disabled {
-  opacity: 0.5;
+  opacity: var(--_disabled-opacity);
   cursor: default;
   transform: none;
 }
@@ -178,6 +178,24 @@ export const COMPOSER_STYLES: string = `
 .send[data-state="idle"] .send-stop,
 .send[data-state="running"] .send-send {
   display: none;
+}
+
+/* Stop while it waits for a page tool: the circle keeps its size, and the
+   shared button's ring stands in the middle of it where the glyph was. The
+   padding and the ring's place undo what that button does for a label. */
+.send.busy-button {
+  padding: 0;
+  transform: none;
+}
+
+.send.busy-button .send-stop {
+  display: none;
+}
+
+.send.busy-button > .busy-spinner {
+  position: static;
+  margin: 0;
+  font-size: var(--_glyph-size);
 }
 
 /* Glyphs — one class, painted from the button's own colour so every state

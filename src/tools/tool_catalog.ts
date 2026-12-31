@@ -51,8 +51,6 @@ export interface ToolCatalogHost {
   readonly ensureGroup: () => HTMLDivElement;
   /** The resolved string table. */
   readonly strings: () => UiStrings;
-  /** Remove the pending indicator if shown. */
-  readonly hidePending: () => void;
   /** Update the empty state after the transcript changed. */
   readonly updateEmptyState: () => void;
   /** Keep the transcript at its foot, if the reader is there. */
@@ -311,7 +309,6 @@ export class ToolCatalog {
     }
     // A Stop aborts the signal, resolving the card with an empty answer.
     const signal = this.#host.decision.open();
-    this.#host.hidePending();
     const builtIn = (): Promise<string> => {
       const drawn = requestQuestion(this.#host.ensureGroup(), request, {
         signal,

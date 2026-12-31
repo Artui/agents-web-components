@@ -46,7 +46,7 @@ ${THEME_HOST.quiet} [part~="a2ui-button-control"] {
 }
 [part~="a2ui-button-control"]:disabled {
   cursor: default;
-  opacity: 0.6;
+  opacity: var(--_disabled-opacity);
 }
 [part~="a2ui-text-field"],
 [part~="a2ui-check-box"] {
@@ -146,7 +146,7 @@ textarea[part~="a2ui-text-field-input"] {
 [part~="a2ui-check-box"] :disabled,
 [part~="a2ui-choice-picker"]:disabled [part~="a2ui-choice-picker-option"] {
   cursor: default;
-  opacity: 0.6;
+  opacity: var(--_disabled-opacity);
 }
 /*
  * Each text of an input breaks a long word itself, as a Text does, so it holds wherever the surface

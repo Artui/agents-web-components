@@ -20,6 +20,7 @@
 // Every module is a template literal: a backtick or a dollar-brace inside a
 // CSS comment ends it, and tsc reports the error far from the edit.
 
+import { BUSY_STYLES } from "./busy/busy_styles.js";
 import { CHART_STYLES } from "./charts/chart_styles.js";
 import { ATTACHMENT_STYLES } from "./composer/attachment_styles.js";
 import { COMPOSER_STYLES } from "./composer/composer_styles.js";
@@ -112,6 +113,8 @@ export function composeStyles(lazy: LazyStyles = {}): string {
     COLLAPSE_STYLES,
     // The shared button, ahead of every card, row and view that places one.
     BUTTON_STYLES,
+    // What a button looks like while it works: heavier than the button's own box, wherever that is drawn.
+    BUSY_STYLES,
     TRANSCRIPT_STYLES,
     GREETING_STYLES,
     MESSAGE_STYLES,

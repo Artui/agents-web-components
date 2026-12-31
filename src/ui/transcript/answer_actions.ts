@@ -16,6 +16,7 @@ import { hostActionButton } from "./host_action_button.js";
 import { messageActionBar } from "./message_action_bar.js";
 import { messageActionButton } from "./message_action_button.js";
 import { attachMessageActions } from "./message_actions.js";
+import { existingBar } from "./utils.js";
 
 /** What a host action id may be: it becomes a class and a part name. */
 const ACTION_ID = /^[A-Za-z0-9_-]+$/;
@@ -30,12 +31,16 @@ const HOLDER_PART = /^(icon|label)(-|$)/;
 export interface AnswerActionsHost {
   /** The custom element: its `data-message-actions`, and where feedback is dispatched. */
   readonly element: HTMLElement;
+  /** The message list, which scrolls. */
+  readonly messages: () => HTMLElement;
   /** The resolved string table. */
   readonly strings: () => UiStrings;
   /** Retry the last turn, as the element's public `retryLastTurn` does. */
   readonly retry: () => void;
   /** Whether Retry has a turn to re-run, which a started action leaves it without. */
   readonly retryable: () => boolean;
+  /** Whether a run is going, whose answers get their rows once it is over. */
+  readonly running: () => boolean;
   /** The element's current conversation thread. */
   readonly threadId: () => string;
   /** Follow the transcript's foot, as every site that adds to it does. */
@@ -47,11 +52,27 @@ export interface AnswerActionsHost {
 /** A finished bubble that is not an answer, and so carries no rating. */
 interface Unrateable {
   readonly rateable: false;
+  /** `false` where Retry would throw away what the run it re-asks already did: this row goes without. */
+  readonly retryable?: false;
+}
+
+/** A finished bubble whose row waits for its run to be over. */
+interface HeldRow {
+  readonly bubble: HTMLDivElement;
+  readonly message: AgUiMessageIds | Unrateable;
+  /** The thread the bubble was drawn in, which is the one it is stored under. */
+  readonly threadId: string;
+  /** `false` once Retry was withdrawn from the answers so far. */
+  retry: boolean;
 }
 
 /**
  * The action row under a finished answer -- copy, retry, feedback -- and the
  * one row currently holding Retry.
+ *
+ * A row says that the answer above it is the agent's last word, so the answers
+ * of a run get theirs together, once it is over: until then a sentence between
+ * two tool calls would offer a Retry that does nothing.
  *
  * Owned one-to-one by an `<ag-ui-chat>`, and holding no state outside the
  * instance.
@@ -66,18 +87,91 @@ export class AnswerActions {
    * re-run does not undo. One owner keeps exactly one offer on screen.
    */
   #retryOwner: HTMLElement | null = null;
+  /** The rows of the running turn, oldest first. */
+  #held: HeldRow[] = [];
+  /** The rows drawn since the last turn began, for a run found to go on with it after all. */
+  #turn: HeldRow[] = [];
+  /** Whether what is being drawn again belongs to a turn that a run is about to go on with. */
+  #goesOn = false;
 
   constructor(host: AnswerActionsHost) {
     this.#host = host;
   }
 
-  /** Forget the row holding Retry, with the transcript it was in. */
+  /** Forget the row holding Retry, and those not drawn yet, with the transcript they were in. */
   forget(): void {
     this.#retryOwner = null;
+    this.#held = [];
+    this.#turn = [];
+    this.#goesOn = false;
+  }
+
+  /** A run goes on with the turn about to be drawn again: until {@link forget}, hold rows as if it were going. */
+  hold(): void {
+    this.#goesOn = true;
+  }
+
+  /** The turn drawn so far is an earlier one: whatever goes on below it, its rows are due. */
+  endTurn(): void {
+    this.#drawHeld((held) => this.#draw(held));
+    this.#turn = [];
+  }
+
+  /** A run goes on with the turn drawn last: take its rows off again, and hold them until it is over. */
+  takeBack(): void {
+    for (const { bubble } of this.#turn) {
+      const bar = existingBar(bubble);
+      if (bar === this.#retryOwner) {
+        this.#retryOwner = null;
+      }
+      bar?.remove();
+    }
+    this.#held.push(...this.#turn.splice(0));
   }
 
   /**
-   * Give a finished assistant bubble its action row, and hand it Retry.
+   * The run is over, however it ended: draw the rows it held, in order, so the
+   * last answer ends with Retry. A row that lands above what the reader sees
+   * takes the scroll with it, since the list does no anchoring of its own.
+   */
+  release(): void {
+    this.#drawHeld((held) => {
+      const { bubble } = held;
+      const list = this.#host.messages();
+      const above = bubble.getBoundingClientRect().bottom <= list.getBoundingClientRect().top;
+      const { scrollHeight, scrollTop } = list;
+      this.#draw(held);
+      if (above) {
+        list.scrollTop = scrollTop + list.scrollHeight - scrollHeight;
+      }
+    });
+  }
+
+  /** One at a time off the list, which a host's hook that starts a new chat empties. */
+  #drawHeld(draw: (held: HeldRow) => void): void {
+    for (let held = this.#held.shift(); held !== undefined; held = this.#held.shift()) {
+      draw(held);
+    }
+  }
+
+  /**
+   * Give a finished assistant bubble its action row, now or once the run that
+   * is going is over.
+   *
+   * `message` names the answer, which is what a rating is filed under; a bubble
+   * that is not an answer says so instead, and has no id to give.
+   */
+  attach(bubble: HTMLDivElement, message: AgUiMessageIds | Unrateable): void {
+    const held = { bubble, message, threadId: this.#host.threadId(), retry: true };
+    if (this.#goesOn || this.#host.running()) {
+      this.#held.push(held);
+    } else {
+      this.#draw(held);
+    }
+  }
+
+  /**
+   * Draw a finished bubble's action row, and hand it Retry.
    *
    * Every finished bubble gets copy and feedback -- both are safe on a message
    * of any age. Retry moves to the newest, because it is the only one where
@@ -87,11 +181,10 @@ export class AnswerActions {
    * something survives to go in it: an empty row still takes its margin, still
    * answers to the `message-actions` part, and still reads to a screen reader
    * as a group of actions with none in it.
-   *
-   * `message` names the answer, which is what a rating is filed under; a bubble
-   * that is not an answer says so instead, and has no id to give.
    */
-  attach(bubble: HTMLDivElement, message: AgUiMessageIds | Unrateable): void {
+  #draw(held: HeldRow): void {
+    const { bubble, message, threadId, retry } = held;
+    this.#turn.push(held);
     const enabled = this.#enabled();
     const copyable = enabled.has(MESSAGE_ACTIONS.COPY);
     // A failed run is copyable -- error text is what people paste into a bug
@@ -100,9 +193,6 @@ export class AnswerActions {
     // feedback data say less than it did before.
     const answer = "messageId" in message ? message : null;
     const rateable = answer !== null && enabled.has(MESSAGE_ACTIONS.FEEDBACK);
-    // Read now, not at click time: the thread the message was drawn in is the
-    // one it is stored under, even if a later path kept bubbles across threads.
-    const threadId = this.#host.threadId();
     if (copyable || rateable) {
       attachMessageActions(bubble, {
         strings: this.#host.strings(),
@@ -145,8 +235,9 @@ export class AnswerActions {
     if (answer !== null) {
       this.#attachHostActions(bubble, answer.messageId, threadId);
     }
-    if (enabled.has(MESSAGE_ACTIONS.RETRY) && this.#host.retryable()) {
-      this.#moveRetryTo(messageActionBar(bubble, this.#host.strings()));
+    const retryable = retry && !("retryable" in message) && this.#host.retryable();
+    if (retryable && enabled.has(MESSAGE_ACTIONS.RETRY)) {
+      this.#moveRetryTo(bubble);
     }
     // The row is insertion too: without this a pinned transcript rests one row short of its foot.
     this.#host.follow();
@@ -206,15 +297,29 @@ export class AnswerActions {
     }
   }
 
-  /** Take Retry off whichever row holds it, leaving it on none. */
+  /** Take Retry off whichever row holds it, and from the answers whose rows are still held. */
   withdrawRetry(): void {
-    this.#retryOwner?.querySelector(".message-action--retry")?.remove();
+    for (const held of this.#held) {
+      held.retry = false;
+    }
+    this.#takeRetry();
+  }
+
+  /** Take Retry off the row holding it, and that row too where it held nothing else. */
+  #takeRetry(): void {
+    const owner = this.#retryOwner;
+    owner?.querySelector(".message-action--retry")?.remove();
+    if (owner?.childElementCount === 0) {
+      owner.remove();
+    }
     this.#retryOwner = null;
   }
 
-  /** Move the Retry button onto `bar`, taking it off whoever held it. */
-  #moveRetryTo(bar: HTMLElement): void {
-    this.withdrawRetry();
+  /** Move the Retry button under `bubble`, taking it off whoever held it. */
+  #moveRetryTo(bubble: HTMLElement): void {
+    // First: the row it leaves may be this bubble's, and go with it.
+    this.#takeRetry();
+    const bar = messageActionBar(bubble, this.#host.strings());
     const retry = messageActionButton("retry", this.#host.strings().retryMessage, ICON_RETRY);
     retry.addEventListener("click", () => {
       this.#host.retry();

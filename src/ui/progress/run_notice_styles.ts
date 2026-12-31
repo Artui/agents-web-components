@@ -41,7 +41,7 @@ export const RUN_NOTICE_STYLES: string = `
 }
 
 .run-notice-undo:disabled {
-  opacity: 0.5;
+  opacity: var(--_disabled-opacity);
   cursor: default;
 }
 

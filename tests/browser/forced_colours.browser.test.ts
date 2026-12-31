@@ -6,6 +6,7 @@ import { CONNECTORS_STYLES } from "../../src/connectors/connectors_styles.js";
 import { defineChat } from "../../src/core/define_chat.js";
 import { INBOX_STYLES } from "../../src/inbox/inbox_styles.js";
 import { THREADS_STYLES } from "../../src/threads/threads_styles.js";
+import { BUSY_STYLES } from "../../src/ui/busy/busy_styles.js";
 import { CHART_STYLES } from "../../src/ui/charts/chart_styles.js";
 import { SKILLS_MENU_STYLES } from "../../src/ui/composer/skills_menu_styles.js";
 import { HISTORY_STYLES } from "../../src/ui/history/history_styles.js";
@@ -583,6 +584,7 @@ describe("the sheets", () => {
     INPUT_STYLES,
     ANSWER_STYLES,
     CONNECTORS_STYLES,
+    BUSY_STYLES,
     INBOX_STYLES,
     THREADS_STYLES,
     HISTORY_STYLES,

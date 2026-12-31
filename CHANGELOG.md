@@ -7,6 +7,165 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.84.0] — 2026-12-31
+
+### Added
+
+- **Saving a widget shows that it is working.** *Checking what can be saved...* and *Saving. This can take up to a
+  minute.* were still text. Each now has a small spinner turning before it, and so has *Save*, which keeps its width, its
+  words, the focus and its full colour while it takes no second press. *Checking* comes only once the check has taken
+  300 ms, so a fast server's answer no longer flashes it. A connector's sign-in turns the same spinner. Under reduced
+  motion it stands still, and under forced colours it keeps the gap that shows it is one.
+
+  Host opt-in: none, and no new strings. The spinner has the part `spinner` in every element that draws one, and the
+  sign-in's keeps `connector-spinner` beside it. `--ag-ui-spinner-size` sets its size, and `0px`, with the unit, leaves
+  the words alone; `--ag-ui-tool-spin-duration` sets its speed:
+  [The spinner](https://artui.github.io/agents-web-components/theming/#the-spinner). If a `::part(a2ui-save-submit)`
+  rule of yours sets the inline padding, leave 16px of it for the spinner, which stands there.
+- **One token for how faint a disabled control is, `--ag-ui-disabled-opacity`.** It is read by the chat, the editors, the
+  connectors, the inbox and a saved widget.
+
+  Host opt-in: none, but **some disabled controls are fainter**: the attach and voice buttons, a question's field and
+  the buttons of the approval, confirmation and question cards, a sub-agent's and a tool group's *Stop*, the inputs of a
+  surface, the fields of the save form and the buttons of the inbox and of a saved widget were drawn at 0.6, and are now
+  at 0.5 as Send and the editors were. `--ag-ui-disabled-opacity: 0.6` gives them the old look, and Send and the
+  editors with them.
+- **`<ag-ui-agents>` says when it could not read its directory or its inbox.** A read that failed was dropped, and
+  `refresh()` returned with no event, so a page could not tell it from an empty list. It now fires
+  `ag-ui-agents-error` (`AGENTS_ERROR_EVENT`, detail `{ during, status }`): for each failed read of the directory, and
+  for the inbox once for an outage and again when its status changes. `inboxState` is `off` with
+  no `data-inbox-url`, and otherwise `loading`, `read` or `failed`.
+  A polled inbox and a streamed one (`data-inbox-transport="stream"`) both say so: a stream that is refused or
+  cannot be reached has failed, and one the server ends, or a proxy cuts after a list came, only if it cannot be reopened. After a failure a stream asks for the whole list,
+  with no `Last-Event-ID`. `refresh()` reads the inbox again too, which is one more conditional `GET` where you call it,
+  and one that fails while the stream is open reopens the stream for the whole list.
+
+  Host opt-in: listen for the event to tell the person, or to send them to sign in on a `401`. Nothing on the page
+  changes without it:
+  [Several agents under one provider](https://artui.github.io/agents-web-components/agents/#several-agents-under-one-provider).
+- **A run that has been silent for 30 seconds says *Still working*.** The words stand beside the dots at the foot of the
+  answer, with the part `pending-quiet`, and go at the next event. A connection that hung showed the dots alone for as
+  long as it hung. A tool call that hangs, or reasoning that stopped arriving, showed only its own movement: after the
+  30 seconds the dots and the words stand under it too, also for a tool of your page that runs that long. Not under a
+  card that says *Finishing its last step*. To end such a run instead, set `data-stall-seconds`, as before.
+
+  Host opt-in: none. **A translated host adds one string**: `stillWorking`. A loader of your own in the `pending` slot
+  replaces the line along with the dots, so it is not shown there.
+- **`AgUiClientHandlers.onStreamEvent`, called for every event of a run's stream with its type.** It is for a host that
+  drives `AgUiClient` itself: a call's streaming arguments reach no other handler.
+
+  Host opt-in: none. The handler is optional, and a table without it works as before. `onRunStart` is now passed
+  `joined`, true where the request is for a run that had started before it; a table that takes no argument is unchanged.
+- **A run that uses all its rounds of page tools says so, and offers to continue.** After 10 rounds, or
+  `data-max-tool-rounds`, it ended as if it had answered: the last card said done, no answer came, and a screen reader
+  heard *Assistant answered*. A notice now says *The agent stopped at its limit of 10 steps*, with a *Continue* button
+  that starts the next run from the results already there, so no call runs again. It goes when any run starts. If
+  the run it starts fails, *Continue* stands under the failure and goes on from all the results there are by then. While
+  *Continue* is offered, either way, no answer has *Retry*, which would run every page tool again.
+
+  A reload in the same tab, or a switch of thread and back, brings *Continue* back either way, if the history still ends
+  at that turn. For this the chat keeps the last round's results in `sessionStorage`: a server's store was never sent
+  them. They go when a run starts, on Stop, with the thread, and when `user-key` changes. A request refused before its
+  run started leaves them, as does a page loaded again before the server answered. In another tab (unless duplicated
+  from this one) or on another device, and with `data-threads-cache="false"`, there is no *Continue* after a reload,
+  and with a server's store the last round's calls come back as not finished. **A conversation store of your own**
+  that extends `SessionStorageStore` or `MemoryStore` inherits `saveContinue`, so it keeps the last round's tool
+  results in the browser with nothing added. If yours changes what `saveMessages` keeps, to redact or encrypt it,
+  override `saveContinue` too; an empty method turns it off. A store that only implements the interface has it once it
+  adds the optional `loadContinue(threadId)` and `saveContinue(threadId, record)`, and forgets the record in
+  `clear(threadId)`; without them it works as before. The new type is `ContinueRecord`: [Continue after a
+  reload](https://artui.github.io/agents-web-components/concepts/#continue-after-a-reload).
+
+  Host opt-in: none, but **`ag-ui-run-finished` has a new `outcome`, `"round-limit"`**, for a run that read
+  `"completed"` before. If you act only on `"completed"`, decide what this one means to you. In TypeScript an exhaustive
+  `switch` over `RunFinishedDetail["outcome"]` needs a case for it. **A translated host adds two strings**:
+  `roundLimitReached`, which takes `{n}`, and `continueRun`. The parts are `run-notice-round-limit` and
+  `run-notice-continue`, and `run-error-continue` for the button under a failure. A host that drives `AgUiClient` itself
+  can add the optional handler `onRoundLimit(limit)`, and goes on with `resume()`; after a failure it calls
+  `truncateToLastResult()` first, which drops the half-written answer and keeps every result:
+  [A run that meets the round limit](https://artui.github.io/agents-web-components/concepts/#a-run-that-meets-the-round-limit).
+
+### Fixed
+
+- **An approval given in the last round a run may take is sent.** The answer was dropped at the limit and the approved
+  call was shown as not finished. Answers to an approval or a question now go out whatever `data-max-tool-rounds` says.
+
+  Host opt-in: nothing to turn it on. **A host that answers approvals in code, without a person, has something to do, as
+  the limit does not hold it**: with such an `approvalRenderer` on `<ag-ui-chat>` (`async () => true`, for one), or such
+  a `resolveInterrupts` on `AgUiClient`, a run goes on for as long as each round ends in an answered approval. Count the
+  answers there yourself.
+- **Something at the foot of the answer moves for as long as a run goes on.** The dots left at the first word of an answer
+  and came back only after a tool's result, so an agent that wrote a sentence and then a long tool call looked finished
+  until the call was complete. The same happened after a skill was loaded and after the reasoning ended. The dots now
+  show whenever the run is going and nothing at the foot of the answer moves, reasoning that starts again at the top of
+  the answer included. They stay below an activity, a notice or a card drawn while they show, and are gone while a
+  confirmation waits for you.
+
+  Host opt-in: none.
+- **Copy, the rating and Retry come under an answer once its run is over.** A sentence the agent wrote before a tool
+  call got its row at once, with a Retry that did nothing while the run went on. The rows of a run's answers now come
+  together when it ends, however it ends, with Retry on the last. A run that waits for an approval is still going. After
+  a reload, a run that goes on keeps the rows of its turn back in the same way. Earlier turns keep theirs,
+  with Retry hidden until the run ends. A keyboard that was on one is moved to the composer as the run starts.
+
+  Host opt-in: none, but **a script or a test that looked for `message-actions` during a run finds it later**: wait for
+  `ag-ui-run-finished`, by which time every row is there. Your own `messageActions` buttons share the row and come with
+  it, and the hook is called then, still once for each answer:
+  [Message actions](https://artui.github.io/agents-web-components/messages/#message-actions-copy-retry-feedback).
+- **The inbox no longer says *Nothing needs you* before it was read, or when it could not be.** `<ag-ui-inbox>` showed
+  its empty text while the first read was out, and for good when the server answered 500, so an approval could be
+  missed. It now says that it is checking, or that it could not check, with a *Try again* button. Rows already on
+  screen stay, under a line saying they may be out of date. A closed badge says the same as its accessible name, and
+  shows *!* when the read failed with no rows.
+
+  Host opt-in: none. **A translated host adds four strings** to the inbox's `strings`: `loading`, `failed`, `stale` and
+  `retry`. The slots `loading` and `failed` take your own content, as `empty` does; the new parts are `loading`,
+  `failed`, `stale` and `retry-button`. **`data-empty` is now set only when the inbox was read and is empty**, so a style
+  or script that took it for "no rows" reads `data-count="0"`. A `provider` object of your own is taken as read, as
+  before; give it `inboxState` and `refresh()` to have these states. An inbox with no provider, or one with no
+  `data-inbox-url`, has nothing to read and says none of this, *Nothing needs you* included.
+- **A row answered in the inbox says what was decided.** It stayed dimmed with no words until the next read. It reads
+  *Approved* or *Denied* from the press until it leaves, or *No longer waiting for an answer* when someone else answered
+  first. A conversation that stops on another approval before its row left can be answered again; its buttons stayed off.
+
+  Host opt-in: none. **A translated host adds three strings**: `approved`, `denied` and `answeredElsewhere`. The new
+  part is `decision`.
+- **`<ag-ui-agents>` no longer loses its inbox to a reconnect, a new URL or a `getHeaders` that throws.** Moved in the
+  page while a read was out, it was told *unchanged* from then on and had no rows. A new `data-inbox-url` kept the last
+  one's rows until it answered, and asked with their ETag. A `getHeaders` that threw ended the polling, or the stream.
+
+  Host opt-in: none.
+- **Under forced colours the save form's *Save* looks like the main button it is.** It was drawn as *Close* is. It is
+  now `HighlightText` on `Highlight`, turned round under the pointer, and its spinner keeps its gap there.
+
+  Host opt-in: none.
+- **With `data-detach-runs`, a message sent right after Stop no longer brings the stopped run back.** The server takes
+  some seconds to end a run, and refuses a new message until it has. The chat then joined the run it had just stopped:
+  the *Stopped* note went, the answer was drawn again with more in it, and the message sat in the queue. The message now
+  stays where it was sent, under the note, and is sent again until the server takes it. Stop ends that wait. If the
+  server has not let go after 30 seconds, the chat joins the run as before. Leaving the thread meanwhile puts the text
+  back in the composer when the thread is read from `data-threads-url`, whose server never got it. Its attached files do
+  not come back, and a full page load during the wait loses the message there, as it loses a queued one.
+
+  Host opt-in: none for the element. A page that drives `AgUiClient` itself passes `stopping`, which says whether it
+  asked the server to stop a run, and can read the message that waits from `client.waiting`; without `stopping` nothing
+  changes:
+  [A message sent right after Stop](https://artui.github.io/agents-web-components/concepts/#a-message-sent-right-after-stop).
+- **Stop answers at once while a page tool is still finishing.** A handler cannot be interrupted, so the run ends only
+  when it returns, and until then the button read *Stop* and the card spun. At the press the button now reads
+  *Stopping* to a screen reader and as its tooltip, shows a spinner and cannot be pressed again, and the card, or its
+  folded row, says *Finishing its last step*. A run with no page tool running stops as before.
+
+  Host opt-in: none. **A translated host adds two strings**: `stopping` and `toolStopping`. The new part is
+  `tool-card-stopping`.
+- **A panel your page sizes to the whole window stays on the screen when a phone is turned.** If the page was busy as the
+  window changed, a corner or docked panel sized that way could end up 24px above and to the left of the screen, with
+  its header half out of reach, until the next resize. It is now placed again whenever the phone layout comes or goes,
+  also when `data-small-viewport` or `data-small-viewport-breakpoint` changes. On narrowing nothing looked wrong, but an
+  inline `--ag-ui-inset` was left behind.
+
+  Host opt-in: none.
+
 ## [0.83.0] — 2026-12-30
 
 ### Added
@@ -4561,7 +4720,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.83.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.84.0...HEAD
+[0.84.0]: https://github.com/Artui/agents-web-components/compare/v0.83.0...v0.84.0
 [0.83.0]: https://github.com/Artui/agents-web-components/compare/v0.82.0...v0.83.0
 [0.82.0]: https://github.com/Artui/agents-web-components/compare/v0.81.0...v0.82.0
 [0.81.0]: https://github.com/Artui/agents-web-components/compare/v0.80.0...v0.81.0

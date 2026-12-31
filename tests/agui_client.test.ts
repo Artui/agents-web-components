@@ -1,6 +1,6 @@
 import type { ContentPart, Context, Interrupt, Message, Tool } from "@ag-ui/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MAX_TOOL_ROUNDS } from "../src/constants.js";
+import { MAX_TOOL_ROUNDS, TOOL_OUTCOME } from "../src/constants.js";
 import { AgUiClient, type AgUiClientHandlers } from "../src/core/agui_client.js";
 import { ConnectionLostError } from "../src/core/connection_lost_error.js";
 import { createHttpAgent } from "../src/core/create_http_agent.js";
@@ -400,6 +400,37 @@ describe("AgUiClient", () => {
       executeTool: async () => ({ content: "ok" }), // always executes
     }).send("x");
     expect(runs).toBe(MAX_TOOL_ROUNDS);
+  });
+
+  it("reports the round limit before it settles, and resumes from the results", async () => {
+    let runs = 0;
+    const sent: number[] = [];
+    const fake = makeFakeAgent({
+      script: (emit) => {
+        runs += 1;
+        sent.push(fake.messages.filter(({ role }) => role === "tool").length);
+        if (runs < 3) {
+          emit.toolCall(`tc${runs}`, "fill_field", {});
+        }
+      },
+    });
+    const heard: string[] = [];
+    const client = new AgUiClient({
+      agent: fake.agent,
+      handlers: {
+        ...recordingHandlers(),
+        onRoundLimit: (limit) => heard.push(`limit ${limit}`),
+        onSettled: () => heard.push("settled"),
+      },
+      executeTool: async () => ({ content: "ok" }),
+      maxToolRounds: 2.9,
+    });
+    await client.send("x");
+    expect(heard).toEqual(["limit 2", "settled"]);
+
+    await client.resume();
+    expect(heard).toEqual(["limit 2", "settled", "settled"]);
+    expect(sent).toEqual([0, 1, 2]);
   });
 
   it("takes a configured round bound, and rejects one that would run nothing", async () => {
@@ -1155,6 +1186,65 @@ describe("truncateToLastUser", () => {
 
     expect(() => client.truncateToLastUser()).toThrow("the store refused the save");
     expect(fake.messages.map((m) => m.content)).toEqual(["what is it", "an answer"]);
+  });
+});
+
+describe("truncateToLastResult", () => {
+  const call = (id: string) => ({
+    id: `m-${id}`,
+    role: "assistant" as const,
+    toolCalls: [{ id, type: "function" as const, function: { name: "fill", arguments: "{}" } }],
+  });
+  const result = (id: string) => ({
+    id: `t-${id}`,
+    role: "tool" as const,
+    toolCallId: id,
+    content: "filled",
+  });
+  const surface = { id: "s1", role: "activity" as const, activityType: "form", content: {} };
+  const ask = { id: "u1", role: "user" as const, content: "fill it" };
+  const said = (id: string) => ({ id, role: "assistant" as const, content: "half" });
+  const thought = { id: "h1", role: "reasoning" as const, content: "hm" };
+
+  it.each([
+    ["a result", [ask, call("c1"), said("a0"), result("c1")]],
+    ["a question", [ask, call("c1"), result("c1"), said("a0"), { ...ask, id: "u2" }]],
+  ])("drops what followed %s but a surface, and nothing before it", (_, kept) => {
+    const fake = makeFakeAgent();
+    fake.agent.setMessages([...kept, thought, surface, said("a1")] as Message[]);
+    const client = new AgUiClient({ agent: fake.agent, handlers: recordingHandlers() });
+
+    const left = client.truncateToLastResult();
+
+    expect(left.map(({ id }) => id)).toEqual([...kept.map(({ id }) => id), "s1"]);
+    expect(fake.messages).toEqual(left);
+  });
+
+  it("keeps a call with no result, which it answers as not finished and saves", () => {
+    const fake = makeFakeAgent();
+    fake.agent.setMessages([ask, call("c1"), result("c1"), call("c2"), said("a1")] as Message[]);
+    const persisted: unknown[][] = [];
+    const client = new AgUiClient({
+      agent: fake.agent,
+      handlers: recordingHandlers(),
+      onPersist: (messages) => persisted.push([...messages]),
+    });
+
+    const left = client.truncateToLastResult();
+
+    expect(left.map(({ role }) => role)).toEqual([
+      "user",
+      "assistant",
+      "tool",
+      "assistant",
+      "tool",
+    ]);
+    expect(left.at(-1)).toMatchObject({
+      toolCallId: "c2",
+      metadata: { outcome: TOOL_OUTCOME.INTERRUPTED },
+    });
+    expect(persisted.at(-1)).toEqual(left);
+    expect(fake.runParams).toEqual([]);
   });
 });
 

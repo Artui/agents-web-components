@@ -86,12 +86,19 @@ export interface UiStrings extends ConnectorsStrings {
   /** `aria-label` of the "thinking" pending indicator, and the thoughts region's
    * header while the model is still reasoning. */
   thinking: string;
+  /** Beside the pending indicator once the run has sent nothing for 30 seconds. */
+  stillWorking: string;
   /** The thoughts region's header once reasoning has ended, and its fallback
    * when the reasoning took under a second, too short to time. */
   thoughts: string;
   /** The thoughts region's header once reasoning has ended, naming how long it
    * took in whole seconds. Token: `{seconds}`. */
   thoughtFor: string;
+  /** The notice under a run that used all the tool rounds it may. Token: `{n}` (the limit). */
+  roundLimitReached: string;
+  /** The button in that notice, which starts the next run from the results already there,
+   * and the one under that run if it fails. */
+  continueRun: string;
   /** The muted note after a cancelled run. */
   stopped: string;
   /** Error shown when the stream drops without a terminal AG-UI event. */
@@ -202,6 +209,8 @@ export interface UiStrings extends ConnectorsStrings {
    * panel's Stop, and the name of the folded row's for an unnamed sub-agent.
    */
   stop: string;
+  /** The composer's Stop, and what is announced, from a press that has to wait for a page tool's handler. */
+  stopping: string;
   /** Length counter shown near the composer's `maxlength`. Tokens: `{count}`, `{max}`. */
   composerCount: string;
   /** Composer hint when a message over `maxlength` was sent. Token: `{max}`. */
@@ -256,6 +265,8 @@ export interface UiStrings extends ConnectorsStrings {
   toolDeclined: string;
   /** Status pill on a call that ended without a result nobody refused. */
   toolInterrupted: string;
+  /** On a tool card, and on its folded row, while a stopped run waits for the call's handler. */
+  toolStopping: string;
   /** Accessible label on the panel resize handle. */
   resizePanel: string;
   /** Accessible label on the bottom sheet's handle, which steps between its heights. */
@@ -882,8 +893,11 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   announceStopped: "Response stopped",
   announceFailed: "The response failed",
   thinking: "Assistant is thinking…",
+  stillWorking: "Still working",
   thoughts: "Thoughts",
   thoughtFor: "Thought for {seconds}s",
+  roundLimitReached: "The agent stopped at its limit of {n} steps.",
+  continueRun: "Continue",
   stopped: "⏹ Stopped",
   connectionLost: "Connection lost",
   runErrorFailed: "The response failed. Try again in a moment.",
@@ -939,6 +953,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   inputPlaceholder: "Ask anything…",
   send: "Send",
   stop: "Stop",
+  stopping: "Stopping",
   composerCount: "{count} / {max}",
   composerTooLong: "Shorten the message to {max} characters to send it.",
   attachFiles: "Attach files",
@@ -964,6 +979,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   toolError: "⚠ error",
   toolDeclined: "⊘ declined",
   toolInterrupted: "◌ not finished",
+  toolStopping: "Finishing its last step",
   resizePanel: "Resize the chat panel",
   sheetHandle: "Resize panel",
   decisionApproved: "approved by you",

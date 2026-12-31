@@ -2,6 +2,7 @@ import { randomUUID } from "@ag-ui/client";
 import type { Message } from "@ag-ui/core";
 import type {
   ClientConversationStore,
+  ContinueRecord,
   NavigationCheckpoint,
   ThreadMeta,
 } from "./conversation_store.js";
@@ -20,6 +21,7 @@ export class MemoryStore implements ClientConversationStore {
   #active: string | null = null;
   readonly #messages = new Map<string, readonly Message[]>();
   readonly #checkpoints = new Map<string, NavigationCheckpoint>();
+  readonly #continues = new Map<string, ContinueRecord>();
   readonly #threads = new Map<string, Entry>();
   readonly #minted = new Set<string>();
 
@@ -76,18 +78,32 @@ export class MemoryStore implements ClientConversationStore {
     this.#checkpoints.set(threadId, checkpoint);
   }
 
+  loadContinue(threadId: string): ContinueRecord | null {
+    return this.#continues.get(threadId) ?? null;
+  }
+
+  saveContinue(threadId: string, record: ContinueRecord | null): void {
+    if (record === null) {
+      this.#continues.delete(threadId);
+      return;
+    }
+    this.#continues.set(threadId, record);
+  }
+
   /** Forget one thread, or everything when called with no id. */
   clear(threadId?: string): void {
     if (threadId === undefined) {
       this.#active = null;
       this.#messages.clear();
       this.#checkpoints.clear();
+      this.#continues.clear();
       this.#threads.clear();
       this.#minted.clear();
       return;
     }
     this.#messages.delete(threadId);
     this.#checkpoints.delete(threadId);
+    this.#continues.delete(threadId);
     this.#threads.delete(threadId);
     this.#minted.delete(threadId);
     if (this.#active === threadId) {

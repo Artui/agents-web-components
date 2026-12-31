@@ -177,6 +177,12 @@ Every finished assistant message carries a small row of actions beneath it —
 a **sibling** of the bubble, never a child, so the buttons never join the
 message's own text.
 
+The rows of a run's answers come together, once the run is over, however it ended: finished,
+stopped, failed or at its round limit. A sentence the agent says before a tool call has none while
+the run goes on, and neither does one above an approval that waits for you. The rows of earlier
+turns stay as they are meanwhile, but for Retry, which is hidden until the run ends; a keyboard that
+was on one is moved to the composer as the run starts.
+
 - **Retry** re-asks the question. History is truncated to the most recent user
   message inclusive and the run repeats, so the agent answers what it was asked
   rather than being told its last answer was wrong. After `chat.run`, Retry
@@ -366,7 +372,8 @@ Only finished assistant answers with a message id are asked: user messages get n
 row, a failed run is not an answer, and a restored answer whose store returned no id has
 nothing for the event to name. The hook is independent of `data-message-actions`, which
 selects among the built-in actions; with `="false"` the row holds the host's buttons alone.
-It is read per answer, so a hook set late applies from the next answer on.
+It is called once for each answer when the run that wrote it is over, so a hook set during a run
+applies to that run's answers.
 
 ## Sources an answer cites
 

@@ -747,7 +747,9 @@ describe("a continuation is built like the conversation's own client", () => {
     const built: AgentOptions[] = [];
     el.agentFactory = (options) => {
       built.push(options);
-      return makeFakeAgent({ script, initialState: { ...(options.initialState ?? {}) } }).agent;
+      const { agent } = makeFakeAgent({ script, initialState: { ...options.initialState } });
+      agent.setMessages([...(options.initialMessages ?? [])]);
+      return agent;
     };
     document.body.appendChild(el);
     return { el, built };
@@ -787,6 +789,38 @@ describe("a continuation is built like the conversation's own client", () => {
     await resume(el);
 
     expect(rounds).toBe(3);
+  });
+
+  it("continues from the bound on the conversation's own endpoint, with every result", async () => {
+    let rounds = 0;
+    const { el, built } = mountBuilt(
+      (emit) => {
+        rounds += 1;
+        if (rounds < 3) {
+          emit.toolCall(`tc${rounds}`, "fill_field", {});
+        }
+      },
+      { "data-max-tool-rounds": "2" },
+    );
+    el.registerTool({
+      name: "fill_field",
+      description: "fill a field",
+      parameters: { type: "object" },
+      handler: () => "filled",
+    });
+
+    await resume(el);
+    shadow(el).querySelector<HTMLButtonElement>(".run-notice--round-limit button")?.click();
+    await flush();
+
+    expect(rounds).toBe(3);
+    expect(built.at(-1)?.endpoint).toBe("/agent/");
+    const answered = built
+      .at(-1)
+      ?.initialMessages?.flatMap((message) =>
+        message.role === "tool" ? [message.toolCallId] : [],
+      );
+    expect(answered).toEqual(["tc1", "tc2"]);
   });
 
   it("sends the conversation's shared state", async () => {

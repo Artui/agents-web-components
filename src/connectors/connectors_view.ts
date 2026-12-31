@@ -1,4 +1,5 @@
 import { CONNECTOR_AUTHORIZED_MESSAGE, ICON_PLUS } from "../constants.js";
+import { spinner } from "../ui/busy/spinner.js";
 import { headerButton } from "../ui/shell/header_button.js";
 import { footerEnd } from "../ui/skill_editor/footer_end.js";
 import type {
@@ -727,10 +728,12 @@ export class ConnectorsView {
     this.#watch();
     const wrap = element("div", "connector-wait");
     wrap.setAttribute("part", "connector-wait");
-    const spinner = element("div", "connector-spinner");
-    spinner.setAttribute("part", "connector-spinner");
-    spinner.setAttribute("role", "progressbar");
-    spinner.setAttribute("aria-label", fill(strings.connectorWaiting, entry));
+    const ring = spinner();
+    ring.classList.add("connector-spinner");
+    ring.setAttribute("part", "spinner connector-spinner");
+    ring.removeAttribute("aria-hidden");
+    ring.setAttribute("role", "progressbar");
+    ring.setAttribute("aria-label", fill(strings.connectorWaiting, entry));
     const line = notice(strings.connectorBlocked);
     line.setAttribute("role", "alert");
     line.hidden = popup !== null;
@@ -749,7 +752,7 @@ export class ConnectorsView {
     const buttons = element("div", "connector-wait-actions");
     buttons.append(again, cancel);
     wrap.append(
-      spinner,
+      ring,
       element("h3", "", fill(strings.connectorWaiting, entry)),
       element("p", "", strings.connectorWaitingBody),
       address(entry.host),

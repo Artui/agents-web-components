@@ -1,8 +1,12 @@
 import { FROZEN_PATH } from "../constants.js";
 import { randomRunId } from "../core/random_run_id.js";
+import { BusyButton } from "../ui/busy/busy_button.js";
+import { busyLine } from "../ui/busy/busy_line.js";
+import { showLate } from "../ui/busy/show_late.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
 import { prettifyToolName } from "../ui/progress/prettify_tool_name.js";
 import { BUTTON_BOX, HOVER_LOOK, PRIMARY_LOOK } from "../ui/shell/button_parts.js";
+import { FORCED_CHOSEN, FORCED_HOVER } from "../ui/shell/forced_styles.js";
 import { inTime, pointerTokens } from "../widget/utils.js";
 import type { A2uiStrings } from "./a2ui_options.js";
 import { canonicalJson } from "./canonical_json.js";
@@ -127,6 +131,7 @@ interface Form {
   readonly modeNote: HTMLElement;
   readonly modeError: HTMLElement;
   readonly submit: HTMLButtonElement;
+  readonly saving: BusyButton;
 }
 
 /**
@@ -153,6 +158,8 @@ export class SaveControl {
   #held = false;
   #reading = false;
   #saving = false;
+  /** Take away the line that says what may be saved is being read, or keep it from being drawn. */
+  #checked: (() => void) | undefined;
   #saved = false;
   #surface = "";
   /** The save that may have been made without this hearing of it; a repeat carries its key. */
@@ -232,6 +239,7 @@ export class SaveControl {
   }
 
   #close(): void {
+    this.#checked?.();
     this.#setOpen(false);
     this.#toggle.focus();
   }
@@ -243,18 +251,20 @@ export class SaveControl {
       this.#form.title.focus();
       return;
     }
+    this.#hush();
+    this.#checked = showLate(this.#status, this.#strings.saveChecking);
     if (this.#reading) {
       return;
     }
     const strings = this.#strings;
     this.#reading = true;
-    this.#say(strings.saveChecking);
     const modes = await inTime(
       new AbortController().signal,
       (signal) => this.#readModes(signal),
       NO_MODES,
     );
     this.#reading = false;
+    this.#checked?.();
     const scope = SCOPES.find((name) => modes[name].length > 0);
     if (scope === undefined) {
       this.#setOpen(false);
@@ -368,6 +378,7 @@ export class SaveControl {
       modeNote,
       modeError,
       submit,
+      saving: new BusyButton(submit),
     };
     element.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -447,7 +458,10 @@ export class SaveControl {
     this.#drawNote(form);
     fault(form.title, form.titleError, "");
     this.#working(form, true);
-    this.#say(mode === "live" ? strings.saveWorkingLive : strings.saveWorkingSnapshot);
+    this.#hush();
+    this.#status.append(
+      busyLine(mode === "live" ? strings.saveWorkingLive : strings.saveWorkingSnapshot),
+    );
     this.#status.scrollIntoView({ block: "nearest" });
     const attempt = this.#attempt();
     const answer = await this.#post({
@@ -498,7 +512,7 @@ export class SaveControl {
       form.submit.focus();
     }
     form.fields.disabled = saving;
-    form.submit.setAttribute("aria-disabled", String(saving));
+    form.saving.busy = saving;
   }
 
   #post(body: Readonly<Record<string, string>>): Promise<Saved | Refusal> {
@@ -799,10 +813,6 @@ const SAVE_STYLES: string = `
 }
 [part~="a2ui-save"] button:hover:not(:disabled, [aria-disabled="true"]) {${HOVER_LOOK}
 }
-[part~="a2ui-save-submit"][aria-disabled="true"] {
-  cursor: default;
-  opacity: 0.6;
-}
 [part~="a2ui-save-form"] {
   box-sizing: border-box;
   display: flex;
@@ -827,7 +837,7 @@ const SAVE_STYLES: string = `
   margin-top: 6px;
 }
 [part~="a2ui-save-fields"]:disabled {
-  opacity: 0.6;
+  opacity: var(--_disabled-opacity);
 }
 [part~="a2ui-save-label"] {
   padding: 0;
@@ -889,5 +899,17 @@ const SAVE_STYLES: string = `
 [part~="a2ui-save"][hidden],
 [part~="a2ui-save"] [hidden] {
   display: none;
+}
+@media (forced-colors: active) {
+  [part~="a2ui-save-submit"]:not(:disabled) {${FORCED_CHOSEN}
+  }
+  [part~="a2ui-save-submit"]:hover:not(:disabled, [aria-disabled="true"]) {${FORCED_HOVER}
+  }
+  /* A busy Save keeps the pair, so its spinner is drawn in the text's colour and the gap shows the
+     fill: the ground's colour, which the gap has elsewhere, is not what is behind it here. */
+  [part~="a2ui-save-submit"] > .busy-spinner {
+    border-color: currentColor;
+    border-top-color: transparent;
+  }
 }
 `;

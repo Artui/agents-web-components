@@ -869,6 +869,31 @@ function emitToolCall(res, id, name, args, parentMessageId) {
   emit(res, { type: "TOOL_CALL_END", toolCallId: id });
 }
 
+// A call whose arguments a slow model writes over `ms`, as render_a2ui's are: the
+// chat draws its card only at the end, so until then nothing but the dots moves.
+async function streamSlowCall(res, id, name, args, ms) {
+  const json = JSON.stringify(args);
+  const steps = 16;
+  const size = Math.ceil(json.length / steps);
+  emit(res, { type: "TOOL_CALL_START", toolCallId: id, toolCallName: name });
+  for (let at = 0; at < json.length; at += size) {
+    await sleep(ms / steps);
+    emit(res, { type: "TOOL_CALL_ARGS", toolCallId: id, delta: json.slice(at, at + size) });
+  }
+  emit(res, { type: "TOOL_CALL_END", toolCallId: id });
+}
+
+/** The calls of "one field at a time", one for each round. */
+const FIELD_CALLS = [
+  ["fill_field", { field: "title", value: "Hello, AG-UI" }],
+  ["fill_field", { field: "slug", value: "hello-ag-ui" }],
+  ["select_option", { field: "status", value: "published" }],
+  ["toggle_checkbox", { field: "featured", value: true }],
+];
+
+/** The turns whose run has failed after its third field, which each does once. */
+const FAILED_AT_FIELD = new Set();
+
 // A server-side tool's own result, which is how an approved gated call settles:
 // nothing runs in the browser, so the card is waiting on this event.
 function emitToolResult(res, toolCallId, content) {
@@ -1007,6 +1032,44 @@ async function handleAgent(res, body, host) {
   if (/\bgo quiet\b/i.test(prompt)) {
     const beat = setInterval(() => res.write(": heartbeat\n\n"), 1000);
     res.on("close", () => clearInterval(beat));
+    return;
+  }
+
+  // A server tool that takes forty seconds, sending only heartbeats until its result.
+  if (/\bhang on a step\b/i.test(prompt)) {
+    const parent = id("msg");
+    const call = id("call");
+    await streamText(res, parent, ["Asking the slow archive. "]);
+    emitToolCall(res, call, "lookup_docs", { query: "archive" }, parent);
+    const beat = setInterval(() => res.write(": heartbeat\n\n"), 1000);
+    const left = await Promise.race([
+      sleep(40_000),
+      new Promise((resolve) => res.on("close", () => resolve(true))),
+    ]);
+    clearInterval(beat);
+    if (left === true) {
+      return;
+    }
+    emitToolResult(res, call, "3 records");
+    await streamText(res, id("msg"), ["The archive ", "answered."]);
+    emit(res, { type: "RUN_FINISHED", threadId, runId });
+    res.end();
+    return;
+  }
+
+  // A sentence before each of two calls, and an answer after them.
+  if (/\bstep by step\b/i.test(prompt)) {
+    for (const [said, query] of [["First the index. ", "index"], ["Now the page itself. ", "page"]]) {
+      const parent = id("msg");
+      const call = id("call");
+      await streamText(res, parent, [said]);
+      emitToolCall(res, call, "lookup_docs", { query }, parent);
+      await sleep(2500);
+      emitToolResult(res, call, `found the ${query}`);
+    }
+    await streamText(res, id("msg"), ["That is ", "all of it."]);
+    emit(res, { type: "RUN_FINISHED", threadId, runId });
+    res.end();
     return;
   }
 
@@ -1177,6 +1240,45 @@ async function handleAgent(res, body, host) {
     res.end();
     return;
   }
+  // A round for each field, as a page-driving model takes them. What is left is read
+  // off the results posted, so Continue after the round limit goes on with the next one.
+  if (/\bone field at a time\b/i.test(prompt)) {
+    const asked = messages.map(({ role }) => role).lastIndexOf("user");
+    const next = FIELD_CALLS[messages.slice(asked).filter(({ role }) => role === "tool").length];
+    await sleep(500);
+    // "fail once": the run Continue starts fails, and the one after that goes on.
+    if (next === FIELD_CALLS[3] && /\bfail once\b/i.test(prompt) && !FAILED_AT_FIELD.has(messages[asked].id)) {
+      FAILED_AT_FIELD.add(messages[asked].id);
+      emit(res, { type: "RUN_ERROR", message: "The run failed. The failure has been recorded.", code: "error" });
+      res.end();
+      return;
+    }
+    if (next === undefined) {
+      await streamText(res, id("msg"), ["All four fields are filled: ", "the title, the slug, the status and the featured box."]);
+    } else {
+      // An answer begun before the limit, which keeps Copy there and loses Retry.
+      if (next === FIELD_CALLS[0]) {
+        await streamText(res, id("msg"), ["I will fill the form ", "one field at a time."]);
+      }
+      emitToolCall(res, id("call"), next[0], next[1], id("msg"));
+    }
+    emit(res, { type: "RUN_FINISHED", threadId, runId });
+    res.end();
+    return;
+  }
+
+  // A page tool that takes eight seconds, to press Stop during.
+  if (/\bsync the library\b/i.test(prompt)) {
+    if (messages.at(-1)?.role === "tool") {
+      await streamText(res, id("msg"), ["The library is synced."]);
+    } else {
+      emitToolCall(res, id("call"), "sync_library", { shelf: "fiction" }, id("msg"));
+    }
+    emit(res, { type: "RUN_FINISHED", threadId, runId });
+    res.end();
+    return;
+  }
+
   // An A2UI surface in the shape django-ag-ui's render_a2ui sends, for the
   // catalog registerA2ui posts; its button's action comes back as props.
   const a2uiAction = input.forwardedProps?.a2uiAction?.userAction;
@@ -1208,6 +1310,8 @@ async function handleAgent(res, body, host) {
     const chart = /\bchart\b/i.test(prompt);
     const formats = /\bformats\b/i.test(prompt);
     const links = /\blinks\b/i.test(prompt);
+    const slow = /\bslow\b/i.test(prompt);
+    const silent = /\bsilent\b/i.test(prompt);
     const said = links
       ? "Here is an order, as links and as buttons that call openUrl."
       : formats
@@ -1232,6 +1336,18 @@ async function handleAgent(res, body, host) {
       : gauge
         ? a2uiGauge(input.context)
         : a2uiSurface(/\bbasic\b/i.test(prompt) ? BASIC_CATALOG_ID : postedCatalogId(input.context));
+    if (slow || silent) {
+      const call = id("call");
+      await sleep(400);
+      if (silent) {
+        // Past the 30 seconds after which the chat says that it is still going.
+        await sleep(35_000);
+      }
+      await streamSlowCall(res, call, "render_a2ui", { a2ui_operations: operations }, slow ? 8000 : 800);
+      await sleep(1000);
+      emitToolResult(res, call, "The form is drawn.");
+      await sleep(1500);
+    }
     drew(messageId, operations, chart ? "months" : gauge || images || formats || links ? null : "release");
     emit(res, {
       type: "ACTIVITY_SNAPSHOT",
@@ -1240,6 +1356,9 @@ async function handleAgent(res, body, host) {
       replace: true,
       content: { a2ui_operations: operations },
     });
+    if (slow || silent) {
+      await sleep(2000);
+    }
     emit(res, { type: "RUN_FINISHED", threadId, runId });
     res.end();
     return;

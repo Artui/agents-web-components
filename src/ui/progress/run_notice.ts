@@ -6,7 +6,8 @@
  * settles, and from an error, which is a failure. A notice never settles and
  * takes no action of its own.
  *
- * It may carry exactly one control, and only ever an undo. That is a narrower
+ * It may carry exactly one control: an undo, or a way to go on from a run that
+ * met its round limit. That is a narrower
  * rule than "no controls", which is what this said until the agent could move
  * the panel it speaks from: something that rearranges the user's window without
  * being asked has to be both visible and reversible, and a notice is already
@@ -18,7 +19,13 @@ export function renderRunNotice(
   icon: string,
   text: string,
   kind: string,
-  undo?: { readonly label: string; readonly onActivate: () => void },
+  control?: {
+    readonly label: string;
+    /** A promise hands the button back once it settles, for an action that can come to nothing. */
+    readonly onActivate: () => unknown;
+    /** What it does, which names its part; `"undo"` when left out. */
+    readonly kind?: "undo" | "continue";
+  },
 ): HTMLDivElement {
   const notice = document.createElement("div");
   notice.className = `run-notice run-notice--${kind}`;
@@ -42,18 +49,26 @@ export function renderRunNotice(
 
   notice.append(glyph, label);
 
-  if (undo !== undefined) {
+  if (control !== undefined) {
     const button = document.createElement("button");
     button.type = "button";
+    // The class is the look of either control, which the themes know by this name.
     button.className = "run-notice-undo";
-    button.setAttribute("part", "run-notice-undo");
-    button.textContent = undo.label;
+    button.setAttribute("part", `run-notice-${control.kind ?? "undo"}`);
+    button.textContent = control.label;
     button.addEventListener("click", () => {
-      // One use. The state it restores is the state as it was when the notice
-      // was written, so offering it twice would put back something that has
-      // since moved again.
+      // One use. The state it restores or goes on from is the state as it was
+      // when the notice was written, so offering it twice would put back
+      // something that has since moved again. After the call, which may have to
+      // move the focus a disabled button would drop.
+      const attempt = control.onActivate();
       button.disabled = true;
-      undo.onActivate();
+      // A run that started has taken the notice away, so this shows only when none did.
+      if (attempt instanceof Promise) {
+        void attempt.finally(() => {
+          button.disabled = false;
+        });
+      }
     });
     notice.append(button);
   }

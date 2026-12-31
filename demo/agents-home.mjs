@@ -5,7 +5,8 @@
 // - GET /agents-home/echo-capabilities/  Echo's capabilities document: it names the tool labels,
 //                             so the chat rebuilds itself once the document arrives
 // - GET /agents-home/inbox/   every agent's thread rows, each with its agent_id,
-//                             with an ETag; Accept: text/event-stream a stream
+//                             with an ETag; Accept: text/event-stream a stream.
+//                             X-Demo-Inbox: slow holds a read back, failing answers it 500
 //
 // "status" is the thread-status server (its threads carry run marks); "echo" is
 // the plain mock agent, which has no thread store and so lists nothing.
@@ -15,6 +16,8 @@ import { listing as statusListing } from "./thread-status.mjs";
 const AGENTS = "/agents-home/agents/";
 const INBOX = "/agents-home/inbox/";
 const ECHO_CAPABILITIES = "/agents-home/echo-capabilities/";
+// How long a read the page asked to go wrong takes, so that what is said meanwhile can be read.
+const HELD_MS = { slow: 8000, failing: 1000 };
 // Where the hosted demo is served from (demo/pages/); unset, the root.
 const ORIGIN_PATH = process.env.DEMO_BASE ?? "";
 const NONE = {
@@ -98,6 +101,15 @@ export function agentsHomeRoute(req, res, path) {
     answer(req, res, tagged(DIRECTORY));
   } else if (path === ECHO_CAPABILITIES) {
     answer(req, res, tagged(CAPABILITIES));
+  } else if (req.headers["x-demo-inbox"] in HELD_MS) {
+    const how = req.headers["x-demo-inbox"];
+    setTimeout(() => {
+      if (how === "failing") {
+        res.writeHead(500, { "content-type": "application/json" }).end("{}");
+      } else {
+        answer(req, res, inbox());
+      }
+    }, HELD_MS[how]);
   } else if ((req.headers.accept ?? "").includes("text/event-stream")) {
     follow(req, res);
   } else {
