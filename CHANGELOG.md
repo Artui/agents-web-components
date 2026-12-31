@@ -52,7 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   words still its `message`. A connection lost while an answer was arriving showed `network error`,
   `Error in input stream` or `Load failed`; it reads *The connection was lost before the answer was
   finished. Check your connection and try again.* (`runErrorDisconnected`) and carries
-  `code: "disconnected"`, and what had arrived stays on screen.
+  `code: "disconnected"`, and what was drawn of the answer stays.
 
   Host opt-in: none. Translate the three strings if you translate the others. A `formatRunError` or
   an `ag-ui-run-finished` listener that took a missing `code` for a lost connection reads

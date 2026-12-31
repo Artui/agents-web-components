@@ -480,7 +480,7 @@ draws `runErrorServer`; one that has such a string keeps the client's text. A re
 no answer to draws `runErrorUnreachable`, whatever that browser calls it (`Failed to fetch`,
 `Load failed`), and takes the code `unreachable`. A connection lost while the answer is arriving
 draws `runErrorDisconnected` (`network error`, `Error in input stream`, `Load failed`) and takes the
-code `disconnected`; what had arrived stays on screen. The browser's words are still the `message`
+code `disconnected`; what was drawn of the answer stays. The browser's words are still the `message`
 that `formatRunError` and `ag-ui-run-finished` are given. Only the chat's own `HttpAgent` can tell
 these two: an agent from your own `agentFactory` keeps its error's text unless it is built by
 `createHttpAgent`. A Stop is neither, and a stream the server closes properly without ending the run
