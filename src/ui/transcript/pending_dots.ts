@@ -7,10 +7,13 @@ const TEXT_PAUSE_MS = 2000;
 /** How long the end of a text or of reasoning may stay bare, so the dots do not flash before what follows it. */
 const SETTLE_MS = 300;
 
-/** How long a run may send no event before the dots say that it is still going. */
+/** How long a run may send no event before the dots say that it is still going, whatever else moves. */
 const QUIET_MS = 30_000;
 
 const PENDING_CARD = `.tool-call[data-status="${TOOL_CALL_STATUS.PENDING}"]`;
+
+/** A card that says it is finishing its last step, after Stop. */
+const STOPPING = ".tool-call[data-stopping]";
 
 /** What the dots need from the transcript they stand in. */
 export interface PendingDotsHost {
@@ -27,7 +30,9 @@ export interface PendingDotsHost {
 /**
  * The dots at the foot of the open answer, and the one rule for when they show:
  * while the run is live, no person is being waited for, and nothing at the foot
- * already moves. They stay last whatever is appended.
+ * already moves, or the run has gone quiet under what does: a call that hangs
+ * spins as one that works. Not under a card that says it is finishing its last
+ * step, which is the answer already. They stay last whatever is appended.
  *
  * The rule is read again on every change to the message list, so nothing that
  * draws there has to call it. Only what the list does not show is told to it:
@@ -74,7 +79,7 @@ export class PendingDots {
     this.#hide();
   }
 
-  /** An event arrived, so the run is not quiet. */
+  /** An event arrived, so the run is not quiet. Taking the line away has the rule read again. */
   heard(): void {
     clearTimeout(this.#untilQuiet);
     this.#quiet = false;
@@ -146,7 +151,8 @@ export class PendingDots {
       return;
     }
     const group = this.#host.group();
-    if (moves(this.lastDrawn(group))) {
+    const foot = this.lastDrawn(group);
+    if (moves(foot) && (!this.#quiet || foot.matches(STOPPING) || foot.querySelector(STOPPING))) {
       this.#hide();
       return;
     }
@@ -204,7 +210,7 @@ export class PendingDots {
 }
 
 /** Whether `element`, the foot of the answer, shows by its own animation that the run goes on. */
-function moves(element: Element | null): boolean {
+function moves(element: Element | null): element is Element {
   if (element === null) {
     return false;
   }

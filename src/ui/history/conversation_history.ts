@@ -1231,6 +1231,10 @@ export class ConversationHistory {
           ),
         );
         this.#restored = restored;
+        // The run that asked is not over: this restore ends by going on with it.
+        if (checkpoint !== null || approvals.length > 0) {
+          this.#host.actions.hold();
+        }
         for (const message of restored) {
           this.replay(message);
           // A replay draws through the host's activity and tool renderers,
@@ -1499,6 +1503,7 @@ export class ConversationHistory {
     }
     const text = typeof message.content === "string" ? message.content : "";
     if (message.role === MESSAGE_ROLE.USER) {
+      this.#host.actions.endTurn();
       // A wake line is no user's words, and a child's report draws as the child's card.
       const metadata = (message as { metadata?: unknown }).metadata;
       const child = childSessionMessage(metadata);

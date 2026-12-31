@@ -155,7 +155,7 @@ describe("the dots, while a run goes on with nothing else moving", () => {
     const live = await start([...TEXT, TEXT_ENDED, ...callStarted("c1")]);
     await wait(400);
 
-    expect(aboveTheDots(live)?.previousElementSibling?.matches(".message--assistant")).toBe(true);
+    expect(aboveTheDots(live)?.matches(".message--assistant")).toBe(true);
     await live.stream(callEnded("c1"));
     expect(dots(live)).toBeNull();
   });
@@ -479,6 +479,84 @@ describe("the line beside the dots", () => {
     expect(dots(live)).not.toBeNull();
     await wait(29_900);
     expect(line(live)).toBeUndefined();
+  });
+
+  it.each(["grouped", "inline"])("comes under a call that hangs, %s", async (display) => {
+    const live = await start(called("c1"), { "data-tool-display": display });
+    await wait(29_900);
+    expect(dots(live)).toBeNull();
+    await wait(200);
+    expect(line(live)).toBe("Still working");
+    const above = aboveTheDots(live);
+    expect(above?.closest(".tool-group, .tool-call")).toBe(above);
+
+    // Of the run, but not of the call, which goes on moving.
+    await live.stream([{ type: "CUSTOM", name: "progress", value: 1 }]);
+    expect(dots(live)).toBeNull();
+    await wait(30_100);
+    expect(line(live)).toBe("Still working");
+    await live.stream([result("c1")]);
+    expect(dots(live)).not.toBeNull();
+    expect(line(live)).toBeUndefined();
+  });
+
+  it("comes under thoughts that stopped arriving, and goes with the dots at the next", async () => {
+    const live = await start(REASONING);
+    await wait(29_900);
+    expect(dots(live)).toBeNull();
+    await wait(200);
+    expect(aboveTheDots(live)?.matches(".thoughts[data-streaming]")).toBe(true);
+    expect(line(live)).toBe("Still working");
+    await live.stream([REASONING[2]]);
+
+    expect(dots(live)).toBeNull();
+  });
+
+  it("comes under a tool of this page's that runs on, whose end leaves the dots alone", async () => {
+    const live = await start([...called("c1", "wipe"), FINISHED], {}, slowWipe(40_000));
+    await live.end();
+    press(live, ".confirm-btn--confirm");
+    await wait(29_900);
+    expect(dots(live)).toBeNull();
+    await wait(200);
+    const drawn = dots(live);
+    expect(line(live)).toBe("Still working");
+    await wait(10_000);
+
+    expect(shadow(live).querySelector('.tool-call[data-status="pending"]')).toBeNull();
+    expect(dots(live)).toBe(drawn);
+  });
+
+  it.each(["grouped", "inline"])(
+    "gives way to a card finishing its last step, %s",
+    async (display) => {
+      const live = await start(
+        [...called("c1", "wipe"), FINISHED],
+        { "data-tool-display": display },
+        slowWipe(90_000),
+      );
+      await live.end();
+      press(live, ".confirm-btn--confirm");
+      await wait(31_000);
+      expect(line(live)).toBe("Still working");
+      press(live, ".send");
+      await wait(10);
+      expect(shadow(live).querySelector(".tool-call-stopping")).not.toBeNull();
+      expect(dots(live)).toBeNull();
+      await wait(40_000);
+
+      expect(live.el.running).toBe(true);
+      expect(dots(live)).toBeNull();
+    },
+  );
+
+  it("does not come while a person is asked about a call that spins", async () => {
+    const live = await start([...called("c1", "wipe"), FINISHED], {}, slowWipe(0));
+    await live.end();
+    await wait(60_000);
+
+    expect(shadow(live).querySelector(".confirm-btn--cancel")).not.toBeNull();
+    expect(dots(live)).toBeNull();
   });
 
   it("is said once, in the host's words", async () => {

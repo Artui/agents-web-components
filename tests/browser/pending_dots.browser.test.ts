@@ -80,6 +80,22 @@ describe("the dots at the foot of an answer longer than the panel", () => {
     expectInView(live, ".pending-quiet");
   });
 
+  it("are in view with their line under a call that hangs", async () => {
+    const live = await start([
+      { type: "TEXT_MESSAGE_START", messageId: "said", role: "assistant" },
+      { type: "TEXT_MESSAGE_CONTENT", messageId: "said", delta: LONG },
+      { type: "TEXT_MESSAGE_END", messageId: "said" },
+      { type: "TOOL_CALL_START", toolCallId: "c1", toolCallName: "render_form" },
+      { type: "TOOL_CALL_ARGS", toolCallId: "c1", delta: "{}" },
+      { type: "TOOL_CALL_END", toolCallId: "c1" },
+    ]);
+    await wait(30_100);
+
+    expectInView(live, ".tool-group");
+    expectInView(live, ".pending");
+    expectInView(live, ".pending-quiet");
+  });
+
   it("are in view under an activity taller than the panel", async () => {
     const live = await start([], (el) => {
       el.registerActivityRenderer({
