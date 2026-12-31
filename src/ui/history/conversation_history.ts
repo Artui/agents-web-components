@@ -7,6 +7,7 @@ import { messageAttachments } from "../../core/attachment.js";
 import type { ClientSeed } from "../../core/client_seed.js";
 import {
   type ClientConversationStore,
+  type ContinueRecord,
   type ForkRecord,
   type NavigationCheckpoint,
   SessionStorageStore,
@@ -36,6 +37,7 @@ import { renderCitations } from "../transcript/render_citations.js";
 import type { Transcript } from "../transcript/transcript.js";
 import type { UiStrings } from "../ui_strings.js";
 import type { CheckpointMenu, CheckpointVerb } from "./checkpoint_menu.js";
+import { keptContinue } from "./kept_continue.js";
 import { postToFork } from "./post_to_fork.js";
 import { resumableRun } from "./resumable_run.js";
 import type { ThreadDrawer } from "./thread_drawer.js";
@@ -196,6 +198,8 @@ export interface ConversationHistoryHost {
   readonly threadsListed: (threads: readonly ThreadMeta[]) => void;
   /** The status the thread list the element holds gives `threadId`, or `null`. */
   readonly listedStatus: (threadId: string) => ThreadStatus | null;
+  /** Offer Continue for a run an earlier page left, under the conversation just drawn. */
+  readonly offerContinue: (ending: ContinueRecord["ending"]) => void;
   /** A thread was deleted, so whatever the element kept about it goes too. */
   readonly threadDeleted: (threadId: string) => void;
 }
@@ -1209,10 +1213,12 @@ export class ConversationHistory {
       this.#restoreFork(threadId, messages ?? []);
       // Before any message is drawn, so a stored load of an offered guide reads as one.
       this.#offerStoredGuides(threadId, store.guidesOffered?.(threadId) ?? null);
+      const left = messages === null ? null : this.#leftToContinue(store, threadId, messages);
       if (messages !== null) {
         const unfinished = this.#host.strings().callNotFinished;
         const restored = answerUnansweredCalls(
-          messages,
+          // A server's copy ends at the last round's calls: their results were never sent to it.
+          left === null ? messages : withResults(messages, left.results),
           // The shape the store holds for a call the client answered the same
           // way: its tool message, with the outcome in its metadata.
           (toolCallId) => ({
@@ -1259,6 +1265,9 @@ export class ConversationHistory {
       // is still coming, which the reattach below is about to show.
       if (checkpoint === null && !running) {
         this.#noticeIfRunUnfinished(threadId, messages);
+        if (left !== null && !unknown && approvals.length === 0 && !this.#goesOn(threadId)) {
+          this.#host.offerContinue(left.ending);
+        }
       }
       // Said once the transcript is the restored one, and only by a restore
       // still current: one that was stopped returned above, so two quick
@@ -1480,13 +1489,36 @@ export class ConversationHistory {
     if (last === undefined || last.role !== MESSAGE_ROLE.USER) {
       return;
     }
-    // A thread the list says is running or parked has its answer still coming,
-    // from a run elsewhere: a child session opened from its parent's link.
-    const listed = this.#host.listedStatus(threadId);
-    if (listed === "running" || listed === "waiting") {
+    if (this.#goesOn(threadId)) {
       return;
     }
     this.#host.transcript.appendNotice("⚠", this.#host.strings().runInterrupted, "interrupted");
+  }
+
+  /**
+   * Whether the list says the thread is running or parked, so that its answer is still coming,
+   * from a run elsewhere: a child session opened from its parent's link.
+   */
+  #goesOn(threadId: string): boolean {
+    const listed = this.#host.listedStatus(threadId);
+    return listed === "running" || listed === "waiting";
+  }
+
+  /** What the store kept of the run `messages` ends at, or `null`, forgetting one that is no longer it. */
+  #leftToContinue(
+    store: ClientConversationStore,
+    threadId: string,
+    messages: readonly Message[],
+  ): ContinueRecord | null {
+    const kept = store.loadContinue?.(threadId) ?? null;
+    if (kept === null) {
+      return null;
+    }
+    const left = keptContinue(kept, messages);
+    if (left === null) {
+      store.saveContinue?.(threadId, null);
+    }
+    return left;
   }
 
   /**

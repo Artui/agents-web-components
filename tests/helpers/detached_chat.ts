@@ -42,11 +42,13 @@ export function useDetachedChat(): void {
 export function mount(
   attrs: Record<string, string> = { "data-detach-runs": "" },
   store?: ClientConversationStore,
+  prepare: (server: Server) => void = () => {},
 ): {
   el: AgUiChat;
   server: Server;
 } {
   const server = new Server();
+  prepare(server);
   vi.stubGlobal("fetch", vi.fn(server.handle));
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
   el.setAttribute("endpoint", "/agent/");

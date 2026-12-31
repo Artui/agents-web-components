@@ -151,6 +151,7 @@ import {
 } from "./capabilities_document.js";
 import { ChatRegistration } from "./chat_registry.js";
 import type { ClientSeed } from "./client_seed.js";
+import { ContinueOffers } from "./continue_offers.js";
 import {
   type ClientConversationStore,
   type NavigationCheckpoint,
@@ -1786,6 +1787,7 @@ export class AgUiChat extends HTMLElement {
         this.#childSessions.listed(threads);
       },
       listedStatus: (threadId) => this.#childSessions.status(threadId),
+      offerContinue: (ending) => this.#runHandlers.restoreOffer(ending),
       threadDeleted: (threadId) => {
         this.#forgetUnread([threadId]);
         this.#childSessions.deleted(threadId);
@@ -6613,7 +6615,14 @@ export class AgUiChat extends HTMLElement {
             },
           }),
       handlers: this.#reportingMissed(
-        this.#runHandlers.forClient(threadId),
+        this.#runHandlers.forClient(
+          threadId,
+          new ContinueOffers(
+            () => client.messages,
+            // No tenure to check: a handover detaches the table these are kept through.
+            (record) => this.conversationStore.saveContinue?.(threadId, record),
+          ),
+        ),
         threadId,
         () => client.messages,
         approval,

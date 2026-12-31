@@ -27,6 +27,8 @@ import { existingBar } from "../ui/transcript/utils.js";
 import type { UiStrings } from "../ui/ui_strings.js";
 import type { ActivityRegistry } from "./activity_registry.js";
 import type { AgUiClientHandlers, RunErrorInfo } from "./agui_client.js";
+import type { ContinueOffers } from "./continue_offers.js";
+import type { ContinueRecord } from "./conversation_store.js";
 import type { CustomAgentDetail } from "./events/custom_agent_detail.js";
 import type { InvalidateDetail } from "./events/invalidate_detail.js";
 import type { RunErrorDetail } from "./events/run_error_detail.js";
@@ -256,6 +258,17 @@ export class RunHandlers {
     this.#continues = on;
   }
 
+  /** Offer Continue again for a run an earlier page left, drawn as its ending drew it. */
+  restoreOffer(ending: ContinueRecord["ending"]): void {
+    if ("limit" in ending) {
+      this.#drawRoundLimit(this.#roundLimitText(ending.limit));
+      return;
+    }
+    const { message, ...info } = ending.error;
+    this.#continues = true;
+    this.#drawFailure(message, info).classList.add("message--restored");
+  }
+
   /** Let `control` offer Continue, alone: Retry would run again the tools whose results it goes on from. */
   #offerContinue(control: HTMLElement): void {
     this.#host.actions.withdrawRetry();
@@ -277,11 +290,17 @@ export class RunHandlers {
    * run-finished detail. Taken here rather than read when the run settles,
    * because a stopped run settles after the reset that stopped it, when the
    * thread on screen is already the next one.
+   *
+   * `offers` keeps what the client's runs leave to go on from, for a reload.
    */
-  forClient(threadId: string): AgUiClientHandlers {
+  forClient(threadId: string, offers: ContinueOffers): AgUiClientHandlers {
     const ledger = this.#ledger;
     const attached = (): boolean => ledger === this.#ledger;
-    const { onSettled, onError, onCancelled, ...drawing } = this.#tableFor(ledger, threadId);
+    const { onSettled, onError, onCancelled, ...drawing } = this.#tableFor(
+      ledger,
+      threadId,
+      offers,
+    );
     const guarded = whileAttached({ onError, onCancelled }, attached);
     return {
       ...whileAttached(drawing, attached),
@@ -315,7 +334,7 @@ export class RunHandlers {
    * decides how much of it still runs once the table is detached. An answer is
    * attributed to `threadId`, the thread the client was built for.
    */
-  #tableFor(ledger: RunLedger, threadId: string): AgUiClientHandlers {
+  #tableFor(ledger: RunLedger, threadId: string, offers: ContinueOffers): AgUiClientHandlers {
     return {
       onRunStart: () => {
         // Per *round*, so guard on the turn: a run that calls three tools fires
@@ -326,6 +345,7 @@ export class RunHandlers {
         }
         this.#host.setRunning(true);
         this.#withdrawOffer();
+        offers.started();
         // Opens the answer group on the turn's first run so the pending
         // indicator (and everything after) lands inside the well. Idempotent:
         // later rounds of the same turn reuse it.
@@ -540,41 +560,20 @@ export class RunHandlers {
         ledger.announcedOutcome = true;
         this.#host.announcer.announce(this.#host.strings().announceFailed);
         this.#host.transcript.runEnded();
-        const bubble = this.#failedBubble(message, runError);
-        // A failure is the one message whose action row is only worth having
-        // for Retry: there is nothing here worth copying and nothing to rate.
-        // A dropped connection with no way back was the whole of the gap --
-        // uploads had a retry and runs did not.
-        //
-        // Not a `run-notice`: that element's contract is that it "never
-        // settles, takes no action, and carries no controls", and is explicitly
-        // "distinct from an error, which is a failure". This is a failure, so
-        // it stays an error and gains the control instead.
         this.#withdrawOffer();
         if (this.#continues) {
-          this.#host.actions.attach(bubble, { rateable: false, retryable: false });
-          this.#offerContinue(
-            this.#offer(bubble, "run-error-continue", this.#host.strings().continueRun, () => {
-              void this.#host.continueRun(true);
-            }),
-          );
+          offers.left({ error: errorDetail(message, runError) });
         } else {
-          this.#host.actions.attach(bubble, { rateable: false });
+          offers.dropped();
         }
-        // An over-long thread id fails every run on this thread, Retry included;
-        // a new conversation mints fresh ids, so it is the one action that recovers.
-        if (runError?.code === IDENTIFIER_TOO_LONG) {
-          this.#offer(bubble, "run-error-offer", this.#host.strings().runErrorNewChat, () => {
-            this.#host.newChat();
-          });
-        }
-        this.#host.transcript.revealWords(bubble);
+        this.#host.transcript.revealWords(this.#drawFailure(message, runError));
         this.#host.stream.end();
       },
       onCancelled: () => {
         // Deliberate stop, not a failure: keep whatever partial text already
         // streamed and add a muted note instead of an error bubble.
         ledger.announcedOutcome = true;
+        offers.dropped();
         this.#host.announcer.announce(this.#host.strings().announceStopped);
         this.#host.transcript.appendStoppedNote();
         this.#host.stream.end();
@@ -582,17 +581,10 @@ export class RunHandlers {
       onRoundLimit: (limit) => {
         ledger.outcome = "round-limit";
         ledger.announcedOutcome = true;
-        const strings = this.#host.strings();
-        const text = fillUiString(strings.roundLimitReached, { n: limit });
+        offers.left({ limit });
+        const text = this.#roundLimitText(limit);
         this.#host.announcer.announce(text);
-        const notice = renderRunNotice("\u23F8\uFE0E", text, "round-limit", {
-          label: strings.continueRun,
-          onActivate: () => this.#host.continueRun(false),
-          kind: "continue",
-        });
-        this.#offerContinue(notice);
-        this.#host.transcript.ensureGroup().append(notice);
-        this.#host.transcript.follow();
+        this.#drawRoundLimit(text);
       },
       onSettled: () => {
         // Terminal guarantee: whatever path ended the run, return to rest.
@@ -624,6 +616,50 @@ export class RunHandlers {
         this.#host.transcript.closeGroup();
       },
     };
+  }
+
+  #roundLimitText(limit: number): string {
+    return fillUiString(this.#host.strings().roundLimitReached, { n: limit });
+  }
+
+  /** The notice that a run met its round limit, which offers Continue. */
+  #drawRoundLimit(text: string): void {
+    const notice = renderRunNotice("\u23F8\uFE0E", text, "round-limit", {
+      label: this.#host.strings().continueRun,
+      onActivate: () => this.#host.continueRun(false),
+      kind: "continue",
+    });
+    this.#offerContinue(notice);
+    this.#host.transcript.ensureGroup().append(notice);
+    this.#host.transcript.follow();
+  }
+
+  /**
+   * A failure's bubble and what is offered under it: Retry, or Continue in its place.
+   *
+   * Not a `run-notice`: a notice reports something that is not a failure. Its action row is only
+   * worth having for Retry, since there is nothing here worth copying and nothing to rate.
+   */
+  #drawFailure(message: string, runError: RunErrorInfo | undefined): HTMLDivElement {
+    const bubble = this.#failedBubble(message, runError);
+    if (this.#continues) {
+      this.#host.actions.attach(bubble, { rateable: false, retryable: false });
+      this.#offerContinue(
+        this.#offer(bubble, "run-error-continue", this.#host.strings().continueRun, () => {
+          void this.#host.continueRun(true);
+        }),
+      );
+    } else {
+      this.#host.actions.attach(bubble, { rateable: false });
+    }
+    // An over-long thread id fails every run on this thread, Retry included;
+    // a new conversation mints fresh ids, so it is the one action that recovers.
+    if (runError?.code === IDENTIFIER_TOO_LONG) {
+      this.#offer(bubble, "run-error-offer", this.#host.strings().runErrorNewChat, () => {
+        this.#host.newChat();
+      });
+    }
+    return bubble;
   }
 
   /**

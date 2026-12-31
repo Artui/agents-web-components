@@ -356,8 +356,9 @@ offers nothing.
 
 - `ag-ui-run-finished` fires at the limit with `outcome: "round-limit"`, and again for the run
   Continue starts.
-- The notice is not stored. After a reload or a switch of thread the calls and their results are
-  there, but nothing says that the run was cut short: send a message to go on.
+- After a reload, or a switch of thread and back, the notice or the failure is there again with its
+  **Continue**, in the same browser tab: see
+  [Continue after a reload](#continue-after-a-reload).
 - An answer to an approval is sent even if the limit is reached, so an approved call is not lost.
   A host that answers approvals in code, without a person, is therefore not held by the limit, whether
   it does so with an [`approvalRenderer`](#server-side-tool-approval-interrupts) on the element
@@ -366,6 +367,34 @@ offers nothing.
 - A run joined again under `data-detach-runs` and a run continued from a checkpoint count their
   own rounds and end the same way. A sub-agent runs on the server, inside a round, and has no limit
   here.
+
+### Continue after a reload
+
+While **Continue** is offered, the chat keeps a small record of it in `sessionStorage`, beside the
+conversation: how the run ended (the limit, or the failure's message, code and status), which turn it
+was, and the results of its last round. A server's store (`data-threads-url`) needs those results. The
+run ended before the request that would have sent them, so the server has the calls alone. After a
+reload the cards say done, and the next request, from **Continue** or from a message, carries the real
+results. No page tool runs again. What the tools did to the page itself, such as a form they filled,
+is there after a reload only if your page keeps it.
+
+The record is dropped when any run starts, on Stop, and when the thread is deleted. A change of
+[`user-key`](durability.md#who-the-stored-conversation-belongs-to-user-key) and
+`SessionStorageStore.purge` remove it with the conversation. It is used only if the history still ends
+at that turn. If another tab or device has moved the conversation on, it is removed and nothing is
+offered.
+
+It is not offered:
+
+- in another tab or on another device, and not with `data-threads-cache="false"` (`cacheMessages:
+  false`), where nothing of the conversation is kept in the browser. With a server's store the last
+  round's calls come back there as not finished, and the agent may make them again;
+- while the thread's run is still going or waits on an approval, or while the server cannot say so;
+- over a store of your own without the optional `loadContinue(threadId)` and
+  `saveContinue(threadId, record)`. To have it, keep the `ContinueRecord` you are given for the thread,
+  forget it when `record` is `null` and in `clear(threadId)`, and return it from `loadContinue`. It holds
+  tool results, so keep it only where you may keep the messages. A store that extends or wraps
+  `SessionStorageStore`, and `MemoryStore`, need nothing if the calls reach them.
 
 A host that drives `AgUiClient` itself is told through the optional `onRoundLimit(limit)` handler,
 before `onSettled()`, and goes on with `resume()`. When that run fails, it calls

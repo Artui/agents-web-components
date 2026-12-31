@@ -300,14 +300,14 @@ describe("the limit's notice", () => {
     expect(chat.finished.map(({ outcome }) => outcome)).toEqual(["stopped"]);
   });
 
-  it("does not come back with a stored conversation, whose results are all there", async () => {
+  it("comes back with a stored conversation, whose results are all there", async () => {
     const chat = mount(fillsUntil(3));
     await chat.el.sendMessage("Fill the form.");
     await settle();
     await chat.el.reload();
     await settle();
 
-    expect(notices(chat.el)).toHaveLength(0);
+    expect(notices(chat.el)).toHaveLength(1);
     const cards = [...shadow(chat.el).querySelectorAll(".tool-call")];
     expect(cards.map((card) => card.getAttribute("data-status"))).toEqual(["done", "done", "done"]);
     await chat.el.sendMessage("Go on.");

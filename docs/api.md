@@ -151,6 +151,7 @@ paths.
 | `ThreadStatus` | type | A thread's run status as the server lists it: `idle`, `running`, `waiting` or `failed`. |
 | `ThreadsTransport` | type | How `watchThreads` follows the list: `poll` or `stream`. |
 | `NavigationCheckpoint` | type | The pre-reload checkpoint marker. |
+| `ContinueRecord` | type | What a run left that offers Continue, for a reload: `{ ending, turn, results }`, `ending` `{ limit }` or `{ error }`. See [Continue after a reload](concepts.md#continue-after-a-reload). |
 | `ForkRecord` | type | What the tab keeps of a fork whose earlier turns are not read yet: `{ run, first }`. |
 | `RunIndex` | class | Reads a `data-runs-url` run index and derives its resume / fork endpoints. |
 | `RunRow` | type | One run index row (`{ run_id, thread_id, parent_run_id, started_at, continuable, preview? }`). |
