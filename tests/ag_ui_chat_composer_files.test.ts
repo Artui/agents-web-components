@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import type { AttachmentRef } from "../src/core/attachment.js";
+import type { ClientConversationStore } from "../src/core/conversation_store.js";
 import { defineChat } from "../src/core/define_chat.js";
+import type { AttachmentsDetail } from "../src/core/events/attachments_detail.js";
 import { RunAnnouncer } from "../src/ui/progress/run_announcer.js";
 import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
 import { settleChunks } from "./helpers/settle_chunks.js";
@@ -106,6 +108,21 @@ async function enter(el: AgUiChat, text = ""): Promise<void> {
   input(el).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   await settleChunks();
 }
+
+/** What the host was told of the tray, from now on. */
+function told(el: AgUiChat): { files: string[]; pending: number }[] {
+  const events: { files: string[]; pending: number }[] = [];
+  el.addEventListener("ag-ui-attachments", (event) => {
+    const { attachments, pending } = (event as CustomEvent<AttachmentsDetail>).detail;
+    events.push({ files: attachments.map(({ name }) => name), pending });
+  });
+  return events;
+}
+
+const move = (el: AgUiChat): void => {
+  el.remove();
+  document.body.append(el);
+};
 
 async function attach({ el, settle }: Chat, name: string, end?: "ready" | Error): Promise<void> {
   el.attachFile(file(name));
@@ -219,6 +236,63 @@ describe("files while the chat is busy", () => {
   });
 });
 
+describe("the line under the tray", () => {
+  it("goes once a restore that sent nothing has ended", async () => {
+    let loaded: () => void = () => {};
+    const store: ClientConversationStore = {
+      threadId: () => "t1",
+      loadMessages: () =>
+        new Promise((resolve) => {
+          loaded = () => resolve([]);
+        }),
+      saveMessages: () => {},
+      loadCheckpoint: () => null,
+      saveCheckpoint: () => {},
+      clear: () => {},
+      listThreads: () => Promise.resolve([]),
+      setActiveThread: () => {},
+      renameThread: () => {},
+    };
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    el.conversationStore = store;
+    el.uploadHandler = (uploaded) => Promise.resolve(ref(uploaded.name));
+    document.body.append(el);
+    await settleChunks();
+    el.attachFile(file("a.txt"));
+    await settleChunks();
+    expect(line(el)).toBe(WAIT_FOR_RUN);
+    loaded();
+    await settleChunks();
+
+    expect(line(el)).toBeNull();
+  });
+
+  it("is up as soon as a file is handed to a busy chat whose tray is not drawn yet", async () => {
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    el.uploadHandler = () => new Promise(() => {});
+    el.agentFactory = () => makeFakeAgent({ script: () => new Promise(() => {}) }).agent;
+    document.body.append(el);
+    void el.sendMessage("first");
+    el.attachFile(file("a.txt"));
+
+    expect(root(el).querySelector(".attachment-tray")).toBeNull();
+    expect(line(el)).toBe(WAIT_FOR_RUN);
+  });
+
+  it("does not ask to wait for an upload once a run ends with a file ready", async () => {
+    const chat = await mount();
+    await enter(chat.el, "first");
+    await attach(chat, "a.txt", "ready");
+    await attach(chat, "b.txt");
+    await enter(chat.el);
+    await chat.release();
+
+    expect(line(chat.el)).toBeNull();
+  });
+});
+
 describe("Send with no text", () => {
   it("says to wait for a file still uploading, until it is done", async () => {
     const chat = await mount();
@@ -265,6 +339,160 @@ describe("Send with no text", () => {
     await enter(chat.el);
     expect(line(chat.el)).toBeNull();
     expect(chat.said).not.toHaveBeenCalled();
+  });
+});
+
+describe("what the host is told of the tray", () => {
+  it("is never that nothing is pending while a moved chat still has a file to upload", async () => {
+    const chat = await mount();
+    await attach(chat, "a.txt", "ready");
+    await attach(chat, "b.txt");
+    const events = told(chat.el);
+    move(chat.el);
+    await settleChunks();
+
+    expect(events.length).toBeGreaterThan(0);
+    expect(events.filter(({ pending }) => pending === 0)).toEqual([]);
+    await chat.settle("b.txt");
+    expect(events.at(-1)).toEqual({ files: ["a.txt", "b.txt"], pending: 0 });
+  });
+
+  it("keeps every file when a listener takes the chat down as its tray fills again", async () => {
+    const chat = await mount();
+    await attach(chat, "a.txt");
+    await attach(chat, "b.txt");
+    move(chat.el);
+    chat.el.addEventListener("ag-ui-attachments", () => chat.el.remove(), { once: true });
+    await settleChunks();
+    document.body.append(chat.el);
+    await settleChunks();
+
+    expect(tray(chat.el)).toEqual(["a.txt uploading", "b.txt uploading"]);
+  });
+
+  it.each(["attached", "detached"])(
+    "is that nothing is left once the next person takes over, while %s",
+    async (when) => {
+      const chat = await mount({ "user-key": "alice" });
+      await attach(chat, "a.txt", "ready");
+      await attach(chat, "b.txt");
+      const events = told(chat.el);
+      if (when === "detached") {
+        chat.el.remove();
+      }
+      chat.el.setAttribute("user-key", "bob");
+      document.body.append(chat.el);
+      await settleChunks();
+
+      expect(events.at(-1)).toEqual({ files: [], pending: 0 });
+    },
+  );
+});
+
+describe("a tray with nothing new to tell", () => {
+  /** Take the chat out, hand it to `user`, and put it back. */
+  async function handOverAway(el: AgUiChat, user: string): Promise<void> {
+    el.remove();
+    el.setAttribute("user-key", user);
+    document.body.append(el);
+    await settleChunks();
+  }
+
+  it("is silent after the next person takes a chat that held nothing", async () => {
+    const chat = await mount({ "user-key": "alice" });
+    const events = told(chat.el);
+    await handOverAway(chat.el, "bob");
+
+    expect(events).toEqual([]);
+  });
+
+  it.each<[string, (chat: Chat) => unknown]>([
+    ["while attached", (chat) => chat.el.setAttribute("user-key", "bob")],
+    ["while detached", (chat) => handOverAway(chat.el, "bob")],
+  ])("tells of a handover %s once, and not again after a move", async (_, handOver) => {
+    const chat = await mount({ "user-key": "alice" });
+    await attach(chat, "a.txt", "ready");
+    await handOver(chat);
+    await settleChunks();
+    const events = told(chat.el);
+    move(chat.el);
+    await settleChunks();
+
+    expect(events).toEqual([]);
+  });
+});
+
+describe("a send that ends before its run starts", () => {
+  it.each<[string, Record<string, string>]>([
+    ["an anonymous chat", {}],
+    ["a user's chat", { "user-key": "alice" }],
+  ])("puts the files back, once, when a submit listener stops it in %s", async (_, attributes) => {
+    const chat = await mount(attributes);
+    chat.el.addEventListener("ag-ui-submit", () => void chat.el.stop(), { once: true });
+    await attach(chat, "a.txt", "ready");
+    chat.said.mockClear();
+    await enter(chat.el, "look");
+
+    expect(chat.sent()).toEqual([]);
+    expect(tray(chat.el)).toEqual(["a.txt ready"]);
+    expect(chat.said).not.toHaveBeenCalledWith(WAIT_FOR_RUN);
+    await enter(chat.el, "again");
+    expect(chat.sent()).toEqual([{ content: "again", files: ["a.txt"] }]);
+    expect(tray(chat.el)).toEqual([]);
+  });
+
+  it("returns the files without a word when the listener sends something else instead", async () => {
+    const chat = await mount();
+    let replaced = false;
+    chat.el.addEventListener("ag-ui-submit", () => {
+      // A flag, since happy-dom lets a once listener hear what it sends itself.
+      if (!replaced) {
+        replaced = true;
+        void chat.el.stop();
+        void chat.el.sendMessage("instead");
+      }
+    });
+    await attach(chat, "a.txt", "ready");
+    chat.said.mockClear();
+    await enter(chat.el, "look");
+
+    expect(chat.sent()).toEqual([{ content: "instead", files: [] }]);
+    expect(tray(chat.el)).toEqual(["a.txt ready"]);
+    expect(chat.said).not.toHaveBeenCalledWith(WAIT_FOR_RUN);
+  });
+
+  it("puts the files back when there is no endpoint to send them to", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const chat = await mount({ endpoint: "" });
+    await attach(chat, "a.txt", "ready");
+    await enter(chat.el, "look");
+
+    expect(tray(chat.el)).toEqual(["a.txt ready"]);
+  });
+
+  it("keeps the files from the next person, when the listener hands the chat over", async () => {
+    const chat = await mount({ "user-key": "alice" });
+    chat.el.addEventListener("ag-ui-submit", () => chat.el.setAttribute("user-key", "bob"), {
+      once: true,
+    });
+    await attach(chat, "a.txt", "ready");
+    await enter(chat.el, "look");
+
+    expect(chat.sent()).toEqual([]);
+    expect(tray(chat.el)).toEqual([]);
+  });
+
+  it("puts the files back when the listener gives an anonymous chat its user and stops", async () => {
+    const chat = await mount();
+    const hand = (): void => {
+      chat.el.setAttribute("user-key", "bob");
+      void chat.el.stop();
+    };
+    chat.el.addEventListener("ag-ui-submit", hand, { once: true });
+    await attach(chat, "a.txt", "ready");
+    await enter(chat.el, "look");
+
+    expect(tray(chat.el)).toEqual(["a.txt ready"]);
   });
 });
 

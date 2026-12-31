@@ -5651,18 +5651,16 @@ export class AgUiChat extends HTMLElement {
    * screen with it, rather than staying for the person who stopped it.
    */
   #cancelRun(leaving = true): void {
-    if (leaving) {
-      this.#keepWaitingTurn();
-    }
+    const unsent = leaving ? this.#keepWaitingTurn() : [];
     // Local only: a run that asked to detach goes on on the server, which is
     // what leaving its thread wants. A Stop also asks the server: #stopRun.
     // Stopping discards what was waiting. A turn typed into the composer
     // entered the recall history as it left it; a turn a refused start parked
     // (a host's text) is dropped with the run it waited on, and its files go
-    // back to the tray, which let go of them. Also reached from
-    // disconnectedCallback, where a DOM move is not a farewell either.
+    // back to the tray. Also reached from disconnectedCallback, where a DOM
+    // move is not a farewell either.
     for (const { attachments } of this.#queued.splice(0)) {
-      this.#attachments.putBack(attachments);
+      unsent.push(...attachments);
     }
     this.#renderQueued();
     this.#decision.abort();
@@ -5683,26 +5681,27 @@ export class AgUiChat extends HTMLElement {
     // A checkpoint continuation is as much the run in flight -- the composer
     // offers Stop for it -- but it runs on a client the element does not hold.
     this.#history.stopContinuation();
+    // Last, with no send held. The run still reads as going, so the return is not announced.
+    this.#attachments.putBack(unsent, true);
     this.#attachments.sync();
   }
 
   /**
    * Put a message still waiting for the stopped run back in the composer, ahead of what is there,
-   * and its files in the tray, when its thread is read from the server, which never got it. Any
-   * other store has it saved.
+   * when its thread is read from the server, which never got it, and return its files for the
+   * tray. Any other store has it saved.
    */
-  #keepWaitingTurn(): void {
+  #keepWaitingTurn(): AttachmentRef[] {
     const turn = (this.#history.continuation ?? this.#client)?.waiting ?? null;
     if (turn === null || !this.#readsServerThreads()) {
-      return;
+      return [];
     }
-    this.#attachments.putBack(turn.attachments);
-    if (turn.content === "") {
-      return;
+    if (turn.content !== "") {
+      const draft = this.#input.value;
+      const mentions = [...turn.mentions, ...this.#mentions.standing(draft)];
+      this.#putBack(draft === "" ? turn.content : `${turn.content}\n\n${draft}`, mentions);
     }
-    const draft = this.#input.value;
-    const mentions = [...turn.mentions, ...this.#mentions.standing(draft)];
-    this.#putBack(draft === "" ? turn.content : `${turn.content}\n\n${draft}`, mentions);
+    return [...turn.attachments];
   }
 
   /** Write a turn that was sent back into the composer. */
@@ -6150,7 +6149,19 @@ export class AgUiChat extends HTMLElement {
     const next = this.#queued.shift();
     this.#renderQueued();
     if (next !== undefined) {
-      void this.#sendTurn(next);
+      void this.#sendQueued(next);
+    }
+  }
+
+  /**
+   * Send a turn from the queue. The tray let go of its files for it, so they go back when no
+   * run starts for it, such as one a submit listener stopped. Not to the next person.
+   */
+  async #sendQueued(turn: UserTurn): Promise<void> {
+    const owner = this.userKey;
+    const sent = await this.#sendTurn(turn);
+    if (!sent && (owner === "" || owner === this.userKey)) {
+      this.#attachments.putBack(turn.attachments, true);
     }
   }
 

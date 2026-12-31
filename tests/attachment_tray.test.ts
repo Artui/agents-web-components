@@ -282,6 +282,49 @@ describe("AttachmentTray", () => {
     expect(onChange).toHaveBeenCalledOnce();
   });
 
+  it("reports a clear that took something, and only that", () => {
+    const { tray, onChange } = makeTray();
+    tray.clear();
+    expect(onChange).not.toHaveBeenCalled();
+    tray.add(file());
+    onChange.mockClear();
+    onChange.mockImplementation(() => expect(tray.isEmpty()).toBe(true));
+    tray.clear();
+    expect(onChange).toHaveBeenCalledOnce();
+  });
+
+  it("reports a file it is given back, once however often it is given", () => {
+    const { tray, onChange } = makeTray();
+    tray.restore(REF);
+    tray.restore(REF);
+    expect(tray.readyRefs()).toEqual([REF]);
+    expect(onChange).toHaveBeenCalledOnce();
+  });
+
+  it("draws the bar from nothing again on a Retry", async () => {
+    const { tray, calls } = makeTray();
+    tray.add(file());
+    calls[0]?.onProgress(0.5);
+    calls[0]?.deferred.reject(new Error("offline"));
+    await flush();
+    tray.element.querySelector<HTMLButtonElement>(".attachment-chip-retry")?.click();
+    expect(tray.element.querySelector<HTMLElement>(".attachment-chip-bar-fill")?.style.width).toBe(
+      "0%",
+    );
+  });
+
+  it("offers no further Retry once a second attempt is refused", async () => {
+    const { tray, calls } = makeTray();
+    tray.add(file());
+    calls[0]?.deferred.reject(new Error("offline"));
+    await flush();
+    tray.element.querySelector<HTMLButtonElement>(".attachment-chip-retry")?.click();
+    calls[1]?.deferred.reject(new UploadRefused("Not a document."));
+    await flush();
+    expect(tray.element.querySelector(".attachment-chip-retry")).toBeNull();
+    expect(tray.element.querySelector(".attachment-chip-remove")).not.toBeNull();
+  });
+
   it("moves the bar it drew rather than drawing another", () => {
     const { tray, calls } = makeTray();
     tray.add(file());

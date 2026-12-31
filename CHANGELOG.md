@@ -86,21 +86,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Host opt-in: none. The `name` of the radio inputs is now `question-` and a number.
 - **A file in the composer is sent, or stays in the tray with a line that says why.** One line under the tray, the new
-  part `attachment-note`, is seen and announced, and goes away when it is no longer true. During a run it says that files
-  stay for now, since only text is queued (`filesWaitForRun`). After Send or Enter with no text it says to wait for the
-  upload (`filesStillUploading`), or that no file uploaded (`filesNotUploaded`). Those presses did nothing before.
+  part `attachment-note`, goes away when it is no longer true, and is announced when a file or a press of Send brings it
+  up. During a run it says that files stay for now, since only text is queued (`filesWaitForRun`). After Send or Enter
+  with no text it says to wait for the upload (`filesStillUploading`), or that no file uploaded (`filesNotUploaded`).
+  Those presses did nothing before.
 
   Host opt-in: none. Translate the three new strings, and style `::part(attachment-note)` if you draw the tray your own way.
 - **A file that did not upload is no longer dropped by the next message.** It stays in the tray as failed. The tray also
   keeps its files where it used to be emptied without a word: a new chat, another thread, `reload()`, Retry, a move of the
   element in the page (an unfinished upload starts again), and a file handed to `attachFile()` when the tray's code did
-  not load. The files of a waiting message come back to the tray when it is stopped, taken back, or left with its thread.
-  Only a change of `user-key` empties the tray.
+  not load. The files of a waiting message come back to the tray when it is stopped, taken back, or left with its thread,
+  as do those of a message from the composer that no run started for, such as one a `submit` listener stopped. The tray
+  is emptied when `user-key` changes from one user to another or to none, and by a connect that finds no uploads
+  configured; a first `user-key` on an anonymous chat keeps the files.
 
   Host opt-in: none. **A page that relied on `newChat()` to empty the tray** no longer gets that.
+- **A tray of many files scrolls.** It is at most 30% of the panel's height, so that the composer stays in the panel.
+
+  Host opt-in: none. If you draw the tray your own way, `::part(attachment-tray)` takes another `max-height`.
 - **Retry is offered only for an upload that can pass.** A file that is too large, of a type not allowed, or refused by the
   server with `400`, `410`, `413`, `415` or `422` offers only Remove. `ag-ui-attachments` is now also dispatched when
-  Retry starts an upload, and once rather than twice when an upload is removed.
+  Retry starts an upload, when a message's files come back to the tray and when a new user empties it, and once rather
+  than twice when an upload is removed.
 
   Host opt-in: none. An error from an `uploadHandler` of your own can always be retried, as before.
 - **The note about a file still uploading stands under the message it is about**, not above it, and is announced. Its

@@ -63,6 +63,10 @@ export class ComposerAttachments {
   #kept: AttachmentRef[] = [];
   /** Whether the tray's chunk did not load, so that what waits for it does not upload. */
   #unloaded = false;
+  /** Whether files were forgotten with no tray to tell the host, which the next one does. */
+  #unreported = false;
+  /** Whether what is going into the tray is the chat's own return of it, which is not said. */
+  #quiet = false;
   /** Why the last press of Send, with no text, sent nothing; `null` once it is answered. */
   #refused: "uploading" | "failed" | null = null;
   /** The line under the tray. */
@@ -112,7 +116,8 @@ export class ComposerAttachments {
     this.#generation += 1;
     if (this.#tray !== null) {
       this.#kept.push(...this.#tray.readyRefs());
-      this.#waiting.push(...this.#tray.unsettled());
+      // Ahead of any still to go in: these were handed over first.
+      this.#waiting.unshift(...this.#tray.unsettled());
       this.#tray.dispose();
       this.#tray.element.remove();
       this.#tray = null;
@@ -155,9 +160,9 @@ export class ComposerAttachments {
     return this.#tray?.readyRefs() ?? this.#kept;
   }
 
-  /** How many files are not yet uploaded, counting those waiting for the tray. */
+  /** How many files are not yet uploaded, counting those still to go into the tray. */
   pendingCount(): number {
-    return this.#tray?.pendingCount() ?? (this.#unloaded ? 0 : this.#waiting.length);
+    return (this.#tray?.pendingCount() ?? 0) + (this.#unloaded ? 0 : this.#waiting.length);
   }
 
   /** Drop the settled chips once a message carries them. */
@@ -166,19 +171,30 @@ export class ComposerAttachments {
     this.#tray?.clearReady();
   }
 
-  /** Put the files of a turn that was not sent back in the tray. */
-  putBack(refs: readonly AttachmentRef[]): void {
-    if (this.#tray === null) {
-      this.#kept.push(...refs);
+  /**
+   * Put the files of a turn that was not sent back in the tray, each once. With no uploads
+   * there is no tray to show them, so they are dropped rather than sent unseen. `quiet` when
+   * the chat returns them itself, so that the line they bring up is not announced.
+   */
+  putBack(refs: readonly AttachmentRef[], quiet = false): void {
+    if (!this.#configured) {
       return;
     }
+    this.#quiet = quiet;
     for (const ref of refs) {
-      this.#tray.restore(ref);
+      if (this.#tray !== null) {
+        this.#tray.restore(ref);
+      } else if (!this.#kept.some(({ id }) => id === ref.id)) {
+        this.#kept.push(ref);
+      }
     }
+    this.#quiet = false;
   }
 
   /** Forget every file, for the next person, who did not choose them. */
   clear(): void {
+    // Files wait outside the tray only while there is none to report that they went.
+    this.#unreported ||= this.#waiting.length + this.#kept.length > 0;
     this.#waiting = [];
     this.#kept = [];
     this.#tray?.clear();
@@ -248,7 +264,7 @@ export class ComposerAttachments {
   #changed(): void {
     const before = this.#note.textContent;
     const line = this.sync();
-    if (line !== null && line !== before) {
+    if (!this.#quiet && line !== null && line !== before) {
       this.#host.announce(line);
     }
   }
@@ -265,11 +281,20 @@ export class ComposerAttachments {
         if (generation !== this.#generation) {
           return;
         }
-        const tray = uploadTray(this.#host, handler, url, signal, () => this.#changed());
+        const tray = uploadTray(this.#host, handler, url, signal, () => {
+          this.#changed();
+          return this.pendingCount();
+        });
         this.#tray = tray;
         this.putBack(this.#kept.splice(0));
-        for (const file of this.#waiting.splice(0)) {
-          tray.add(file);
+        // One at a time, so that the rest still counts as pending in what the host is told.
+        // A listener told of one can take the element down, which ends this tray's filling.
+        while (generation === this.#generation && this.#waiting.length > 0) {
+          tray.add(this.#waiting.shift() as File);
+        }
+        if (this.#unreported) {
+          this.#unreported = false;
+          tray.report();
         }
       },
       (error: unknown) => {

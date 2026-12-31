@@ -646,6 +646,121 @@ describe("a start refused because a run holds the thread", () => {
     ).toContain("a.png");
   });
 
+  const parkedFile = { id: "f1", name: "a.png", mime: "image/png", size: 1 };
+
+  /** A chat on thread t1 whose next send is refused because a run holds the thread. */
+  async function parking(attributes: Record<string, string> = {}) {
+    quietAgentErrors();
+    const { el, server } = mount({ "data-detach-runs": "", ...attributes });
+    await settleChunks();
+    await el.switchThread("t1");
+    const refuse = (run = recorded.busyStart.body.run_id): void => {
+      server.starts.push(() => json(409, { ...recorded.busyStart.body, run_id: run }));
+      const [head] = replayHalves();
+      server.replays.push((init) => live(init, head).response);
+    };
+    refuse();
+    return { el, server, refuse };
+  }
+
+  const leaving: [string, (el: AgUiChat) => unknown][] = [
+    ["a Stop", (el) => el.stop()],
+    ["New chat", (el) => el.newChat()],
+    ["a thread switch", (el) => el.switchThread("t2")],
+  ];
+
+  const trayNames = (el: AgUiChat): (string | null | undefined)[] =>
+    [...shadow(el).querySelectorAll(".attachment-tray .attachment-chip")].map(
+      (chip) => chip.querySelector(".attachment-chip-name")?.textContent,
+    );
+
+  /** Send `text` once the joined run is over, and return the files the server was sent with it. */
+  async function filesSentAfter(el: AgUiChat, server: Server, text: string): Promise<unknown> {
+    server.running.clear();
+    server.starts.push(() => sse(finishedRun("r9", "a fresh answer")));
+    composerSend(el, text);
+    await settle();
+    const messages = server.starts_().at(-1)?.["messages"] as {
+      content?: unknown;
+      metadata?: { attachments?: { id: string }[] };
+    }[];
+    expect(messages.at(-1)?.content).toBe(text);
+    return messages.at(-1)?.metadata?.attachments?.map(({ id }) => id);
+  }
+
+  it.each<[string, (el: AgUiChat) => unknown]>([
+    ...leaving,
+    ["a press on it", (el) => shadow(el).querySelector<HTMLElement>(".queued-chip")?.click()],
+  ])("drops a refused turn's files where nothing can show them, after %s", async (_, end) => {
+    const { el, server } = await parking();
+    void el.sendMessage("", [parkedFile]);
+    await settle();
+    void end(el);
+    await settle();
+    // The press leaves the joined run going.
+    void el.stop();
+    await settle();
+
+    expect(await filesSentAfter(el, server, "unrelated")).toBeUndefined();
+  });
+
+  it.each(leaving)(
+    "holds a file the refused turn's host had in the tray once, after %s",
+    async (_, end) => {
+      const { el, server } = await parking({ "data-attachments-url": "/uploads/" });
+      el.uploadHandler = () => Promise.resolve(parkedFile);
+      el.remove();
+      document.body.append(el);
+      await settleChunks();
+      await el.switchThread("t1");
+      el.attachFile(new File(["x"], "a.png", { type: "image/png" }));
+      await settle();
+      void el.sendMessage("look", [parkedFile]);
+      await settle();
+      void end(el);
+      await settle();
+
+      expect(trayNames(el)).toEqual(["a.png"]);
+      expect(await filesSentAfter(el, server, "again")).toEqual(["f1"]);
+    },
+  );
+
+  it("holds a file once while no tray shows it, and lets go of it once a message has it", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.doMock("../src/ui/composer/upload_tray.js", () => {
+      throw new Error("offline");
+    });
+    const { el, server, refuse } = await parking({ "data-attachments-url": "/uploads/" });
+    for (const attempt of ["first", "second"]) {
+      // A run the chat has not stopped, so the send is parked rather than waiting for it.
+      if (attempt === "second") {
+        refuse("r2");
+      }
+      void el.sendMessage("", [parkedFile]);
+      await settle();
+      expect(shadow(el).querySelector(".queued-chip")?.textContent).toBe("a.png");
+      void el.stop();
+      await settle();
+    }
+    vi.doUnmock("../src/ui/composer/upload_tray.js");
+
+    expect(await filesSentAfter(el, server, "again")).toEqual(["f1"]);
+    expect(await filesSentAfter(el, server, "more")).toBeUndefined();
+  });
+
+  it.each(leaving)("returns a refused turn's files without a word on %s", async (_, end) => {
+    const { el } = await parking({ "data-attachments-url": "/uploads/" });
+    void el.sendMessage("", [parkedFile]);
+    await settle();
+    const said = vi.spyOn(RunAnnouncer.prototype, "announce");
+    void end(el);
+    await settle();
+
+    expect(trayNames(el)).toEqual(["a.png"]);
+    expect(said.mock.calls.flat().filter((words) => words.startsWith("Files stay"))).toEqual([]);
+    expect(shadow(el).querySelector("[role=status]")?.textContent).not.toContain("Files stay");
+  });
+
   it("is an error for an agent that cannot connect", async () => {
     quietAgentErrors();
     const { el, server } = mount();

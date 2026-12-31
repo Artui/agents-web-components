@@ -15,19 +15,26 @@ removes, so against it the agent is never told a file was attached.
 
 A file leaves the tray when a message carries it or the user removes it, and stays there otherwise:
 when its upload failed, when it is still uploading, and through a new chat, another thread, a retry
-or a move of the element, as the text in the composer does. A change of `user-key` empties the tray.
+or a move of the element, as the text in the composer does. The tray is emptied when `user-key`
+changes from one user to another or to none, and by a connect that finds no uploads configured. A
+first `user-key` on an anonymous chat keeps the files.
+
+The files of a message the composer let go of come back to the tray if no run starts for it: a
+`ag-ui-submit` listener stopped it, or there is no `endpoint` to send it to. A tray of many files is
+at most 30% of the panel's height, and scrolls.
 
 A file that failed offers **Retry** and **Remove**. One that is refused offers only Remove, since the
 same file cannot pass: it is over `data-attachment-max-bytes`, not in `data-attachment-accept`, or
 the server answered `400`, `410`, `413`, `415` or `422`. Any other failure, a custom `uploadHandler`'s
 included, can be retried.
 
-One line under the tray (`::part(attachment-note)`) says why nothing was sent, is announced to a
-screen reader, and goes away when it is no longer true:
+One line under the tray (`::part(attachment-note)`) says why a file is not being sent, and goes away
+when it is no longer true. It is announced to a screen reader when a file or a press of Send brings it
+up. A run that starts with a file already in the tray brings it up without a word.
 
 | When | The line |
 | --- | --- |
-| The chat is busy, or waits for the user, and the tray holds a file | `filesWaitForRun` |
+| The chat is busy, or waits for the user, and the tray holds a file that is uploaded or on its way | `filesWaitForRun` |
 | Send with no text, and no file has finished uploading | `filesStillUploading` |
 | Send with no text, and no file in the tray uploaded | `filesNotUploaded` |
 
@@ -36,7 +43,11 @@ sent while a file was still uploading has a note under it that says so (`attachm
 [Their words](i18n.md) can be changed.
 
 `sendMessage()` does not read the tray: what you pass is what is sent, and it returns `false` while
-the chat is busy, so the files you passed stay with you.
+the chat is busy, so the files you passed stay with you. A turn of yours can still wait in the row,
+when the server answers that its thread already has a run. If that wait is ended, by Stop, a press on
+the message, New chat or a thread switch, the turn's files come to the tray, each once, also where
+`attachFile()` had put one there already. With no uploads configured there is no tray, and they are
+dropped.
 
 ## Pasting
 
