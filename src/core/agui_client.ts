@@ -141,7 +141,8 @@ export type ResolveInterrupts = (
  * tool activity into the chat.
  */
 export interface AgUiClientHandlers {
-  onRunStart(): void;
+  /** A request is about to go out. `joined` when it is for a run that had started before it. */
+  onRunStart(joined: boolean): void;
   /**
    * Fired for every event of the run's stream, before the callback for that
    * event, with its `type`. Some have no callback of their own, a tool call's
@@ -1403,7 +1404,7 @@ export class AgUiClient {
         h.onStreamEvent?.(event.type);
       },
       onRunInitialized() {
-        h.onRunStart();
+        h.onRunStart(replay);
       },
       onRunStartedEvent({ event, messages }) {
         runId = event.runId;

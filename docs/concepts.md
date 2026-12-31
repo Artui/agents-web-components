@@ -379,11 +379,13 @@ reload the cards say done, and the next request, from **Continue** or from a mes
 results. No page tool runs again. What the tools did to the page itself, such as a form they filled,
 is there after a reload only if your page keeps it.
 
-The record is dropped when any run starts, on Stop, and when the thread is deleted. A change of
+The record is dropped when a run starts at the server, on Stop, and when the thread is deleted. A
+request that fails before its run starts keeps it, and so does a page loaded again before the server
+answered. A change of
 [`user-key`](durability.md#who-the-stored-conversation-belongs-to-user-key) and
 `SessionStorageStore.purge` remove it with the conversation. It is used only if the history still ends
-at that turn. If another tab or device has moved the conversation on, it is removed and nothing is
-offered.
+at that turn. If another tab or device has moved the conversation on, or this browser's history holds a
+message the server refused, it is removed and nothing is offered.
 
 It is not offered:
 

@@ -52,7 +52,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`AgUiClientHandlers.onStreamEvent`, called for every event of a run's stream with its type.** It is for a host that
   drives `AgUiClient` itself: a call's streaming arguments reach no other handler.
 
-  Host opt-in: none. The handler is optional, and a table without it works as before.
+  Host opt-in: none. The handler is optional, and a table without it works as before. `onRunStart` is now passed
+  `joined`, true where the request is for a run that had started before it; a table that takes no argument is unchanged.
 - **A run that uses all its rounds of page tools says so, and offers to continue.** After 10 rounds, or
   `data-max-tool-rounds`, it ended as if it had answered: the last card said done, no answer came, and a screen reader
   heard *Assistant answered*. A notice now says *The agent stopped at its limit of 10 steps*, with a *Continue* button
@@ -62,7 +63,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   A reload in the same tab, or a switch of thread and back, brings *Continue* back either way, if the history still ends
   at that turn. For this the chat keeps the last round's results in `sessionStorage`: a server's store was never sent
-  them. They go when any run starts, on Stop, with the thread, and when `user-key` changes. In another tab (unless duplicated from this one) or on
+  them. They go when a run starts, on Stop, with the thread, and when `user-key` changes. A request refused before its
+  run started leaves them, as does a page loaded again before the server answered. In another tab (unless duplicated from this one) or on
   another device, and with `data-threads-cache="false"`, there is no *Continue* after a reload, and with a server's
   store the last round's calls come back as not finished. **A conversation store of your own** that extends
   `SessionStorageStore` or `MemoryStore` inherits `saveContinue`, so it keeps the last round's tool results in the

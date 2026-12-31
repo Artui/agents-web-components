@@ -10,7 +10,7 @@ import {
   shadow,
   useDetachedChat,
 } from "./helpers/detached_chat.js";
-import { finishedRun, type Server, sse } from "./helpers/detached_server.js";
+import { finishedRun, json, type Server, sse } from "./helpers/detached_server.js";
 import { calls, continues, records, retries, statuses } from "./helpers/reloaded_chat.js";
 import { pageCall } from "./helpers/scripted_rounds.js";
 
@@ -87,6 +87,17 @@ describe("a page loaded again, under data-detach-runs", () => {
 
     expect(server.starts_()).toEqual([]);
     expect(shadow(el).textContent).toContain("All filled.");
+    expect(continues(el)).toEqual([]);
+    expect(records()).toEqual([]);
+  });
+
+  it("drops the offer for a run the server has, though joining it gets no word of it", async () => {
+    await lost();
+    const { el } = await page((server) => {
+      server.running.add("t1");
+      server.replays.push(() => json(500, {}));
+    });
+
     expect(continues(el)).toEqual([]);
     expect(records()).toEqual([]);
   });

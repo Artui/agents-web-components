@@ -336,7 +336,7 @@ export class RunHandlers {
    */
   #tableFor(ledger: RunLedger, threadId: string, offers: ContinueOffers): AgUiClientHandlers {
     return {
-      onRunStart: () => {
+      onRunStart: (joined) => {
         // Per *round*, so guard on the turn: a run that calls three tools fires
         // this three times and the user needs telling once.
         if (!this.#host.running()) {
@@ -345,13 +345,20 @@ export class RunHandlers {
         }
         this.#host.setRunning(true);
         this.#withdrawOffer();
-        offers.started();
+        offers.requested();
+        // A run joined had started before this page asked, whatever the join then hears.
+        if (joined) {
+          offers.started();
+        }
         // Opens the answer group on the turn's first run so the pending
         // indicator (and everything after) lands inside the well. Idempotent:
         // later rounds of the same turn reuse it.
         this.#host.transcript.runStarted();
       },
       onStreamEvent: (type) => {
+        if (type === "RUN_STARTED") {
+          offers.started();
+        }
         this.#host.transcript.heard();
         // The stream may stay open a while after the run it carried.
         if (type === "RUN_FINISHED") {
@@ -561,10 +568,9 @@ export class RunHandlers {
         this.#host.announcer.announce(this.#host.strings().announceFailed);
         this.#host.transcript.runEnded();
         this.#withdrawOffer();
+        // Otherwise there is nothing to keep, and what was kept went if a run started.
         if (this.#continues) {
           offers.left({ error: errorDetail(message, runError) });
-        } else {
-          offers.dropped();
         }
         this.#host.transcript.revealWords(this.#drawFailure(message, runError));
         this.#host.stream.end();
