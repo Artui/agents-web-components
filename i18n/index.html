@@ -2131,10 +2131,10 @@
 from a flat <code>UiStrings</code> table, so a non-English host can translate the widget without forking it.
 Override any subset; the rest fall back to the English defaults. Two equivalent seams:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1">// As a property (merged over the defaults):</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">strings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">send</span><span class="o">:</span><span class="w"> </span><span class="s2">"Senden"</span><span class="p">,</span><span class="w"> </span><span class="nx">inputPlaceholder</span><span class="o">:</span><span class="w"> </span><span class="s2">"Frag mich…"</span><span class="p">,</span><span class="w"> </span><span class="nx">stop</span><span class="o">:</span><span class="w"> </span><span class="s2">"Stopp"</span><span class="w"> </span><span class="p">};</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">strings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">send</span><span class="o">:</span><span class="w"> </span><span class="s2">"Senden"</span><span class="p">,</span><span class="w"> </span><span class="nx">inputPlaceholder</span><span class="o">:</span><span class="w"> </span><span class="s2">"Frag mich..."</span><span class="p">,</span><span class="w"> </span><span class="nx">stop</span><span class="o">:</span><span class="w"> </span><span class="s2">"Stopp"</span><span class="w"> </span><span class="p">};</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="cm">&lt;!-- Or inline, as JSON (the property wins key-by-key when both are set): --&gt;</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-strings</span><span class="o">=</span><span class="s">'{"send": "Senden", "inputPlaceholder": "Frag mich…"}'</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-strings</span><span class="o">=</span><span class="s">'{"send": "Senden", "inputPlaceholder": "Frag mich..."}'</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>Set <code>strings</code> / <code>data-strings</code> <strong>before</strong> the element connects (they resolve on mount). A few keys
 are templates carrying <code>{token}</code> placeholders the widget fills in — e.g. <code>minutesAgo</code>
@@ -2319,7 +2319,7 @@ server's own message.</p>
 </tr>
 <tr>
 <td><code>thinking</code></td>
-<td><code>Assistant is thinking…</code></td>
+<td><code>Assistant is thinking...</code></td>
 <td><code>aria-label</code> of the "thinking" pending indicator, and the thoughts region's header while the model is still reasoning.</td>
 </tr>
 <tr>
@@ -2355,7 +2355,7 @@ server's own message.</p>
 <tr>
 <td><code>connectionLost</code></td>
 <td><code>Connection lost</code></td>
-<td>Error shown when the stream drops without a terminal AG-UI event.</td>
+<td>Error shown when the server closes the stream without a terminal AG-UI event: the code <code>disconnected</code>.</td>
 </tr>
 <tr>
 <td><code>runErrorFailed</code></td>
@@ -2376,6 +2376,21 @@ server's own message.</p>
 <td><code>runErrorStalled</code></td>
 <td><code>The response stopped arriving.</code></td>
 <td>A failed run's bubble when its stream sent no event for <code>data-stall-seconds</code>: the code <code>stalled</code>.</td>
+</tr>
+<tr>
+<td><code>runErrorServer</code></td>
+<td><code>The server ran into a problem. Try again in a moment.</code></td>
+<td>A failed run's bubble when the run <code>POST</code> got a 500 that says nothing of what failed.</td>
+</tr>
+<tr>
+<td><code>runErrorUnreachable</code></td>
+<td><code>Could not reach the server. Check your connection and try again.</code></td>
+<td>A failed run's bubble when a request got no answer from the server: the code <code>unreachable</code>.</td>
+</tr>
+<tr>
+<td><code>runErrorDisconnected</code></td>
+<td><code>The connection was lost before the answer was finished. Check your connection and try again.</code></td>
+<td>A failed run's bubble when its connection was lost before the answer was finished: the code <code>disconnected</code>.</td>
 </tr>
 <tr>
 <td><code>runErrorNewChat</code></td>
@@ -2414,7 +2429,7 @@ server's own message.</p>
 </tr>
 <tr>
 <td><code>navigating</code></td>
-<td><code>Navigating…</code></td>
+<td><code>Navigating...</code></td>
 <td>A navigating tool's card text while the page reloads.</td>
 </tr>
 <tr>
@@ -2560,7 +2575,22 @@ server's own message.</p>
 <tr>
 <td><code>conversationNotLoaded</code></td>
 <td><code>The conversation couldn't be loaded from the server, so nothing was sent. Try again.</code></td>
-<td>Said when a turn was not taken because the conversation it continues could not be read from the server: a composer hint for a resume, and the run's error in a fork.</td>
+<td>Said when a turn was not taken because the conversation it continues could not be read from the server: a composer hint for a resume and for a message, and the run's error in a fork.</td>
+</tr>
+<tr>
+<td><code>conversationUnavailable</code></td>
+<td><code>This conversation couldn't be loaded. You can send a message once it has loaded.</code></td>
+<td>Said in the chat when the conversation could not be loaded and none of it is on screen.</td>
+</tr>
+<tr>
+<td><code>conversationOutdated</code></td>
+<td><code>This conversation couldn't be loaded, so newer messages may be missing here. You can send a message once it has loaded.</code></td>
+<td>The same, under the older copy of the conversation that this tab kept.</td>
+</tr>
+<tr>
+<td><code>conversationTryAgain</code></td>
+<td><code>Try again</code></td>
+<td>Button beside either that loads the conversation again.</td>
 </tr>
 <tr>
 <td><code>message</code></td>
@@ -2569,7 +2599,7 @@ server's own message.</p>
 </tr>
 <tr>
 <td><code>inputPlaceholder</code></td>
-<td><code>Ask anything…</code></td>
+<td><code>Ask anything...</code></td>
 <td>Placeholder of the message textarea.</td>
 </tr>
 <tr>
@@ -2614,7 +2644,7 @@ server's own message.</p>
 </tr>
 <tr>
 <td><code>transcribing</code></td>
-<td><code>Transcribing…</code></td>
+<td><code>Transcribing...</code></td>
 <td>Mic button while the clip is being transcribed.</td>
 </tr>
 <tr>
@@ -2679,7 +2709,7 @@ server's own message.</p>
 </tr>
 <tr>
 <td><code>toolRunning</code></td>
-<td><code>running…</code></td>
+<td><code>running...</code></td>
 <td>Status pill while the call runs.</td>
 </tr>
 <tr>
@@ -2814,7 +2844,7 @@ server's own message.</p>
 </tr>
 <tr>
 <td><code>subAgentWorking</code></td>
-<td><code>Working…</code></td>
+<td><code>Working...</code></td>
 <td>The delegation row's text before the server's own status line lands. A fallback, not a state: every announcement carries a pre-rendered <code>status</code>, and this only shows if one arrives unusable. The row is the expander, so it must never be blank.</td>
 </tr>
 <tr>
@@ -3054,12 +3084,12 @@ server's own message.</p>
 </tr>
 <tr>
 <td><code>otherOption</code></td>
-<td><code>Other…</code></td>
+<td><code>Other...</code></td>
 <td>Radio label for the free-text "other" choice (when custom answers are allowed).</td>
 </tr>
 <tr>
 <td><code>answerPlaceholder</code></td>
-<td><code>Type your answer…</code></td>
+<td><code>Type your answer...</code></td>
 <td>Placeholder for the free-text answer field.</td>
 </tr>
 <tr>
@@ -3325,7 +3355,7 @@ server's own message.</p>
 <tr>
 <td><code>skillMoveUnsaved</code></td>
 <td><code>Save your changes first. This applies to the skill as it is saved.</code></td>
-<td>Under Share or Stop sharing while the form holds changes, which turn the button off.</td>
+<td>Said by Share or Stop sharing and by Turn off, which are off while the form holds changes.</td>
 </tr>
 <tr>
 <td><code>skillsUnavailable</code></td>
@@ -3336,6 +3366,16 @@ server's own message.</p>
 <td><code>skillSaveFailed</code></td>
 <td><code>The skill could not be saved.</code></td>
 <td>Shown for a refused write whose answer carried no message.</td>
+</tr>
+<tr>
+<td><code>skillRefusedElsewhere</code></td>
+<td><code>/{name}: {reason}</code></td>
+<td>A refused write whose form or row is no longer on screen. Tokens: <code>{name}</code>, <code>{reason}</code>.</td>
+</tr>
+<tr>
+<td><code>newSkillRefusedElsewhere</code></td>
+<td><code>New skill: {reason}</code></td>
+<td>The same for a new skill that was sent without a name. Token: <code>{reason}</code>.</td>
 </tr>
 <tr>
 <td><code>routines</code></td>
@@ -3376,6 +3416,11 @@ server's own message.</p>
 <td><code>routineSaveFailed</code></td>
 <td><code>The routine could not be saved.</code></td>
 <td>Shown for a refused write whose answer carried no message.</td>
+</tr>
+<tr>
+<td><code>routineRefusedElsewhere</code></td>
+<td><code>{name}: {reason}</code></td>
+<td>A refused write whose form or row is no longer on screen. Tokens: <code>{name}</code>, <code>{reason}</code>.</td>
 </tr>
 <tr>
 <td><code>routineRefused:&lt;name&gt;</code></td>
@@ -3443,9 +3488,9 @@ server's own message.</p>
 <td>Pre-approved tools hint.</td>
 </tr>
 <tr>
-<td><code>routineNoTools</code></td>
-<td><code>This agent has no tools to pre-approve.</code></td>
-<td>Shown when the mount offers no tool to grant.</td>
+<td><code>routineToolsUnread</code></td>
+<td><code>This agent's tools could not be read, so none can be added here.</code></td>
+<td>In place of the hint when the mount's tools could not be read, which is not having none.</td>
 </tr>
 <tr>
 <td><code>routineDestructive</code></td>
@@ -3619,7 +3664,7 @@ server's own message.</p>
 </tr>
 <tr>
 <td><code>routineDeleting</code></td>
-<td><code>Deleting…</code></td>
+<td><code>Deleting...</code></td>
 <td>While the delete is on its way.</td>
 </tr>
 <tr>
@@ -4049,7 +4094,7 @@ server's own message.</p>
 </tr>
 <tr>
 <td><code>connectorTesting</code></td>
-<td><code>Asking the server for its tools…</code></td>
+<td><code>Asking the server for its tools...</code></td>
 <td>The connectors panel.</td>
 </tr>
 <tr>
@@ -4136,6 +4181,11 @@ server's own message.</p>
 <td><code>connectorSaveFailed</code></td>
 <td><code>Could not save. Try again.</code></td>
 <td>The connectors panel.</td>
+</tr>
+<tr>
+<td><code>connectorRefusedElsewhere</code></td>
+<td><code>{name}: {reason}</code></td>
+<td>A refused write whose screen or row is no longer showing. Tokens: <code>{name}</code>, <code>{reason}</code>.</td>
 </tr>
 <tr>
 <td><code>connectorConnectTitle</code></td>

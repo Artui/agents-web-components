@@ -2479,7 +2479,7 @@ another origin, add <code>credentials="include"</code> too; see
 <tr>
 <td><code>data-capabilities-url</code></td>
 <td>—</td>
-<td>URL of the server's capabilities document. Set, the chat uses only the optional surfaces the document names (each still needs its own attribute), and none while it is missing or unreadable. Unset, every surface follows its attribute as before. See <a href="../agents/#a-lone-chats-capabilities-document">A lone chat's capabilities document</a>.</td>
+<td>URL of the server's capabilities document. Set, the chat uses only the optional surfaces the document names (each still needs its own attribute), and none while it is missing or unreadable, which <code>ag-ui-capabilities-error</code> tells the page and <code>retryCapabilities()</code> tries again. With <code>data-threads-url</code>, a conversation that already exists sends nothing until the document has been read (ten seconds at most, then the read has failed) or answered <code>404</code>. Unset, every surface follows its attribute as before. See <a href="../agents/#a-lone-chats-capabilities-document">A lone chat's capabilities document</a>.</td>
 </tr>
 <tr>
 <td><code>data-theme-toggle</code></td>
@@ -2782,7 +2782,7 @@ the <code>copyCode</code> / <code>copied</code> / <code>copyFailed</code> string
 <code>setSkills</code>, <code>refreshSkills</code>, <code>openSkillEditor</code>, <code>closeSkillEditor</code>, <code>openRoutines</code>, <code>makeRoutine</code>, <code>routineSeed</code>, <code>closeRoutines</code>, <code>openConnectors</code>, <code>closeConnectors</code>, <code>sendMessage</code>, <code>run</code>, <code>attachFile</code>, <code>appendMessage</code>, <code>retryLastTurn</code>, <code>quote</code>, <code>chatAbout</code>, <code>offerQuoteInPage</code>,
 <code>enableCharts</code>, <code>newChat</code>, <code>setCollapsed</code>, <code>toggleCollapsed</code>, <code>setMaximized</code>, <code>toggleMaximized</code>,
 <code>describeSurface</code>, <code>moveTo</code>, <code>resetSize</code>, <code>toggleTheme</code>, <code>openThreads</code>, <code>closeThreads</code>, <code>switchThread</code>, <code>deleteThread</code>, <code>renameThread</code>, <code>stop</code>, <code>scrollToLatest</code>, <code>focusComposer</code>, <code>openTab</code>, <code>closeTab</code>,
-<code>openCheckpoints</code>, <code>closeCheckpoints</code>, <code>toggleCheckpoints</code>, <code>refreshPlace</code>, <code>checkRuns</code>, <code>request</code>, <code>getCapabilities</code>, <code>tokenValues</code> and <code>reload</code>.</p>
+<code>openCheckpoints</code>, <code>closeCheckpoints</code>, <code>toggleCheckpoints</code>, <code>refreshPlace</code>, <code>checkRuns</code>, <code>request</code>, <code>getCapabilities</code>, <code>retryCapabilities</code>, <code>tokenValues</code> and <code>reload</code>.</p>
 <p><code>request(url, init?)</code> is <code>fetch</code> as the element authenticates: <code>headers</code> and <code>getHeaders()</code> under
 <code>init.headers</code> (which win per key), and <code>credentials</code> unless <code>init</code> names its own. A destination
 outside <code>trustedOrigins</code> is reported as the element's own requests are. It is the seam a separate

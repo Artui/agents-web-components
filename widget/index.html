@@ -4180,6 +4180,9 @@ fires <code>ag-ui-widget-saved</code> with the new id, which is all this element
 <a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="w">  </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-widget"</span><span class="p">).</span><span class="nx">setAttribute</span><span class="p">(</span><span class="s2">"widget-id"</span><span class="p">,</span><span class="w"> </span><span class="nx">detail</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span>
 <a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="p">});</span>
 </code></pre></div>
+<p>A page with a <a href="#as-pins-change">pinned list</a> need not listen: give <code>registerA2ui</code> the option
+<a href="../server-pushed-ui/#saving-a-surface-as-a-widget"><code>pinOnSave</code></a>, and what a person saves is pinned
+for them and shows there.</p>
 <p><a href="../contract/widgets/#saving">The contract</a> has the request, for a page that sends its own.</p>
 <h2 id="your-own-components">Your own components<a class="headerlink" href="#your-own-components" title="Permanent link">&para;</a></h2>
 <p>A widget drawn in a chat with <a href="../server-pushed-ui/#a-hosts-own-components">components of your own</a>
@@ -4190,8 +4193,9 @@ needs the same ones here. Set <code>catalog</code> to the object you give <code>
 <a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a><span class="nx">defineWidget</span><span class="p">();</span>
 <a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-widget"</span><span class="p">).</span><span class="nx">catalog</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">myCatalog</span><span class="p">;</span>
 </code></pre></div>
-<p>Set it in the same task as <code>defineWidget()</code>, or before you insert the element: a later change
-fetches the widget again. It throws on a catalog <code>registerA2ui</code> would refuse. Keep the renderers of
+<p>Set it before <code>defineWidget()</code> or in the same task, or before you insert the element: a later change
+fetches the widget again. It throws on a catalog <code>registerA2ui</code> would refuse; one set before
+<code>defineWidget()</code> is named in the console instead. Keep the renderers of
 every <code>catalogId</code> a widget was saved under; one saved under another id draws a notice.</p>
 <h3 id="charts">Charts<a class="headerlink" href="#charts" title="Permanent link">&para;</a></h3>
 <p>A widget draws a chart when its catalog has the Chart component. It is off by default here as in the
@@ -4295,7 +4299,7 @@ carries the widget's data.</p>
 </tr>
 <tr>
 <td><code>ag-ui-widget-pinned</code></td>
-<td>A pin or unpin was saved.</td>
+<td>A pin or unpin was saved, by these elements, or on the chat by a save under <a href="../server-pushed-ui/#saving-a-surface-as-a-widget"><code>pinOnSave</code></a>.</td>
 <td><code>{id, pinned}</code></td>
 </tr>
 <tr>

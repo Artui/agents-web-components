@@ -2266,7 +2266,7 @@ server, or a mount without a run store, lists none of them and nothing below hap
   answers a parked run the same way with <code>client.answerParked(interrupts)</code>, which asks its
   <code>resolveInterrupts</code> once and sends the resume.</li>
 <li><strong>When the server cannot say what a run waits on, the approval is unknown, not gone.</strong> A thread
-  opened while the list request fails shows the call as still open (<code>running…</code>), with no buttons
+  opened while the list request fails shows the call as still open (<code>running...</code>), with no buttons
   and no word of how the run ended. The next check asks again: it draws the approval, or says the
   call did not finish when the run is over. A check is a poll of <code>data-poll-runs</code>, or a list the
   <code>data-thread-status</code> watch hands on, or a call of <code>checkRuns()</code>, which needs <code>data-detach-runs</code>. A polled list is handed on once more after such a failure

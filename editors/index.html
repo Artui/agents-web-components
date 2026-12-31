@@ -890,6 +890,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#keeping-a-list-fresh" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keeping a list fresh
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-routines-element" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2058,6 +2069,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#keeping-a-list-fresh" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keeping a list fresh
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-routines-element" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2139,7 +2161,9 @@ a dialog. Each works alone with only its URL, beside a chat, or under an
 <li><strong>URL.</strong> Its own URL attribute wins; else the bound chat's same attribute; else, under a
   provider, the URL the agent on screen lists in the directory. With none, the element draws
   nothing. <strong><code>url</code></strong> <em>(read-only)</em> is the one in use, and <strong><code>reload()</code></strong> reads it again from
-  the list.</li>
+  the list, dropping an open form with what was typed in it.</li>
+<li><strong>Refreshing.</strong> An element does not see changes made elsewhere, such as in another tab or by
+  your own code. After one, call <strong><code>refresh()</code></strong>: see <a href="#keeping-a-list-fresh">Keeping a list fresh</a>.</li>
 <li><strong>Requests.</strong> Bound to a chat, they go through <code>chat.request()</code>; under a provider, through
   <code>provider.request()</code>, which sends the provider's <code>headers</code> and <code>getHeaders()</code>; so the headers
   and cookie policy are the ones the page already set. Alone, they go through <code>fetch</code> with the
@@ -2179,16 +2203,88 @@ a dialog. Each works alone with only its URL, beside a chat, or under an
   body that is not a JSON object), the element says so under its title, "Routines could not be
   loaded." (or Skills, or Connectors), in an alert a screen reader reads out, with <strong>Try again</strong>
   below it (parts <code>editor-unavailable</code> and <code>editor-retry</code>). The button has the chat read the
-  document again, as <code>chat.getCapabilities({ retry: true })</code> does, and the element opens if its
-  surface is now declared. The chat's draft and a run in flight are kept. The chat then takes up
+  document again, as <a href="../agents/#when-the-document-could-not-be-read"><code>chat.retryCapabilities()</code></a>
+  does, and the element opens if its surface is now declared. Each read that fails, the button's
+  included, fires <code>ag-ui-capabilities-error</code> on the chat. The chat's draft and a run in flight are kept. The chat then takes up
   the surfaces it was missing, once a run in flight settles, and the other elements bound to it
-  ask again as it does. <code>chat.reload()</code> reads the document again too, but stops the run.</li>
+  ask again as it does. <code>chat.reload()</code> reads the document again too, but stops the run and clears the messages that wait.</li>
 <li><strong>Strings.</strong> <code>strings</code> translates the view's text, merged over the English, with the same
   keys as the chat's <code>strings</code> for that view, plus <code>back</code> (the arrow's label) and <code>tryAgain</code>
   (<a href="../i18n/#the-editor-elements-own-keys">their defaults</a>).</li>
 </ul>
 <p>Neither element is in the main <code>/bundle</code>. Without a build step, load <code>/routines/bundle</code> or
 <code>/skills/bundle</code>; each carries the element and its view, and none of the chat or the provider.</p>
+<h2 id="keeping-a-list-fresh">Keeping a list fresh<a class="headerlink" href="#keeping-a-list-fresh" title="Permanent link">&para;</a></h2>
+<p><strong><code>refresh()</code></strong>, on <code>&lt;ag-ui-routines&gt;</code>, <code>&lt;ag-ui-skills&gt;</code> and <code>&lt;ag-ui-connectors&gt;</code>, reads the list
+again and draws it in place: the scroll position, the focus and the status line stay. When the read
+fails, the list on screen stays as it is. With a form or a connector's screen open, that screen stays
+with everything typed in it, and the list is read on the way back.</p>
+<p>It returns a promise that never rejects. It resolves:</p>
+<ul>
+<li>once the new list is drawn, or its read has failed;</li>
+<li>at once while a form or a connector's screen is open, so before the list is read;</li>
+<li>at once while the element shows no list: off the page, without a URL, or while the chat's
+  capabilities document holds it shut or could not be read.</li>
+</ul>
+<p>Calls in one task share one read. A call while a read is out reads again, and both promises resolve
+with the newer list.</p>
+<p><strong><code>ag-ui-routines-change</code></strong> and <strong><code>ag-ui-skills-change</code></strong> say that a person's write was kept by the
+server. Each fires once for each write, bubbles, is composed and cannot be cancelled. Its <code>detail</code> is
+<code>{ id, change }</code>, where <code>id</code> is the routine or the skill and <code>change</code> is one of these words:</p>
+<table>
+<thead>
+<tr>
+<th>Event</th>
+<th><code>change</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ag-ui-routines-change</code> (<code>ROUTINES_CHANGE_EVENT</code>, <code>RoutinesChangeDetail</code>)</td>
+<td><code>created</code>, <code>edited</code>, <code>paused</code>, <code>resumed</code>, <code>deleted</code></td>
+</tr>
+<tr>
+<td><code>ag-ui-skills-change</code> (<code>SKILLS_CHANGE_EVENT</code>, <code>SkillsChangeDetail</code>)</td>
+<td><code>created</code>, <code>edited</code>, <code>enabled</code>, <code>disabled</code>, <code>shared</code>, <code>unshared</code></td>
+</tr>
+</tbody>
+</table>
+<p>A later version may add a word, so ignore one you do not know.</p>
+<p>The chat fires the same events, from <code>&lt;ag-ui-chat&gt;</code>, for what a person writes in its own Routines and
+Skills panels. One listener on the document hears both, so a list on the page can follow the chat's
+panel:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-routines-change"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">list</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-routines"</span><span class="p">);</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="c1">// The element that fired it shows its own write already.</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">target</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="nx">list</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="ow">void</span><span class="w"> </span><span class="nx">list</span><span class="p">.</span><span class="nx">refresh</span><span class="p">();</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="p">});</span>
+</code></pre></div>
+<p>What fires nothing:</p>
+<ul>
+<li>a write that was refused, or whose answer did not arrive or could not be read;</li>
+<li>a read, <code>refresh()</code> and <code>reload()</code>, so calling <code>refresh()</code> from either event does not loop;</li>
+<li><strong>Run now</strong>, which starts a run and leaves the routine as it was;</li>
+<li>anything done to a connector: there is no event for connectors;</li>
+<li>a skill or a connector that a run saved, which the chat forwards as <code>ag-ui-custom</code>
+  (<code>ag_ui.skills_changed</code>, <code>ag_ui.connectors_changed</code>);</li>
+<li>a change made elsewhere, such as in another tab.</li>
+</ul>
+<p>An answer can come after the person has moved on. The event still fires, even once the element has
+loaded again or left the page (then only a listener on the element itself hears it). A form opened
+since then stays as it is, and the list has the write on the way back. A refusal that comes after its
+form was left, or after its row went off screen, is said in the view's status line and names the
+routine or the skill: <code>routineRefusedElsewhere</code>, <code>skillRefusedElsewhere</code>, and
+<code>newSkillRefusedElsewhere</code> for a new skill sent without a name. While the form or the row is still on
+screen, the refusal is worded as before. The connectors do the same: see
+<a href="../connectors/#a-write-answered-late">A write answered late</a>.</p>
+<p><strong>A row's button keeps the person's place.</strong> After Pause or Resume, a skill's or a connector's Turn
+on, or a connector's Sign out, the list is drawn in place: it stays where it is scrolled to, and focus
+stays on that control, or goes to the row once the control is gone. A deleted routine leaves no
+control to return to, so focus goes to the next row, to the one before when the last was deleted, and
+to New routine when none is left. It moves only where it was on the deleted row or on nothing: focus
+the person has put elsewhere meanwhile stays there.</p>
 <h2 id="the-routines-element">The routines element<a class="headerlink" href="#the-routines-element" title="Permanent link">&para;</a></h2>
 <p><code>&lt;ag-ui-routines&gt;</code> reads <strong><code>data-routines-url</code></strong> (the server's <code>routines/</code> route). The
 list, Pause or Resume, Run now and the form are the chat's <a href="../skills/#routines">routines</a> view.</p>
@@ -2204,6 +2300,7 @@ list, Pause or Resume, Run now and the form are the chat's <a href="../skills/#r
   chat bound by <code>for</code> or the property switches to that thread, and a provider opens it on the
   agent on screen. Alone, the event is all there is. A routine the server sends with
   <code>canOpenThread: false</code> shows its last result as plain text, which fires nothing.</li>
+<li><strong>A write</strong> fires <code>ag-ui-routines-change</code>: see <a href="#keeping-a-list-fresh">Keeping a list fresh</a>.</li>
 <li><strong>Strings</strong> are <code>AgUiRoutinesStrings</code>, the chat's routines keys (<code>routines</code>, <code>newRoutine</code>,
   <code>makeRoutine</code>, <code>pause</code>, <code>resume</code>, <code>runNow</code> and the form's) plus <code>back</code>, "Back to the routines"
   by default, and <code>tryAgain</code>.</li>
@@ -2226,15 +2323,16 @@ sharing</a>, are the chat's <a href="../skills/#the-skill-editor">skill editor</
   bubbling, composed and cancelable). It fires first, and <code>preventDefault()</code> means the element
   starts nothing and sends nothing:</li>
 </ul>
-<p><div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-skill-draft"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nx">event</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="c1">// In the open conversation, or go to the page your chat is on.</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="ow">void</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">chat</span><span class="p">.</span><span class="nx">sendMessage</span><span class="p">(</span><span class="s2">"/create-skill"</span><span class="p">);</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="p">});</span>
+<p><div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-skill-draft"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nx">event</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="c1">// In the open conversation, or go to the page your chat is on.</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="ow">void</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">chat</span><span class="p">.</span><span class="nx">sendMessage</span><span class="p">(</span><span class="s2">"/create-skill"</span><span class="p">);</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="p">});</span>
 </code></pre></div>
 - <strong>The palette follows.</strong> After each write, the element calls the bound chat's
   <code>refreshSkills()</code>. When a run in that chat sends <code>ag_ui.skills_changed</code>
-  CUSTOM event, the list reloads.
+  CUSTOM event, the list is read again, as <code>refresh()</code> reads it.
+- <strong>A write</strong> fires <code>ag-ui-skills-change</code>: see <a href="#keeping-a-list-fresh">Keeping a list fresh</a>.
 - <strong>Strings</strong> are <code>AgUiSkillsStrings</code>, the chat's skill editor keys (<code>skills</code>, <code>newSkill</code>,
   <code>noSkills</code>, <code>draftSkill</code>, <code>writeSkill</code>, <code>turnOn</code>, <code>turnOff</code> and the form's) plus <code>back</code>,
   "Back to the skills" by default, and <code>tryAgain</code>.</p>

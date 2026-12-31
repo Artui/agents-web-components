@@ -2353,6 +2353,10 @@ do when the server is unreachable. The element does not retry; a request after t
 <code>getHeaders</code> again.</p>
 <p>A synchronous <code>getHeaders</code> is read in the same tick as before, so it changes nothing about when a
 request goes out.</p>
+<p>A <a href="../agents/#a-conversation-that-already-exists">capabilities document</a> refused with <code>401</code> holds a
+conversation that already exists: the chat says that it could not be loaded, and sends nothing into it.
+Once the page has a token that works, <code>chat.retryCapabilities()</code> reads the document and then the conversation, as the
+chat's own <strong>Try again</strong> does.</p>
 <h3 id="retrying-a-401-once">Retrying a <code>401</code> once<a class="headerlink" href="#retrying-a-401-once" title="Permanent link">&para;</a></h3>
 <p>A token can expire between the moment <code>getHeaders</code> hands it over and the moment the server reads
 it. Set <strong><code>data-retry-unauthorized</code></strong> (or <code>chat.retryUnauthorized = true</code>) and a request the server
@@ -2362,7 +2366,7 @@ refuses with <code>401</code> goes once more, after awaiting <code>getHeaders</c
 </code></pre></div>
 <p>It is <strong>off by default</strong>, so nothing changes until a host sets it, and it is read at each request.
 Only requests that are safe to send twice retry: the tool and skill catalogs, the run index, the
-thread list and each thread's detail, the thread watch (poll and stream), the run log a reattach
+capabilities document, the thread list and each thread's detail, the thread watch (poll and stream), the run log a reattach
 replays and probes, a thread's rename, delete and read mark, and a <code>GET</code> or <code>HEAD</code> through
 <code>request()</code>. <strong>Under this attribute the agent run <code>POST</code>, uploads, transcription, Stop's
 <code>cancel/</code>, a task's steer, answer and cancel, and any other write through <code>request()</code> are sent
@@ -2456,6 +2460,10 @@ side of that boundary. Create the element, configure it, then append:</p>
 <a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">ref</span><span class="o">=</span><span class="p">{</span><span class="nx">host</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;;</span>
 <a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a><span class="p">}</span>
 </code></pre></div>
+<p>A property set on an element that is on the page before its <code>defineX()</code> has run is kept, on
+<code>&lt;ag-ui-chat&gt;</code> and every other element of the package: the element takes it when it is defined,
+before its first request. One it would refuse then is named in the console, and the element goes on
+without it. A method is not there to call until the element is defined.</p>
 <p>Writing it as <code>&lt;ag-ui-chat ref={...} /&gt;</code> in JSX and configuring in the ref callback mostly works —
 the catalog requests are held back one microtask precisely so a ref assigned in the same commit is
 honoured — but the thread-history request is <strong>not</strong> deferred, so that one goes out with whatever
@@ -2470,8 +2478,12 @@ and the send would go out without the conversation.</p>
 </code></pre></div>
 <p><code>reload()</code> re-runs everything the element loads on startup (tool catalog, skills, thread history)
 with the configuration as it then stands. It is a reload, not a merge: the in-flight run is
-cancelled and the transcript is rebuilt from the persisted history, so call it when configuration
-lands rather than between turns.</p>
+cancelled, messages waiting to be sent are cleared and the transcript is rebuilt from the persisted
+history, so call it when configuration lands rather than between turns. Its promise resolves once the
+conversation on screen has loaded, or the chat says that it could not be.</p>
+<p>When the missing token also failed the read of a
+<a href="../agents/#a-conversation-that-already-exists">capabilities document</a>, <code>chat.retryCapabilities()</code> reads it again and
+keeps a message the person sent meanwhile, which <code>reload()</code> clears.</p>
 <h3 id="the-same-boundary-in-four-frameworks">The same boundary in four frameworks<a class="headerlink" href="#the-same-boundary-in-four-frameworks" title="Permanent link">&para;</a></h3>
 <p>Each framework reaches that pre-insertion window differently, and only one of them reaches it
 declaratively. Built and driven in all four:</p>
@@ -2536,7 +2548,7 @@ creates it. The snippets below were run against React 17.0.2 and 18.3.1 with MUI
 11.14 in Chromium, the package installed from a build of this repository.</p>
 <p><strong>A hook that owns the element.</strong> It creates, configures and appends in an effect, listens with
 <code>addEventListener</code>, and removes both listeners and the element on unmount. Event names are the
-constants in the <a href="../api/#constants">API reference</a>: <code>ag-ui-run-finished</code>, <code>ag-ui-thread</code>,
+constants in the <a href="../api/#constants">API reference</a>: <code>ag-ui-run-started</code>, <code>ag-ui-run-finished</code>, <code>ag-ui-thread</code>,
 <code>ag-ui-custom</code>, <code>ag-ui-feedback</code> and the rest. They bubble and are composed, so a listener on the
 element is enough.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useEffect</span><span class="p">,</span><span class="w"> </span><span class="nx">useRef</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>

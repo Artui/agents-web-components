@@ -3041,6 +3041,18 @@ the connection), each a key of the strings table:</p>
 <td><code>runErrorFailed</code></td>
 </tr>
 <tr>
+<td><code>unreachable</code></td>
+<td><code>runErrorUnreachable</code>: set by the chat, not the server, when a request got no answer, offline or refused</td>
+</tr>
+<tr>
+<td><code>disconnected</code></td>
+<td><code>runErrorDisconnected</code>: set by the chat, not the server, when the connection was lost while the answer was arriving. <code>connectionLost</code> where the server closed the stream without ending the run</td>
+</tr>
+<tr>
+<td>none, from a run <code>POST</code> answered 500 that names no failure</td>
+<td><code>runErrorServer</code></td>
+</tr>
+<tr>
 <td>none</td>
 <td>The server's message, as before codes existed</td>
 </tr>
@@ -3052,9 +3064,23 @@ that, so its message is kept.</p>
 JSON with a string <code>code</code>: a server may answer an over-long thread or run id with a 400 whose
 body is <code>{"error": &lt;message&gt;, "code": "identifier_too_long"}</code>, which draws the server's <code>error</code>
 message and the new-conversation offer, exactly as the <code>RUN_ERROR</code> would. <code>onError</code> receives the
-code in <code>RunErrorInfo</code> either way. A refusal with no <code>code</code>, or a body not sent as <code>application/json</code>, and a
-stream that drops, show the client's own error text, for example <code>HTTP 400: {"detail": ...}</code>,
-with no offer.</p>
+code in <code>RunErrorInfo</code> either way. A refusal with no <code>code</code>, or a body not sent as <code>application/json</code>,
+shows the client's own error text, for example <code>HTTP 400: {"detail": ...}</code>, with no offer.</p>
+<p>Three failures with nothing of their own to show are worded instead. A 500 whose body is not a JSON
+object with an <code>error</code>, <code>detail</code> or <code>message</code> string (an error page, <code>Internal Server Error</code>, nothing)
+draws <code>runErrorServer</code>; one that has such a string keeps the client's text. A request the browser got
+no answer to draws <code>runErrorUnreachable</code>, whatever that browser calls it (<code>Failed to fetch</code>,
+<code>Load failed</code>), and takes the code <code>unreachable</code>. A connection lost while the answer is arriving
+draws <code>runErrorDisconnected</code> (<code>network error</code>, <code>Error in input stream</code>, <code>Load failed</code>) and takes the
+code <code>disconnected</code>; what was drawn of the answer stays. The browser's words are still the <code>message</code>
+that <code>formatRunError</code> and <code>ag-ui-run-finished</code> are given. Only the chat's own <code>HttpAgent</code> can tell
+these two: an agent from your own <code>agentFactory</code> keeps its error's text unless it is built by
+<code>createHttpAgent</code>. A Stop is neither.</p>
+<p>A stream the server closes properly without ending the run takes the code <code>disconnected</code> too, with
+any agent, and reads <code>connectionLost</code>: that is also its <code>message</code>. The two differ so that words a host
+set for <code>connectionLost</code> stay, and the browser reported no failed connection here. A connection that
+is lost or stalls after <code>RUN_FINISHED</code> or <code>RUN_ERROR</code> changes nothing: the run ended as that event
+says.</p>
 <p>With <code>show-usage</code> set, a finished turn ends with a muted line such as <code>1,234 in · 567 out
 tokens</code> (part <code>usage-line</code>), the sums of <code>inputTokens</code> and <code>outputTokens</code> over every usage entry
 of every round in the turn. A side no entry carried is left out (<code>usageInput</code>, <code>usageOutput</code>);
@@ -3223,7 +3249,7 @@ three <code>create_event</code> calls, and the wire takes a different answer for
 asked <strong>at once</strong>, each in its own tool card, above that call's own arguments — which is what says
 <em>which</em> call it is about. The prompt cannot: it comes from the tool, so all three read "Add this
 event to the board?". While the run waits, those cards read <strong><code>waiting for you</code></strong>
-(<code>data-status="deferred"</code>), not "running…" — nothing is running, the stream is over and the server
+(<code>data-status="deferred"</code>), not "running..." — nothing is running, the stream is over and the server
 is idle. One request carries every answer, so a card you approved reads <strong><code>waiting for the others</code></strong>
 (<code>data-held</code>) until the last is answered. A denied one is declined at once. A card asking a question shows its arguments in every <code>data-tool-display</code> mode, since
 hiding them would hide the answer to "which one is this".</p>

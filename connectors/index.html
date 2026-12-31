@@ -997,6 +997,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#a-write-answered-late" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A write answered late
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-tools-a-connectors-view-calls" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2142,6 +2153,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#a-write-answered-late" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A write answered late
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-tools-a-connectors-view-calls" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2403,8 +2425,15 @@ and returns the focus to the button that asked. A refusal shows the server's mes
 screen as it was. Until the server answers a sign-out or a removal, the screen's other writes,
 Connect and Test again wait, and it cannot be called off. Sign out and Remove wait for each other
 write, but not for the test, whose answer they drop. A waiting button keeps focus and a press does
-nothing. An answer that comes once the list is showing is said there, and the list is read again.
-Nothing to opt into.</p>
+nothing.</p>
+<h3 id="a-write-answered-late">A write answered late<a class="headerlink" href="#a-write-answered-late" title="Permanent link">&para;</a></h3>
+<p>Save, Save and connect, a preset's token, Turn on, Turn off, Sign out and Remove are all seen to when
+the answer comes after the person left the screen that sent it. No other screen is replaced. A
+refusal is said in the status line and names the connector (<code>connectorRefusedElsewhere</code>), unless the
+row it was pressed on is on screen again. An accepted write is in the list on the way back, or is read
+into the list on screen, which then says what was done. A preset's token is still sent after its
+connector is saved, and Save and connect closes the popup it opened blank once the form is left.
+Nothing to opt into. An approval card's Always allow is answered on the card, as before.</p>
 <h3 id="the-tools-a-connectors-view-calls">The tools a connector's view calls<a class="headerlink" href="#the-tools-a-connectors-view-calls" title="Permanent link">&para;</a></h3>
 <p>A server may list apart, as <code>appTools</code>, the tools a server offers only to its MCP App
 view and never to a model (<code>_meta.ui.visibility</code> of <code>["app"]</code>). The tools screen draws them
@@ -2451,8 +2480,8 @@ allowed, shows "Always allow delete_issue was not saved, so it will ask again
 next time." The call stays approved either way. Unticked, or denied, nothing is written. Two
 ticked cards in one batch write one after the other, so the second keeps the first's tool. The
 chat's own connectors list reloads once a write is saved; an <code>&lt;ag-ui-connectors&gt;</code> elsewhere on
-the page shows it the next time it loads its list, since <code>ag_ui.connectors_changed</code> is the
-server's event and the chat does not forge one. A tools screen starts each tool's choices from
+the page shows it the next time it loads its list, or when you call its <code>refresh()</code>, since
+<code>ag_ui.connectors_changed</code> is the server's event and the chat does not forge one. A tools screen starts each tool's choices from
 the entry that list returned, so Save does not undo an Always allow saved here. A test it kept
 that says <code>alwaysAllowed: false</code> for a tool the entry always allows may only be older than that
 save, so it is dropped and the connector tested again, which tells the two apart. A host's own <code>approvalRenderer</code> draws neither
@@ -2720,7 +2749,7 @@ The page still receives the event as <code>ag-ui-custom</code>. Nothing to opt i
 Remove's <code>connectorRemovePrompt</code> and <code>connectorRemoveBody</code>, with <code>connectorRemoveSharedPrompt</code> and
 <code>connectorRemoveSharedBody</code> in their place where the credential is everyone's, and the
 rest of the <code>connector*</code> keys in <code>ConnectorsStrings</code>. Templates take
-<code>{name}</code>, <code>{on}</code> and <code>{count}</code>. In the chat, <code>connectorProvenance</code> (<code>{name}</code>, <code>{host}</code>) is the
+<code>{name}</code>, <code>{on}</code> and <code>{count}</code>, and <code>connectorRefusedElsewhere</code> also <code>{reason}</code>. In the chat, <code>connectorProvenance</code> (<code>{name}</code>, <code>{host}</code>) is the
 line on a connector's card, <code>connectorProvenanceShared</code> the same for a connector the caller
 may not edit, and <code>connectorViewWithheld</code> the line in place of its view; a drawn view's
 <code>connectorViewProvenance</code>, <code>connectorViewProvenanceShared</code>, <code>connectorViewRefusedDomains</code>,
@@ -2737,6 +2766,8 @@ transcript row for a connector a run left out, with <code>connectorConnect</code
 <li>A run that saves or removes a connector sends the CUSTOM event <code>ag_ui.connectors_changed</code>
   (<code>CONNECTORS_CHANGED_CUSTOM_NAME</code>, value <code>{id, name}</code>). An open list in the chat, or in an
   element bound to it, loads again.</li>
+<li>A person's own change to a connector fires no event. When your code changed one, call the element's
+  <code>refresh()</code>: see <a href="../editors/#keeping-a-list-fresh">Keeping a list fresh</a>.</li>
 <li>A run that left connectors out for want of the caller's credential sends the CUSTOM event
   <code>ag_ui.connectors_need_connect</code> (<code>CONNECTORS_NEED_CONNECT_CUSTOM_NAME</code>);
   the chat draws a row for each, as <a href="#in-the-conversation">above</a>.</li>

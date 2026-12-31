@@ -166,7 +166,7 @@ export const SCENARIOS = [
     title: "Routines",
     since: "0.12.0",
     summary:
-      "A caller's scheduled prompts: the Routines button lists each with its schedule in words, the first line it asks, its next run in your time (Pacific digest says so, kept in Auckland) and its last result (with the time that run started), with Pause or Resume, Run now, whose result lands a few seconds later with no reload, and Delete, which asks first and is refused while a run is running. A last run says how it ended: Invoice export failed, in the danger colour, and Refund queue waits for an answer, so Run now and Delete are refused there. A routine whose prompt has the word fail, cancel, time out or wait ends that way (0.83.0). Release watch is a named agent's: its last result is plain text, before and after Run now, because its threads are not the caller's (0.56.0). The form offers only drop_table, the gated tool, plus look where a routine already holds it. A refused save says why under its field: leave the name or every day out, or type a timezone that does not exist; Word two refusals yourself gives a name over 120 characters and a week with no day this page's own words (0.83.0). Granting drop_table asks first, a run lands in the thread list badged with its routine, and Make this a routine, in the list's foot and in the header's More menu once a prompt is sent, starts one from the conversation.",
+      "A caller's scheduled prompts: the Routines button lists each with its schedule in words, the first line it asks, its next run in your time (Pacific digest says so, kept in Auckland) and its last result (with the time that run started), with Pause or Resume, Run now, whose result lands a few seconds later with no reload, and Delete, which asks first and is refused while a run is running. A last run says how it ended: Invoice export failed, in the danger colour, and Refund queue waits for an answer, so Run now and Delete are refused there. A routine whose prompt has the word fail, cancel, time out or wait ends that way (0.83.0). Release watch is a named agent's: its last result is plain text, before and after Run now, because its threads are not the caller's (0.56.0). The form offers only drop_table, the gated tool, plus look where a routine already holds it. A refused save says why under its field: leave the name or every day out, or type a timezone that does not exist; Word two refusals yourself gives a name over 120 characters and a week with no day this page's own words (0.83.0). Granting drop_table asks first, a run lands in the thread list badged with its routine, and Make this a routine, in the list's foot and in the header's More menu once a prompt is sent, starts one from the conversation. Two <ag-ui-routines> below the fields (0.86.0): the form of an agent with no tool to pre-approve has no box for tools, and says so only when the list of them cannot be read.",
     prompts: [["Send a turn", "echo check the overnight build"]],
     attrs: {
       "data-routines-url": "/agents-web-components/demo/routines/routines/",
@@ -193,7 +193,7 @@ export const SCENARIOS = [
     title: "Editor elements",
     since: "0.13.0",
     summary:
-      "<ag-ui-routines>, <ag-ui-skills> and <ag-ui-connectors> (0.21.0) away from the chat: a settings page with all three bound to a chat whose editors are external, so its Routines and Skills buttons and More's Connectors row land on the page, and the same elements alone with only their URL. Capabilities unread there shows them on a chat that could not read what its server offers, with Try again.",
+      "<ag-ui-routines>, <ag-ui-skills> and <ag-ui-connectors> (0.21.0) away from the chat: a settings page with all three bound to a chat whose editors are external, so its Routines and Skills buttons and More's Connectors row land on the page, and the same elements alone with only their URL. Capabilities unread there shows them on a chat that could not read what its server offers, with Try again, and a page that hears it and tries again itself with retryCapabilities() (0.86.0). There too: refresh() after a change made elsewhere, with a form open and with a server that fails, and the events a page hears for each write.",
     prompts: [],
     link: ["Open the editors page", "/agents-web-components/demo/editors/"],
   },
@@ -251,7 +251,7 @@ export const SCENARIOS = [
     title: "Failures, stops and usage",
     since: "0.2.0",
     summary:
-      "A failed run's bubble by RUN_ERROR code (0.2.0), a refused POST (0.2.1), a run the server cancels ending as a stop (0.2.1), a run whose stream goes quiet ending as stalled under data-stall-seconds, the opt-in token-usage line (0.2.0), and the run-finished error with a host's own words from formatRunError.",
+      "A failed run's bubble by RUN_ERROR code (0.2.0), a refused POST (0.2.1), a run the server cancels ending as a stop (0.2.1), a run whose stream goes quiet ending as stalled under data-stall-seconds, the opt-in token-usage line (0.2.0), and the run-finished error with a host's own words from formatRunError. A 500 that says nothing of what failed, a send that gets no answer, and an answer whose connection drops, are worded by the chat (0.86.0). The log under the controls pairs each ag-ui-run-started (0.86.0) with its finish; a refused POST has a finish and no start.",
     prompts: [
       ["Time out", "time out"],
       ["Interrupted", "interrupted"],
@@ -259,6 +259,9 @@ export const SCENARIOS = [
       ["Id too long", "too long"],
       ["Refused POST", "refuse"],
       ["Signed out", "signed out"],
+      ["Server error", "server error"],
+      ["No answer", "no answer"],
+      ["Dropped answer", "hang up midway"],
       ["Server cancels", "cancel"],
       ["Goes quiet", "go quiet"],
       ["Usage line", "echo hello"],
@@ -458,7 +461,7 @@ export const SCENARIOS = [
     title: "A2UI surfaces",
     since: "0.4.0",
     summary:
-      "A form drawn from A2UI 1.0 components by the ./a2ui entry, its action sent back as forwarded props, a component of this page's own beside the basic ones (0.41.0), and a broken surface reported to the host. Under a drawn surface, Save as a widget keeps it outside the chat (0.43.0): pick who sees it and whether it stays live. What you save is then on the Saved widgets page. A title with the word lost in it loses the answer (0.44.0): Save again at once and it is still being saved, after 8 seconds and it is saved, once. Slow to check and to save (0.84.0) holds both answers for 4 seconds: a spinner turns beside the words and inside Save, which takes no second press. The host component's surface has nothing to keep live. Block remote images (0.45.0) keeps a surface from loading an image of another server's. A chart drawn with the package's Chart component (0.48.0) can be saved as a widget too, which the charts of the Charts scenario cannot. A link in a surface, and a button that calls openUrl, fire ag-ui-link first (0.82.0), which the page can cancel for its own pages. A form that takes seconds to write keeps the dots at the foot of the answer until it is drawn, and a server that goes silent adds Still working after 30 seconds (0.84.0). While the chat runs or waits for you a surface takes no press, and your bubble of one says what you did, never the JSON (0.85.0).",
+      "A form drawn from A2UI 1.0 components by the ./a2ui entry, its action sent back as forwarded props, a component of this page's own beside the basic ones (0.41.0), and a broken surface reported to the host. Under a drawn surface, Save as a widget keeps it outside the chat (0.43.0): pick who sees it and whether it stays live. What you save is then on the Saved widgets page. A title with the word lost in it loses the answer (0.44.0): Save again at once and it is still being saved, after 8 seconds and it is saved, once. Slow to check and to save (0.84.0) holds both answers for 4 seconds: a spinner turns beside the words and inside Save, which takes no second press. The host component's surface has nothing to keep live. Block remote images (0.45.0) keeps a surface from loading an image of another server's. A chart drawn with the package's Chart component (0.48.0) can be saved as a widget too, which the charts of the Charts scenario cannot. A link in a surface, and a button that calls openUrl, fire ag-ui-link first (0.82.0), which the page can cancel for its own pages. A form that takes seconds to write keeps the dots at the foot of the answer until it is drawn, and a server that goes silent adds Still working after 30 seconds (0.84.0). While the chat runs or waits for you a surface takes no press, and your bubble of one says what you did, never the JSON (0.85.0). Pin what is saved (0.86.0) is registerA2ui's pinOnSave: the widget is pinned as it is saved, into the pinned list below the controls, and The server cannot pin shows the line for a pin that failed.",
     prompts: [
       ["A2UI form", "a2ui"],
       ["Form in a long answer", "a2ui busy"],
@@ -545,6 +548,20 @@ export const SCENARIOS = [
     prompts: [["Show the context", "show context"]],
   },
   {
+    slug: "unloaded-thread",
+    group: "Conversation",
+    title: "A conversation that would not load",
+    since: "0.86.0",
+    summary:
+      "When data-threads-url cannot give a conversation, because the server fails, the sign-in has expired or a page comes in place of JSON, the chat says so with a Try again button and sends nothing into it: a run posts the whole conversation, so the server would store it without the turns that did not load. Open one with no copy in the tab, or one with an older copy, then let the server recover. The same holds while data-capabilities-url is unread, since the document says whether the server keeps the conversation: a message waits in its row until the document has answered, for ten seconds at most. The answer says how many of your turns were sent.",
+    prompts: [["Send a turn in a new conversation", "Plan the summer party"]],
+    attrs: {
+      endpoint: "/agents-web-components/demo/checkpoints/agent/",
+      "data-threads-url": "/agents-web-components/demo/checkpoints/threads/",
+      "data-runs-url": "/agents-web-components/demo/checkpoints/agent/runs/",
+    },
+  },
+  {
     slug: "detached-runs",
     group: "Conversation",
     title: "Runs that outlive their connection",
@@ -618,7 +635,7 @@ export const SCENARIOS = [
     title: "An approval answered elsewhere, and the calls no run's end lists",
     since: "0.66.0",
     summary:
-      "The server writes a note, then asks before it deletes an invoice. Answer it from the panel, as another tab or the inbox would: the approval leaves the chat by itself and the run that goes on is drawn. ag-ui-run-finished lists the calls of the run that ended; ag-ui-missed-calls lists the ones it does not.",
+      "The server writes a note, then asks before it deletes an invoice. Answer it from the panel, as another tab or the inbox would: the approval leaves the chat by itself and the run that goes on is drawn. ag-ui-run-finished lists the calls of the run that ended; ag-ui-missed-calls lists the ones it does not. The log also writes ag-ui-run-started (0.86.0) with the run id its finish carries.",
     prompts: [["Ask for the deletion", "Please delete invoice 7"]],
     attrs: {
       endpoint: "/agents-web-components/demo/detached/agent/",

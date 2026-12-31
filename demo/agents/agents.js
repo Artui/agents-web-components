@@ -120,9 +120,9 @@ document.getElementById("about-widget").addEventListener("click", () => {
     .chatAbout({ id: "42", title: "Open invoices", include: "both" });
 });
 
-defineAgents();
-// Once the element is defined, which sets its headers, and before its first inbox read.
+// Before the element is defined, and kept: its first inbox read has the headers this sets.
 setAnswers(["slow", "failing"].includes(query.get("inbox")) ? query.get("inbox") : "");
+defineAgents();
 defineChat();
 // "show me an a2ui surface" draws one. Save under it follows the agent in front: the
 // directory gives Echo a widgets_url, and Status null.

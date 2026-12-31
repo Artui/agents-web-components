@@ -2373,6 +2373,31 @@ paths.</p>
 <td><code>detail</code> shape of the <code>ag-ui-open-editor</code> event (<code>{ editor, fromConversation, connectorId? }</code>).</td>
 </tr>
 <tr>
+<td><code>CapabilitiesErrorDetail</code></td>
+<td>type</td>
+<td><code>detail</code> shape of the <code>ag-ui-capabilities-error</code> event (<code>{ url, status }</code>).</td>
+</tr>
+<tr>
+<td><code>RoutinesChangeDetail</code></td>
+<td>type</td>
+<td><code>detail</code> shape of the <code>ag-ui-routines-change</code> event (<code>{ id, change }</code>).</td>
+</tr>
+<tr>
+<td><code>RoutinesChange</code></td>
+<td>type</td>
+<td>What was done to a routine: <code>created</code>, <code>edited</code>, <code>paused</code>, <code>resumed</code> or <code>deleted</code>.</td>
+</tr>
+<tr>
+<td><code>SkillsChangeDetail</code></td>
+<td>type</td>
+<td><code>detail</code> shape of the <code>ag-ui-skills-change</code> event (<code>{ id, change }</code>).</td>
+</tr>
+<tr>
+<td><code>SkillsChange</code></td>
+<td>type</td>
+<td>What was done to a stored skill: <code>created</code>, <code>edited</code>, <code>enabled</code>, <code>disabled</code>, <code>shared</code> or <code>unshared</code>.</td>
+</tr>
+<tr>
 <td><code>AgUiAgents</code></td>
 <td>class</td>
 <td>The headless <code>&lt;ag-ui-agents&gt;</code> provider: the agents directory, the inbox, and the chat it mounts on an entry. See <a href="../agents/#several-agents-under-one-provider">Several agents under one provider</a>.</td>
@@ -2472,7 +2497,7 @@ paths.</p>
 <tr>
 <td><code>AgUiClientConfig</code> / <code>AgUiClientHandlers</code> / <code>AgUiRunInputs</code></td>
 <td>type</td>
-<td>Client config, lifecycle handlers, per-run input providers.</td>
+<td>Client config, lifecycle handlers, per-run input providers. The optional <code>AgUiClientHandlers.onRunStarted(runId)</code> hears each round's <code>RUN_STARTED</code>. The optional <code>onTakesUp()</code> says, before any request, that the interaction takes up a run that had started before it. It is called <code>onTakesUp(holder)</code> when a refused start is answered by joining the run that holds the thread, <code>holder</code> being that run's id.</td>
 </tr>
 <tr>
 <td><code>AgUiToolCall</code> / <code>ToolExecution</code> / <code>ExecuteTool</code></td>
@@ -2502,7 +2527,7 @@ paths.</p>
 <tr>
 <td><code>RunErrorInfo</code></td>
 <td>type</td>
-<td>The second argument <code>AgUiClientHandlers.onError</code> gets for a <code>RUN_ERROR</code>, or for a non-2xx run POST whose JSON body carries a string <code>code</code>: that <code>code</code>. For such a body, the message is the body's <code>error</code> when it is a string.</td>
+<td>The second argument <code>AgUiClientHandlers.onError</code> gets for a <code>RUN_ERROR</code>, or for a non-2xx run POST whose JSON body carries a string <code>code</code>: that <code>code</code>. For such a body, the message is the body's <code>error</code> when it is a string. A stream closed without ending the run gives <code>code: "disconnected"</code> with <code>worded: true</code>: the message is already the chat's own words.</td>
 </tr>
 <tr>
 <td><code>createHttpAgent(options)</code></td>
@@ -2749,9 +2774,14 @@ paths.</p>
 <td>What the skill editor sends to create or replace one.</td>
 </tr>
 <tr>
+<td><code>RunStartedDetail</code></td>
+<td>type</td>
+<td><code>ag-ui-run-started</code> detail: the thread, and the <code>runId</code> the server gave the interaction's first run.</td>
+</tr>
+<tr>
 <td><code>RunFinishedDetail</code> / <code>ToolRun</code></td>
 <td>type</td>
-<td><code>ag-ui-run-finished</code> detail: the tools an interaction ran, which side ran them, and how it ended.</td>
+<td><code>ag-ui-run-finished</code> detail: the tools an interaction ran, which side ran them, how it ended, and the <code>runId</code> of its start, absent when it had none.</td>
 </tr>
 <tr>
 <td><code>MissedCallsDetail</code></td>
@@ -3330,6 +3360,14 @@ paths.</p>
 <td>The open-a-routine's-thread CustomEvent name (<code>ag-ui-routines-open-thread</code>), fired cancelable by <code>&lt;ag-ui-routines&gt;</code> for a last result; importable from <code>./routines</code>. See <a href="../editors/#the-routines-element">The routines element</a>.</td>
 </tr>
 <tr>
+<td><code>ROUTINES_CHANGE_EVENT</code></td>
+<td>The kept-routine-write CustomEvent name (<code>ag-ui-routines-change</code>), fired by <code>&lt;ag-ui-routines&gt;</code>, and by a chat for its own panel; importable from <code>./routines</code>. See <a href="../editors/#keeping-a-list-fresh">Keeping a list fresh</a>.</td>
+</tr>
+<tr>
+<td><code>SKILLS_CHANGE_EVENT</code></td>
+<td>The kept-skill-write CustomEvent name (<code>ag-ui-skills-change</code>), fired by <code>&lt;ag-ui-skills&gt;</code>, and by a chat for its own panel; importable from <code>./skills</code>. See <a href="../editors/#keeping-a-list-fresh">Keeping a list fresh</a>.</td>
+</tr>
+<tr>
 <td><code>WIDGET_SAVED_EVENT</code></td>
 <td>The widget-saved CustomEvent name (<code>ag-ui-widget-saved</code>), fired on the chat when a surface is saved as a widget, with <code>WidgetSavedDetail</code>; importable from <code>./a2ui</code>, which fires it, and from <code>./widget</code>. See <a href="../server-pushed-ui/#a2ui-surfaces">A2UI surfaces</a>.</td>
 </tr>
@@ -3340,6 +3378,10 @@ paths.</p>
 <tr>
 <td><code>THREAD_TITLE_EVENT</code></td>
 <td>The thread-title CustomEvent name (<code>ag-ui-thread-title</code>).</td>
+</tr>
+<tr>
+<td><code>CAPABILITIES_ERROR_EVENT</code></td>
+<td>The unread-capabilities CustomEvent name (<code>ag-ui-capabilities-error</code>), fired by a chat for each read of its capabilities document that failed; see <a href="../agents/#when-the-document-could-not-be-read">When the document could not be read</a>.</td>
 </tr>
 <tr>
 <td><code>TABS_EVENT</code></td>
@@ -3396,6 +3438,10 @@ paths.</p>
 <tr>
 <td><code>THEME_EVENT</code></td>
 <td>The theme-change CustomEvent name (<code>ag-ui-theme</code>), <code>detail</code> <code>{ scheme }</code>.</td>
+</tr>
+<tr>
+<td><code>RUN_STARTED_EVENT</code></td>
+<td>The interaction-started CustomEvent name (<code>ag-ui-run-started</code>), with <code>RunStartedDetail</code>; see <a href="../host-seams/#host-seams-the-spa-story">Host seams</a>.</td>
 </tr>
 <tr>
 <td><code>RUN_FINISHED_EVENT</code></td>

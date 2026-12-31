@@ -3260,7 +3260,9 @@ first, so each stays an override point. The tokens the themes add:</p>
   <code>--ag-ui-leading</code>, <code>--ag-ui-serif</code>.</li>
 <li><strong>Frame:</strong> <code>--ag-ui-frame-radius</code>, <code>--ag-ui-frame-shadow</code>. These are what a theme sets for the
   frame; <code>--ag-ui-panel-radius</code> and <code>--ag-ui-shadow</code> stay the final say, and are what a docked
-  placement squares or flattens.</li>
+  placement squares or flattens. The header's <em>More</em> menu, the <code>/</code> and <code>@</code> menus and the list of
+  checkpoints cast the same shadow, in every placement, so <code>--ag-ui-shadow: none</code> flattens them too;
+  their border stays.</li>
 <li><strong>Charts:</strong> <code>--ag-ui-chart-1</code> to <code>--ag-ui-chart-6</code>. A host's value beats the theme's.</li>
 <li><strong>Status marks:</strong> <code>--ag-ui-ico-check</code>, <code>--ag-ui-ico-error</code>, <code>--ag-ui-ico-declined</code>, mask images
   drawn in the state's colour, and <code>--ag-ui-ico-chevron</code>, the step group's disclosure chevron.</li>
@@ -3734,6 +3736,8 @@ are not in the Tab order, are styled as <code>::part(drawer-group-label)</code>,
 their text from the <code>threadsToday</code>, <code>threadsPreviousWeek</code> and <code>threadsOlder</code>
 strings. Every drawer has them: the slide-over, the bar's popover and the popover
 beside your own button.</p>
+<p><code>--ag-ui-drawer-backdrop</code> is the colour that dims the chat behind the list, <code>rgba(20, 20, 50, 0.32)</code>
+unset, in either scheme. An embedded chat dims nothing.</p>
 <h2 id="reserving-the-space-your-own-chrome-occupies">Reserving the space your own chrome occupies<a class="headerlink" href="#reserving-the-space-your-own-chrome-occupies" title="Permanent link">&para;</a></h2>
 <p>A fixed placement covers the viewport it is given, and it does not know about
 your sticky header. Tell it which edges are already spent and every placement
@@ -3939,6 +3943,10 @@ component sets, so a new one cannot ship undocumented.</p>
 <tr>
 <td>Queued messages</td>
 <td><code>queued</code>, <code>queued-label</code> (<em>Waiting to send</em>, ahead of the chips), <code>queued-chip</code></td>
+</tr>
+<tr>
+<td>A conversation that could not be loaded</td>
+<td><code>load-failure</code>, <code>load-failure-text</code>, <code>load-failure-retry</code> (its button, which has <code>aria-busy="true"</code> while it loads)</td>
 </tr>
 <tr>
 <td>Run notices</td>

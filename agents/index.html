@@ -898,6 +898,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="A lone chat&#39;s capabilities document">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#when-the-document-could-not-be-read" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When the document could not be read
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-conversation-that-already-exists" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A conversation that already exists
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2150,6 +2178,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="A lone chat&#39;s capabilities document">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#when-the-document-could-not-be-read" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When the document could not be read
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-conversation-that-already-exists" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A conversation that already exists
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2391,85 +2447,165 @@ object a directory entry carries as <code>capabilities</code> plus three keys of
   or none, still applies its surfaces, and the chat warns once in the console.</li>
 <li><strong>Level 0.</strong> A document that is missing, fails, is not a JSON object or has no <code>surfaces</code> list
   hides every optional surface's control and sends none of their requests: the chat runs on the
-  AG-UI run POST alone, and says why once in the console. <code>"surfaces": []</code> is the same declared on
+  AG-UI run POST alone, and says why once in the console. With <code>data-threads-url</code> a read that failed with anything but a <code>404</code> does more:
+  <a href="#a-conversation-that-already-exists">a conversation that already exists cannot be continued</a> until the
+  document has been read. Otherwise nothing in the chat says that a read
+  failed: the page can, and <a href="#when-the-document-could-not-be-read">can try again</a>. <code>"surfaces": []</code> is the same declared on
   purpose, with no warning. The attach control is hidden at level 0 even with a custom
   <code>uploadHandler</code>, because the run would not be told about the file; a custom
   <code>transcribeHandler</code> keeps the mic, since its endpoint is the host's own.</li>
 <li><strong>No attribute, no change.</strong> Without <code>data-capabilities-url</code> every surface follows its attribute,
   as before. The document is opt-in.</li>
 <li><strong>When it is read.</strong> One microtask after connect, through <code>request()</code>, so it carries the
-  element's headers and credentials. Surface requests wait for it; the run POST never does. Its
+  element's headers and credentials. It has ten seconds to answer, its body included, and counts as failed after
+  that: a later answer is not used. Surface requests wait for it. A run waits for it only in
+  <a href="#a-conversation-that-already-exists">a conversation that already exists</a>. Its
   answer is applied as connect-time attributes are, by taking the chat out and putting it back,
   and only when it changes what the chat uses. A run in flight is never cut short: the document
-  is applied once it settles. It is read once per URL and kept across remounts; <code>reload()</code> and
-  <code>getCapabilities({ retry: true })</code> read it again only after a failed read.</li>
+  is applied once it settles. It is read once per URL and kept across remounts. A URL set or changed after connect is
+  read by the next load of a conversation that needs it, or by <code>getCapabilities()</code>;
+  <code>retryCapabilities()</code>, <code>reload()</code> and <code>getCapabilities({ retry: true })</code> read it again only after a
+  failed read.</li>
 <li><strong><code>getCapabilities()</code></strong> resolves the document (a <code>CapabilitiesDocument</code>, every key as served),
   or <code>undefined</code> without the attribute or after a failed read, as the provider's
   <code>getCapabilities()</code> answers for a directory entry. Hide on a declaration, never on <code>undefined</code>.
-  <strong><code>getCapabilities({ retry: true })</code></strong> first makes a failed read again, and keeps the draft, the
-  run in flight and the conversation, which <code>reload()</code> restarts. While the attribute is set, only a
-  failed read answers <code>undefined</code>, so a control of your own can offer the same Try again as the
-  <a href="../editors/">editor elements</a>.</li>
+  <strong><code>getCapabilities({ retry: true })</code></strong> first makes a failed read again, as
+  <a href="#when-the-document-could-not-be-read"><code>retryCapabilities()</code></a> does, and where nothing was read yet
+  it starts the first read.</li>
 <li><strong>Under a provider</strong> the entry's <code>capabilities_url</code> fills <code>data-capabilities-url</code>, so a mounted
   chat reads its agent's document the same way; an entry without one leaves the chat as it was.
   The entry's <code>connectors_url</code>, <code>widgets_url</code> and <code>mentions_url</code> fill <code>data-connectors-url</code>,
   <code>data-widgets-url</code> and <code>data-mentions-url</code> likewise; see <a href="#urls-an-older-server-does-not-send">URLs an older server does not send</a>.
   <code>registerMcpApps({ url })</code> is a host call, not an attribute, so <code>mcp-apps</code> gates nothing here.</li>
 </ul>
+<h3 id="when-the-document-could-not-be-read">When the document could not be read<a class="headerlink" href="#when-the-document-could-not-be-read" title="Permanent link">&para;</a></h3>
+<p>A document that could not be read hides history, attachments, routines and every other optional
+surface. Unless the server answered <code>404</code>, it also holds
+<a href="#a-conversation-that-already-exists">a conversation that already exists</a>, which is all the chat itself says about it. The page hears of it as <strong><code>ag-ui-capabilities-error</code></strong>
+(<code>CAPABILITIES_ERROR_EVENT</code>) and tries again with <strong><code>retryCapabilities()</code></strong>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">chat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-chat"</span><span class="p">);</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kd">const</span><span class="w"> </span><span class="nx">banner</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"#limited"</span><span class="p">);</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-capabilities-error"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="nx">banner</span><span class="p">.</span><span class="nx">hidden</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="p">});</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="nx">banner</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"button"</span><span class="p">).</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"click"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">chat</span><span class="p">.</span><span class="nx">retryCapabilities</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">    </span><span class="nx">banner</span><span class="p">.</span><span class="nx">hidden</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="p">});</span>
+</code></pre></div>
+<ul>
+<li><strong>The event</strong> fires on the chat once for each read that failed, a <code>404</code> and one a retry made included. It
+  bubbles, is composed and cannot be cancelled. Its <code>detail</code> is <code>{ url, status }</code>: the document's
+  URL, and the HTTP status, a <code>200</code> whose body is not a JSON object included, or <code>0</code> when no answer
+  came within ten seconds. A document that was read but has no <code>surfaces</code> list is an answer, so it does not fire, and
+  neither does a read that another URL has replaced.</li>
+<li><strong>A listener added too late</strong> has missed it. Read the state instead: while
+  <code>data-capabilities-url</code> is set, <code>await chat.getCapabilities()</code> answers <code>undefined</code> only when the
+  read failed. It waits for a read in flight and does not repeat a failed one.</li>
+<li><strong><code>retryCapabilities()</code></strong> reads the document again after a read that failed. Its promise never
+  rejects. It resolves what <code>getCapabilities()</code> does once the read is over: the document, or
+  <code>undefined</code> when it failed again, which fires the event again. Do not call it from the event
+  without a pause or a press of a button: against a server that stays down that asks without end.</li>
+<li><strong>What it leaves alone.</strong> After a read that answered it asks nothing and changes nothing. A call
+  while a read is out, the first one included, shares that read. Before the chat's first read, off
+  the page and without <code>data-capabilities-url</code> it asks nothing. A chat that comes back to the page
+  keeps its failed read, so call it again then. If the attribute names another URL by now, that one
+  is read.</li>
+<li><strong>What is kept.</strong> The surfaces come back by a remount, as after a first read. The chat stays on
+  the same conversation, drawn again from its history as after a reload of the page: under a run that
+  failed, the line that the answer did not finish takes the place of the error and its Retry.
+  The draft, the reader's place in the conversation and the focus are kept, that of a button you
+  placed in one of the chat's slots included. The chat fires <code>ag-ui-thread</code> with the reason
+  <code>restore</code> again. <a href="../server-pushed-ui/#saving-a-surface-as-a-widget">Save</a> is offered under a surface the next time
+  that surface is drawn.</li>
+<li><strong>A run in flight</strong> goes on as it started: its turn is kept in the browser's own store, and the
+  controls the failed read hid stay hidden until it ends. Then they come back. The promise does not
+  wait for that.</li>
+<li><strong>An editor element beside the chat</strong> shares the document. When its own
+  <a href="../editors/">Try again</a> fails, the chat fires the event; when that works, the chat takes up its
+  surfaces too. When the page calls <code>retryCapabilities()</code>, the editor opens as the chat takes up its
+  surfaces. If the chat has none to take up, because only the editor has the URL, or while a run
+  holds them back, the editor keeps its line until its own button is pressed, which then sends no
+  further request for the document.</li>
+</ul>
+<h3 id="a-conversation-that-already-exists">A conversation that already exists<a class="headerlink" href="#a-conversation-that-already-exists" title="Permanent link">&para;</a></h3>
+<p>With <code>data-capabilities-url</code> and <code>data-threads-url</code>, the document says whether the server keeps the
+conversations. Until it is read, the chat has only this tab's copy, which may lack turns the server holds, and a
+run posts the whole conversation for the server to store. So in a conversation that already exists nothing is
+sent until the document has been read:</p>
+<ul>
+<li><strong>While the first read is out</strong>, for ten seconds at most, the tab's copy is on screen and a message goes to the
+  row of waiting messages. It goes out by itself, once, when the document has answered and the
+  conversation has loaded. <code>sendMessage</code> and <code>run</code> wait the same way, and <code>retryLastTurn</code> resolves <code>false</code>.</li>
+<li><strong>After a failed read</strong> the chat says that <a href="../durability/#a-conversation-that-could-not-be-loaded">the conversation could not be
+  loaded</a>, with <strong>Try again</strong>, which reads the document
+  first and then the conversation. What the person typed is kept, a message in the row of waiting messages
+  included, which goes out once the conversation has loaded. <code>retryCapabilities()</code> and
+  <code>getCapabilities({ retry: true })</code> do the same. <code>reload()</code> reads both again too, but it starts the chat over and
+  clears that row, so <strong>a page that tries again calls <code>retryCapabilities()</code></strong>.</li>
+</ul>
+<p>A new conversation sends at once, and goes on doing so on that page. So does every conversation when the document
+answers <code>404</code>, which says that the server has none, when it is read and does not name <code>threads</code>, and without
+<code>data-threads-url</code>. <strong>A server without a document has to answer <code>404</code> for it</strong>: any other refusal, or a page
+in place of JSON, is a failed read.</p>
+<p>A store of your own tells the two apart by <code>isUnsent</code>. Under one without it, every conversation the chat opens or
+comes back to counts as existing.</p>
 <h2 id="an-agents-home">An agents home<a class="headerlink" href="#an-agents-home" title="Permanent link">&para;</a></h2>
 <p>A home page for a host with several agents is three elements you already have under one
 <code>&lt;ag-ui-agents&gt;</code> provider: what waits on the user (<code>&lt;ag-ui-inbox variant="list"&gt;</code>), the
 conversations of the agent in front (<code>&lt;ag-ui-threads&gt;</code>), and the chat as the page
 (<code>&lt;ag-ui-chat placement="page"&gt;</code>). There is no home element and no new attribute: copy the whole
 page, or only the pieces you need, each imported from its own entry.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-agents</span> <span class="na">id</span><span class="o">=</span><span class="s">"home"</span> <span class="na">data-agents-url</span><span class="o">=</span><span class="s">"/agents-home/agents/"</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>              <span class="na">data-inbox-url</span><span class="o">=</span><span class="s">"/agents-home/inbox/"</span> <span class="na">style</span><span class="o">=</span><span class="s">"display: contents"</span><span class="p">&gt;</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>  <span class="p">&lt;</span><span class="nt">header</span><span class="p">&gt;&lt;</span><span class="nt">ag-ui-inbox</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-inbox</span><span class="p">&gt;&lt;/</span><span class="nt">header</span><span class="p">&gt;</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>  <span class="p">&lt;</span><span class="nt">aside</span><span class="p">&gt;</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="p">&lt;</span><span class="nt">ag-ui-inbox</span> <span class="na">variant</span><span class="o">=</span><span class="s">"list"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-inbox</span><span class="p">&gt;</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="p">&lt;</span><span class="nt">ag-ui-threads</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-threads</span><span class="p">&gt;</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>  <span class="p">&lt;/</span><span class="nt">aside</span><span class="p">&gt;</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>  <span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">placement</span><span class="o">=</span><span class="s">"page"</span> <span class="na">data-greeting</span><span class="o">=</span><span class="s">"off"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="p">&lt;/</span><span class="nt">ag-ui-agents</span><span class="p">&gt;</span>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="p">&lt;</span><span class="nt">style</span><span class="p">&gt;</span>
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">  </span><span class="c">/* header 52px, rail 292px wide; the rail is a 220px strip under the header at 640px and below */</span>
-<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">  </span><span class="nt">header</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">    </span><span class="k">position</span><span class="p">:</span><span class="w"> </span><span class="kc">fixed</span><span class="p">;</span><span class="w"> </span><span class="k">inset</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="kc">auto</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">height</span><span class="p">:</span><span class="w"> </span><span class="mi">52</span><span class="kt">px</span><span class="p">;</span>
-<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">    </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="kc">flex</span><span class="p">;</span><span class="w"> </span><span class="k">justify-content</span><span class="p">:</span><span class="w"> </span><span class="kc">flex-end</span><span class="p">;</span><span class="w"> </span><span class="k">align-items</span><span class="p">:</span><span class="w"> </span><span class="kc">center</span><span class="p">;</span>
-<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="w">    </span><span class="k">z-index</span><span class="p">:</span><span class="w"> </span><span class="nb">calc</span><span class="p">(</span><span class="nf">var</span><span class="p">(</span><span class="nv">--ag-ui-z-index</span><span class="p">,</span><span class="w"> </span><span class="mi">2147483000</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
-<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="w">  </span><span class="nt">aside</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="w">    </span><span class="k">position</span><span class="p">:</span><span class="w"> </span><span class="kc">fixed</span><span class="p">;</span><span class="w"> </span><span class="k">inset</span><span class="p">:</span><span class="w"> </span><span class="mi">52</span><span class="kt">px</span><span class="w"> </span><span class="kc">auto</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">width</span><span class="p">:</span><span class="w"> </span><span class="mi">292</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="k">overflow-y</span><span class="p">:</span><span class="w"> </span><span class="kc">auto</span><span class="p">;</span>
-<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="w">    </span><span class="k">z-index</span><span class="p">:</span><span class="w"> </span><span class="nb">calc</span><span class="p">(</span><span class="nf">var</span><span class="p">(</span><span class="nv">--ag-ui-z-index</span><span class="p">,</span><span class="w"> </span><span class="mi">2147483000</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
-<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="w">    </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="mh">#fff</span><span class="p">;</span><span class="w"> </span><span class="k">box-shadow</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="kt">px</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">20</span><span class="kt">px</span><span class="w"> </span><span class="nb">rgb</span><span class="p">(</span><span class="mi">0</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">12</span><span class="kt">%</span><span class="p">);</span>
-<a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="w">  </span><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="w">    </span><span class="nv">--ag-ui-inset</span><span class="p">:</span><span class="w"> </span><span class="mi">52</span><span class="kt">px</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">292</span><span class="kt">px</span><span class="p">;</span>
-<a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a><span class="w">    </span><span class="nv">--ag-ui-width</span><span class="p">:</span><span class="w"> </span><span class="nb">calc</span><span class="p">(</span><span class="mi">100</span><span class="kt">vw</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">292</span><span class="kt">px</span><span class="p">);</span>
-<a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="w">    </span><span class="nv">--ag-ui-height</span><span class="p">:</span><span class="w"> </span><span class="nb">calc</span><span class="p">(</span><span class="mi">100</span><span class="n">dvh</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">52</span><span class="kt">px</span><span class="p">);</span>
-<a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="w">    </span><span class="nv">--ag-ui-shadow</span><span class="p">:</span><span class="w"> </span><span class="kc">none</span><span class="p">;</span>
-<a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a><span class="w">  </span><span class="p">@</span><span class="k">media</span><span class="w"> </span><span class="o">(</span><span class="nt">max-width</span><span class="o">:</span><span class="w"> </span><span class="nt">640px</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a><span class="w">    </span><span class="nt">aside</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">inset</span><span class="p">:</span><span class="w"> </span><span class="mi">52</span><span class="kt">px</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="kc">auto</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">width</span><span class="p">:</span><span class="w"> </span><span class="kc">auto</span><span class="p">;</span><span class="w"> </span><span class="k">height</span><span class="p">:</span><span class="w"> </span><span class="mi">220</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a><span class="w">    </span><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a><span class="w">      </span><span class="nv">--ag-ui-inset</span><span class="p">:</span><span class="w"> </span><span class="mi">272</span><span class="kt">px</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<a id="__codelineno-3-33" name="__codelineno-3-33" href="#__codelineno-3-33"></a><span class="w">      </span><span class="nv">--ag-ui-width</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="kt">vw</span><span class="p">;</span>
-<a id="__codelineno-3-34" name="__codelineno-3-34" href="#__codelineno-3-34"></a><span class="w">      </span><span class="nv">--ag-ui-height</span><span class="p">:</span><span class="w"> </span><span class="nb">calc</span><span class="p">(</span><span class="mi">100</span><span class="n">dvh</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">272</span><span class="kt">px</span><span class="p">);</span>
-<a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a><span class="w">    </span><span class="p">}</span>
-<a id="__codelineno-3-36" name="__codelineno-3-36" href="#__codelineno-3-36"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-3-37" name="__codelineno-3-37" href="#__codelineno-3-37"></a><span class="p">&lt;/</span><span class="nt">style</span><span class="p">&gt;</span>
-<a id="__codelineno-3-38" name="__codelineno-3-38" href="#__codelineno-3-38"></a>
-<a id="__codelineno-3-39" name="__codelineno-3-39" href="#__codelineno-3-39"></a><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
-<a id="__codelineno-3-40" name="__codelineno-3-40" href="#__codelineno-3-40"></a><span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineAgents</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components"</span><span class="p">;</span>
-<a id="__codelineno-3-41" name="__codelineno-3-41" href="#__codelineno-3-41"></a><span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineChat</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/chat"</span><span class="p">;</span>
-<a id="__codelineno-3-42" name="__codelineno-3-42" href="#__codelineno-3-42"></a><span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineThreads</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/threads"</span><span class="p">;</span>
-<a id="__codelineno-3-43" name="__codelineno-3-43" href="#__codelineno-3-43"></a><span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineInbox</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/inbox"</span><span class="p">;</span>
-<a id="__codelineno-3-44" name="__codelineno-3-44" href="#__codelineno-3-44"></a><span class="w">  </span><span class="nx">defineAgents</span><span class="p">();</span>
-<a id="__codelineno-3-45" name="__codelineno-3-45" href="#__codelineno-3-45"></a><span class="w">  </span><span class="nx">defineChat</span><span class="p">();</span>
-<a id="__codelineno-3-46" name="__codelineno-3-46" href="#__codelineno-3-46"></a><span class="w">  </span><span class="nx">defineThreads</span><span class="p">();</span>
-<a id="__codelineno-3-47" name="__codelineno-3-47" href="#__codelineno-3-47"></a><span class="w">  </span><span class="nx">defineInbox</span><span class="p">();</span>
-<a id="__codelineno-3-48" name="__codelineno-3-48" href="#__codelineno-3-48"></a><span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-agents</span> <span class="na">id</span><span class="o">=</span><span class="s">"home"</span> <span class="na">data-agents-url</span><span class="o">=</span><span class="s">"/agents-home/agents/"</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>              <span class="na">data-inbox-url</span><span class="o">=</span><span class="s">"/agents-home/inbox/"</span> <span class="na">style</span><span class="o">=</span><span class="s">"display: contents"</span><span class="p">&gt;</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>  <span class="p">&lt;</span><span class="nt">header</span><span class="p">&gt;&lt;</span><span class="nt">ag-ui-inbox</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-inbox</span><span class="p">&gt;&lt;/</span><span class="nt">header</span><span class="p">&gt;</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>  <span class="p">&lt;</span><span class="nt">aside</span><span class="p">&gt;</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="p">&lt;</span><span class="nt">ag-ui-inbox</span> <span class="na">variant</span><span class="o">=</span><span class="s">"list"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-inbox</span><span class="p">&gt;</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="p">&lt;</span><span class="nt">ag-ui-threads</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-threads</span><span class="p">&gt;</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>  <span class="p">&lt;/</span><span class="nt">aside</span><span class="p">&gt;</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>  <span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">placement</span><span class="o">=</span><span class="s">"page"</span> <span class="na">data-greeting</span><span class="o">=</span><span class="s">"off"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="p">&lt;/</span><span class="nt">ag-ui-agents</span><span class="p">&gt;</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="p">&lt;</span><span class="nt">style</span><span class="p">&gt;</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">  </span><span class="c">/* header 52px, rail 292px wide; the rail is a 220px strip under the header at 640px and below */</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">  </span><span class="nt">header</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">    </span><span class="k">position</span><span class="p">:</span><span class="w"> </span><span class="kc">fixed</span><span class="p">;</span><span class="w"> </span><span class="k">inset</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="kc">auto</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">height</span><span class="p">:</span><span class="w"> </span><span class="mi">52</span><span class="kt">px</span><span class="p">;</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">    </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="kc">flex</span><span class="p">;</span><span class="w"> </span><span class="k">justify-content</span><span class="p">:</span><span class="w"> </span><span class="kc">flex-end</span><span class="p">;</span><span class="w"> </span><span class="k">align-items</span><span class="p">:</span><span class="w"> </span><span class="kc">center</span><span class="p">;</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="w">    </span><span class="k">z-index</span><span class="p">:</span><span class="w"> </span><span class="nb">calc</span><span class="p">(</span><span class="nf">var</span><span class="p">(</span><span class="nv">--ag-ui-z-index</span><span class="p">,</span><span class="w"> </span><span class="mi">2147483000</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="w">  </span><span class="nt">aside</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="w">    </span><span class="k">position</span><span class="p">:</span><span class="w"> </span><span class="kc">fixed</span><span class="p">;</span><span class="w"> </span><span class="k">inset</span><span class="p">:</span><span class="w"> </span><span class="mi">52</span><span class="kt">px</span><span class="w"> </span><span class="kc">auto</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">width</span><span class="p">:</span><span class="w"> </span><span class="mi">292</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="k">overflow-y</span><span class="p">:</span><span class="w"> </span><span class="kc">auto</span><span class="p">;</span>
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="w">    </span><span class="k">z-index</span><span class="p">:</span><span class="w"> </span><span class="nb">calc</span><span class="p">(</span><span class="nf">var</span><span class="p">(</span><span class="nv">--ag-ui-z-index</span><span class="p">,</span><span class="w"> </span><span class="mi">2147483000</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="w">    </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="mh">#fff</span><span class="p">;</span><span class="w"> </span><span class="k">box-shadow</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="kt">px</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">20</span><span class="kt">px</span><span class="w"> </span><span class="nb">rgb</span><span class="p">(</span><span class="mi">0</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">12</span><span class="kt">%</span><span class="p">);</span>
+<a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a><span class="w">  </span><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a><span class="w">    </span><span class="nv">--ag-ui-inset</span><span class="p">:</span><span class="w"> </span><span class="mi">52</span><span class="kt">px</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">292</span><span class="kt">px</span><span class="p">;</span>
+<a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a><span class="w">    </span><span class="nv">--ag-ui-width</span><span class="p">:</span><span class="w"> </span><span class="nb">calc</span><span class="p">(</span><span class="mi">100</span><span class="kt">vw</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">292</span><span class="kt">px</span><span class="p">);</span>
+<a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a><span class="w">    </span><span class="nv">--ag-ui-height</span><span class="p">:</span><span class="w"> </span><span class="nb">calc</span><span class="p">(</span><span class="mi">100</span><span class="n">dvh</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">52</span><span class="kt">px</span><span class="p">);</span>
+<a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a><span class="w">    </span><span class="nv">--ag-ui-shadow</span><span class="p">:</span><span class="w"> </span><span class="kc">none</span><span class="p">;</span>
+<a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a><span class="w">  </span><span class="p">@</span><span class="k">media</span><span class="w"> </span><span class="o">(</span><span class="nt">max-width</span><span class="o">:</span><span class="w"> </span><span class="nt">640px</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a><span class="w">    </span><span class="nt">aside</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">inset</span><span class="p">:</span><span class="w"> </span><span class="mi">52</span><span class="kt">px</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="kc">auto</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">width</span><span class="p">:</span><span class="w"> </span><span class="kc">auto</span><span class="p">;</span><span class="w"> </span><span class="k">height</span><span class="p">:</span><span class="w"> </span><span class="mi">220</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a><span class="w">    </span><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a><span class="w">      </span><span class="nv">--ag-ui-inset</span><span class="p">:</span><span class="w"> </span><span class="mi">272</span><span class="kt">px</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a><span class="w">      </span><span class="nv">--ag-ui-width</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="kt">vw</span><span class="p">;</span>
+<a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a><span class="w">      </span><span class="nv">--ag-ui-height</span><span class="p">:</span><span class="w"> </span><span class="nb">calc</span><span class="p">(</span><span class="mi">100</span><span class="n">dvh</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">272</span><span class="kt">px</span><span class="p">);</span>
+<a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a><span class="p">&lt;/</span><span class="nt">style</span><span class="p">&gt;</span>
+<a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a>
+<a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
+<a id="__codelineno-4-40" name="__codelineno-4-40" href="#__codelineno-4-40"></a><span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineAgents</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components"</span><span class="p">;</span>
+<a id="__codelineno-4-41" name="__codelineno-4-41" href="#__codelineno-4-41"></a><span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineChat</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/chat"</span><span class="p">;</span>
+<a id="__codelineno-4-42" name="__codelineno-4-42" href="#__codelineno-4-42"></a><span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineThreads</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/threads"</span><span class="p">;</span>
+<a id="__codelineno-4-43" name="__codelineno-4-43" href="#__codelineno-4-43"></a><span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineInbox</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/inbox"</span><span class="p">;</span>
+<a id="__codelineno-4-44" name="__codelineno-4-44" href="#__codelineno-4-44"></a><span class="w">  </span><span class="nx">defineAgents</span><span class="p">();</span>
+<a id="__codelineno-4-45" name="__codelineno-4-45" href="#__codelineno-4-45"></a><span class="w">  </span><span class="nx">defineChat</span><span class="p">();</span>
+<a id="__codelineno-4-46" name="__codelineno-4-46" href="#__codelineno-4-46"></a><span class="w">  </span><span class="nx">defineThreads</span><span class="p">();</span>
+<a id="__codelineno-4-47" name="__codelineno-4-47" href="#__codelineno-4-47"></a><span class="w">  </span><span class="nx">defineInbox</span><span class="p">();</span>
+<a id="__codelineno-4-48" name="__codelineno-4-48" href="#__codelineno-4-48"></a><span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <ul>
 <li><strong>Each piece stays its own entry.</strong> Drop the inbox and leave out <code>./inbox</code>; drop the list and
@@ -2497,22 +2633,22 @@ question, or a client tool a detached run could not call. As a badge it is a cou
 navbar that opens the list; as a list it is the "needs you" section of a home page. It keeps
 nothing of its own: it reads the provider's <code>inbox</code>, which the provider keeps fresh by ETag
 polling or by SSE as <code>data-inbox-transport</code> says, and redraws on each <code>ag-ui-inbox-change</code>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">&lt;</span><span class="nt">nav</span><span class="p">&gt;&lt;</span><span class="nt">ag-ui-inbox</span> <span class="na">agents</span><span class="o">=</span><span class="s">"home"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-inbox</span><span class="p">&gt;&lt;/</span><span class="nt">nav</span><span class="p">&gt;</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="p">&lt;</span><span class="nt">ag-ui-agents</span> <span class="na">id</span><span class="o">=</span><span class="s">"home"</span> <span class="na">data-agents-url</span><span class="o">=</span><span class="s">"/agents-home/agents/"</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>              <span class="na">data-inbox-url</span><span class="o">=</span><span class="s">"/agents-home/inbox/"</span> <span class="na">style</span><span class="o">=</span><span class="s">"display: contents"</span><span class="p">&gt;</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>  <span class="p">&lt;</span><span class="nt">section</span><span class="p">&gt;&lt;</span><span class="nt">ag-ui-inbox</span> <span class="na">variant</span><span class="o">=</span><span class="s">"list"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-inbox</span><span class="p">&gt;&lt;/</span><span class="nt">section</span><span class="p">&gt;</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>  <span class="p">&lt;</span><span class="nt">ag-ui-chat</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="p">&lt;/</span><span class="nt">ag-ui-agents</span><span class="p">&gt;</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineAgents</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components"</span><span class="p">;</span>
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineChat</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/chat"</span><span class="p">;</span>
-<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineInbox</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/inbox"</span><span class="p">;</span>
-<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">  </span><span class="nx">defineAgents</span><span class="p">();</span>
-<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">  </span><span class="nx">defineChat</span><span class="p">();</span>
-<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">  </span><span class="nx">defineInbox</span><span class="p">();</span>
-<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">&lt;</span><span class="nt">nav</span><span class="p">&gt;&lt;</span><span class="nt">ag-ui-inbox</span> <span class="na">agents</span><span class="o">=</span><span class="s">"home"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-inbox</span><span class="p">&gt;&lt;/</span><span class="nt">nav</span><span class="p">&gt;</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="p">&lt;</span><span class="nt">ag-ui-agents</span> <span class="na">id</span><span class="o">=</span><span class="s">"home"</span> <span class="na">data-agents-url</span><span class="o">=</span><span class="s">"/agents-home/agents/"</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>              <span class="na">data-inbox-url</span><span class="o">=</span><span class="s">"/agents-home/inbox/"</span> <span class="na">style</span><span class="o">=</span><span class="s">"display: contents"</span><span class="p">&gt;</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>  <span class="p">&lt;</span><span class="nt">section</span><span class="p">&gt;&lt;</span><span class="nt">ag-ui-inbox</span> <span class="na">variant</span><span class="o">=</span><span class="s">"list"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-inbox</span><span class="p">&gt;&lt;/</span><span class="nt">section</span><span class="p">&gt;</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>  <span class="p">&lt;</span><span class="nt">ag-ui-chat</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="p">&lt;/</span><span class="nt">ag-ui-agents</span><span class="p">&gt;</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"module"</span><span class="p">&gt;</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineAgents</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components"</span><span class="p">;</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineChat</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/chat"</span><span class="p">;</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">  </span><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineInbox</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/inbox"</span><span class="p">;</span>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">  </span><span class="nx">defineAgents</span><span class="p">();</span>
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">  </span><span class="nx">defineChat</span><span class="p">();</span>
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">  </span><span class="nx">defineInbox</span><span class="p">();</span>
+<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
 <ul>
 <li><strong>What it counts.</strong> One row per conversation whose <code>status</code> is <code>waiting</code> with at least one
@@ -2556,8 +2692,8 @@ polling or by SSE as <code>data-inbox-transport</code> says, and redraws on each
   sent with no <code>updated_at</code> passes <code>NaN</code>, which <code>Intl</code> refuses with a <code>RangeError</code>, so check for it to
   say something of your own there:</li>
 </ul>
-<p><div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">date</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Intl</span><span class="p">.</span><span class="nx">DateTimeFormat</span><span class="p">(</span><span class="s2">"pl"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">dateStyle</span><span class="o">:</span><span class="w"> </span><span class="s2">"medium"</span><span class="w"> </span><span class="p">});</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nx">inbox</span><span class="p">.</span><span class="nx">formatRelativeTime</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">ts</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nb">Number</span><span class="p">.</span><span class="nb">isFinite</span><span class="p">(</span><span class="nx">ts</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">date</span><span class="p">.</span><span class="nx">format</span><span class="p">(</span><span class="nx">ts</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="p">);</span>
+<p><div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">date</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Intl</span><span class="p">.</span><span class="nx">DateTimeFormat</span><span class="p">(</span><span class="s2">"pl"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">dateStyle</span><span class="o">:</span><span class="w"> </span><span class="s2">"medium"</span><span class="w"> </span><span class="p">});</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nx">inbox</span><span class="p">.</span><span class="nx">formatRelativeTime</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">ts</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nb">Number</span><span class="p">.</span><span class="nb">isFinite</span><span class="p">(</span><span class="nx">ts</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">date</span><span class="p">.</span><span class="nx">format</span><span class="p">(</span><span class="nx">ts</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="p">);</span>
 </code></pre></div>
 - <strong><code>renderRow(row)</code></strong>, a property, draws a row's content yourself: it is handed the
   <code>InboxItem</code> (its <code>threadId</code>, <code>agentId</code>, <code>title</code>, <code>updatedAt</code>, <code>interrupts</code>) and the node it
@@ -2574,10 +2710,10 @@ polling or by SSE as <code>data-inbox-transport</code> says, and redraws on each
   all" link to your own page, say. It gets a rule above it and the rows' inset, and a link takes
   the popover's text colour with no underline until hovered, all of which your own styles override, and keyboard focus can reach it without closing the popover. Nothing is in
   the footer by default.</p>
-<p><div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-inbox</span> <span class="na">agents</span><span class="o">=</span><span class="s">"home"</span> <span class="na">data-row-detail</span><span class="p">&gt;</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>  <span class="p">&lt;</span><span class="nt">svg</span> <span class="na">slot</span><span class="o">=</span><span class="s">"icon"</span> <span class="na">viewBox</span><span class="o">=</span><span class="s">"0 0 24 24"</span><span class="p">&gt;&lt;</span><span class="nt">use</span> <span class="na">href</span><span class="o">=</span><span class="s">"/icons.svg#bell"</span><span class="p">&gt;&lt;/</span><span class="nt">use</span><span class="p">&gt;&lt;/</span><span class="nt">svg</span><span class="p">&gt;</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>  <span class="p">&lt;</span><span class="nt">a</span> <span class="na">slot</span><span class="o">=</span><span class="s">"footer"</span> <span class="na">href</span><span class="o">=</span><span class="s">"/needs-you/"</span><span class="p">&gt;</span>See all<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="p">&lt;/</span><span class="nt">ag-ui-inbox</span><span class="p">&gt;</span>
+<p><div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-inbox</span> <span class="na">agents</span><span class="o">=</span><span class="s">"home"</span> <span class="na">data-row-detail</span><span class="p">&gt;</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>  <span class="p">&lt;</span><span class="nt">svg</span> <span class="na">slot</span><span class="o">=</span><span class="s">"icon"</span> <span class="na">viewBox</span><span class="o">=</span><span class="s">"0 0 24 24"</span><span class="p">&gt;&lt;</span><span class="nt">use</span> <span class="na">href</span><span class="o">=</span><span class="s">"/icons.svg#bell"</span><span class="p">&gt;&lt;/</span><span class="nt">use</span><span class="p">&gt;&lt;/</span><span class="nt">svg</span><span class="p">&gt;</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>  <span class="p">&lt;</span><span class="nt">a</span> <span class="na">slot</span><span class="o">=</span><span class="s">"footer"</span> <span class="na">href</span><span class="o">=</span><span class="s">"/needs-you/"</span><span class="p">&gt;</span>See all<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="p">&lt;/</span><span class="nt">ag-ui-inbox</span><span class="p">&gt;</span>
 </code></pre></div>
 - <strong>Picking a row</strong> fires <strong><code>ag-ui-inbox-select</code></strong> (<code>INBOX_SELECT_EVENT</code>, detail
   <code>{ agentId, threadId }</code>, bubbling, composed and cancelable) and closes the popover, then calls

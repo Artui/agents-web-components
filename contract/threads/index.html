@@ -2600,7 +2600,10 @@ thread, are the same answer:</p>
 <a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">  </span><span class="p">}</span>
 <a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="p">}</span>
 </code></pre></div>
-<p>The component falls back to its local cache on any non-OK answer, and never asks for a thread it
+<p>The component falls back to its local cache on any non-OK answer. After any but a <code>404</code> it also says
+that the conversation could not be loaded, and posts no run on the thread until it has:
+<a href="../../durability/#a-conversation-that-could-not-be-loaded">A conversation that could not be loaded</a>.
+So answer <code>404</code> only for a thread the caller does not have. It never asks for a thread it
 minted and has not sent, so a first visit does not cost a <code>404</code>.</p>
 <p>A thread whose last run finished, as recorded:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span>
