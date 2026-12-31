@@ -114,13 +114,15 @@ export const LAUNCHER_STYLES: string = `
   display: none;
 }
 
-/* Whole, where the title beside it gives way: the words say what a press is for. A
-   translation wider than the bar is still cut, clear of the icon and its gap. */
 :host([data-asking]) .waiting {
   position: static;
-  flex: none;
   min-width: 14px;
-  max-width: calc(100% - 26px);
+}
+
+/* The title gives way first, since the words say what a press is for. The factor leaves
+   them whole to the pixel, and lets them be cut once the title has no room left to give. */
+:host([data-asking]) :is(.rail-label, .sheet-strip-label) {
+  flex-shrink: 1000000;
 }
 
 :host([data-asking]) .waiting-words {

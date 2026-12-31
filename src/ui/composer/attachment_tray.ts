@@ -90,7 +90,10 @@ export class AttachmentTray {
     }
     this.#render();
     this.#config.onChange?.();
-    this.#upload(item, file);
+    // A listener can take the element down, whose next tray gets the file instead.
+    if (this.#items.includes(item)) {
+      this.#upload(item, file);
+    }
   }
 
   /** Hold a file that is uploaded already, unless a chip does: one of a turn that was not sent. */

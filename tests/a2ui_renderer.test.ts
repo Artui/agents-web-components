@@ -167,6 +167,32 @@ describe("a2uiRenderer letting go of its surfaces", () => {
   });
 });
 
+describe("a2uiRenderer redrawing a surface whose press is still being sent", () => {
+  it("keeps the button held", async () => {
+    const chat = Object.assign(document.createElement("div"), {
+      running: false,
+      asking: false,
+    }) as unknown as A2uiHost;
+    const sent: ((answer: boolean) => void)[] = [];
+    const { render } = a2uiRenderer({
+      catalogs: hostCatalog(undefined).renderers,
+      onAction: () => new Promise<boolean>((resolve) => sent.push(resolve)),
+      onError: () => {},
+      locale: () => undefined,
+      gate: new ChatGate(chat),
+      strings: DEFAULT_NOTICES,
+    });
+    const context = { messageId: "m", live: true };
+    const first = render(BUTTON("Send"), { ...context, previous: null }) as HTMLElement;
+    button(first).click();
+    const second = render(BUTTON("Send it"), { ...context, previous: first }) as HTMLElement;
+
+    expect(button(second).disabled).toBe(true);
+    sent[0]?.(true);
+    await vi.waitFor(() => expect(button(second).disabled).toBe(false));
+  });
+});
+
 const TWO = {
   a2ui_operations: ["first", "second"].map((surfaceId) => ({
     version: "1.0",

@@ -57,20 +57,30 @@ export function a2uiRenderer({
 }: A2uiRendererOptions): Required<Pick<ActivityRegistration, "render" | "dispose">> {
   const drawn = new WeakMap<Node, Drawn>();
   const nextId = idCounter();
-  const letGo = (node: Node): void => {
-    for (const surface of drawn.get(node)?.surfaces ?? []) {
+  const letGo = (last: Drawn | undefined): void => {
+    for (const surface of last?.surfaces ?? []) {
       surface.dispose();
     }
   };
-  const render: ActivityRegistration["render"] = (content, { messageId, previous, live }) => {
+  const render: ActivityRegistration["render"] = (content, context) => {
+    const { live, previous } = context;
     const key = `${live}:${JSON.stringify(content)}`;
     const last = previous === null ? undefined : drawn.get(previous);
     if (previous !== null && last?.key === key) {
       return previous;
     }
-    if (previous !== null) {
-      letGo(previous);
+    try {
+      return draw(content, context, key);
+    } finally {
+      // After the new ones follow the gate, which forgets a press once nothing follows it.
+      letGo(last);
     }
+  };
+  const draw = (
+    content: unknown,
+    { messageId, previous, live }: Parameters<ActivityRegistration["render"]>[1],
+    key: string,
+  ): Node | null => {
     const operations = isObject(content) ? content["a2ui_operations"] : undefined;
     if (!Array.isArray(operations)) {
       return null;
@@ -132,7 +142,7 @@ export function a2uiRenderer({
     drawn.set(node, { key, surfaces });
     return node;
   };
-  return { render, dispose: letGo };
+  return { render, dispose: (node) => letGo(drawn.get(node)) };
 }
 
 /** Whether a surface's root is a component, not a notice or the place of one yet to come. */

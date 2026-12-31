@@ -282,6 +282,12 @@ describe("AttachmentTray", () => {
     expect(onChange).toHaveBeenCalledOnce();
   });
 
+  it("uploads nothing when a listener takes the tray down as a file goes in", () => {
+    const { tray, calls } = makeTray({ onChange: () => tray.dispose() });
+    tray.add(file());
+    expect(calls).toEqual([]);
+  });
+
   it("reports a clear that took something, and only that", () => {
     const { tray, onChange } = makeTray();
     tray.clear();

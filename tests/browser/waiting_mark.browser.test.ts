@@ -155,15 +155,24 @@ describe.each(EACH)("the %s of a chat that waits for the person", (_name, place)
     }
   });
 
-  it("keeps words of any length within its control", async () => {
-    const el = await collapsed(place);
-    const text = find(el, `${place.control} .waiting-words`);
-    text.textContent = "Waiting for you ".repeat(20);
-    const box = text.getBoundingClientRect();
-    const within = find(el, place.control).getBoundingClientRect();
-    expect(box.right).toBeLessThanOrEqual(within.right + (place.words ? 0 : 2));
-    expect(box.left).toBeGreaterThanOrEqual(within.left);
-  });
+  it.each([false, true])(
+    "keeps words of any length within its control, badge %s",
+    async (badge) => {
+      const el = await collapsed(place);
+      for (const count of el.shadowRoot?.querySelectorAll<HTMLElement>(
+        ".launcher-badge, .sheet-strip-badge",
+      ) ?? []) {
+        count.hidden = !badge;
+        count.textContent = "9+";
+      }
+      const text = find(el, `${place.control} .waiting-words`);
+      text.textContent = "Waiting for you ".repeat(20);
+      const box = text.getBoundingClientRect();
+      const within = find(el, place.control).getBoundingClientRect();
+      expect(box.right).toBeLessThanOrEqual(within.right + (place.words ? 0 : 2));
+      expect(box.left).toBeGreaterThanOrEqual(within.left);
+    },
+  );
 
   it("describes its control by the words while it waits, and not before or after", async () => {
     const el = await collapsed(place);
