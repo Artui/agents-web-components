@@ -832,11 +832,13 @@ export class AgUiChat extends HTMLElement {
   /** The action row under each finished answer, and the one row holding Retry. */
   readonly #actions = new AnswerActions({
     element: this,
+    messages: () => this.#messages,
     strings: () => this.#strings,
     retry: () => {
       void this.retryLastTurn();
     },
     retryable: () => this.#lastRun === null || this.#lastRun.request !== null,
+    running: () => this.#running,
     // Late-bound: the history is built in the constructor, after this field.
     threadId: () => this.#history.threadId,
     follow: () => this.#transcript.follow(),
@@ -5993,6 +5995,8 @@ export class AgUiChat extends HTMLElement {
     }
     this.#showRunning(running);
     if (settled) {
+      // Before a queued turn goes out below them.
+      this.#actions.release();
       // Resolved here, so a waiter's continuation runs after the run-finished
       // event the same settle dispatches.
       for (const resolve of this.#stopWaiters.splice(0)) {
@@ -6021,6 +6025,10 @@ export class AgUiChat extends HTMLElement {
 
   /** Let go of `hold` if it is still the one held, and send what queued behind it. */
   #releaseHold(hold: object): void {
+    // What held it may have drawn a turn again for a run that never started.
+    if (!this.#running) {
+      this.#actions.release();
+    }
     if (this.#sending === hold) {
       this.#sending = null;
       this.#flushQueued();
@@ -6322,6 +6330,7 @@ export class AgUiChat extends HTMLElement {
         }
         // Not the tray, which holds what the person is about to send.
         this.#eraseTranscript();
+        this.#actions.hold();
         if (!this.#replayHeld(kept, hold)) {
           return;
         }

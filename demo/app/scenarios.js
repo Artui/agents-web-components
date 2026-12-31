@@ -223,9 +223,10 @@ export const SCENARIOS = [
     title: "Message actions and ratings",
     since: "0.1.0",
     summary:
-      "Copy, retry and the rating pair under an answer, what a rating names: the message, its thread and the run that streamed it, the sources a cited answer lists under it (0.16.0), and the model a fallback answer came from (0.17.0).",
+      "Copy, retry and the rating pair under an answer, what a rating names: the message, its thread and the run that streamed it, the sources a cited answer lists under it (0.16.0), and the model a fallback answer came from (0.17.0). The row comes once the run is over, not under each sentence on the way (0.84.0).",
     prompts: [
       ["Echo hello", "echo hello"],
+      ["Talks between its steps", "do it step by step"],
       ["Cited answer", "cite your sources"],
       ["Fallback model answers", "answer from the fallback model"],
     ],

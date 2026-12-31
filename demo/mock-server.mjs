@@ -1035,6 +1035,22 @@ async function handleAgent(res, body, host) {
     return;
   }
 
+  // A sentence before each of two calls, and an answer after them.
+  if (/\bstep by step\b/i.test(prompt)) {
+    for (const [said, query] of [["First the index. ", "index"], ["Now the page itself. ", "page"]]) {
+      const parent = id("msg");
+      const call = id("call");
+      await streamText(res, parent, [said]);
+      emitToolCall(res, call, "lookup_docs", { query }, parent);
+      await sleep(2500);
+      emitToolResult(res, call, `found the ${query}`);
+    }
+    await streamText(res, id("msg"), ["That is ", "all of it."]);
+    emit(res, { type: "RUN_FINISHED", threadId, runId });
+    res.end();
+    return;
+  }
+
   // A run the server cancels: RUN_FINISHED with a cancelled outcome, as
   // an agent's adapter sends when the agent cancels its own run or a deadline
   // passes. The chat ends it as a stop, so the call it streamed never settles.

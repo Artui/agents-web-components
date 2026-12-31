@@ -367,8 +367,9 @@ As long as a run is going, something at the foot of the answer moves: text that 
 reasoning, a tool call's card, or else the three dots (part `pending`). So the dots show before the
 first token, while a tool call's arguments stream, after a skill is loaded, and between a tool's
 result and what follows. They stay last, below a card, a notice or an activity drawn while they
-show, and an answer with nothing moving at its foot is finished. While the chat waits for you, on a
-confirmation, an approval or a question, there are none.
+show, and an answer with nothing moving at its foot is finished, and has its
+[action row](messages.md#message-actions-copy-retry-feedback). While the chat waits for you, on a confirmation, an
+approval or a question, there are none.
 
 A run that sends no event for 30 seconds adds *Still working* beside the dots (`stillWorking`, part
 `pending-quiet`) until the next event. It says only that the chat still waits: to give up on a

@@ -85,6 +85,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   confirmation waits for you.
 
   Host opt-in: none.
+- **Copy, the rating and Retry come under an answer once its run is over.** A sentence the agent wrote before a tool
+  call got its row at once, with a Retry that did nothing while the run went on. The rows of a run's answers now come
+  together when it ends, however it ends, with Retry on the last. A run that waits for an approval is still going. After
+  a reload, a run that goes on keeps the rows of its turn back in the same way. Earlier turns keep theirs.
+
+  Host opt-in: none, but **a script or a test that looked for `message-actions` during a run finds it later**: wait for
+  `ag-ui-run-finished`, by which time every row is there. Your own `messageActions` buttons share the row and come with
+  it, and the hook is called then, still once for each answer:
+  [Message actions](https://artui.github.io/agents-web-components/messages/#message-actions-copy-retry-feedback).
 - **The inbox no longer says *Nothing needs you* before it was read, or when it could not be.** `<ag-ui-inbox>` showed
   its empty text while the first read was out, and for good when the server answered 500, so an approval could be
   missed. It now says that it is checking, or that it could not check, with a *Try again* button. Rows already on

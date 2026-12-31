@@ -155,7 +155,7 @@ describe("the dots, while a run goes on with nothing else moving", () => {
     const live = await start([...TEXT, TEXT_ENDED, ...callStarted("c1")]);
     await wait(400);
 
-    expect(aboveTheDots(live)?.previousElementSibling?.matches(".message--assistant")).toBe(true);
+    expect(aboveTheDots(live)?.matches(".message--assistant")).toBe(true);
     await live.stream(callEnded("c1"));
     expect(dots(live)).toBeNull();
   });
