@@ -132,7 +132,9 @@ transcript or the Stop button of the conversation that replaced it.
 
 With [`data-detach-runs`](#runs-that-outlive-their-connection), Stop, Escape and deleting the
 thread on screen also post the thread's `cancel/`; switching, New chat, `reload()`, a `user-key`
-change and removing the element still only abort the request, and the run carries on.
+change and removing the element still only abort the request, and the run carries on. The server
+ends the run a moment later, and a message sent before it has
+[waits for that](#a-message-sent-right-after-stop).
 
 ## Runs that outlive their connection
 
@@ -205,9 +207,10 @@ mount with `run_store=` and `RUN_TIMEOUT_SECONDS` set, served over **ASGI**, to 
 - **Stop asks the server.** Stop, Escape and deleting the thread on screen post
   `<url><id>/cancel/` with the element's headers and credentials, then abort as before. The run
   acts on it at its next lease renewal, about ten seconds on; a `404` means it had already ended
-  and is not reported.
+  and is not reported. Until then the server refuses a new message with a `409` that names the run,
+  and the chat [waits](#a-message-sent-right-after-stop) rather than joining what was stopped.
 - **A start on a busy thread joins the busy run.** A send the server refuses with `409` because
-  another run holds the thread (a Stop's cancel has not landed yet, or a second tab) joins that run
+  another run holds the thread (a second tab's, say) joins that run
   instead, and the turn waits at the front of the composer's queue, ahead of any typed since,
   attachments included, sent once that run has ended (a turn that is only files is shown by their
   names); a refused `run()` action is not sent again.
@@ -247,6 +250,33 @@ returning an agent that does not override `connect` gets the store-only restore.
 wraps `createHttpAgent` passes `getEventsUrl` on with the rest of the options, which is how the
 late attribute reaches the default agent; `getEventsUrl` wins over `eventsUrl`, so a factory that
 points the run log elsewhere overrides `getEventsUrl`.
+
+### A message sent right after Stop
+
+The run a Stop ended may hold its thread on the server for some seconds more. A message sent in that
+time is refused with a `409` that names it, and the chat does not join that run again: the message
+stays in the transcript as sent, the *Stopped* note stays above it, and the same request is made
+again until the server takes it. The answer then streams as usual. A Retry, *Continue* and a `run()`
+action refused that way wait too.
+
+- **The wait has a limit.** The first ask comes after a quarter of a second, the pauses double up to two
+  seconds, and it ends after 30 seconds, when even a run whose worker died has lost its lease. The chat
+  then does what it does for any busy thread: it joins the run and queues the message.
+- **The chat is running meanwhile**, with its dots and a Stop button, so a second message waits in the
+  queue. Stop and Escape end the wait at once and send nothing more: the message stays in the thread
+  unanswered, as after a Stop before an answer's first word, and goes with the next one.
+- **A refusal that names another run**, at once or during the wait, joins that run as above. Any other
+  failure is the error it always was, with its Retry.
+- **Leaving keeps the words.** After a thread switch, New chat, `reload()` or a move in the page, a
+  message still waiting is in the thread when a store in the browser, or your own, holds it. A thread
+  read from `data-threads-url` has no copy, since the server never took the message, so its text goes
+  back into the composer, ahead of a draft there. Its files do not. A page load drops it there, as it
+  drops the queue and a draft.
+
+A host that drives `AgUiClient` itself opts in with `stopping`, a function of a run's id that says
+whether the host asked the server to stop it. Without it a `409` is treated as before, since `cancel()`
+alone stops nothing on the server. `client.waiting` is the turn that waits, or `null`: read it before
+you drop the client.
 
 ## How often a chat checks, and asking for a check
 

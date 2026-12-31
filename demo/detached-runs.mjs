@@ -25,7 +25,7 @@
 // itself, as a child's report wakes its parent: the "A run the server starts"
 // scenarios join it in the chat already showing the thread. A cancel lands about three seconds after it is asked for, standing in
 // for the server's lease renewal, which is what lets Stop and then an
-// immediate Send meet the 409.
+// immediate Send meet the 409 and wait it out.
 import { randomUUID } from "node:crypto";
 
 const AGENT = "/detached/agent/";
@@ -47,8 +47,8 @@ const ANSWER = [
   "Press Stop instead and it posts the thread's cancel, ",
   "which lands a few seconds later; ",
   "a Send in that window is refused with a 409, ",
-  "so the element joins this run again ",
-  "and sends your turn once it has finished. ",
+  "so your message waits under the Stopped note ",
+  "and is answered once this run has let go. ",
   "That is the whole answer.",
 ];
 

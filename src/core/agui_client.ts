@@ -32,6 +32,15 @@ import { answerUnansweredCalls, toolCallIds } from "./utils.js";
  */
 const RELEASE_RETRY_MS = 250;
 
+/**
+ * How long a round waits for a run the person stopped. django-ag-ui acts on a cancel at its next
+ * lease renewal, ten seconds on, and a run whose worker died lets go once its lease lapses, at thirty.
+ */
+const STOPPED_WAIT_MS = 30_000;
+
+/** The longest pause between two asks in that wait, which start {@link RELEASE_RETRY_MS} apart and double. */
+const STOPPED_RETRY_MAX_MS = 2_000;
+
 /** The type of an event that writes to the conversation, a snapshot of it aside. */
 const MESSAGE_EVENT = /^(TEXT_MESSAGE|TOOL_CALL|REASONING|ACTIVITY)_/;
 
@@ -461,6 +470,13 @@ export interface AgUiClientConfig extends AgUiRunInputs {
    * it rather than fail. Omitted, nothing is added and a `409` is an error.
    */
   detach?: () => boolean;
+  /**
+   * Whether the host asked the server to stop the run a `409` names. A request that run refuses is
+   * then made again until the server lets go of the thread, for up to 30 seconds, rather than
+   * joining the run; after that the `409` is treated as any other. Read per refusal, and only
+   * under {@link detach}. Omitted, no run is: {@link AgUiClient.cancel} alone stops nothing there.
+   */
+  stopping?: (runId: string) => boolean;
 }
 
 /**
@@ -478,7 +494,7 @@ export class AgUiClient {
   #asked = false;
   /** Whether {@link #agent} is being asked again, for a fork the server may hold by now. */
   #repeats: boolean;
-  /** Ends the wait for {@link AgUiClientConfig.followUp}, which a Stop cannot abort. */
+  /** Ends a wait that no request is made in, which a Stop cannot abort. */
   #stopWaiting: () => void = () => {};
   #started = false;
   readonly #onStateChanged: AgUiClientConfig["onStateChanged"];
@@ -500,6 +516,7 @@ export class AgUiClient {
   readonly #declinedMessage: string;
   readonly #maxToolRounds: number;
   readonly #detach: () => boolean;
+  readonly #stopping: (runId: string) => boolean;
   /**
    * The run a `409` last sent this client to, so a second `409` naming the
    * same run fails instead: the replay of a run that has ended can reach its
@@ -518,6 +535,10 @@ export class AgUiClient {
   // Interrupts a Stop closed that name no tool call, so no message in the history can answer them:
   // the next request's `resume` does, until a run starts.
   #stoppedUnnamed: readonly string[] = [];
+  /** The last turn {@link send} was given, until a run starts: before that the server holds no copy. */
+  #untaken: UserTurn | null = null;
+  /** Whether a request a stopping run refused is still being made again. */
+  #waiting = false;
   // The results of calls this page ran, by call, that no run the server started was sent yet.
   readonly #unsent = new Map<string, Extract<Message, { role: "tool" }>>();
 
@@ -540,6 +561,7 @@ export class AgUiClient {
       "Not finished: the run ended or moved on before this tool call returned a result.";
     this.#declinedMessage = config.declinedMessage ?? "User declined the action.";
     this.#detach = config.detach ?? (() => false);
+    this.#stopping = config.stopping ?? (() => false);
     // Validated here rather than at each caller, so the element's attribute and
     // a direct consumer get the same answer. A bound below one -- or a NaN from
     // an unparseable attribute -- is not a smaller budget but a send that runs
@@ -590,6 +612,15 @@ export class AgUiClient {
     return Reflect.get(this.#agent, "connect") !== Reflect.get(AbstractAgent.prototype, "connect");
   }
 
+  /**
+   * The turn waiting for a run the host stopped ({@link AgUiClientConfig.stopping}) to let go of
+   * the thread, or `null`. The server has never taken it, so a host about to drop this client reads
+   * it first, to keep the words: only this client's history has them.
+   */
+  get waiting(): UserTurn | null {
+    return this.#waiting ? this.#untaken : null;
+  }
+
   /** The current conversation history (for persistence / rehydration). */
   get messages(): readonly Message[] {
     return this.#agent.messages;
@@ -633,6 +664,7 @@ export class AgUiClient {
       content,
       ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
     };
+    this.#untaken = { content, attachments, mentions };
     this.#agent.addMessage(message);
     this.#persist();
     const turn = { message, content, attachments, mentions, taken: false };
@@ -884,6 +916,7 @@ export class AgUiClient {
         }
       }
     } finally {
+      this.#waiting = false;
       this.#handlers.onSettled();
     }
   }
@@ -930,6 +963,20 @@ export class AgUiClient {
       holder !== null &&
       (holder === this.#rejoined || (holder === this.#finished && this.#detach()))
     );
+  }
+
+  /** Whether a refused round names a run the server was asked to stop, and has not let go of yet. */
+  #stillStopping(error: unknown): boolean {
+    const holder = this.#holder(error);
+    return holder !== null && this.#detach() && this.#stopping(holder);
+  }
+
+  /** Wait `ms`, or until a Stop, one already made included. */
+  #pause(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      this.#stopWaiting = resolve;
+      setTimeout(resolve, this.#cancelled ? 0 : ms);
+    });
   }
 
   /**
@@ -1173,6 +1220,7 @@ export class AgUiClient {
       const started = (): void => {
         this.#started = true;
         if (!replay) {
+          this.#untaken = null;
           this.#stoppedUnnamed = [];
           this.#unsent.clear();
         }
@@ -1185,22 +1233,38 @@ export class AgUiClient {
           ? this.#agent.connectAgent(params, subscriber)
           : this.#agent.runAgent(params, subscriber);
       };
-      try {
-        await ask();
-      } catch (error) {
-        if (!this.#stillHeld(error)) {
-          throw error;
+      let released = false;
+      let pause = RELEASE_RETRY_MS;
+      let giveUpAt: number | undefined;
+      for (;;) {
+        try {
+          await ask();
+          break;
+        } catch (error) {
+          if (!replay && this.#stillStopping(error)) {
+            giveUpAt ??= performance.now() + STOPPED_WAIT_MS;
+            if (performance.now() < giveUpAt) {
+              this.#waiting = true;
+              await this.#pause(pause);
+              pause = Math.min(pause * 2, STOPPED_RETRY_MAX_MS);
+              if (this.#cancelled) {
+                return;
+              }
+              continue;
+            }
+          }
+          this.#waiting = false;
+          if (released || !this.#stillHeld(error)) {
+            throw error;
+          }
+          // The run has ended and the server is about to let go of the thread: the same round
+          // is asked once more, a moment later, and a second refusal goes to the caller.
+          released = true;
+          await this.#pause(RELEASE_RETRY_MS);
+          if (this.#cancelled) {
+            return;
+          }
         }
-        // The run has ended and the server is about to let go of the thread: the same round
-        // is asked once more, a moment later, and a second refusal goes to the caller.
-        await new Promise<void>((resolve) => {
-          this.#stopWaiting = resolve;
-          setTimeout(resolve, RELEASE_RETRY_MS);
-        });
-        if (this.#cancelled) {
-          return;
-        }
-        await ask();
       }
       resume = undefined;
       resuming = new Set();
