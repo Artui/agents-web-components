@@ -113,7 +113,13 @@ describe("the mark of a failed bubble", () => {
       });
 
       it(`is centred on the first of several lines: ${named}`, async () => {
-        const bubble = await fail("server-error", { theme: named });
+        const bubble = await fail("server-error", {
+          theme: named,
+          setUp: (el) => {
+            // Long enough to wrap in any platform's font.
+            el.formatRunError = () => "The server ran into a problem. ".repeat(4);
+          },
+        });
         expect(lines(bubble).length).toBeGreaterThan(1);
         expect(Math.abs(offset(bubble))).toBeLessThanOrEqual(1);
       });
