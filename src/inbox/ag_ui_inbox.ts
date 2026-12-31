@@ -250,6 +250,10 @@ export class AgUiInbox extends HTMLElement {
     }
     this.#bind();
     this.#render();
+    // One opened off the page was measured with no box to measure.
+    if (this.#open) {
+      this.#place();
+    }
   }
 
   disconnectedCallback(): void {
