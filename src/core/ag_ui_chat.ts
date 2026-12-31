@@ -2691,7 +2691,7 @@ export class AgUiChat extends HTMLElement {
     this.#stopWatch();
     this.#cancelRun();
     // A run answered elsewhere is still owed its end, and nothing here hears of it again.
-    this.#runHandlers.settleRemoved();
+    this.#runHandlers.settleOwed();
     this.#excerpts.detachPageOffer();
     this.#attachments.dispose();
     this.#voice.dispose();
@@ -5025,8 +5025,8 @@ export class AgUiChat extends HTMLElement {
    * history stays.
    */
   #dropConversation(): void {
-    this.#detachConversation();
     this.#runHandlers.settleOwed();
+    this.#detachConversation();
     this.#missedCalls = new MissedCalls(this.#toldCalls);
     // Every change of thread comes through here, and the rows offered were for the one left.
     this.#mentionsMenu.close();

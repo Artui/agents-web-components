@@ -416,6 +416,26 @@ describe("a run that waits for an approval", () => {
 
       expect(heard).toEqual(["start t4/r7", "stopped t4/r7"]);
     });
+
+    it.each<[string, (el: AgUiChat) => unknown]>([
+      ["another thread is opened", (el) => el.switchThread("t2")],
+      ["a new chat is started", (el) => el.newChat()],
+      ["the chat is reloaded", (el) => el.reload()],
+      [
+        "the user changes",
+        (el) => {
+          el.setAttribute("user-key", "first");
+          el.setAttribute("user-key", "second");
+        },
+      ],
+      ["the host moves the chat", (el) => document.body.append(el)],
+    ])("ends once, under its own id, when %s with that on screen", async (_, leaving) => {
+      const { el, heard } = await again();
+      await leaving(el);
+      await settle();
+
+      expect(heard).toEqual(["start t4/r7", "stopped t4/r7"]);
+    });
   });
 
   it("ends once, under its own id, when the join of what goes on is stopped unanswered", async () => {
@@ -424,6 +444,17 @@ describe("a run that waits for an approval", () => {
     server.replays.push((init) => live(init, "").response);
     await check();
     await el.stop();
+    await settle();
+
+    expect(heard).toEqual(["start t4/r7", "stopped t4/r7"]);
+  });
+
+  it("ends once, under its own id, when a new chat takes its place with that join unanswered", async () => {
+    const { el, server, heard } = await asks();
+    stand(server, resumed.running);
+    server.replays.push((init) => live(init, "").response);
+    await check();
+    el.newChat();
     await settle();
 
     expect(heard).toEqual(["start t4/r7", "stopped t4/r7"]);
@@ -440,11 +471,15 @@ describe("a run that waits for an approval", () => {
   });
 
   describe("and goes on where the chat cannot follow it", () => {
-    async function left() {
-      const { el, server, heard } = await asks({ "data-thread-status": "stream" });
+    async function left(
+      attrs?: Record<string, string>,
+      ...probes: ((server: Server) => Response)[]
+    ) {
+      const { el, server, heard } = await asks({ "data-thread-status": "stream", ...attrs });
       listRow(server, resumed.parked.row, "e1");
       await settle();
       stand(server, resumed.running);
+      server.probeAnswers.push(...probes.map((probe) => () => probe(server)));
       listRow(server, resumed.running.row, "e2");
       await settle();
       expect(approveButton(el)).toBeNull();
@@ -489,6 +524,48 @@ describe("a run that waits for an approval", () => {
       await settle();
 
       expect(heard).toEqual(["start t4/r7", "stopped t4/r7", "failed t4/none"]);
+    });
+
+    /** The send is refused for `holder`, which the chat joins in its place. */
+    async function joinsInstead(holder: string) {
+      quietAgentErrors();
+      // It may join, but the restore's own request for the run failed, so it did not.
+      const { el, server, heard } = await left(
+        { "data-detach-runs": "" },
+        (at) => json(200, at.pages.get("t4")),
+        () => json(500, {}),
+      );
+      const body = { ...resumed.answeredWhileRunning.body, run_id: holder };
+      // The refused message waits for the joined run, and goes out again once that is over.
+      server.starts.push(
+        () => json(409, body),
+        () => sse(finishedRun("r10", "Here", "t4")),
+      );
+      return { el, server, heard };
+    }
+
+    it("ends as stopped before the failed join of another run that refused what is sent next", async () => {
+      const { el, server, heard } = await joinsInstead(resumed.answeredWhileRunning.body.run_id);
+      server.replays.push(() => json(500, {}));
+      await el.sendMessage("And now?");
+      await settle();
+
+      expect(heard).toEqual([
+        "start t4/r7",
+        "stopped t4/r7",
+        "failed t4/none",
+        "start t4/r10",
+        "completed t4/r10",
+      ]);
+    });
+
+    it("ends under its own id when the join that fails is of the run it was told by", async () => {
+      const { el, server, heard } = await joinsInstead("r7");
+      server.replays.push(() => json(500, {}));
+      await el.sendMessage("And now?");
+      await settle();
+
+      expect(heard).toEqual(["start t4/r7", "failed t4/r7", "start t4/r10", "completed t4/r10"]);
     });
 
     it("ends as stopped before the end of what is sent next and stopped unanswered", async () => {
