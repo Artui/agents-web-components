@@ -6048,6 +6048,13 @@ export class AgUiChat extends HTMLElement {
 
   /** {@link #setRunning} short of what a run's start and end set off. */
   #showRunning(running: boolean): void {
+    // An earlier answer's Retry hides while a run goes on, which drops a keyboard's focus on the body.
+    if (
+      running &&
+      this.#root.activeElement?.matches(".message-action--retry:focus-visible") === true
+    ) {
+      this.focusComposer();
+    }
     this.#running = running;
     this.#syncMakeRoutine();
     // The run a Stop was waiting for has ended, or given way to another one.

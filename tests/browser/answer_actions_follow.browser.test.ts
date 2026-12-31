@@ -326,4 +326,24 @@ describe("an earlier answer's Retry, while a run goes on", () => {
     const shown = lastActionRow(mounted).querySelector<HTMLElement>(".message-action--retry");
     expect(shown && getComputedStyle(shown).visibility).toBe("visible");
   });
+
+  it.each([
+    ["hands a keyboard on it to the composer", ".message-action--retry", ".input"],
+    ["leaves a keyboard on Copy where it is", ".message-action--copy", ".message-action--copy"],
+  ])("%s as a run starts", async (_, focused, then) => {
+    const mounted = mount(storeOf(LONG_HISTORY.slice(0, 2)), async (emit) => {
+      emit.runStart();
+      await new Promise<never>(() => {});
+    });
+    await flush();
+    const button = lastActionRow(mounted).querySelector<HTMLElement>(focused);
+    button?.focus();
+    expect(button?.matches(":focus-visible")).toBe(true);
+
+    void mounted.el.sendMessage("one more question");
+    await flush();
+
+    expect(mounted.el.running).toBe(true);
+    expect(mounted.root.activeElement).toBe(mounted.root.querySelector(then));
+  });
 });

@@ -1,9 +1,9 @@
 /** The rows of a run that is joined where it stands (`data-detach-runs`), which draws the turn again. */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { answerRows } from "./helpers/answer_rows.js";
 import { mount, settle, useDetachedChat } from "./helpers/detached_chat.js";
-import { type Live, live, type Server } from "./helpers/detached_server.js";
+import { json, type Live, live, type Server } from "./helpers/detached_server.js";
 import { says } from "./helpers/scripted_rounds.js";
 
 useDetachedChat();
@@ -51,6 +51,44 @@ describe("the rows of a joined run", () => {
     await settle();
 
     expect(answerRows(el)).toEqual(["Hi. [copy]", "Looking. [copy]", "Found it. [retry] [copy]"]);
+  });
+
+  it("are held back from the turn a restore drew, before the replay says anything", async () => {
+    const { el, server } = mount();
+    let stream: Live | undefined;
+    goesOn(server);
+    server.stored.set("t1", [...SO_FAR, { id: "a2", role: "assistant", content: "Still." }]);
+    server.replays.splice(0, 1, (init) => {
+      stream = live(init, "");
+      return stream.response;
+    });
+    await el.switchThread("t1");
+    await settle();
+
+    expect(el.running).toBe(true);
+    expect(answerRows(el)).toEqual(["Hi. [copy]", "Looking.", "Still."]);
+    // The run is over, and the replay ends it with no snapshot to draw the turn from.
+    stream?.push(
+      wire([
+        { type: "RUN_STARTED", ...RUN },
+        { type: "RUN_FINISHED", ...RUN },
+      ]),
+    );
+    stream?.end();
+    await settle();
+    expect(answerRows(el)).toEqual(["Hi. [copy]", "Looking. [copy]", "Still. [retry] [copy]"]);
+  });
+
+  it("are all there when the join of that run fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { el, server } = mount();
+    goesOn(server);
+    server.replays.splice(0, 1, () => json(500, {}));
+    await el.switchThread("t1");
+    await settle();
+
+    expect(el.running).toBe(false);
+    expect(answerRows(el).slice(0, 2)).toEqual(["Hi. [copy]", "Looking. [copy]"]);
   });
 
   it("are each there once when its thread was left and opened again", async () => {
