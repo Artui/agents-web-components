@@ -29,7 +29,11 @@ function waiting(threadId: string): InboxRow {
   } as InboxRow;
 }
 
-async function mount(barStyle: string, dir = "ltr"): Promise<AgUiInbox> {
+async function mount(
+  barStyle: string,
+  dir = "ltr",
+  beforeAttach: (inbox: AgUiInbox) => void = () => {},
+): Promise<AgUiInbox> {
   const bar = document.createElement("nav");
   bar.dir = dir;
   bar.style.cssText = `display:flex;box-sizing:border-box;width:100%;${barStyle}`;
@@ -40,9 +44,10 @@ async function mount(barStyle: string, dir = "ltr"): Promise<AgUiInbox> {
     openThread: () => Promise.resolve(),
   });
   const inbox = document.createElement(INBOX_TAG) as AgUiInbox;
+  inbox.provider = provider as unknown as InboxProvider;
+  beforeAttach(inbox);
   bar.append(inbox);
   document.body.append(provider, bar);
-  inbox.provider = provider as unknown as InboxProvider;
   await new Promise((resolve) => requestAnimationFrame(resolve));
   return inbox;
 }
@@ -121,6 +126,31 @@ describe("<ag-ui-inbox> popover against the viewport's edges", () => {
 
     expect(panel.getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
   });
+
+  it.each([
+    ["right", "justify-content:flex-end;padding-right:24px;"],
+    ["left", "justify-content:flex-start;padding-left:24px;"],
+  ])(
+    "places a list opened off the page as one opened on it, the badge at the %s edge",
+    async (_edge, barStyle) => {
+      await page.viewport(360, 640);
+      const onPage = await mount(barStyle);
+      onPage.open = true;
+      const expected = parts(onPage).panel.getBoundingClientRect().toJSON();
+      document.body.replaceChildren();
+
+      // No frame is awaited between the attaching and the measure: a late resize would place it.
+      let measured: unknown;
+      await mount(barStyle, "ltr", (inbox) => {
+        inbox.open = true;
+        queueMicrotask(() => {
+          measured = parts(inbox).panel.getBoundingClientRect().toJSON();
+        });
+      });
+
+      expect(measured).toEqual(expected);
+    },
+  );
 
   it("stops listening for resizes when the inbox leaves the page while open", async () => {
     await page.viewport(360, 640);

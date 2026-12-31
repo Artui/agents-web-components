@@ -173,6 +173,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Host opt-in: none. To translate or reword the named refusal, set `connectorRefusedElsewhere` (tokens `{name}` and
   `{reason}`).
+- **`<ag-ui-agents>` asks for its directory once when its class is defined after its tag.** An element already on the
+  page when `defineAgents()` ran, or one written as markup into a page that had run it, asked twice.
+
+  Host opt-in: none.
+- **An `<ag-ui-inbox>` opened while off the page is placed as one opened on it.** Its `open` set before it was attached
+  left the popover unshifted, so a badge near a viewport edge drew it past that edge, until the window was resized.
+
+  Host opt-in: none.
 
 ## [0.85.0] — 2026-12-31
 

@@ -210,7 +210,8 @@ export class AgUiAgents extends HTMLElement {
       this.#select();
     } else if (name === "data-agents-url") {
       this.#directoryEtag = null;
-      if (this.isConnected) {
+      // An upgrade reports the attributes already connected, ahead of the connect that reads.
+      if (this.#started && this.isConnected) {
         void this.#listDirectory();
       }
     } else {
