@@ -165,7 +165,7 @@ describe("ToolCallCard", () => {
   it("renders a status icon element keyed off data-status (themed by CSS)", () => {
     const card = new ToolCallCard("fill_field", {});
     const icon = card.element.querySelector(".tool-call-icon");
-    expect(icon?.getAttribute("part")).toBe("tool-card-icon");
+    expect(icon?.getAttribute("part")).toBe("tool-card-icon tool-card-icon-pending");
     // The icon carries no text of its own — the glyph/spinner is pure CSS.
     expect(icon?.textContent).toBe("");
     card.settle("done", "ok");

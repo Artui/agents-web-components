@@ -4,6 +4,7 @@ import type { UploadHandler } from "../../core/upload_attachment.js";
 import { UploadRefused } from "../../core/upload_refused.js";
 import { commaTokens } from "../../core/utils.js";
 import { fillUiString } from "../fill_ui_string.js";
+import { nameState } from "../name_state.js";
 import { formatBytes } from "../transcript/format_bytes.js";
 import { iconFor } from "../transcript/icon_for.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
@@ -249,6 +250,8 @@ export class AttachmentTray {
     const chip = document.createElement("div");
     chip.className = `attachment-chip attachment-chip--${item.status}`;
     chip.setAttribute("part", "attachment-chip");
+    const failed = item.status === ATTACHMENT_STATUS.ERROR;
+    nameState(chip, "attachment-chip-error", failed);
 
     const icon = document.createElement("span");
     icon.className = "attachment-chip-icon";
@@ -266,6 +269,7 @@ export class AttachmentTray {
     const meta = document.createElement("span");
     meta.className = "attachment-chip-size";
     meta.setAttribute("part", "attachment-chip-size");
+    nameState(meta, "attachment-chip-size-error", failed);
     meta.textContent =
       item.status === ATTACHMENT_STATUS.ERROR ? item.error : formatBytes(item.shown.size);
 

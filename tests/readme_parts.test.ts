@@ -54,7 +54,12 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "more-button",
   ],
   // waiting_mark waitingMark(control, name, …) — a collapsed chat that waits for the person.
-  waiting_mark: ["launcher-waiting", "sheet-strip-waiting"],
+  waiting_mark: [
+    "launcher-waiting",
+    "launcher-waiting-mark",
+    "sheet-strip-waiting",
+    "sheet-strip-waiting-mark",
+  ],
   // mark_payload markPayload(body, formatted) — a region's own part, then its state.
   mark_payload: [
     "tool-card-args-formatted",
@@ -155,10 +160,10 @@ const DYNAMIC: Record<string, readonly string[]> = {
   // tool_step_group #refresh -- the group's state, beside its base part.
   tool_step_group: [
     "tool-group",
-    "tool-group-waiting",
-    "tool-group-running",
-    "tool-group-done",
-    "tool-group-error",
+    ...["waiting", "held", "running", "done", "error"].flatMap((state) => [
+      `tool-group-${state}`,
+      `tool-group-icon-${state}`,
+    ]),
   ],
   // subagent_panel #nameStates and #recordStep -- what the panel, its line and a step are drawn as.
   subagent_panel: ["subagent", "subagent-status"]
@@ -193,6 +198,9 @@ const DYNAMIC: Record<string, readonly string[]> = {
   ],
   // tool_call_card #section(kind, …) — the arguments and result regions.
   tool_call_card: [
+    ...["pending", "deferred", "held", "done", "error", "declined", "interrupted"].map(
+      (status) => `tool-card-icon-${status}`,
+    ),
     "tool-card",
     "tool-card-pending",
     "tool-card-deferred",
@@ -317,7 +325,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * which is the point. `helper` counts the templates that reach one through the
  * inbox's `made()` or the thread list's `make()`.
  */
-const RUNTIME_ASSEMBLED = { template: 34, variable: 11, helper: 3 };
+const RUNTIME_ASSEMBLED = { template: 37, variable: 11, helper: 3 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

@@ -27,9 +27,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   looked busy.
 
   Host opt-in: none. **A translated host adds one string**: `chatWaiting`. The new parts are `launcher-waiting`, on the
-  launcher, the rail and the bar, and `sheet-strip-waiting`. If your page draws its own mark over the launcher from
+  launcher, the rail and the bar, and `sheet-strip-waiting`; `launcher-waiting-mark` and `sheet-strip-waiting-mark` are
+  the boxes that place them. If your page draws its own mark over the launcher from
   `data-asking`, there are now two:
   [A collapsed chat that waits for you](https://artui.github.io/agents-web-components/header-and-panel/#a-collapsed-chat-that-waits-for-you).
+
+- **More states have a part of their own**, so that a page's `::part()` rule can change how each is drawn:
+  `tool-card-icon-<status>` and `tool-group-icon-<state>` for the mark of a tool card and of a step group,
+  `tool-group-held` for a group whose approved calls wait for another group's, `attachment-chip-error` and
+  `attachment-chip-size-error` for a file that did not upload and its reason, and `a2ui-notice-unsent` for the line of
+  a press that was not sent.
+
+  Host opt-in: none. Each stands beside the part the element had, so a rule you have still applies, but for one: a
+  group that is only held has `tool-group-held` where it had `tool-group-running`.
 
 ### Changed
 

@@ -21,12 +21,13 @@ first `user-key` on an anonymous chat keeps the files.
 
 The files of a message the composer let go of come back to the tray if no run starts for it: an
 `ag-ui-submit` listener stopped it, or there is no `endpoint` to send it to. A tray of many files is
-at most 30% of the panel's height, and scrolls.
+at most 30% of the panel's height, and scrolls: `::part(attachment-tray)` takes another `max-height`.
 
 A file that failed offers **Retry** and **Remove**. One that is refused offers only Remove, since the
 same file cannot pass: it is over `data-attachment-max-bytes`, not in `data-attachment-accept`, or
 the server answered `400`, `410`, `413`, `415` or `422`. Any other failure, a custom `uploadHandler`'s
-included, can be retried.
+included, can be retried. Style a failed file through `::part(attachment-chip-error)`, and its reason
+through `::part(attachment-chip-size-error)`.
 
 One line under the tray (`::part(attachment-note)`) says why a file is not being sent, and goes away
 when it is no longer true. It is announced to a screen reader when a file or a press of Send brings it

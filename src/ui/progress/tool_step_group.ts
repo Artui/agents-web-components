@@ -124,6 +124,7 @@ export class ToolStepGroup {
   readonly #display: () => ToolGroupDisplayMode;
   readonly #list: HTMLDivElement;
   readonly #head: HTMLButtonElement;
+  readonly #icon: HTMLSpanElement;
   readonly #label: HTMLSpanElement;
   readonly #meta: HTMLSpanElement;
   readonly #stop: HTMLButtonElement;
@@ -153,10 +154,10 @@ export class ToolStepGroup {
     this.#head.setAttribute("part", "tool-group-head");
     this.#head.setAttribute("aria-expanded", "false");
 
-    const icon = document.createElement("span");
-    icon.className = "tool-group-icon";
-    icon.setAttribute("part", "tool-group-icon");
-    icon.setAttribute("aria-hidden", "true");
+    this.#icon = document.createElement("span");
+    this.#icon.className = "tool-group-icon";
+    this.#icon.setAttribute("part", "tool-group-icon");
+    this.#icon.setAttribute("aria-hidden", "true");
 
     this.#label = document.createElement("span");
     this.#label.className = "tool-group-label";
@@ -170,7 +171,7 @@ export class ToolStepGroup {
     chevron.className = "tool-group-chevron";
     chevron.setAttribute("aria-hidden", "true");
 
-    this.#head.append(icon, this.#label, this.#meta, chevron);
+    this.#head.append(this.#icon, this.#label, this.#meta, chevron);
     this.#head.addEventListener("click", () => {
       this.setOpen(this.element.getAttribute("data-open") !== "true");
     });
@@ -464,8 +465,11 @@ export class ToolStepGroup {
     }
     this.element.setAttribute("data-state", state);
     // The state is also a part, because `::part()` takes no attribute selector;
-    // the whole list is rewritten so the old modifier goes.
-    this.element.setAttribute("part", `tool-group tool-group-${state}`);
+    // the whole list is rewritten so the old modifier goes. Held has a name of its own,
+    // since nothing in such a group is for the person to answer.
+    const part = waiting === 0 && held ? "held" : state;
+    this.element.setAttribute("part", `tool-group tool-group-${part}`);
+    this.#icon.setAttribute("part", `tool-group-icon tool-group-icon-${part}`);
     this.element.setAttribute("data-count", String(total));
 
     const only = total === 1 ? steps[0] : undefined;

@@ -4,12 +4,14 @@
  *
  * The stylesheet draws them from the element's `data-asking`, and words that are not drawn
  * describe nothing. So the mark and the description come and go together, and nothing has to
- * write either. `name` is the part of what is drawn, and the id within the shadow root.
+ * write either. `name` is the part of what is drawn, and the id within the shadow root; the
+ * part `<name>-mark` is the box that places it.
  */
 export function waitingMark(control: HTMLElement, name: string, words: string): HTMLSpanElement {
   const mark = document.createElement("span");
   mark.className = "waiting";
   mark.id = name;
+  mark.setAttribute("part", `${name}-mark`);
   const text = document.createElement("span");
   text.className = "waiting-words";
   text.setAttribute("part", name);

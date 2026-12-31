@@ -410,6 +410,19 @@ it through the parts `launcher-waiting`, which is the launcher's, the rail's and
 `sheet-strip-waiting`. A chat that collapses to its header bar, or to nothing under `none`, shows no
 mark: style your own page on `data-asking`.
 
+The dot takes `--ag-ui-accent`. On the launcher and the rail the part is the dot, and on the bar and the
+strip its `::before` is. The box around it, `launcher-waiting-mark` or `sheet-strip-waiting-mark`, is what
+places it:
+
+```css
+/* A larger dot, at the launcher's top left corner. */
+ag-ui-chat::part(launcher-waiting) { width: 18px; height: 18px; }
+ag-ui-chat::part(launcher-waiting-mark) { inset: -4px auto auto -4px; }
+
+/* On the bar, the dot is drawn before the words. */
+ag-ui-chat[data-collapsed-to="bar"]::part(launcher-waiting)::before { background: crimson; }
+```
+
 #### Moving the launcher
 
 The collapsed launcher can be dragged anywhere on screen, and it stays there — per tab, in

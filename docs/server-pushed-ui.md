@@ -452,7 +452,9 @@ yet. So a live surface hands each error, as the spec's
 (by default `console.warn`) once per draw of the surface; a redraw with new
 content reports again. It draws a notice where it could not draw, and starts
 no run. A component or a catalog this renderer does not hold is drawn as an
-`a2ui-notice`.
+`a2ui-notice`. The line under a surface whose press was not sent is one too, and has the part
+`a2ui-notice-unsent` as well. A button that takes no press is
+`ag-ui-chat::part(a2ui-button-control):disabled`.
 
 ### Images from other servers
 

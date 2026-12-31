@@ -1,4 +1,5 @@
 import type { ActivityRegistration } from "../core/activity_registration.js";
+import { nameState } from "../ui/name_state.js";
 import { A2UI_STYLES } from "./a2ui_styles.js";
 import type { ChatGate } from "./chat_gate.js";
 import type { A2uiErrorMessage } from "./core/a2ui_error_message.js";
@@ -87,6 +88,7 @@ export function a2uiRenderer({
     }
     const unsent = notice(strings.noticeUnsent);
     unsent.setAttribute("role", "alert");
+    nameState(unsent, "a2ui-notice-unsent", true);
     const sayUnsent = (surfaceId: string): void =>
       (parts.find((part) => part.dataset["a2uiSurface"] === surfaceId) as HTMLElement).after(
         unsent,

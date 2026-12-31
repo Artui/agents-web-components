@@ -260,6 +260,7 @@ export class ToolCallCard {
    */
   readonly subagentSlot: HTMLDivElement;
 
+  readonly #icon: HTMLSpanElement;
   readonly #status: HTMLSpanElement;
   readonly #nameLabel: HTMLSpanElement;
   readonly #argsSection: Section;
@@ -325,10 +326,9 @@ export class ToolCallCard {
 
     // Left empty in the DOM on purpose: the shadow CSS draws the spinner or
     // settled mark from `data-status`, keeping the glyphs themeable.
-    const icon = document.createElement("span");
-    icon.className = "tool-call-icon";
-    icon.setAttribute("part", "tool-card-icon");
-    icon.setAttribute("aria-hidden", "true");
+    this.#icon = document.createElement("span");
+    this.#icon.className = "tool-call-icon";
+    this.#icon.setAttribute("aria-hidden", "true");
 
     const label = document.createElement("span");
     label.className = "tool-call-name";
@@ -346,7 +346,7 @@ export class ToolCallCard {
     this.#decision.setAttribute("part", "tool-card-decision");
     this.#decision.hidden = true;
 
-    head.append(icon, label, this.#status, this.#decision);
+    head.append(this.#icon, label, this.#status, this.#decision);
 
     const argsSection = this.#section("args", strings.argumentsLabel);
     this.#argsSection = argsSection;
@@ -716,6 +716,7 @@ export class ToolCallCard {
     const part = held ? "held" : status;
     this.element.setAttribute("part", `tool-card tool-card-${part}`);
     this.#status.setAttribute("part", `tool-card-status tool-card-status-${part}`);
+    this.#icon.setAttribute("part", `tool-card-icon tool-card-icon-${part}`);
     this.#status.textContent = held ? this.#strings.toolHeld : statusLabels(this.#strings)[status];
   }
 
