@@ -195,6 +195,9 @@ The palette catches up without a reload: after each save or move from the editor
 forwarded to the page as `ag-ui-custom`). A `user-key` handover also closes the editor and drops
 what it held, the previous principal's skill bodies included.
 
+The page hears each write the server kept, from the chat's own editor too, as `ag-ui-skills-change`:
+see [Keeping a list fresh](editors.md#keeping-a-list-fresh).
+
 #### Styling the editor
 
 Each row, field and button of the editor is a part, on `<ag-ui-chat>` and on `<ag-ui-skills>` alike.
@@ -251,6 +254,9 @@ where the server and its queue say how it ended (django-ag-ui 0.139.0 or later; 
 refused save shows its message under the field the server names, and above the form when it names
 none. The words are the server's, unless you set a string for its code, such as
 `routineRefused:name_too_long` (see [a refusal and its field](contract/routines.md#a-refusal-and-its-field)).
+
+The page hears each write the server kept, from the chat's own panel too, as `ag-ui-routines-change`.
+Run now fires nothing: see [Keeping a list fresh](editors.md#keeping-a-list-fresh).
 
 Writes are JSON and carry `getHeaders()`, so a CSRF header reaches them as it reaches the skill
 editor. With `data-threads-url` on the same mount, a thread a routine started carries a badge with

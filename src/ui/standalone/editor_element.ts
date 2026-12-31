@@ -81,6 +81,8 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
   #asking: symbol | null = null;
   /** The failed read on screen: its line, and the button that reads again. */
   #failure: { readonly line: HTMLElement; readonly retry: HTMLButtonElement } | null = null;
+  /** The refresh asked for and not begun yet, which the calls of one task share. */
+  #refreshing: Promise<void> | null = null;
   /** Elements found before their class was defined, each waited on once. */
   readonly #awaited = new WeakSet<Element>();
 
@@ -123,6 +125,8 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
   protected abstract back(): void;
   /** Open the view on `url`, through {@link request}. */
   protected abstract open(url: string): void;
+  /** Read the view's list again: at once where it shows, or on the way back to it. A closed view asks nothing. */
+  protected abstract refreshView(): Promise<void>;
   /** Forget what the view held and drop any answer in flight. */
   protected abstract reset(): void;
   /** The bound chat asked for this editor ({@link OPEN_EDITOR_EVENT}); the element has focus already. */
@@ -206,6 +210,24 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
   reload(): void {
     this.#close();
     this.#load();
+  }
+
+  /**
+   * Read the list again because something else changed it, and draw it in place: the scroll
+   * position, the status line and focus stay. An open form is left as it is with what was typed, and the list is
+   * read on the way back to it.
+   *
+   * The promise never rejects. It resolves once the list was read, or could not be, which leaves
+   * the one on screen; at once with a form open, and while the element shows no view (off the page,
+   * without a URL, or held shut by the chat's capabilities document). Calls made in one task share
+   * a read, and one made while a read is out takes its place.
+   */
+  refresh(): Promise<void> {
+    this.#refreshing ??= Promise.resolve().then(() => {
+      this.#refreshing = null;
+      return this.refreshView();
+    });
+    return this.#refreshing;
   }
 
   /**

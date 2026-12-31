@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`refresh()` on `<ag-ui-routines>`, `<ag-ui-skills>` and `<ag-ui-connectors>`** reads the list again after a change
+  made elsewhere, and keeps the scroll position, the focus and the status line. An open form stays with everything typed
+  in it, and the list is read on the way back. The promise never rejects. With a form open it resolves at once, before
+  the list is read: [Keeping a list fresh](https://artui.github.io/agents-web-components/editors/#keeping-a-list-fresh).
+
+  Host opt-in: call it when something else on your page changed a routine, a skill or a connector. The element does not
+  see changes made elsewhere by itself.
+- **The page hears what a person changes in the routines and the skills**, as `ag-ui-routines-change` and
+  `ag-ui-skills-change`, each with `{ id, change }`. They fire once for each write the server kept and never for a refused
+  one, from the element, and from `<ag-ui-chat>` for its own panels. Run now fires nothing, and neither does a change to a
+  connector. New exports: `ROUTINES_CHANGE_EVENT`, `RoutinesChange` and `RoutinesChangeDetail`, also from `./routines`;
+  `SKILLS_CHANGE_EVENT`, `SkillsChange` and `SkillsChangeDetail`, also from `./skills`.
+
+  Host opt-in: listen for them. Calling `refresh()` from a listener does not loop.
+
+### Changed
+
+- **A list of routines, skills or connectors that is read again stays where it was.** When a run saves a skill or a
+  connector, an open list keeps its scroll position, its focus and its status line; it used to jump to the top and take
+  the focus. When that read fails, the list on screen stays, where the line that it could not be loaded took its place.
+
+  Host opt-in: none.
+
+### Fixed
+
+- **A save that is answered late no longer closes the form opened since.** Save a routine or a skill, or turn a skill on or
+  off, go back and open another form: the answer replaced that form with the list, and what was typed in it was lost. The
+  form now stays, and the list has the write on the way back. A late refusal of a save, which was shown nowhere, is now in
+  the status line.
+
+  Host opt-in: none.
+- **A refused Turn off stays on the skill's form.** It went back to the list, and what was typed was lost. The form now
+  shows the server's reason above its fields, and scrolls to it, as it now does for a refused save that names no field.
+
+  Host opt-in: none.
+
 ## [0.85.0] — 2026-12-31
 
 ### Added

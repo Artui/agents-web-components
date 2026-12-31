@@ -1,9 +1,15 @@
-import { ICON_PLUS } from "../../constants.js";
+import { ICON_PLUS, SKILLS_CHANGE_EVENT } from "../../constants.js";
+import type { SkillsChange, SkillsChangeDetail } from "../../core/events/skills_change_detail.js";
+import { ListReads } from "../../core/list_reads.js";
 import type { EditorSkill, EditorSkillDraft } from "../../skills/editor_skill.js";
-import type { SkillEditorClient, SkillEditorRefusal } from "../../skills/skill_editor_client.js";
+import type {
+  SkillEditorClient,
+  SkillEditorList,
+  SkillEditorResult,
+} from "../../skills/skill_editor_client.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { headerButton } from "../shell/header_button.js";
-import type { PanelView } from "../shell/panel_view.js";
+import type { PanelScreen, PanelView } from "../shell/panel_view.js";
 import { buildSkillForm, type SkillForm } from "./build_skill_form.js";
 import { type EditorButtonLook, editorButton } from "./editor_button.js";
 import { footerEnd } from "./footer_end.js";
@@ -40,20 +46,28 @@ const BLANK: EditorSkillDraft = {
  *
  * Every write goes to the server, which owns every rule (name, size, count,
  * reserved names, who may write); a refusal is shown as the server worded it.
- * A generation number drops any answer that lands after the editor was reset
- * or reopened, so a slow list for one principal never paints for the next.
+ * Each opening brings its own client, and an answer to an older one is dropped,
+ * so a slow list for one principal never paints for the next.
  *
  * A skill's scope decides who sees it, so after a move the list is read again:
  * the caller may no longer see the skill.
+ *
+ * Each write the server kept is told to the page as {@link SKILLS_CHANGE_EVENT}
+ * from the panel, so it is heard on whichever element owns the view.
  */
 export class SkillEditor {
   readonly #host: SkillEditorHost;
   #skills: readonly EditorSkill[] = [];
   #createScopes: readonly string[] = [];
   #screen: "closed" | "list" | "edit" = "closed";
-  #generation = 0;
-  /** The reads of the list so far: only the newest one is drawn. */
-  #reads = 0;
+  /** Whether the list was drawn since the editor opened, so a read that fails leaves it. */
+  #drawn = false;
+  /** Whether the list is to be read once the person is back on it. */
+  #owed = false;
+  readonly #reads = new ListReads<SkillEditorResult<SkillEditorList>>(
+    () => (this.#client as SkillEditorClient).list(),
+    (answer) => this.#take(answer),
+  );
   /** The form on screen when its move landed: whichever read is newest may draw over it. */
   #moved: HTMLFormElement | null = null;
   #client: SkillEditorClient | null = null;
@@ -72,63 +86,90 @@ export class SkillEditor {
     return this.#screen !== "edit";
   }
 
-  /** Open on the list, loaded fresh through `client`. */
+  /** Open on the list, loaded fresh through `client`, one made for this opening. */
   open(client: SkillEditorClient): void {
     this.#client = client;
-    this.#generation += 1;
     this.#screen = "list";
-    void this.#loadList();
+    this.#drawn = false;
+    this.#owed = false;
+    void this.#reads.read();
   }
 
   /** Step back: from a skill to the list, from the list to the conversation. */
   back(): void {
     if (this.#screen === "edit") {
-      this.#screen = "list";
-      this.#drawList();
+      this.#showList();
       return;
     }
     this.#host.onClose();
   }
 
-  /** The catalog changed elsewhere (a run saved a skill): reload the list if it shows. */
-  refresh(): void {
-    if (this.#screen === "list") {
-      this.#generation += 1;
-      void this.#loadList();
+  /**
+   * Read the list again and draw it in place. A read that fails leaves the list on screen as it
+   * is. An open form stays, and the list is read on the way back to it: that settles at once.
+   */
+  refresh(): Promise<void> {
+    if (this.#screen === "list" || this.#leaving) {
+      return this.#reads.read();
     }
+    this.#owed = this.#screen === "edit";
+    return Promise.resolve();
   }
 
   /** Forget everything the editor held (bodies included) and stop any answer in flight. */
   reset(): void {
-    this.#generation += 1;
+    this.#reads.drop();
+    this.#owed = false;
+    this.#drawn = false;
     this.#skills = [];
     this.#moved = null;
     this.#client = null;
     this.#screen = "closed";
   }
 
-  /** Read the list and draw it. A form stays on screen, unless its own move has landed. */
-  async #loadList(): Promise<void> {
-    const generation = this.#generation;
-    this.#reads += 1;
-    const read = this.#reads;
-    const result = await (this.#client as SkillEditorClient).list();
-    if (generation !== this.#generation || read !== this.#reads) {
-      return;
+  /** Whether the form on screen only waits for the list, its move having landed. */
+  get #leaving(): boolean {
+    return this.#screen === "edit" && this.#moved?.isConnected === true;
+  }
+
+  /** The list's newest answer. A form stays on screen, unless its own move has landed. */
+  #take(answer: SkillEditorResult<SkillEditorList>): void {
+    if (answer.ok) {
+      this.#skills = answer.value.skills;
+      this.#createScopes = answer.value.createScopes;
     }
-    if (result.ok) {
-      this.#skills = result.value.skills;
-      this.#createScopes = result.value.createScopes;
-    }
-    if (this.#screen === "edit" && this.#moved?.isConnected !== true) {
+    const over = this.#screen === "list" && this.#drawn;
+    if (this.#screen === "edit" && !this.#leaving) {
+      this.#owed ||= !answer.ok;
       return;
     }
     this.#screen = "list";
-    if (result.ok) {
-      this.#drawList();
-    } else {
+    if (answer.ok) {
+      this.#drawList(over);
+    } else if (!over) {
       this.#drawUnavailable();
     }
+  }
+
+  /** The list in a form's place, read again if a refresh came while the form was open. */
+  #showList(): void {
+    this.#screen = "list";
+    this.#drawList();
+    if (this.#owed) {
+      this.#owed = false;
+      void this.#reads.read();
+    }
+  }
+
+  /** Tell the page of a write that the server kept, whatever the editor shows by now. */
+  #tell(id: string, change: SkillsChange): void {
+    this.#host.view.element.dispatchEvent(
+      new CustomEvent<SkillsChangeDetail>(SKILLS_CHANGE_EVENT, {
+        detail: { id, change },
+        bubbles: true,
+        composed: true,
+      }),
+    );
   }
 
   #drawUnavailable(): void {
@@ -138,15 +179,20 @@ export class SkillEditor {
     line.setAttribute("part", "skill-unavailable");
     line.setAttribute("role", "alert");
     line.textContent = strings.skillsUnavailable;
+    this.#drawn = false;
     this.#host.view.show({ title: strings.skills, body: [line] });
   }
 
-  #drawList(): void {
+  /** Draw the list: as a new screen, or `again`, in place of an older drawing of it. */
+  #drawList(again = false): void {
     const strings = this.#host.strings();
+    const { view } = this.#host;
+    const show = (screen: PanelScreen): void => (again ? view.redraw(screen) : view.show(screen));
+    this.#drawn = true;
     const add = headerButton("new-skill", strings.newSkill, ICON_PLUS);
     add.addEventListener("click", () => this.#edit(null));
     if (this.#skills.length === 0) {
-      this.#host.view.show({ title: strings.skills, actions: [add], body: [this.#empty()] });
+      show({ title: strings.skills, actions: [add], body: [this.#empty()] });
       return;
     }
     const rows = document.createElement("div");
@@ -155,7 +201,7 @@ export class SkillEditor {
     for (const skill of this.#skills) {
       rows.append(this.#row(skill));
     }
-    this.#host.view.show({
+    show({
       title: strings.skills,
       sub: String(this.#skills.length),
       actions: [add],
@@ -169,6 +215,7 @@ export class SkillEditor {
     const row = document.createElement("div");
     row.className = skill.enabled ? "skill-row" : "skill-row skill-row--off";
     row.setAttribute("part", skill.enabled ? "skill-row" : "skill-row skill-row-off");
+    row.dataset["row"] = skill.id;
     const open = document.createElement("button");
     open.type = "button";
     open.className = "skill-row-open";
@@ -205,7 +252,7 @@ export class SkillEditor {
     if (!skill.enabled) {
       const turnOn = editorButton("skill-turn-on", strings.turnOn, "ghost");
       turnOn.addEventListener("click", () => {
-        void this.#setEnabled(skill, true);
+        void this.#setEnabled(skill, true, null);
       });
       row.append(turnOn);
     }
@@ -262,15 +309,13 @@ export class SkillEditor {
     const cancel = editorButton("skill-cancel", strings.cancel, "ghost");
     cancel.addEventListener("click", () => this.back());
     save.addEventListener("click", () => {
-      void this.#save(skill, form.read(), (refusal) => {
-        form.showError(refusal.message ?? strings.skillSaveFailed, refusal.field);
-      });
+      void this.#save(skill, form);
     });
     const footer: HTMLElement[] = [];
     if (skill?.enabled === true) {
       const turnOff = editorButton("skill-turn-off", strings.turnOff, "danger");
       turnOff.addEventListener("click", () => {
-        void this.#setEnabled(skill, false);
+        void this.#setEnabled(skill, false, form);
       });
       footer.push(turnOff);
     }
@@ -306,7 +351,7 @@ export class SkillEditor {
     return move;
   }
 
-  /** Move a skill the person agreed to move. The client stands for who asked: another drops the answer. */
+  /** Move a skill the person agreed to move. */
   async #moveSkill(
     skill: EditorSkill,
     kind: SkillMoveKind,
@@ -317,6 +362,9 @@ export class SkillEditor {
     form.clearErrors();
     form.hold(true);
     const result = await client.move(skill.id, kind.to);
+    if (result.ok) {
+      this.#tell(skill.id, kind.to === "shared" ? "shared" : "unshared");
+    }
     if (client !== this.#client) {
       return;
     }
@@ -324,12 +372,7 @@ export class SkillEditor {
     if (!result.ok) {
       form.hold(false);
       move.refused();
-      const message = result.message ?? strings[kind.failed];
-      if (form.form.isConnected) {
-        form.showError(message, result.field ?? "scope");
-      } else {
-        this.#host.view.announce(message);
-      }
+      this.#refused(form, result.message ?? strings[kind.failed], result.field ?? "scope");
       return;
     }
     this.#host.onChanged();
@@ -337,56 +380,69 @@ export class SkillEditor {
     if (form.form.isConnected) {
       this.#moved = form.form;
     }
-    await this.#loadList();
+    await this.#reads.read();
     if (client === this.#client) {
       this.#host.view.announce(fillUiString(strings[kind.done], { name: skill.name }));
     }
   }
 
-  async #save(
-    skill: EditorSkill | null,
-    draft: EditorSkillDraft,
-    refused: (refusal: SkillEditorRefusal) => void,
-  ): Promise<void> {
+  async #save(skill: EditorSkill | null, form: SkillForm): Promise<void> {
+    const draft = form.read();
     const client = this.#client as SkillEditorClient;
-    const generation = this.#generation;
-    const result =
-      skill === null ? await client.create(draft) : await client.update(skill.id, draft);
-    if (generation !== this.#generation) {
-      return;
-    }
+    const result = await (skill === null ? client.create(draft) : client.update(skill.id, draft));
+    const here = client === this.#client;
     if (!result.ok) {
-      refused(result);
+      if (here) {
+        this.#refused(form, result.message ?? this.#host.strings().skillSaveFailed, result.field);
+      }
       return;
     }
-    this.#landed(result.value, this.#host.strings().skillSaved);
+    if (here) {
+      this.#landed(result.value, this.#host.strings().skillSaved, form);
+    }
+    this.#tell(result.value.id, skill === null ? "created" : "edited");
   }
 
-  async #setEnabled(skill: EditorSkill, enabled: boolean): Promise<void> {
+  /** Turn a skill on or off, from its `form` or, without one, from its row. */
+  async #setEnabled(skill: EditorSkill, enabled: boolean, form: SkillForm | null): Promise<void> {
     const client = this.#client as SkillEditorClient;
-    const generation = this.#generation;
     const result = await client.setEnabled(skill.id, enabled);
-    if (generation !== this.#generation) {
-      return;
-    }
+    const here = client === this.#client;
     const strings = this.#host.strings();
     if (!result.ok) {
-      this.#screen = "list";
-      this.#drawList();
-      this.#host.view.announce(result.message ?? strings.skillSaveFailed);
+      if (here) {
+        this.#refused(form, result.message ?? strings.skillSaveFailed, result.field);
+      }
       return;
     }
-    this.#landed(result.value, enabled ? strings.skillTurnedOn : strings.skillTurnedOff);
+    if (here) {
+      this.#landed(result.value, enabled ? strings.skillTurnedOn : strings.skillTurnedOff, form);
+    }
+    this.#tell(skill.id, enabled ? "enabled" : "disabled");
   }
 
-  /** A write the server accepted: the list takes its answer, and the palette refetches. */
-  #landed(saved: EditorSkill, template: string): void {
+  /** Say why a write was refused: in the form it came from, or in the status line once that is gone. */
+  #refused(form: SkillForm | null, message: string, field: string | null): void {
+    if (form?.form.isConnected) {
+      form.showError(message, field);
+    } else {
+      this.#host.view.announce(message);
+    }
+  }
+
+  /**
+   * A write the server accepted: the list takes its answer, and the palette refetches. The form it
+   * came from gives way to the list; one opened since stays, with what was typed in it.
+   */
+  #landed(saved: EditorSkill, template: string, form: SkillForm | null): void {
     const known = this.#skills.some((skill) => skill.id === saved.id);
     this.#skills = known
       ? this.#skills.map((skill) => (skill.id === saved.id ? saved : skill))
       : [saved, ...this.#skills];
-    this.#screen = "list";
-    this.#drawList();
+    this.#reads.written();
+    if (this.#screen === "list" || form?.form.isConnected) {
+      this.#showList();
+    }
     this.#host.view.announce(fillUiString(template, { name: saved.name }));
     this.#host.onChanged();
   }

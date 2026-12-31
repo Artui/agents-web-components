@@ -226,8 +226,8 @@ allowed, shows "Always allow delete_issue was not saved, so it will ask again
 next time." The call stays approved either way. Unticked, or denied, nothing is written. Two
 ticked cards in one batch write one after the other, so the second keeps the first's tool. The
 chat's own connectors list reloads once a write is saved; an `<ag-ui-connectors>` elsewhere on
-the page shows it the next time it loads its list, since `ag_ui.connectors_changed` is the
-server's event and the chat does not forge one. A tools screen starts each tool's choices from
+the page shows it the next time it loads its list, or when you call its `refresh()`, since
+`ag_ui.connectors_changed` is the server's event and the chat does not forge one. A tools screen starts each tool's choices from
 the entry that list returned, so Save does not undo an Always allow saved here. A test it kept
 that says `alwaysAllowed: false` for a tool the entry always allows may only be older than that
 save, so it is dropped and the connector tested again, which tells the two apart. A host's own `approvalRenderer` draws neither
@@ -354,6 +354,8 @@ transcript row for a connector a run left out, with `connectorConnect` on its bu
 - A run that saves or removes a connector sends the CUSTOM event `ag_ui.connectors_changed`
   (`CONNECTORS_CHANGED_CUSTOM_NAME`, value `{id, name}`). An open list in the chat, or in an
   element bound to it, loads again.
+- A person's own change to a connector fires no event. When your code changed one, call the element's
+  `refresh()`: see [Keeping a list fresh](editors.md#keeping-a-list-fresh).
 - A run that left connectors out for want of the caller's credential sends the CUSTOM event
   `ag_ui.connectors_need_connect` (`CONNECTORS_NEED_CONNECT_CUSTOM_NAME`);
   the chat draws a row for each, as [above](#in-the-conversation).

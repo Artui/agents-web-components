@@ -193,7 +193,7 @@ export const SCENARIOS = [
     title: "Editor elements",
     since: "0.13.0",
     summary:
-      "<ag-ui-routines>, <ag-ui-skills> and <ag-ui-connectors> (0.21.0) away from the chat: a settings page with all three bound to a chat whose editors are external, so its Routines and Skills buttons and More's Connectors row land on the page, and the same elements alone with only their URL. Capabilities unread there shows them on a chat that could not read what its server offers, with Try again.",
+      "<ag-ui-routines>, <ag-ui-skills> and <ag-ui-connectors> (0.21.0) away from the chat: a settings page with all three bound to a chat whose editors are external, so its Routines and Skills buttons and More's Connectors row land on the page, and the same elements alone with only their URL. Capabilities unread there shows them on a chat that could not read what its server offers, with Try again. There too: refresh() after a change made elsewhere, with a form open and with a server that fails, and the events a page hears for each write.",
     prompts: [],
     link: ["Open the editors page", "/editors/"],
   },

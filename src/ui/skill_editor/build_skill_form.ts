@@ -219,6 +219,7 @@ export function buildSkillForm(
       if (key === undefined) {
         formError.textContent = message;
         formError.hidden = false;
+        formError.scrollIntoView({ block: "nearest" });
         return;
       }
       const { wrap, error } = parts.get(key) as { wrap: HTMLDivElement; error: HTMLDivElement };

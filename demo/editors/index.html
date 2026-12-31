@@ -115,6 +115,13 @@
         <p class="try" id="hint"></p>
         <p class="try"><button type="button" id="colleagues">Add two shared skills of others</button>
           <button type="button" id="up" hidden>Let the server answer</button></p>
+        <p class="try">
+          <button type="button" id="elsewhere">Add one of each elsewhere</button>
+          <button type="button" id="refresh">Call refresh() on all three</button>
+          <label><input type="checkbox" id="lists-down" /> Their lists cannot be read</label>
+          <label><input type="checkbox" id="on-change" /> Call refresh() from each change event</label>
+          <br />Heard: <output id="heard">no change event yet</output>
+        </p>
         <div class="card" id="routines-card"></div>
         <div class="card" id="skills-card"></div>
       </div>

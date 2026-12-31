@@ -4,6 +4,9 @@
 // and their own CSRF token, no chat on the page, and &narrow gives each a column of 240px.
 // /editors/?down binds them to a chat whose capabilities document cannot be read until
 // Let the server answer is pressed.
+// Add one of each elsewhere writes to the server as another tab would: the lists show it on the next
+// refresh(), and a form that is open then keeps what was typed. The page writes out each
+// ag-ui-routines-change and ag-ui-skills-change it hears.
 import { defineChat } from "/bundle.js";
 import { defineConnectors } from "/connectors.bundle.js";
 import { defineRoutines } from "/routines.bundle.js";
@@ -58,7 +61,6 @@ if (alone) {
     up.hidden = false;
     up.addEventListener("click", () => fetch("/capabilities/up/", { method: "POST" }));
   }
-  chat.getHeaders = () => ({ "X-CSRFToken": "demo-token" });
   main.append(chat);
   routines.setAttribute("for", "chat");
   skills.setAttribute("for", "chat");
@@ -72,6 +74,8 @@ if (alone) {
     "Manage skills land here " +
     "instead of in its panel. Send a turn, and Make this a routine appears at the foot of the list.";
   defineChat();
+  // Once the class is there: its own fields replace what was set on the element before.
+  chat.getHeaders = () => ({ "X-CSRFToken": "demo-token" });
 }
 
 document.getElementById("routines-card").append(routines);
@@ -93,6 +97,51 @@ document.getElementById("colleagues").addEventListener("click", async () => {
   // The list is read again as if the page were opened now.
   location.reload();
 });
+const refreshAll = () => Promise.all([routines, skills, connectors].map((one) => one.refresh()));
+document.getElementById("refresh").addEventListener("click", refreshAll);
+let added = 0;
+document.getElementById("elsewhere").addEventListener("click", async () => {
+  added += 1;
+  const send = (url, body) =>
+    fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": "demo-token" },
+      body: JSON.stringify(body),
+    });
+  await send("/routines/routines/", {
+    name: `Added elsewhere ${added}`,
+    prompt: "Summarise the week.",
+    schedule: { kind: "weekly", weekdays: [0], at: "09:00" },
+    timezone: "UTC",
+    enabled: true,
+    preapprovedTools: [],
+    confirmDestructive: [],
+  });
+  await send("/skills/editor/", {
+    name: `added-elsewhere-${added}`,
+    description: "Written in another tab.",
+    body: "Summarise the week.",
+    userInvocable: true,
+    modelInvocable: true,
+  });
+  await send("/connectors/", { name: `Added elsewhere ${added}`, url: "https://mcp.example.com/mcp" });
+});
+document.getElementById("lists-down").addEventListener("change", ({ target }) =>
+  fetch(target.checked ? "/editor-lists/down/" : "/editor-lists/up/", { method: "POST" }),
+);
+let heard = 0;
+for (const type of ["ag-ui-routines-change", "ag-ui-skills-change"]) {
+  document.addEventListener(type, ({ target, detail }) => {
+    heard += 1;
+    document.getElementById("heard").textContent = `${heard}: ${type} ${JSON.stringify(detail)}`;
+    if (document.getElementById("on-change").checked) {
+      void target.refresh();
+    }
+  });
+}
+// A box checked before a reload left the server that way.
+document.getElementById("lists-down").checked = false;
+await fetch("/editor-lists/up/", { method: "POST" });
 defineRoutines();
 defineSkills();
 defineConnectors();
