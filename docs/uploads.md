@@ -19,7 +19,7 @@ or a move of the element, as the text in the composer does. The tray is emptied 
 changes from one user to another or to none, and by a connect that finds no uploads configured. A
 first `user-key` on an anonymous chat keeps the files.
 
-The files of a message the composer let go of come back to the tray if no run starts for it: a
+The files of a message the composer let go of come back to the tray if no run starts for it: an
 `ag-ui-submit` listener stopped it, or there is no `endpoint` to send it to. A tray of many files is
 at most 30% of the panel's height, and scrolls.
 
