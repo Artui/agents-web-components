@@ -431,7 +431,8 @@ chat refuses all the same, such as one made while a send of yours is held, is sa
 else the action's name in words (`submit_release` is "Submit release"). The turn posted and stored is
 unchanged, with the action as JSON after that message, and `ag-ui-submit` hands you that text. The
 bubble a reload draws, the conversation's title and preview, and
-[Make this a routine](editors.md) leave the JSON out too. Two limits:
+[Make this a routine](editors.md) leave the JSON out too. That is the title and preview the element
+derives: with `data-threads-url`, the list shows the title and preview your server sends. Two limits:
 
 - A title or a preview has no surface to read a label from, so it goes from the message to the name.
 - The label is read from the surface as it is drawn then. Where one button is drawn for each item of a

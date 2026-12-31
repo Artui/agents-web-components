@@ -3941,8 +3941,9 @@ export class AgUiChat extends HTMLElement {
 
   /**
    * Whether the chat is waiting for the person: an approval, a question or a
-   * confirmation is open. {@link running} stays true meanwhile, since the run
-   * goes on once it is answered. Reflected as `data-asking` on the element.
+   * confirmation is open. A sub-agent's open question is not counted.
+   * {@link running} stays true meanwhile, since the run goes on once it is
+   * answered. Reflected as `data-asking` on the element.
    */
   get asking(): boolean {
     return this.#asking;
