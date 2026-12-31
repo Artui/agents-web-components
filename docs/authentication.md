@@ -71,6 +71,11 @@ do when the server is unreachable. The element does not retry; a request after t
 A synchronous `getHeaders` is read in the same tick as before, so it changes nothing about when a
 request goes out.
 
+A [capabilities document](agents.md#a-conversation-that-already-exists) refused with `401` holds a
+conversation that already exists: the chat says that it could not be loaded, and sends nothing into it.
+Once the page has a token that works, `chat.retryCapabilities()` reads the document and then the conversation, as the
+chat's own **Try again** does.
+
 ### Retrying a `401` once
 
 A token can expire between the moment `getHeaders` hands it over and the moment the server reads
@@ -84,7 +89,7 @@ refuses with `401` goes once more, after awaiting `getHeaders` again, so a host 
 
 It is **off by default**, so nothing changes until a host sets it, and it is read at each request.
 Only requests that are safe to send twice retry: the tool and skill catalogs, the run index, the
-thread list and each thread's detail, the thread watch (poll and stream), the run log a reattach
+capabilities document, the thread list and each thread's detail, the thread watch (poll and stream), the run log a reattach
 replays and probes, a thread's rename, delete and read mark, and a `GET` or `HEAD` through
 `request()`. **Under this attribute the agent run `POST`, uploads, transcription, Stop's
 `cancel/`, a task's steer, answer and cancel, and any other write through `request()` are sent

@@ -9,7 +9,12 @@ of the required part is [`capabilities.schema.json`](capabilities.schema.json).
 
 `GET <capabilities_url>` answers `200` with a JSON object. It is sent through the chat's
 `request()`, so it carries the host's headers and credentials like every other surface request.
-Any other status, a body that is not JSON, or a JSON value that is not an object, reads as level 0.
+Any other status, a body that is not JSON, or a JSON value that is not an object, reads as level 0, and
+so does no answer within ten seconds.
+
+A server without a document answers `404`. Any other failure leaves the chat not knowing whether the
+server keeps `threads`, and a chat with `data-threads-url` then
+[sends nothing into a conversation that already exists](../agents.md#a-conversation-that-already-exists).
 
 ## Body
 

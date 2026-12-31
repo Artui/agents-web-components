@@ -1819,7 +1819,36 @@ function mount(pathname, restart) {
     serverAnswers(how);
     void chat.reload();
   }, { signal });
-  $("unl-recover").addEventListener("click", () => serverAnswers(""), { signal });
+  const documentAnswers = (how) => {
+    $("unl-document").value = how;
+    const { "x-demo-document": _, ...headers } = chat.headers;
+    chat.headers = how === "" ? headers : { ...headers, "x-demo-document": how };
+  };
+  $("unl-document").addEventListener("change", (event) => documentAnswers(event.target.value), { signal });
+  // The document is read once per URL, and its attribute while connecting: another URL and a remount.
+  $("unl-reload").addEventListener("click", async () => {
+    const how = $("unl-document").value;
+    serverAnswers("");
+    documentAnswers("");
+    chat.newChat();
+    const thread = encodeURIComponent(chat.threadId);
+    await chat.sendMessage("Plan the summer party");
+    await fetch(`/checkpoints/threads/${thread}/elsewhere/`, { method: "POST" });
+    documentAnswers(how);
+    const { parentNode, nextSibling } = chat;
+    chat.remove();
+    chat.setAttribute("data-capabilities-url", `/checkpoints/capabilities/?read=${Date.now()}`);
+    chat.toggleAttribute("data-threads-cache", false);
+    if ($("unl-bodies").checked) {
+      chat.setAttribute("data-threads-cache", "false");
+      chat.conversationStore.local?.saveMessages(chat.threadId, []);
+    }
+    parentNode.insertBefore(chat, nextSibling);
+  }, { signal });
+  $("unl-recover").addEventListener("click", () => {
+    serverAnswers("");
+    documentAnswers("");
+  }, { signal });
 
   // ── Runs that outlive their connection ───────────────────────────────────────
 

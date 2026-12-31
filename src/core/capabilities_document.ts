@@ -6,6 +6,9 @@ import type { AgentCapabilities } from "@ag-ui/core";
  */
 const CONTRACT_VERSION = 1;
 
+/** How long a read may take, its body included, before it counts as failed. */
+const ANSWER_WITHIN_MS = 10_000;
+
 /**
  * A capabilities document: the `AgentCapabilities` a directory entry carries,
  * plus the server contract's version and the names of the surfaces it serves.
@@ -40,8 +43,32 @@ export interface CapabilitiesRead {
  * chat's authenticated `fetch`). Never rejects: a failed request, a non-2xx
  * answer, a body that is not a JSON object or one without a `surfaces` list
  * reads as level 0, an empty set of surfaces, with the reason in `problem`.
+ * So does one still unanswered after ten seconds, which is let go of: what it
+ * answers later is not read.
  */
 export async function readCapabilitiesDocument(
+  url: string,
+  request: (url: string, init: RequestInit) => Promise<Response>,
+): Promise<CapabilitiesRead> {
+  const letGo = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<CapabilitiesRead>((resolve) => {
+    timer = setTimeout(() => {
+      resolve(levelZero(`did not answer within ${ANSWER_WITHIN_MS / 1000} seconds`, 0));
+      letGo.abort();
+    }, ANSWER_WITHIN_MS);
+  });
+  try {
+    return await Promise.race([
+      readDocument(url, (target) => request(target, { signal: letGo.signal })),
+      late,
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function readDocument(
   url: string,
   request: (url: string) => Promise<Response>,
 ): Promise<CapabilitiesRead> {

@@ -279,6 +279,8 @@ describe("the surfaces back after retryCapabilities()", () => {
     el.addEventListener(RUN_FINISHED_EVENT, (event) => {
       outcomes.push((event as CustomEvent<{ outcome: string }>).detail.outcome);
     });
+    // A new one, as a conversation that already exists sends nothing until the document is read.
+    el.newChat();
     void el.sendMessage("Go on");
     await vi.waitFor(() => expect(el.running).toBe(true));
     el.draft = "the next one";

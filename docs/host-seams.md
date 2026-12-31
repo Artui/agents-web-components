@@ -178,7 +178,9 @@ A failed run also carries `error: { message, code?, status? }` (typed `RunErrorD
 
 `runId` is the one `ag-ui-run-started` gave. It is absent when nothing started: the request was refused or
 stopped before the server answered it, or the chat only found the run over. Such a finish has no start. A
-send that waits on a conversation that could not be loaded posts nothing, and fires neither event.
+send that waits on a conversation that could not be loaded posts nothing, and fires neither event. Nor does
+one in a conversation that already exists while the
+[capabilities document](agents.md#a-conversation-that-already-exists) is unread.
 
 **This is the seam for a host that renders data the agent can change.** A server-side tool writes
 without your page's knowledge: nothing else the element dispatches implies "something may have moved

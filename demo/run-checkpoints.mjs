@@ -10,7 +10,8 @@
 //
 // The "conversation that would not load" scenario uses it too: a thread asked for with
 // X-Demo-Load fails as that says, and POST /checkpoints/threads/<id>/elsewhere/ adds the
-// turn another page would.
+// turn another page would. GET /checkpoints/capabilities/ names what is served here, and
+// fails or is late as X-Demo-Document says.
 //
 // A seeded run writes its thread as <run>'s turns and then its own, whatever the thread
 // held after them, and is refused with 409 for a thread that is another's. That is why a
@@ -24,6 +25,8 @@ const ELSEWHERE = /^\/checkpoints\/threads\/([^/]+)\/elsewhere\/$/;
 const CHUNK_MS = 110;
 /** How long a load that fails takes, so that the button is seen working. */
 const FAIL_MS = 700;
+/** How long a late capabilities document takes, which is time to send a message in. */
+const LATE_MS = 6000;
 
 /** Thread id to its title, messages and last update. */
 const threads = new Map();
@@ -118,6 +121,18 @@ function run(req, res, source) {
   });
 }
 
+/** `how` is the status to fail with, `late`, or `never` for no answer. */
+function capabilities(res, how) {
+  const served = () => json(res, 200, { contractVersion: 1, surfaces: ["threads", "runs"] });
+  if (how === undefined) {
+    served();
+  } else if (how === "late") {
+    setTimeout(served, LATE_MS);
+  } else if (how !== "never") {
+    failLoad(res, how);
+  }
+}
+
 /** Answer a request under /checkpoints/; false for any other path. */
 export function runCheckpointsRoute(req, res, path) {
   if (!path.startsWith(MOUNT)) {
@@ -135,6 +150,8 @@ export function runCheckpointsRoute(req, res, path) {
     } else {
       run(req, res, source);
     }
+  } else if (path === `${MOUNT}capabilities/`) {
+    capabilities(res, req.headers["x-demo-document"]);
   } else if (path === `${MOUNT}agent/runs/`) {
     json(res, 200, { runs: runs.map(({ messages: _, ...listed }) => listed) });
   } else if (path === `${MOUNT}threads/`) {

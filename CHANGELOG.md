@@ -37,8 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nothing: [When the document could not be read](https://artui.github.io/agents-web-components/agents/#when-the-document-could-not-be-read).
   New exports: `CAPABILITIES_ERROR_EVENT` and `CapabilitiesErrorDetail`.
 
-  Host opt-in: listen for the event and offer to try again. The chat itself still draws no error, and hides what it could
-  not learn of. A page that listens too late can await `getCapabilities()`, which answers `undefined` after a failed read.
+  Host opt-in: listen for the event and offer to try again. The chat itself draws no error for the surfaces it hides; it
+  says only that a conversation that already exists could not be loaded, as the entry under *Fixed* describes. A page
+  that listens too late can await `getCapabilities()`, which answers `undefined` after a failed read.
 - **The page hears when a run starts**, as `ag-ui-run-started` with `{ threadId, runId }`, the `runId` being the one the
   server gave in `RUN_STARTED`. It fires before anything of the answer is drawn, for a send, a Retry, a Continue and a
   run the chat joins, once for each interaction, and each start gets exactly one `ag-ui-run-finished` with the same ids.
@@ -151,6 +152,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none. **A translated host adds three strings**: `conversationUnavailable`, `conversationOutdated` and
   `conversationTryAgain`. The new parts are `load-failure`, `load-failure-text` and `load-failure-retry`. A server that
   answers another status than `404` for a thread it does not have now blocks sending there.
+- **A conversation cannot be continued from the tab's copy while the capabilities document is unread.** With
+  `data-capabilities-url` and `data-threads-url`, a message sent before the document answered, or after its read failed,
+  went out with the turns this tab held, and the server's conversation was overwritten with them. A conversation that
+  already exists now sends nothing until the document has been read. A message sent during the first read waits in the row
+  of waiting messages, and goes out by itself once the conversation has loaded. After a failed read the chat says that the
+  conversation could not be loaded, and *Try again* reads the document first, then the conversation, as
+  `retryCapabilities()` now does too. **A read that gives no answer within 10 seconds has failed**; nothing ended it
+  before. New conversations send at once, and so does every one when the document answers `404` or does not name
+  `threads`: [A conversation that already exists](https://artui.github.io/agents-web-components/agents/#a-conversation-that-already-exists).
+
+  Host opt-in: none, and it reaches every page that sets both attributes: while the document cannot be read, the people
+  using it cannot continue a conversation that already exists. It used to switch only the optional features off. **A
+  server without a document has to answer `404` for it**: another status, or a page in place of JSON, now holds those
+  conversations. A page that gets its token after the chat is on the page calls `retryCapabilities()` or `reload()` then.
+  A store of your own without `isUnsent` has every conversation it restores treated as existing. An
+  `<ag-ui-routines>`, `<ag-ui-skills>` or `<ag-ui-connectors>` bound to the chat says after those 10 seconds that it could
+  not be loaded, where it stayed blank.
 - **A save that is answered late no longer closes the form opened since.** Save a routine or a skill, or turn a skill on or
   off, go back and open another form: the answer replaced that form with the list, and what was typed in it was lost. The
   form now stays, and the list has the write on the way back. A late refusal of a save, which was shown nowhere, is now in
