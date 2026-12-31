@@ -204,6 +204,58 @@ describe("a press on a surface while the chat is busy", () => {
   });
 });
 
+describe("a press whose surface is gone before its run settles", () => {
+  /** A chat whose press led to a call of a page tool that is still working. */
+  async function pressedWithAToolAtWork() {
+    const { chat, endpoint } = await drawn();
+    let finish: (result: string) => void = () => {};
+    const handler = vi.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    chat.registerTool({
+      name: "slow",
+      description: "Take a while",
+      parameters: { type: "object" },
+      handler,
+    });
+    button(chat).click();
+    await vi.waitFor(() => expect(endpoint.bodies).toHaveLength(2));
+    endpoint.send(
+      { type: "TOOL_CALL_START", toolCallId: "tc", toolCallName: "slow" },
+      { type: "TOOL_CALL_ARGS", toolCallId: "tc", delta: "{}" },
+      { type: "TOOL_CALL_END", toolCallId: "tc" },
+    );
+    endpoint.end();
+    await vi.waitFor(() => expect(handler).toHaveBeenCalled());
+    return { chat, endpoint, finish: (): void => finish("done") };
+  }
+
+  it.each<[string, (chat: AgUiChat) => void]>([
+    ["a new chat", (chat) => chat.newChat()],
+    [
+      "moving the element",
+      (chat) => {
+        const box = document.createElement("div");
+        document.body.append(box);
+        box.append(chat);
+      },
+    ],
+  ])("leaves the button of a surface drawn after %s free", async (_, leave) => {
+    const { chat, endpoint, finish } = await pressedWithAToolAtWork();
+    leave(chat);
+    void chat.sendMessage("another form");
+    await vi.waitFor(() => expect(endpoint.bodies).toHaveLength(3));
+    endpoint.send(surface());
+    endpoint.end();
+    await vi.waitFor(() => expect(chat.running).toBe(false));
+    await vi.waitFor(() => expect(button(chat).disabled).toBe(false));
+    finish();
+  });
+});
+
 describe("the bubble of a press", () => {
   it.each<[string, Pressed, string]>([
     ["the action's message", { userMessage: "Submit release v9" }, "Submit release v9"],

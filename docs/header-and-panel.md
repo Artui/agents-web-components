@@ -153,8 +153,8 @@ one on screen with the drawer's own paths:
   as a send. Reflected on the element as the `data-running` attribute, written by the element
   rather than by you, as `data-empty` is, so the chrome around the chat can style on it.
 - `asking` *(read-only)* — whether the chat is waiting for the person: an approval, a question or
-  a confirmation is open, the built-in card or your own renderer's. `running` stays true
-  meanwhile. Reflected as the `data-asking` attribute, written by the element.
+  a confirmation is open, the built-in card or your own renderer's. A sub-agent's open question is
+  not counted. `running` stays true meanwhile. Reflected as the `data-asking` attribute, written by the element.
 - `stop()` — stop the run in flight, as the Stop button and Esc do: the run ends with outcome
   `stopped`. Returns a `Promise<void>` that resolves once the run has settled, after its
   `ag-ui-run-finished` event, so `await chat.stop()` leaves the composer idle. A send that has not started its run yet, or a
@@ -402,7 +402,8 @@ string), because a coloured dot says nothing to a screen reader.
 #### A collapsed chat that waits for you
 
 While an approval, a question or a confirmation is open ([`asking`](#driving-the-conversation-from-your-own-chrome)),
-the collapsed chat shows a still accent dot, and no running mark moves. The bottom bar and the sheet's
+the collapsed chat shows a still accent dot, and no running mark moves. A sub-agent's open question is
+not counted by `asking`, so it shows no dot. The bottom bar and the sheet's
 strip show the words beside it, "Waiting for you" (the `chatWaiting` string). The round launcher and
 the rail show the dot alone, with the words as its tooltip and as the button's accessible description. Style
 it through the parts `launcher-waiting`, which is the launcher's, the rail's and the bar's, and

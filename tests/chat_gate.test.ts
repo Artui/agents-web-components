@@ -83,6 +83,28 @@ describe("ChatGate", () => {
     expect(gate.held).toBe(false);
   });
 
+  it("lets go of a press when the last surface leaves, and its late end releases no newer one", async () => {
+    const { chat } = chatElement();
+    const gate = new ChatGate(chat);
+    const answers: ((sent: boolean) => void)[] = [];
+    const press = (): Promise<boolean> =>
+      gate.press(() => new Promise((resolve) => answers.push(resolve)));
+    const leave = gate.subscribe(() => {});
+    const old = press();
+
+    leave();
+    gate.subscribe(() => {});
+    expect(gate.held).toBe(false);
+
+    const newer = press();
+    answers[0]?.(true);
+    await old;
+    expect(gate.held).toBe(true);
+    answers[1]?.(true);
+    await newer;
+    expect(gate.held).toBe(false);
+  });
+
   it("leaves a chat that is no element to refuse a press itself", () => {
     const gate = new ChatGate({ running: true, asking: true } as unknown as A2uiHost);
     gate.subscribe(() => {});

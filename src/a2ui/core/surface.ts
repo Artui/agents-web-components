@@ -38,7 +38,7 @@ export interface SurfaceOptions {
    * Called when a component sent an event while {@link gate} held it back: one that
    * reads {@link SurfaceScope.gate} is drawn disabled and never does.
    */
-  readonly onHeld?: () => void;
+  readonly onHeld?: (surfaceId: string) => void;
   /** Words for what is not drawn; absent, the English ones. */
   readonly strings?: NoticeStrings;
   /** Called when what {@link Surface.offers} holds, or what it reads, may have changed. */
@@ -440,7 +440,7 @@ export class Surface {
         return;
       }
       if (!this.#allows(action)) {
-        this.#options.onHeld?.();
+        this.#options.onHeld?.(this.surfaceId);
         return;
       }
       const userMessage =

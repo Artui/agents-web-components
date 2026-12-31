@@ -6,7 +6,7 @@ const BUSY_ATTRIBUTES = ["data-running", "data-asking"];
 
 /**
  * The gate of a chat's surfaces: closed while the chat runs, while it waits for
- * the person, and from a press until its run settles.
+ * the person, and from a press until its run settles or its last surface leaves.
  *
  * It watches the chat only while a surface follows it. A chat that is no
  * element cannot be watched, so there only a press closes it.
@@ -16,7 +16,8 @@ export class ChatGate extends ActionGate {
   readonly #element: Element | null;
   readonly #observer = new MutationObserver(() => this.#read());
   #followers = 0;
-  #sending = false;
+  /** The press whose send holds the gate. */
+  #sending: object | null = null;
   /** The control that had the focus when the gate closed, which disabled it. */
   #left: HTMLElement | null = null;
 
@@ -38,25 +39,31 @@ export class ChatGate extends ActionGate {
       this.#followers -= 1;
       if (this.#followers === 0) {
         this.#observer.disconnect();
+        // What was pressed is gone, and its send may never settle.
+        this.#sending = null;
       }
     };
   }
 
   /** Send what a press asks for, closed until `send` settles, and return its answer. */
   async press(send: () => Promise<boolean>): Promise<boolean> {
-    this.#sending = true;
+    const press = {};
+    this.#sending = press;
     this.#read();
     try {
       return await send();
     } finally {
-      this.#sending = false;
-      this.#read();
+      // An old press that settles late must not release a newer one.
+      if (this.#sending === press) {
+        this.#sending = null;
+        this.#read();
+      }
     }
   }
 
   #read(): void {
     const busy = this.#element !== null && Boolean(this.#chat.running || this.#chat.asking);
-    const closed = this.#sending || busy;
+    const closed = this.#sending !== null || busy;
     if (closed === this.held) {
       return;
     }

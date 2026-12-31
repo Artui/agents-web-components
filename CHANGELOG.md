@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **The chat says when it is waiting for the person.** `asking` is true, and `data-asking` is on the element, while an
-  approval, a question or a confirmation is open. `running` and `data-running` stay on meanwhile, as before.
+  approval, a question or a confirmation is open. A sub-agent's open question is not counted. `running` and
+  `data-running` stay on meanwhile, as before.
 
   Host opt-in: none. To mark the wait in your own page, style on `ag-ui-chat[data-asking]`.
 - **The notices of an A2UI surface can be translated.** `registerA2ui`'s `strings` takes `noticeCatalog`,
@@ -42,7 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the parts `tool-card-held` and `tool-card-status-held`, where it had `tool-card-pending` and
   `tool-card-status-pending`; its `data-status` is `pending` as before.
 - **A card with an open question or confirmation reads *waiting for you*, in every tool display mode.** It read
-  *running...* beside a turning spinner. It is now drawn as a card with an open approval is.
+  *running...* beside a turning spinner. Its mark, its words and its parts are now those of a card with an open
+  approval.
 
   Host opt-in: none, but **a `::part()` rule may move**: while the prompt is open the card has the parts
   `tool-card-deferred` and `tool-card-status-deferred` in place of `tool-card-pending` and `tool-card-status-pending`.
@@ -68,8 +70,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that does not sends nothing while the chat is busy, and the surface says so.
 - **The bubble of a press on an A2UI surface no longer shows the action's JSON.** It says the action's `userMessage`, else
   the button's label, else the action's name in words, live and after a reload, and so do the conversation's title and
-  preview and the prompt of *Make this a routine*. What is posted, what is stored and the text in `ag-ui-submit` are
-  unchanged.
+  preview and the prompt of *Make this a routine*. The title and preview here are the ones the element derives: with
+  `data-threads-url`, the list shows the title and preview your server sends. What is posted, what is stored and the
+  text in `ag-ui-submit` are unchanged.
 
   Host opt-in: none. For the label of a component of your own to be read, mark its control `data-a2ui-control`.
 - **A question you stopped is not answered with an empty text.** Stop while an `ask_user` question was open settled its

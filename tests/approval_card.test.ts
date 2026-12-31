@@ -466,6 +466,20 @@ describe("editing through the argument projection", () => {
     button(node, ".approval-btn--approve").click();
   }
 
+  it.each<[string]>([[".approval-btn--approve"], [".approval-btn--deny"]])(
+    "leaves no field of the form editable once %s answered the call",
+    async (answer) => {
+      const { node, decision } = open();
+      button(node, ".approval-mode--fields").click();
+      const fields = [...node.querySelectorAll<HTMLInputElement>(".approval-field-input")];
+      expect(fields.map((each) => each.disabled)).toEqual([false, false, false, false, false]);
+
+      button(node, answer).click();
+      await decision;
+      expect(fields.map((each) => each.disabled)).toEqual([true, true, true, true, true]);
+    },
+  );
+
   function settled(decision: Promise<boolean>): () => boolean {
     let done = false;
     void decision.then(() => {

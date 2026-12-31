@@ -77,7 +77,10 @@ export function a2uiRenderer({
     }
     const unsent = notice(strings.noticeUnsent);
     unsent.setAttribute("role", "alert");
-    const sayUnsent = (): void => (parts.at(-1) as HTMLElement).after(unsent);
+    const sayUnsent = (surfaceId: string): void =>
+      (parts.find((part) => part.dataset["a2uiSurface"] === surfaceId) as HTMLElement).after(
+        unsent,
+      );
     const set = applyOperations(structuredClone(operations), {
       catalogs,
       gate,
@@ -92,7 +95,7 @@ export function a2uiRenderer({
           .press(() => onAction(action))
           .then((sent) => {
             if (!sent) {
-              sayUnsent();
+              sayUnsent(action.surfaceId);
             }
           });
       },
