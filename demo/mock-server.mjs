@@ -2853,6 +2853,8 @@ const GRANTABLE = [
   { name: "look", destructive: false },
   { name: "drop_table", destructive: true },
 ];
+// An agent with none, and a list in a shape the view cannot read. A page asks by header.
+const OTHER_GRANTABLE = { none: [], unread: "look, drop_table" };
 const ROUTINE_RUN_MS = 4000;
 const routineRows = [];
 const routineThreads = new Map();
@@ -3175,7 +3177,8 @@ function routinesRoute(req, res, path) {
   const [, routineId, action] = match;
   if (routineId === undefined) {
     if (req.method === "GET") {
-      json(200, { routines: routineRows.map(routineBody), grantable: GRANTABLE, canDelete: true });
+      const grantable = OTHER_GRANTABLE[req.headers["x-demo-tools"]] ?? GRANTABLE;
+      json(200, { routines: routineRows.map(routineBody), grantable, canDelete: true });
     } else {
       routineWrite(req, res, json, undefined);
     }

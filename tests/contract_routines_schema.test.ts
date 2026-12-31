@@ -109,7 +109,7 @@ describe("the component's parser accepts the recorded bodies", () => {
       expect(result.ok && result.value.routines.map((one) => one.id)).toEqual(
         sent.routines.map((one) => one.id),
       );
-      expect(result.ok && result.value.grantable.map((one) => one.name)).toEqual(
+      expect(result.ok && result.value.grantable?.map((one) => one.name)).toEqual(
         sent.grantable.map((one) => one.name),
       );
     },

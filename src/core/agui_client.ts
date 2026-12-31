@@ -146,6 +146,12 @@ export interface AgUiClientHandlers {
   /** A request is about to go out. `joined` when it is for a run that had started before it. */
   onRunStart(joined: boolean): void;
   /**
+   * The server said the round's run started, and under which id. `goesOn` when it takes up a
+   * run that had started before: one joined, or one parked on an approval. Optional, as
+   * {@link onStreamEvent} is.
+   */
+  onRunStarted?(runId: string, goesOn: boolean): void;
+  /**
    * Fired for every event of the run's stream, before the callback for that
    * event, with its `type`. Some have no callback of their own, a tool call's
    * streaming arguments among them, so this is what says the stream is alive.
@@ -1235,7 +1241,7 @@ export class AgUiClient {
       const turn: Message | undefined =
         kept === undefined ? undefined : { id: kept.id, role: "user", content: kept.content };
       const onStarted = round === 0 ? action?.onStarted : undefined;
-      const started = (): void => {
+      const started = (runId: string): void => {
         this.#started = true;
         if (!replay) {
           this.#untaken = null;
@@ -1243,6 +1249,7 @@ export class AgUiClient {
           this.#unsent.clear();
         }
         onStarted?.();
+        this.#handlers.onRunStarted?.(runId, replay || parked !== undefined);
       };
       this.#asked = true;
       const ask = (): Promise<unknown> => {
@@ -1388,7 +1395,7 @@ export class AgUiClient {
     pending: AgUiToolCall[],
     runState: RunState,
     turn: Message | undefined,
-    started: () => void,
+    started: (runId: string) => void,
     replay: boolean,
     refused: Turn | null,
   ): AgentSubscriber {
@@ -1431,7 +1438,7 @@ export class AgUiClient {
         runId = event.runId;
         // A replay may hold several runs: the one before this one ending says nothing of it.
         runState.ended = false;
-        started();
+        started(runId);
         // The action's turn, kept where the server stored it: after the history
         // this request posted, before the reply that follows.
         return turn === undefined ? undefined : { messages: [...messages, turn] };

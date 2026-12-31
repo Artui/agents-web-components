@@ -282,7 +282,7 @@ creates it. The snippets below were run against React 17.0.2 and 18.3.1 with MUI
 
 **A hook that owns the element.** It creates, configures and appends in an effect, listens with
 `addEventListener`, and removes both listeners and the element on unmount. Event names are the
-constants in the [API reference](api.md#constants): `ag-ui-run-finished`, `ag-ui-thread`,
+constants in the [API reference](api.md#constants): `ag-ui-run-started`, `ag-ui-run-finished`, `ag-ui-thread`,
 `ag-ui-custom`, `ag-ui-feedback` and the rest. They bubble and are composed, so a listener on the
 element is enough.
 

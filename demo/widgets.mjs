@@ -5,13 +5,13 @@
 // - GET    /widgets/               every widget, or with ?pinned=1 the pinned ones, and the modes
 //                                  the save form offers
 // - POST   /widgets/               a save, 400 for a live one of a surface with nothing to
-//                                  refresh; it is kept, pinned, until the server stops. A
+//                                  refresh; it is kept until the server stops, not pinned. A
 //                                  title with "lost" in it loses the answer: a 504 at once,
 //                                  and the save ends 8 seconds later
 // - GET    /widgets/<id>/          the widget; "gone" and any other id is a 404
 // - POST   /widgets/<id>/refresh/  two legs, a floor (429 with Retry-After), 409 for the snapshot
 // - POST   /widgets/<id>/actions/  ok, consent, failed or unavailable; 409 for the snapshot
-// - PUT    /widgets/<id>/pin/      and DELETE, each a 204
+// - PUT    /widgets/<id>/pin/      and DELETE, each a 204; a 404 under an x-demo-no-pin header
 // - DELETE /widgets/<id>/          a 204, and it is gone; a 403 for "november", which this
 //                                  server lets only Ana Sousa delete, as its row says with
 //                                  "deletable", and for "reminders", whose row still says it
@@ -605,7 +605,6 @@ function keep(surface, { title, scope, mode }) {
   const id = `saved-${savedCount}`;
   const createdAt = new Date().toISOString();
   saves.set(id, { ...surface, title, scope, mode, createdAt, reads: 0 });
-  pinned.add(id);
   if (saves.size > MAX_SAVED) {
     const [oldest] = saves.keys();
     saves.delete(oldest);
@@ -714,6 +713,9 @@ function answerRoute(req, res, path) {
     remove(res, id);
   } else if (req.method === "PATCH" && route === undefined) {
     readBody(req, ({ scope }) => move(res, id, scope));
+  } else if (route === "pin" && req.headers["x-demo-no-pin"] !== undefined) {
+    res.writeHead(404);
+    res.end();
   } else if (route === "pin" && (req.method === "PUT" || req.method === "DELETE")) {
     pinned[req.method === "PUT" ? "add" : "delete"](id);
     res.writeHead(204);

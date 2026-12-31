@@ -133,6 +133,17 @@ describe("buildRoutineForm's refusals", () => {
   });
 
   it.each(["preapprovedTools", "confirmDestructive"])(
+    "shows a refusal of %s above the fields of a form with no box for tools",
+    async (key) => {
+      const { form: built, host } = await form(weekly, []);
+      expect(built.form.querySelector("[part~='routine-tools']")).toBeNull();
+      built.showError("Not that one.", key);
+      expect(shown(built)).toEqual([[undefined, "Not that one."]]);
+      expect(focused(host)).toBeNull();
+    },
+  );
+
+  it.each(["preapprovedTools", "confirmDestructive"])(
     "shows a refusal of %s with the tools",
     async (key) => {
       const { form: built, host } = await form(weekly);
@@ -141,13 +152,6 @@ describe("buildRoutineForm's refusals", () => {
       expect((focused(host) as HTMLInputElement).name).toBe("look");
     },
   );
-
-  it("shows a refusal of the tools with none listed, focusing nothing", async () => {
-    const { form: built, host } = await form(weekly, []);
-    built.showError("Not that one.", "preapprovedTools");
-    expect(shown(built)).toEqual([["skill-field routine-tools", "Not that one."]]);
-    expect(focused(host)).toBeNull();
-  });
 
   it.each([null, "agentId", "enabled"])(
     "shows a refusal of %s above the fields, moving no focus",

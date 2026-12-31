@@ -3145,6 +3145,7 @@ export class AgUiChat extends HTMLElement {
       this.#missedCalls.tell(threadId, restored, new Set(added));
       this.#emit<RunFinishedDetail>(RUN_FINISHED_EVENT, {
         threadId,
+        ...this.#runHandlers.takeOwed(),
         tools: called.map((name) => this.#toolRun(name)),
         invalidated: [],
         outcome: status === "failed" ? "failed" : "completed",
@@ -3254,6 +3255,7 @@ export class AgUiChat extends HTMLElement {
         }
         const putBack = holdPlace(this.#messages);
         if (this.#offer !== null) {
+          this.#runHandlers.goesOnElsewhere(this.#history.threadId);
           this.#offer.leave();
           this.#showRunning(false);
         }
@@ -5022,6 +5024,7 @@ export class AgUiChat extends HTMLElement {
    */
   #dropConversation(): void {
     this.#detachConversation();
+    this.#runHandlers.settleOwed();
     this.#missedCalls = new MissedCalls(this.#toldCalls);
     // Every change of thread comes through here, and the rows offered were for the one left.
     this.#mentionsMenu.close();

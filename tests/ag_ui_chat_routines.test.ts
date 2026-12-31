@@ -651,17 +651,60 @@ describe("the routines view in <ag-ui-chat>", () => {
     });
   });
 
-  it("says when the agent has no tool to pre-approve", async () => {
-    server.grantable = [];
+  it.each<[string, unknown]>([
+    ["has none", []],
+    ["has none that asks, so granting it would change nothing", [{ name: "look" }]],
+    ["is not said to have any", undefined],
+  ])("leaves the tools box out of the form when the agent %s", async (_, grantable) => {
+    server.grantable = grantable as FakeServer["grantable"];
+    server.routines = [{ ...STANDUP, preapprovedTools: [] }];
+    const el = mount();
+    await flush();
+    el.openRoutines();
+    await flush();
+    q<HTMLButtonElement>(el, ".routine-row .skill-row-open").click();
+    expect(shadow(el).querySelector("[part~='routine-tools']")).toBeNull();
+    expect(all(el, ".skill-field-label")).not.toContain("Pre-approved tools");
+    button(el, "Save").click();
+    await flush();
+    expect(writes()[0]?.body).toMatchObject({ preapprovedTools: [], confirmDestructive: [] });
+  });
+
+  it.each<[string, unknown]>([
+    ["null", null],
+    ["not a list", { look: true }],
+    ["a list that names nothing", [{ title: "Look" }, "look"]],
+  ])("says that the tools could not be read when the server sends %s", async (_, grantable) => {
+    server.grantable = grantable as FakeServer["grantable"];
     const el = mount();
     await flush();
     el.openRoutines();
     await flush();
     q<HTMLButtonElement>(el, ".header-btn--new-routine").click();
     expect(q(el, ".routine-tools .skill-field-hint").textContent).toBe(
-      "This agent has no tools to pre-approve.",
+      "This agent's tools could not be read, so none can be added here.",
     );
     expect(shadow(el).querySelector(".routine-tool")).toBeNull();
+  });
+
+  it("keeps the tools a routine holds in the form when the agent's could not be read", async () => {
+    server.grantable = null as unknown as FakeServer["grantable"];
+    server.routines = [
+      { ...STANDUP, preapprovedTools: [{ name: "drop_table", destructive: true }] },
+    ];
+    const el = mount();
+    await flush();
+    el.openRoutines();
+    await flush();
+    q<HTMLButtonElement>(el, ".routine-row .skill-row-open").click();
+    expect(q(el, ".routine-tools .skill-field-hint").textContent).toContain("could not be read");
+    expect(tool(el, "drop_table").checked).toBe(true);
+    button(el, "Save").click();
+    await flush();
+    expect(writes()[0]?.body).toMatchObject({
+      preapprovedTools: ["drop_table"],
+      confirmDestructive: ["drop_table"],
+    });
   });
 
   it("says the list could not be loaded", async () => {
@@ -1247,22 +1290,6 @@ describe("the routines view in <ag-ui-chat>", () => {
   });
 
   describe("the tools a grant offers", () => {
-    it("shows the no-tools text when every tool of the mount asks no one", async () => {
-      server.grantable = [
-        { name: "look", destructive: false },
-        { name: "list_projects", destructive: false },
-      ];
-      const el = mount();
-      await flush();
-      el.openRoutines();
-      await flush();
-      q<HTMLButtonElement>(el, ".header-btn--new-routine").click();
-      expect(shadow(el).querySelectorAll(".routine-tool")).toHaveLength(0);
-      expect(q(el, ".routine-tools .skill-field-hint").textContent).toBe(
-        "This agent has no tools to pre-approve.",
-      );
-    });
-
     it("keeps a tool the routine already holds listed, so it can be taken away", async () => {
       server.grantable = [{ name: "look", destructive: false }];
       server.routines = [

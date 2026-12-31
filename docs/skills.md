@@ -240,8 +240,9 @@ refuses. The view's bar adds a routine, and a row opens its
 form: name, prompt, a weekly or every-few-hours schedule, the timezone, and the tools each run
 may use without asking. Those are the tools of the server's `grantable` list that are gated
 (`destructive`), since granting one that asks no one changes nothing, plus any the routine
-already holds, so it can be taken away; each is named in words (`list_projects` reads "List
-projects"). A destructive tool is marked, and granting it asks first, naming it destructive; the grant is then sent in `confirmDestructive`
+already holds, so it can be taken away. With none to offer, the form has no box for tools; when the
+list's `grantable` cannot be read, the box stays and says so (`routineToolsUnread`). Each tool is named in
+words (`list_projects` reads "List projects"). A destructive tool is marked, and granting it asks first, naming it destructive; the grant is then sent in `confirmDestructive`
 on every save, as the server requires. Make this a routine, at the foot of the list, in the
 header's More menu once a prompt is on screen, and as `makeRoutine()`, opens the form with the conversation's own prompts as the routine's, named as the header names the conversation: a
 conversation opened with a bare `/name` is named by that skill's title, or the command in words

@@ -83,6 +83,7 @@ describe("the package entries", () => {
   it("hands the widget-saved event name to the entry that fires it, and the widget entry", () => {
     expect(a2ui.WIDGET_SAVED_EVENT).toBe(WIDGET_SAVED_EVENT);
     expect(widget.WIDGET_SAVED_EVENT).toBe(a2ui.WIDGET_SAVED_EVENT);
+    expect(widget.WIDGET_PINNED_EVENT).toBe(a2ui.WIDGET_PINNED_EVENT);
   });
 
   it("vendors the chat alone in the main file, and the package root in the root file", () => {
@@ -401,6 +402,7 @@ describe("the package entries", () => {
 
   it("publishes the A2UI renderer as its own entry and its own vendored file", () => {
     expect(Object.keys(a2ui).sort()).toEqual([
+      "WIDGET_PINNED_EVENT",
       "WIDGET_SAVED_EVENT",
       "chartComponent",
       "registerA2ui",

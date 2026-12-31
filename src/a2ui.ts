@@ -1,6 +1,6 @@
 import { A2UI_CONTEXT_DESCRIPTION } from "./a2ui/a2ui_context_description.js";
 import type { A2uiHost } from "./a2ui/a2ui_host.js";
-import type { A2uiOptions, A2uiStrings } from "./a2ui/a2ui_options.js";
+import type { A2uiOptions } from "./a2ui/a2ui_options.js";
 import { a2uiRenderer } from "./a2ui/a2ui_renderer.js";
 import { actionRequest } from "./a2ui/action_request.js";
 import { ChatGate } from "./a2ui/chat_gate.js";
@@ -8,9 +8,10 @@ import { idCounter } from "./a2ui/core/id_counter.js";
 import { DEFAULT_NOTICES } from "./a2ui/core/notice_strings.js";
 import { hostCatalog } from "./a2ui/host_catalog.js";
 import { overContextCap } from "./a2ui/over_context_cap.js";
-import { SaveControl } from "./a2ui/save_control.js";
-import { RUN_FINISHED_EVENT, WIDGET_SAVED_EVENT } from "./constants.js";
+import { SaveControl, type WidgetSavedDetail } from "./a2ui/save_control.js";
+import { RUN_FINISHED_EVENT, WIDGET_PINNED_EVENT, WIDGET_SAVED_EVENT } from "./constants.js";
 import { randomRunId } from "./core/random_run_id.js";
+import type { WidgetPinnedDetail } from "./widget/types.js";
 
 export type { A2uiComponentSchema } from "./a2ui/a2ui_component_schema.js";
 export type { A2uiHost } from "./a2ui/a2ui_host.js";
@@ -25,7 +26,8 @@ export type { SurfaceScope } from "./a2ui/core/surface_scope.js";
 export type { ChartComponentStrings } from "./a2ui/display/chart_component.js";
 export { chartComponent } from "./a2ui/display/chart_component.js";
 export type { WidgetSavedDetail } from "./a2ui/save_control.js";
-export { WIDGET_SAVED_EVENT } from "./constants.js";
+export { WIDGET_PINNED_EVENT, WIDGET_SAVED_EVENT } from "./constants.js";
+export type { WidgetPinnedDetail } from "./widget/types.js";
 
 /** The optional members of {@link A2uiHost} that saving a surface takes, all of them. */
 const SAVING_MEMBERS = [
@@ -52,7 +54,8 @@ type SavingHost = A2uiHost & Required<Pick<A2uiHost, (typeof SAVING_MEMBERS)[num
  *
  * Under a surface of a chat with `data-widgets-url` it offers to save the
  * surface as a widget, when the chat's capabilities document, if it names one,
- * lists `widgets`. A save fires `ag-ui-widget-saved` on the chat.
+ * lists `widgets`. A save fires `ag-ui-widget-saved` on the chat, and with
+ * `options.pinOnSave` pins the widget too, which fires `ag-ui-widget-pinned` there.
  *
  * When the server's capabilities document states `maxContextChars` and the
  * catalog is longer, the console is warned once, at the first run; the catalog
@@ -72,7 +75,7 @@ export function registerA2ui(chat: A2uiHost, options: A2uiOptions = {}): () => v
       console.warn(problem);
     }
   };
-  const saves = canSave(chat) ? surfaceSaves(chat, options.strings) : undefined;
+  const saves = canSave(chat) ? surfaceSaves(chat, options) : undefined;
   const surfaces = a2uiRenderer({
     catalogs: renderers,
     onAction: (action) => chat.run(actionRequest(action, randomRunId())),
@@ -107,7 +110,10 @@ function canSave(chat: A2uiHost): chat is SavingHost {
 }
 
 /** The save controls of one chat, each kept while its message is drawn or its form is in use. */
-function surfaceSaves(chat: SavingHost, strings: Partial<A2uiStrings> = {}) {
+function surfaceSaves(chat: SavingHost, { strings = {}, pinOnSave }: A2uiOptions) {
+  const tell = <T>(type: string, detail: T): void => {
+    chat.dispatchEvent(new CustomEvent<T>(type, { detail, bubbles: true, composed: true }));
+  };
   const controls = new Map<string, SaveControl>();
   const nextId = idCounter();
   const declared = async (): Promise<boolean> => {
@@ -145,11 +151,10 @@ function surfaceSaves(chat: SavingHost, strings: Partial<A2uiStrings> = {}) {
           request: (to, init) => chat.request(to, init),
           strings,
           nextId,
-          onSaved: (detail) => {
-            chat.dispatchEvent(
-              new CustomEvent(WIDGET_SAVED_EVENT, { detail, bubbles: true, composed: true }),
-            );
-          },
+          onSaved: (detail) => tell<WidgetSavedDetail>(WIDGET_SAVED_EVENT, detail),
+          onPinned: pinOnSave
+            ? (id) => tell<WidgetPinnedDetail>(WIDGET_PINNED_EVENT, { id, pinned: true })
+            : undefined,
         });
         controls.set(key, made);
         declared().then(

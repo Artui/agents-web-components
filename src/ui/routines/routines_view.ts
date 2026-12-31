@@ -63,7 +63,7 @@ export interface RoutinesViewHost {
 export class RoutinesView {
   readonly #host: RoutinesViewHost;
   #routines: readonly Routine[] = [];
-  #grantable: readonly GrantableTool[] = [];
+  #grantable: readonly GrantableTool[] | null = [];
   #canDelete = false;
   #last = new Map<string, RoutineRun | null>();
   /** The row whose Delete question is open, at most one. */
@@ -564,7 +564,14 @@ export class RoutinesView {
       routine === null ? strings.create : strings.save,
       "primary",
     );
-    const form = buildRoutineForm(draft, tools, strings, () => save.click(), this.#host.element);
+    const form = buildRoutineForm(
+      draft,
+      tools,
+      strings,
+      () => save.click(),
+      this.#host.element,
+      this.#grantable === null,
+    );
     const cancel = editorButton("routine-cancel", strings.cancel, "ghost");
     cancel.addEventListener("click", () => this.back());
     save.addEventListener("click", () => {
@@ -584,7 +591,7 @@ export class RoutinesView {
    */
   #tools(routine: Routine | null): GrantableTool[] {
     const flags = new Map<string, boolean>();
-    const gated = this.#grantable.filter((tool) => tool.destructive);
+    const gated = (this.#grantable ?? []).filter((tool) => tool.destructive);
     for (const tool of [...gated, ...(routine?.preapprovedTools ?? [])]) {
       flags.set(tool.name, (flags.get(tool.name) ?? false) || tool.destructive);
     }

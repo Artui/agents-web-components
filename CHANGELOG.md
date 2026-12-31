@@ -39,6 +39,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Host opt-in: listen for the event and offer to try again. The chat itself still draws no error, and hides what it could
   not learn of. A page that listens too late can await `getCapabilities()`, which answers `undefined` after a failed read.
+- **The page hears when a run starts**, as `ag-ui-run-started` with `{ threadId, runId }`, the `runId` being the one the
+  server gave in `RUN_STARTED`. It fires before anything of the answer is drawn, for a send, a Retry, a Continue and a
+  run the chat joins, once for each interaction, and each start gets exactly one `ag-ui-run-finished` with the same ids.
+  That event now carries an optional `runId`, absent when nothing started: a request refused or stopped before the server
+  answered, or a run the chat only found over. New exports: `RUN_STARTED_EVENT` and `RunStartedDetail`. A client of your
+  own hears each round through the optional `onRunStarted(runId, goesOn)` of `AgUiClientHandlers`:
+  [Host seams](https://artui.github.io/agents-web-components/host-seams/#host-seams-the-spa-story).
+
+  Host opt-in: listen for the event. A page that reads the run id some other way, or watches `data-running` to learn that
+  a run began, can use it in their place.
+- **A saved widget can be pinned as it is saved**: `registerA2ui(chat, { pinOnSave: true })`. It sends the request a
+  widget's own Pin button makes, then fires `ag-ui-widget-pinned` on the chat, which a pinned `<ag-ui-widgets>` list
+  follows. A pin that fails leaves the widget saved and says so under the surface. A translated host adds `savePinFailed`
+  to the `strings` it gives `registerA2ui`; the line is the part `a2ui-save-pin-failed`. `./a2ui` now also exports
+  `WIDGET_PINNED_EVENT` and `WidgetPinnedDetail`.
+
+  Host opt-in: set `pinOnSave`. Without it a save does what it did.
 
 ### Changed
 
@@ -75,6 +92,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none. Translate the three strings if you translate the others. A `formatRunError` or
   an `ag-ui-run-finished` listener that took a missing `code` for a lost connection reads
   `unreachable` and `disconnected`.
+- **The routine form has no box for tools when the agent has none to pre-approve.** It showed the box with a line saying
+  so. When the list's `grantable` cannot be read, the box stays and says that, in the new string `routineToolsUnread`,
+  where it used to say there were no tools. A translated host adds `routineToolsUnread` to its `strings`.
+
+  Host opt-in: none. A test that looks for `routine-tools` in the form of an agent with no tools finds nothing now.
+
+### Removed
+
+- **The string `routineNoTools`** is gone from `UiStrings`, since the form no longer says it.
+
+  Host opt-in: a table of strings typed as `UiStrings`, or a part of it, must delete the entry or it no longer compiles.
+  An untyped table that still has it does no harm.
 
 ### Fixed
 

@@ -411,6 +411,45 @@ ol.log {
   color: #374151;
 }
 
+.panel ol.log:not(:empty) {
+  margin-top: 12px;
+}
+
+#a2ui-pinned:not(:empty) {
+  margin-bottom: 18px;
+}
+
+.routine-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.routine-pair > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.routine-pair h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.routine-pair label {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.routine-pair ag-ui-routines {
+  display: block;
+  height: 720px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;
