@@ -86,6 +86,12 @@ export class EditorsServer {
       const key = base === "/r/" ? "routines" : base === "/s/" ? "skills" : "connectors";
       return json(200, { [key]: rows, grantable: [], canDelete: true });
     }
+    if (method === "DELETE" && url.endsWith("/authorize/")) {
+      this.lists[base] = rows.map((row) =>
+        row["id"] === id ? { ...row, authorized: false } : row,
+      );
+      return new Response(null, { status: 204 });
+    }
     if (method === "DELETE") {
       this.lists[base] = rows.filter((row) => row["id"] !== id);
       return new Response(null, { status: 204 });

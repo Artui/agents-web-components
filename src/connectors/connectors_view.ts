@@ -579,6 +579,19 @@ export class ConnectorsView {
         ];
   }
 
+  /**
+   * Come to the list and say `said` of an accepted or unusable write. Sent from one of its rows,
+   * the list on screen is read again and drawn in place, so that scroll and focus stay.
+   */
+  #toList(said: string): void {
+    if (this.#screen !== "list") {
+      this.#showList(said);
+      return;
+    }
+    void this.refresh();
+    this.#host.view.announce(said);
+  }
+
   /** `DELETE authorize/`: the caller's own credential goes, and nothing else. */
   #signOut(entry: ReadOnlyConnector): void {
     const done = fill(this.#strings.connectorSignedOut, entry);
@@ -587,7 +600,7 @@ export class ConnectorsView {
       this.#api.signOut(entry.id),
       (answer) => {
         if (answer.ok) {
-          this.#showList(done);
+          this.#toList(done);
         } else {
           this.#host.view.announce(this.#refused(answer));
         }
@@ -652,7 +665,7 @@ export class ConnectorsView {
       () => this.#api.setEnabled(entry.id, enabled),
       (answer) => {
         if (answer.ok) {
-          this.#showList(done);
+          this.#toList(done);
         } else if (notUsable(answer)) {
           this.#sayNotUsable(entry, this.#refused(answer));
         } else {
@@ -666,7 +679,7 @@ export class ConnectorsView {
   /** A write refused with the host's reason, which the list did not carry yet: show it where the person is. */
   #sayNotUsable(entry: ConnectorEntry, reason: string): void {
     if (this.#screen === "list") {
-      this.#showList(reason);
+      this.#toList(reason);
     } else {
       this.#showDetail(
         { ...entry, unavailableReason: reason },

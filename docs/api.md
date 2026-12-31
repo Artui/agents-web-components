@@ -59,7 +59,7 @@ paths.
 | `ToolOutcome` | type | The `TOOL_OUTCOME` values as a union. |
 | `toolStatusFromOutcome` | function | Map a wire outcome to the card status it settles into; anything absent or unrecognised is a success. |
 | `ConnectionLostError` | class | Raised (→ `onError`) when a run's stream closes with no terminal AG-UI event. |
-| `RunErrorInfo` | type | The second argument `AgUiClientHandlers.onError` gets for a `RUN_ERROR`, or for a non-2xx run POST whose JSON body carries a string `code`: that `code`. For such a body, the message is the body's `error` when it is a string. |
+| `RunErrorInfo` | type | The second argument `AgUiClientHandlers.onError` gets for a `RUN_ERROR`, or for a non-2xx run POST whose JSON body carries a string `code`: that `code`. For such a body, the message is the body's `error` when it is a string. A stream closed without ending the run gives `code: "disconnected"` with `worded: true`: the message is already the chat's own words. |
 | `createHttpAgent(options)` | function | Default agent factory (wraps `HttpAgent`). |
 | `AgentFactory` / `HttpAgentOptions` | type | Factory signature and its options. |
 | `ResolveInterrupts` | type | Resolver for server-side-tool approval interrupts (one decision per interrupt). |

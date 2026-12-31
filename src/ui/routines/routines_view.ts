@@ -488,16 +488,32 @@ export class RoutinesView {
     }
   }
 
-  /** What became of a delete, on the list if it shows. */
+  /** Whether an answer about the row of `id` may move focus: it is on that row, or on nothing. */
+  #mayFocus(id: string): boolean {
+    const { element } = this.#host.view;
+    const { activeElement, body } = element.ownerDocument;
+    const within = (element.getRootNode() as Document | ShadowRoot).activeElement;
+    return activeElement === body || this.#rows.get(id)?.contains(within) === true;
+  }
+
+  /** What became of a delete, on the list if it shows, and else in the status line if refused. */
   #deleted(routine: Routine, result: RoutinesResult<true>): void {
     this.#sending.delete(routine.id);
     this.#asking = null;
     const strings = this.#host.strings();
+    // Asked before the row is drawn again, which may move focus itself.
+    const mayFocus = this.#mayFocus(routine.id);
     if (!result.ok) {
       const said = refusalInWords(result, strings, strings.routineDeleteFailed);
       this.#refused.set(routine.id, said);
+      if (!this.#rows.get(routine.id)?.isConnected) {
+        this.#refusedElsewhere(routine.name, said);
+        return;
+      }
       this.#redrawRow(routine.id);
-      this.#focusDelete(routine.id);
+      if (mayFocus) {
+        this.#focusDelete(routine.id);
+      }
       return;
     }
     const at = this.#routines.findIndex((each) => each.id === routine.id);
@@ -509,9 +525,11 @@ export class RoutinesView {
       return;
     }
     this.#drawList(true);
-    const next = this.#routines[Math.min(at, this.#routines.length - 1)];
-    const landing = next === undefined ? null : this.#rows.get(next.id);
-    (landing?.querySelector<HTMLElement>(".skill-row-open") ?? this.#add)?.focus();
+    if (mayFocus) {
+      const next = this.#routines[Math.min(at, this.#routines.length - 1)];
+      const landing = next === undefined ? null : this.#rows.get(next.id);
+      (landing?.querySelector<HTMLElement>(".skill-row-open") ?? this.#add)?.focus();
+    }
     this.#host.view.announce(fillUiString(strings.routineDeleted, { name: routine.name }));
   }
 

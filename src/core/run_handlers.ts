@@ -434,7 +434,8 @@ export class RunHandlers {
         // Only reveal word-by-word when the message arrived at once. If it
         // streamed across multiple deltas it already revealed progressively, so
         // wrapping it now would replay the finished response one word at a time.
-        if (this.#host.stream.deltas <= 1) {
+        // One delta is shown already too, where a frame passed before the end.
+        if (this.#host.stream.deltas <= 1 && !this.#host.stream.painted) {
           this.#host.transcript.revealWords(bubble);
         }
         attachCopyButtons(bubble, this.#host.strings());
@@ -713,7 +714,8 @@ export class RunHandlers {
       case "unreachable":
         return strings.runErrorUnreachable;
       case "disconnected":
-        return strings.runErrorDisconnected;
+        // A stream that closed without ending the run has `connectionLost` for its message.
+        return runError?.worded === true ? message : strings.runErrorDisconnected;
       default:
         return strings.runErrorFailed;
     }

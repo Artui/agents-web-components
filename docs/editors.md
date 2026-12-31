@@ -152,10 +152,12 @@ routine or the skill: `routineRefusedElsewhere`, `skillRefusedElsewhere`, and
 screen, the refusal is worded as before. The connectors do the same: see
 [A write answered late](connectors.md#a-write-answered-late).
 
-**A row's button keeps the person's place.** After Pause or Resume, or a skill's Turn on, the list is
-drawn in place: it stays where it is scrolled to, and focus stays on that control, or goes to the
-row once Turn on is gone. A deleted routine leaves no control to return to, so focus goes to the next
-row, to the one before when the last was deleted, and to New routine when none is left.
+**A row's button keeps the person's place.** After Pause or Resume, a skill's or a connector's Turn
+on, or a connector's Sign out, the list is drawn in place: it stays where it is scrolled to, and focus
+stays on that control, or goes to the row once the control is gone. A deleted routine leaves no
+control to return to, so focus goes to the next row, to the one before when the last was deleted, and
+to New routine when none is left. It moves only where it was on the deleted row or on nothing: focus
+the person has put elsewhere meanwhile stays there.
 
 ## The routines element
 
