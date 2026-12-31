@@ -747,6 +747,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#files-that-are-not-sent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Files that are not sent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#pasting" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2047,6 +2058,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#files-that-are-not-sent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Files that are not sent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#pasting" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2086,13 +2108,61 @@
 <p>Set <strong><code>data-attachments-url</code></strong> (the server's upload endpoint) to let the user attach files
 to a message. A button, drag-and-drop, and <strong>paste</strong> appear on the composer; each picked file uploads
 out-of-band (multipart, with the element's <code>headers</code>) and shows a chip in a pending tray —
-<code>uploading</code> (with a progress bar) → <code>ready</code>, or <code>error</code> with a retry. On send, the ready files'
+<code>uploading</code> (with a progress bar) → <code>ready</code>, or <code>error</code>. On send, the ready files'
 <strong>refs</strong> ride on the user bubble as read-only chips and the agent reads their contents
 server-side via the <code>read_attachment</code> tool. The wire stays vanilla AG-UI: only lightweight refs
 (<code>{ id, name, mime, size }</code>) travel, never the bytes, in the user message's <code>metadata</code> under
 <code>attachments</code> — the one place on a message <code>@ag-ui/client</code> 1.0 does not strip an unknown key from.
 A server reads them from there; an older one reads only the top-level key 1.0
 removes, so against it the agent is never told a file was attached.</p>
+<h2 id="files-that-are-not-sent">Files that are not sent<a class="headerlink" href="#files-that-are-not-sent" title="Permanent link">&para;</a></h2>
+<p>A file leaves the tray when a message carries it or the user removes it, and stays there otherwise:
+when its upload failed, when it is still uploading, and through a new chat, another thread, a retry
+or a move of the element, as the text in the composer does. The tray is emptied when <code>user-key</code>
+changes from one user to another or to none, and by a connect that finds no uploads configured. A
+first <code>user-key</code> on an anonymous chat keeps the files.</p>
+<p>The files of a message the composer let go of come back to the tray if no run starts for it: an
+<code>ag-ui-submit</code> listener stopped it, or there is no <code>endpoint</code> to send it to. A tray of many files is
+at most 30% of the panel's height, and scrolls: <code>::part(attachment-tray)</code> takes another <code>max-height</code>.</p>
+<p>A file that failed offers <strong>Retry</strong> and <strong>Remove</strong>. One that is refused offers only Remove, since the
+same file cannot pass: it is over <code>data-attachment-max-bytes</code>, not in <code>data-attachment-accept</code>, or
+the server answered <code>400</code>, <code>410</code>, <code>413</code>, <code>415</code> or <code>422</code>. Any other failure, a custom <code>uploadHandler</code>'s
+included, can be retried. Style a failed file through <code>::part(attachment-chip-error)</code>, and its reason
+through <code>::part(attachment-chip-size-error)</code>.</p>
+<p>One line under the tray (<code>::part(attachment-note)</code>) says why a file is not being sent, and goes away
+when it is no longer true. It is announced to a screen reader when a file or a press of Send brings it
+up. A run that starts with a file already in the tray brings it up without a word.</p>
+<table>
+<thead>
+<tr>
+<th>When</th>
+<th>The line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The chat is busy, or waits for the user, and the tray holds a file that is uploaded or on its way</td>
+<td><code>filesWaitForRun</code></td>
+</tr>
+<tr>
+<td>Send with no text, and no file has finished uploading</td>
+<td><code>filesStillUploading</code></td>
+</tr>
+<tr>
+<td>Send with no text, and no file in the tray uploaded</td>
+<td><code>filesNotUploaded</code></td>
+</tr>
+</tbody>
+</table>
+<p>A message written while the chat is busy waits without files: only its text is queued. A message
+sent while a file was still uploading has a note under it that says so (<code>attachmentsStillUploading</code>).
+<a href="../i18n/">Their words</a> can be changed.</p>
+<p><code>sendMessage()</code> does not read the tray: what you pass is what is sent, and it returns <code>false</code> while
+the chat is busy, so the files you passed stay with you. A turn of yours can still wait in the row,
+when the server answers that its thread already has a run. If that wait is ended, by Stop, a press on
+the message, New chat or a thread switch, the turn's files come to the tray, each once, also where
+<code>attachFile()</code> had put one there already. With no uploads configured there is no tray, and they are
+dropped.</p>
 <h2 id="pasting">Pasting<a class="headerlink" href="#pasting" title="Permanent link">&para;</a></h2>
 <p>A paste carrying files puts them on the tray, the same way the picker and a drop
 do — a screenshot straight from the clipboard, or a file copied in the file

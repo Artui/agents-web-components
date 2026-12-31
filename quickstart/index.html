@@ -2602,6 +2602,11 @@ another origin, add <code>credentials="include"</code> too; see
 <td><strong>Written by the element, not by you.</strong> Present while an interaction is in flight, the same state that shows the Stop button (see the <code>running</code> property). Public as a styling hook, as <code>data-empty</code> is, so the chrome around the chat can react to it, e.g. <code>ag-ui-chat[data-running] ~ .toolbar button { pointer-events: none }</code>.</td>
 </tr>
 <tr>
+<td><code>data-asking</code></td>
+<td>—</td>
+<td><strong>Written by the element, not by you.</strong> Present while the chat waits for the person: an approval, a question or a confirmation is open (see the <code>asking</code> property; a sub-agent's open question is not counted). <code>data-running</code> is present too, so <code>ag-ui-chat[data-running]:not([data-asking])</code> is a run that is working.</td>
+</tr>
+<tr>
 <td><code>data-threads-search</code></td>
 <td>—</td>
 <td>When the conversation list shows its search box: <code>auto</code> (absent, or any other value) from eight conversations, <code>always</code> over any list, <code>never</code> not at all. Live. See <a href="../theming/#the-conversation-list">The conversation list</a>.</td>
@@ -2744,7 +2749,7 @@ element after the fact.</p>
 <code>autoInjectPageMap</code>, <code>getPlace</code>, <code>conversationStore</code>, <code>uploadHandler</code>, <code>transcribeHandler</code>, <code>navigationResult</code>,
 <code>skillContext</code>, <code>toolSummaries</code>, <code>formatToolPayload</code>, <code>formatRunError</code>, <code>renderMessageFooter</code>, <code>disposeMessageFooter</code>, <code>messageActions</code>,
 <code>formatRelativeTime</code>, <code>formatAgentName</code>, <code>strings</code>, <code>draft</code>, <code>starters</code>, <code>maxLength</code>,
-<code>resolvePageTarget</code>, <code>sharedState</code>, <code>anchor</code> (an element, which wins over the attribute's selector), <code>extraStyles</code> (<a href="../theming/#d-extrastyles-the-last-mile">unstable</a>), plus the read-only <code>unread</code>, <code>unhandledActivityTypes</code>, <code>threadId</code>, <code>threadTitle</code>, <code>tabs</code>, <code>running</code>, <code>barHeight</code>, <code>dockWidth</code>, <code>uiStrings</code>, <code>colorScheme</code> and <code>locale</code>, and
+<code>resolvePageTarget</code>, <code>sharedState</code>, <code>anchor</code> (an element, which wins over the attribute's selector), <code>extraStyles</code> (<a href="../theming/#d-extrastyles-the-last-mile">unstable</a>), plus the read-only <code>unread</code>, <code>unhandledActivityTypes</code>, <code>threadId</code>, <code>threadTitle</code>, <code>tabs</code>, <code>running</code>, <code>asking</code>, <code>barHeight</code>, <code>dockWidth</code>, <code>uiStrings</code>, <code>colorScheme</code> and <code>locale</code>, and
 the attribute mirrors <code>endpoint</code> / <code>userKey</code> / <code>userName</code> / <code>toolDisplay</code> / <code>toolGroupDisplay</code> / <code>collapsed</code> /
 <code>maximized</code> / <code>credentials</code> / <code>detachRuns</code> / <code>retryUnauthorized</code> / <code>retryUnauthorizedRun</code>.</p>
 <p><code>headers</code> and <code>getHeaders</code> authenticate <strong>every</strong> request the element makes, not only the agent
@@ -2768,7 +2773,7 @@ arguments can fill comes before all of them.</p>
 <p><code>sharedState</code> is AG-UI shared state, documented under
 <a href="../concepts/#the-run-loop-and-the-ag-ui-client">the run loop</a>; <code>unread</code> and <code>unhandledActivityTypes</code> are
 read-only counters, covered under <a href="../header-and-panel/#the-unread-badge">the unread badge</a> and
-<a href="../server-pushed-ui/#finding-out-what-arrived">finding out what arrived</a>; <code>threadId</code>, <code>running</code>, <code>draft</code>, <code>stop()</code>, <code>renameThread()</code> and <code>scrollToLatest()</code> are covered under
+<a href="../server-pushed-ui/#finding-out-what-arrived">finding out what arrived</a>; <code>threadId</code>, <code>running</code>, <code>asking</code>, <code>draft</code>, <code>stop()</code>, <code>renameThread()</code> and <code>scrollToLatest()</code> are covered under
 <a href="../header-and-panel/#driving-the-conversation-from-your-own-chrome">driving the conversation from your own chrome</a>.</p>
 <p>Code blocks in an agent's answer carry a <strong>copy button</strong>, revealed on hover or
 keyboard focus, always there on a touch screen, and styleable via the <code>code-copy</code> part. Override its labels with

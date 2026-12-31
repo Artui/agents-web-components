@@ -797,6 +797,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#a-press" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A press
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errors-and-notices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Errors and notices
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#images-from-other-servers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2414,6 +2436,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#a-press" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A press
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errors-and-notices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Errors and notices
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#images-from-other-servers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2941,7 +2985,7 @@ server pushes, never from markup, and sends what the user does back as a run.</p
   <code>a2ui/v1/catalog.json</code> in this package, and its id is that file's URL;</li>
 <li>starts a run for each action a surface sends, with the action in
   <code>forwardedProps.a2uiAction</code> and the user turn the server stores for it, so
-  the bubble drawn now is the one a reload shows.</li>
+  the bubble drawn now is the one a reload shows. See <a href="#a-press">A press</a>.</li>
 </ul>
 <p>It returns the function that stops posting the catalog.</p>
 <p>The entry also exports the types a host writes against: <code>A2uiOptions</code>,
@@ -2963,6 +3007,28 @@ Anything else the agent names draws no image and opens nothing. A click on a lin
 <p>A surface restored from a stored conversation is drawn inert: its buttons do
 nothing and its inputs are disabled, because acting on it would send an action
 from a turn long past.</p>
+<h3 id="a-press">A press<a class="headerlink" href="#a-press" title="Permanent link">&para;</a></h3>
+<p><strong>While the chat runs or waits for the person, a surface takes no action.</strong> Its buttons that send one
+are disabled from the press, or from any other run, until that run has settled, and so while an
+approval, a question or a confirmation is open. The fields stay usable, and so does a button that
+runs a function in the page, such as <code>openUrl</code>. A press is never kept for later, since the form can
+change under it. The focus returns to the button pressed, unless the person has moved it. A press the
+chat refuses all the same, such as one made while a send of yours is held, is said under the surface.</p>
+<p><strong>The person's bubble says what they did</strong>: the action's <code>userMessage</code>, else the label of the button,
+else the action's name in words (<code>submit_release</code> is "Submit release"). The turn posted and stored is
+unchanged, with the action as JSON after that message, and <code>ag-ui-submit</code> hands you that text. The
+bubble a reload draws, the conversation's title and preview, and
+<a href="../editors/">Make this a routine</a> leave the JSON out too. That is the title and preview the element
+derives: with <code>data-threads-url</code>, the list shows the title and preview your server sends. Two limits:</p>
+<ul>
+<li>A title or a preview has no surface to read a label from, so it goes from the message to the name.</li>
+<li>The label is read from the surface as it is drawn then. Where one button is drawn for each item of a
+  list, and their labels differ, the bubble says the name, because the action does not hold which was
+  pressed. Have the agent give such an action a <code>userMessage</code>.</li>
+</ul>
+<p>A turn is known by the id or the name the server gives it, so a message a person types is always
+drawn as they typed it, whatever it looks like.</p>
+<h3 id="errors-and-notices">Errors and notices<a class="headerlink" href="#errors-and-notices" title="Permanent link">&para;</a></h3>
 <p><strong>Errors go to the host.</strong> A2UI's <code>error</code> message (<code>VALIDATION_FAILED</code>,
 <code>EXPRESSION_ERROR</code>, <code>EXECUTION_ERROR</code>, <code>INTEGRITY_ERROR</code>) is meant for the
 agent, but neither <code>@ag-ui/a2ui-middleware</code> nor a conforming server carries one back
@@ -2971,7 +3037,9 @@ yet. So a live surface hands each error, as the spec's
 (by default <code>console.warn</code>) once per draw of the surface; a redraw with new
 content reports again. It draws a notice where it could not draw, and starts
 no run. A component or a catalog this renderer does not hold is drawn as an
-<code>a2ui-notice</code>.</p>
+<code>a2ui-notice</code>. The line under a surface whose press was not sent is one too, and has the part
+<code>a2ui-notice-unsent</code> as well. A button that takes no press is
+<code>ag-ui-chat::part(a2ui-button-control):disabled</code>.</p>
 <h3 id="images-from-other-servers">Images from other servers<a class="headerlink" href="#images-from-other-servers" title="Permanent link">&para;</a></h3>
 <p><strong>By default an Image loads from any server the agent names, as soon as it is drawn and with no
 click.</strong> The address of an image can carry data. Text that someone planted in a record, a ticket or
@@ -3053,9 +3121,11 @@ components alone.</p>
 sent it and a <code>SurfaceScope</code>, and returns an element. Read a bindable property
 through <code>scope.watch</code>, which calls back now and after each change; place
 children with <code>scope.child</code> or <code>scope.children</code>; send an action with <code>scope.act</code>.
-Draw the control that sends it disabled while <code>scope.gate(component.action, apply)</code>
-passes <code>false</code>: a saved widget takes no action it binds to nothing, and one at a
-time. In a chat it always passes <code>true</code>.
+Mark the control that sends it <code>data-a2ui-control</code>, which is where its label is read for the
+<a href="#a-press">bubble</a>, and draw it disabled while <code>scope.gate(component.action, apply)</code>
+passes <code>false</code>: a chat takes no action <a href="#a-press">while it is busy</a>, and a saved widget none it
+binds to nothing, and one at a time. A control that does not read it sends nothing then either, and a
+chat says so under the surface.
 A component that shows rows can offer them with <code>scope.offer</code>, so that a saved widget can
 <a href="../widget/#data-to-export">export them</a>; a chat does nothing with it yet.
 Set text as <code>textContent</code>: the values come from the agent, and nothing sanitises
@@ -3181,7 +3251,8 @@ is <code>{ id, scope, mode }</code> as the server kept them, with no title and n
 <a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">  </span><span class="nx">board</span><span class="p">.</span><span class="nx">add</span><span class="p">(</span><span class="nx">detail</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span><span class="w"> </span><span class="c1">// your own page</span>
 <a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="p">});</span>
 </code></pre></div>
-<p><code>options.strings</code> replaces any of the control's words; <code>A2uiStrings</code> lists them:</p>
+<p><code>options.strings</code> replaces any of the control's words, and of the
+<a href="../i18n/#the-words-of-an-a2ui-surface">notices a surface draws</a>; <code>A2uiStrings</code> lists them:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="nx">registerA2ui</span><span class="p">(</span><span class="nx">chat</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="w">  </span><span class="nx">strings</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">saveOpen</span><span class="o">:</span><span class="w"> </span><span class="s2">"Pin to my board"</span><span class="p">,</span><span class="w"> </span><span class="nx">savePersonal</span><span class="o">:</span><span class="w"> </span><span class="s2">"Just me"</span><span class="w"> </span><span class="p">},</span>
 <a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="p">});</span>

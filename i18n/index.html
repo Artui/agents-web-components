@@ -1862,6 +1862,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-words-of-an-a2ui-surface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The words of an A2UI surface
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-editor-elements-own-keys" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2069,6 +2080,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-words-of-an-a2ui-surface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The words of an A2UI surface
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-editor-elements-own-keys" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2234,6 +2256,11 @@ server's own message.</p>
 <td><code>expandUnread</code></td>
 <td><code>Expand — {count} unread</code></td>
 <td>The launcher's label while unread answers wait behind it. Token: <code>{count}</code>. Replaces <code>expand</code> rather than appending to it, so a translation can order the two parts as its language needs.</td>
+</tr>
+<tr>
+<td><code>chatWaiting</code></td>
+<td><code>Waiting for you</code></td>
+<td>The words beside the still mark on the collapsed chat while it waits for the person: seen on the bottom bar and the sheet's strip, and read by a screen reader there and on the launcher.</td>
 </tr>
 <tr>
 <td><code>toggleTheme</code></td>
@@ -2502,8 +2529,8 @@ server's own message.</p>
 </tr>
 <tr>
 <td><code>attachmentsStillUploading</code></td>
-<td><code>{n} file still uploading — it was not sent with this message and is still attached.</code></td>
-<td>Notice when Send ran while a file was still uploading. Token: <code>{n}</code>.</td>
+<td><code>Not in this message: files that were still uploading ({n}).</code></td>
+<td>Notice under a message sent while a file was still uploading. Token: <code>{n}</code>.</td>
 </tr>
 <tr>
 <td><code>notConnected</code></td>
@@ -2658,7 +2685,12 @@ server's own message.</p>
 <tr>
 <td><code>toolDeferred</code></td>
 <td><code>waiting for you</code></td>
-<td>Status pill on a gated call the run deferred, waiting on a person.</td>
+<td>Status pill on a call waiting on a person: a gated one, or one with a question or a confirmation open.</td>
+</tr>
+<tr>
+<td><code>toolHeld</code></td>
+<td><code>waiting for the others</code></td>
+<td>Status pill on an approved call, and its row's note, while other approvals of the same run are open.</td>
 </tr>
 <tr>
 <td><code>toolDone</code></td>
@@ -3641,6 +3673,21 @@ server's own message.</p>
 <td>Remove-attachment button <code>aria-label</code>.</td>
 </tr>
 <tr>
+<td><code>filesWaitForRun</code></td>
+<td><code>Files stay here for now. Send them when the chat has finished.</code></td>
+<td>Line under the tray while the chat is busy, when no file can be sent.</td>
+</tr>
+<tr>
+<td><code>filesStillUploading</code></td>
+<td><code>Wait for the upload to finish, then send.</code></td>
+<td>Line under the tray after Send with no text, while no file has finished uploading.</td>
+</tr>
+<tr>
+<td><code>filesNotUploaded</code></td>
+<td><code>Files that did not upload can't be sent.</code></td>
+<td>Line under the tray after Send with no text, when no file in it uploaded.</td>
+</tr>
+<tr>
 <td><code>copyCode</code></td>
 <td><code>Copy</code></td>
 <td>Label on a code block's copy button.</td>
@@ -4364,6 +4411,47 @@ server's own message.</p>
 </table>
 <!-- strings-table:end -->
 
+<h2 id="the-words-of-an-a2ui-surface">The words of an A2UI surface<a class="headerlink" href="#the-words-of-an-a2ui-surface" title="Permanent link">&para;</a></h2>
+<p>A surface is drawn by the <code>./a2ui</code> entry, which takes its words from
+<a href="../server-pushed-ui/#a2ui-surfaces"><code>registerA2ui</code></a> and not from the chat's <code>strings</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nx">registerA2ui</span><span class="p">(</span><span class="nx">chat</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nx">strings</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">noticeUnsent</span><span class="o">:</span><span class="w"> </span><span class="s2">"Das wurde nicht gesendet."</span><span class="p">,</span><span class="w"> </span><span class="nx">saveOpen</span><span class="o">:</span><span class="w"> </span><span class="s2">"Als Widget speichern"</span><span class="w"> </span><span class="p">},</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="p">});</span>
+</code></pre></div>
+<p><code>A2uiStrings</code> lists every key: those starting with <code>save</code> are
+<a href="../server-pushed-ui/#saving-a-surface-as-a-widget">the save control's</a>, and the notices are these.
+<a href="../widget/#text-and-styling"><code>&lt;ag-ui-widget&gt;</code></a> takes all of them but <code>noticeUnsent</code> in its own <code>strings</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Where it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>noticeCatalog</code></td>
+<td><code>This surface uses the catalog {catalog}, which cannot be drawn here.</code></td>
+<td>In place of a surface under a catalog the page does not hold. <code>{catalog}</code> is its id.</td>
+</tr>
+<tr>
+<td><code>noticeComponent</code></td>
+<td><code>This surface uses a {component} component, which cannot be drawn here.</code></td>
+<td>In place of a component the catalog does not hold. <code>{component}</code> is its type.</td>
+</tr>
+<tr>
+<td><code>noticeCycle</code></td>
+<td><code>{component} {id} contains itself.</code></td>
+<td>In place of a component inside itself: its type and its id.</td>
+</tr>
+<tr>
+<td><code>noticeUnsent</code></td>
+<td><code>That was not sent. Try again in a moment.</code></td>
+<td>Under a surface whose button was pressed and nothing was sent.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="the-editor-elements-own-keys">The editor elements' own keys<a class="headerlink" href="#the-editor-elements-own-keys" title="Permanent link">&para;</a></h2>
 <p><code>&lt;ag-ui-routines&gt;</code>, <code>&lt;ag-ui-skills&gt;</code> and <code>&lt;ag-ui-connectors&gt;</code> take the keys above that their view
 draws, through their own <code>strings</code>, and two more:</p>

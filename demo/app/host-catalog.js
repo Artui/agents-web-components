@@ -54,7 +54,12 @@ function renderGauge(component, scope) {
   const max = typeof component.max === "number" && component.max > 0 ? component.max : 100;
   const button = document.createElement("button");
   button.type = "button";
-  button.disabled = !scope.live;
+  // Where the bubble of a press reads the label from, when the action has no message.
+  button.setAttribute("data-a2ui-control", "");
+  // The chat takes no action while it is busy, nor a widget one it cannot run.
+  scope.gate(component.action, (allowed) => {
+    button.disabled = !scope.live || !allowed;
+  });
   button.style.cssText =
     "display: grid; gap: 6px; width: 100%; box-sizing: border-box; padding: 10px 12px; text-align: start;" +
     "font: inherit; color: inherit; background: none; border: 1px solid var(--ag-ui-border, #8884); border-radius: 8px;";

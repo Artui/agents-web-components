@@ -2655,8 +2655,9 @@ visible. Style them via the <code>tool-card-args</code> / <code>tool-card-result
 <code>tool-card-section-label</code>, and the whole body via <code>tool-card-body</code>.</p>
 <p><strong>A card names its status as a part.</strong> <code>::part()</code> takes no attribute selector, so a rule on
 <code>tool-card-status</code> reaches every outcome alike. The card and its status pill each carry a modifier
-beside the base part, one of <code>pending</code>, <code>deferred</code>, <code>done</code>, <code>error</code>, <code>declined</code> or <code>interrupted</code>,
-and it is replaced whenever the status changes:</p>
+beside the base part, one of <code>pending</code>, <code>deferred</code>, <code>held</code>, <code>done</code>, <code>error</code>, <code>declined</code> or <code>interrupted</code>,
+and it is replaced whenever the status changes. <code>deferred</code> is any call that waits for you, an open question
+or confirmation included; <code>held</code> is an approved one that waits for the run's other approvals:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">tool-card-error</span><span class="o">)</span><span class="w">        </span><span class="p">{</span><span class="w"> </span><span class="k">border-color</span><span class="p">:</span><span class="w"> </span><span class="kc">crimson</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">tool-card-status-error</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">font-weight</span><span class="p">:</span><span class="w"> </span><span class="mi">700</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
@@ -2698,7 +2699,7 @@ mode, as it does in every card mode. Neither button takes focus when the group o
 </tr>
 <tr>
 <td><code>waiting</code></td>
-<td>"3 steps", with "1 waiting for you"</td>
+<td>"3 steps", with "1 waiting for you" (the ones not answered yet), or "waiting for the others" when the rest are in another group</td>
 <td>accent dot</td>
 </tr>
 <tr>

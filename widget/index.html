@@ -4225,7 +4225,8 @@ set on the page reach it as they reach the chat.</p>
 <h3 id="controls-of-your-own">Controls of your own<a class="headerlink" href="#controls-of-your-own" title="Permanent link">&para;</a></h3>
 <p>A renderer that sends an action should also call <code>scope.gate(action, (allowed) =&gt; ...)</code> and draw
 its control disabled while <code>allowed</code> is <code>false</code>. Without it the control looks usable and does
-nothing when the action is unbound or another one is on its way. In a chat it is always <code>true</code>.</p>
+nothing when the action is unbound or another one is on its way. In a chat it is <code>false</code> while the
+chat <a href="../server-pushed-ui/#a-press">is busy</a>.</p>
 <h3 id="data-to-export">Data to export<a class="headerlink" href="#data-to-export" title="Permanent link">&para;</a></h3>
 <p>A renderer that shows data can offer it for <a href="#exporting">Export</a>, with <code>scope.offer(read)</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="nx">Table</span><span class="o">:</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">title</span><span class="p">,</span><span class="w"> </span><span class="nx">rows</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">scope</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
@@ -4450,7 +4451,8 @@ do:</p>
 <p>See <a href="../authentication/">Authenticating requests</a> for another origin.</p>
 <h2 id="text-and-styling">Text and styling<a class="headerlink" href="#text-and-styling" title="Permanent link">&para;</a></h2>
 <p><code>strings</code> takes any of the keys of <code>WidgetStrings</code> and keeps the English for the rest. Keep the
-<code>{time}</code>, <code>{name}</code>, <code>{names}</code>, <code>{count}</code>, <code>{seconds}</code>, <code>{tool}</code> and <code>{title}</code> a text holds.</p>
+<code>{time}</code>, <code>{name}</code>, <code>{names}</code>, <code>{count}</code>, <code>{seconds}</code>, <code>{tool}</code>, <code>{title}</code>, <code>{catalog}</code>, <code>{component}</code> and
+<code>{id}</code> a text holds.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="nx">widget</span><span class="p">.</span><span class="nx">strings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">refresh</span><span class="o">:</span><span class="w"> </span><span class="s2">"Atualizar"</span><span class="p">,</span><span class="w"> </span><span class="nx">savedBy</span><span class="o">:</span><span class="w"> </span><span class="s2">"Guardado {time} por {name}"</span><span class="w"> </span><span class="p">};</span>
 </code></pre></div>
 <p>The list of arguments in <a href="#consent">the question before an action</a> has the chat's own words, under the
@@ -4458,6 +4460,8 @@ same keys: <code>toolPayloadViewRaw</code>, <code>toolPayloadHideRaw</code>, <co
 <code>toolPayloadEmpty</code>, <code>toolPayloadEmptyText</code>, <code>toolPayloadEmptyList</code>, <code>toolPayloadEmptyObject</code>,
 <code>toolPayloadItems</code>, <code>toolPayloadFields</code> and <code>toolPayloadItemOf</code>, whose <code>{index}</code> is an element's place
 in its list.</p>
+<p>Where part of a surface cannot be drawn, the words in its place are <code>noticeCatalog</code>, <code>noticeComponent</code>
+and <code>noticeCycle</code>, under <a href="../i18n/#the-words-of-an-a2ui-surface">the keys a chat's surface has</a>.</p>
 <p>The lines about a request that failed are <code>failed</code>, <code>retrying</code>, <code>signInExpired</code>, <code>forbidden</code> and
 <code>notFound</code> for loading, and <code>refreshFailed</code>, <code>refreshRetrying</code> and <code>refreshSignInExpired</code> for refreshing.</p>
 <p>The <a href="#printing">Print</a> button is <code>print</code>, and the line on paper that dates a live widget is <code>readAt</code>, or

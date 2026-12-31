@@ -33,7 +33,10 @@ export const SCENARIOS = [
     since: "0.1.0",
     summary:
       "Where the panel lives: floating, sidebar, page, embedded and the three undocumented placements, with resize, maximize and the host's own move. Narrow the panel to watch the header move its optional controls into the More menu (0.11.0). On a narrow screen the phone shape can be a bottom sheet (0.33.0).",
-    prompts: [["Send a turn", "echo hello"]],
+    prompts: [
+      ["Send a turn", "echo hello"],
+      ["An open question", "ask me something"],
+    ],
   },
   {
     slug: "collapse",
@@ -41,8 +44,8 @@ export const SCENARIOS = [
     title: "Collapse, launcher and bar",
     since: "0.1.0",
     summary:
-      "What a collapsed panel becomes: the round launcher, a bottom bar, or nothing behind the host's own button, plus the unread badge. Since 0.37.0 the host can move focus into the composer on every open (data-autofocus) or once (focusComposer()).",
-    prompts: [],
+      "What a collapsed panel becomes: the round launcher, a bottom bar, or nothing behind the host's own button, plus the unread badge. Since 0.37.0 the host can move focus into the composer on every open (data-autofocus) or once (focusComposer()). While a question or an approval is open, the collapsed chat says that it waits for you (0.85.0).",
+    prompts: [["An open question", "ask me something"]],
   },
   {
     slug: "greeting",
@@ -62,7 +65,10 @@ export const SCENARIOS = [
     since: "0.1.0",
     summary:
       "The five themes in light, dark and auto, density, the brand-accent recipe and the tokens a host sets on the element.",
-    prompts: [["A turn with tools", "delegate this"]],
+    prompts: [
+      ["A turn with tools", "delegate this"],
+      ["Three approvals", "import three rows"],
+    ],
     attrs: {
       // The full-panel views, to see their bar beside the header's buttons.
       "data-skill-editor-url": "/agents-web-components/demo/skills/editor/",
@@ -91,7 +97,10 @@ export const SCENARIOS = [
     since: "0.1.0",
     summary:
       "Every label comes from one string table. Swap it for German, and read the table back through chat.uiStrings (0.5.0).",
-    prompts: [["Fail a tool", "break something"]],
+    prompts: [
+      ["Fail a tool", "break something"],
+      ["Three approvals", "import three rows"],
+    ],
   },
   {
     slug: "host-content",
@@ -114,8 +123,12 @@ export const SCENARIOS = [
     title: "Composer and skills",
     since: "0.1.0",
     summary:
-      "Prompt chips and the slash palette, a server-resolved skill, a template skill, attachments, voice input, the above-composer slot and quoting a selection. A starter, an attached file and a message queued behind a run are one height and look apart (0.77.0).",
-    prompts: [["Server-resolved skill", "/triage"]],
+      "Prompt chips and the slash palette, a server-resolved skill, a template skill, attachments, voice input, the above-composer slot and quoting a selection. A starter, an attached file and a message queued behind a run are one height and look apart (0.77.0). A file that is not sent stays in the tray, and a line under it says why (0.85.0).",
+    prompts: [
+      ["Server-resolved skill", "/triage"],
+      ["A run that goes on until you stop it", "go quiet"],
+      ["An answer after 4 seconds", "slow start, please"],
+    ],
     skills: true,
   },
   {
@@ -277,6 +290,7 @@ export const SCENARIOS = [
       "The five tool display modes, the step group a run's calls fold into, a failed tool, a call with nothing to open, records drawn as a readable list with View raw, a server tool's list result drawn as rows titled by the catalog's result roles (0.34.0), and the status parts a host styles. Press Stop while the eight-second page tool runs: it cannot be interrupted, so the button says Stopping and the card that it is finishing its last step (0.84.0). A call that hangs says Still working under its card after 30 seconds (0.84.0).",
     prompts: [
       ["A group of approvals", "import three rows"],
+      ["An open question", "ask me something"],
       ["A failing tool", "break something"],
       ["Nothing to open", "ping"],
       ["Readable arguments", "look up an invoice"],
@@ -444,9 +458,14 @@ export const SCENARIOS = [
     title: "A2UI surfaces",
     since: "0.4.0",
     summary:
-      "A form drawn from A2UI 1.0 components by the ./a2ui entry, its action sent back as forwarded props, a component of this page's own beside the basic ones (0.41.0), and a broken surface reported to the host. Under a drawn surface, Save as a widget keeps it outside the chat (0.43.0): pick who sees it and whether it stays live. What you save is then on the Saved widgets page. A title with the word lost in it loses the answer (0.44.0): Save again at once and it is still being saved, after 8 seconds and it is saved, once. Slow to check and to save (0.84.0) holds both answers for 4 seconds: a spinner turns beside the words and inside Save, which takes no second press. The host component's surface has nothing to keep live. Block remote images (0.45.0) keeps a surface from loading an image of another server's. A chart drawn with the package's Chart component (0.48.0) can be saved as a widget too, which the charts of the Charts scenario cannot. A link in a surface, and a button that calls openUrl, fire ag-ui-link first (0.82.0), which the page can cancel for its own pages. A form that takes seconds to write keeps the dots at the foot of the answer until it is drawn, and a server that goes silent adds Still working after 30 seconds (0.84.0).",
+      "A form drawn from A2UI 1.0 components by the ./a2ui entry, its action sent back as forwarded props, a component of this page's own beside the basic ones (0.41.0), and a broken surface reported to the host. Under a drawn surface, Save as a widget keeps it outside the chat (0.43.0): pick who sees it and whether it stays live. What you save is then on the Saved widgets page. A title with the word lost in it loses the answer (0.44.0): Save again at once and it is still being saved, after 8 seconds and it is saved, once. Slow to check and to save (0.84.0) holds both answers for 4 seconds: a spinner turns beside the words and inside Save, which takes no second press. The host component's surface has nothing to keep live. Block remote images (0.45.0) keeps a surface from loading an image of another server's. A chart drawn with the package's Chart component (0.48.0) can be saved as a widget too, which the charts of the Charts scenario cannot. A link in a surface, and a button that calls openUrl, fire ag-ui-link first (0.82.0), which the page can cancel for its own pages. A form that takes seconds to write keeps the dots at the foot of the answer until it is drawn, and a server that goes silent adds Still working after 30 seconds (0.84.0). While the chat runs or waits for you a surface takes no press, and your bubble of one says what you did, never the JSON (0.85.0).",
     prompts: [
       ["A2UI form", "a2ui"],
+      ["Form in a long answer", "a2ui busy"],
+      ["Form beside a question", "a2ui ask"],
+      ["Button's label", "a2ui label"],
+      ["Gauge in a long answer", "a2ui gauge busy"],
+      ["Nothing to draw it with", "a2ui undrawn"],
       ["Slow form", "a2ui slow"],
       ["Silent server", "a2ui silent"],
       ["Host component", "a2ui gauge"],
