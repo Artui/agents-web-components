@@ -173,6 +173,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Host opt-in: none. To translate or reword the named refusal, set `connectorRefusedElsewhere` (tokens `{name}` and
   `{reason}`).
+- **The mark of a failed run sits level with the first line of its words.** It sat about 8px above it, beside the empty
+  space over the first paragraph. The mark moved down and the words did not. Its box is now one line tall, so the mark
+  stays centred in a larger host font, line height or `--ag-ui-glyph-size`.
+
+  Host opt-in: none. A host that pushed the mark down with a margin of its own on `::part(message-failed-icon)` should
+  drop it.
 
 ## [0.85.0] — 2026-12-31
 
