@@ -208,10 +208,9 @@ export interface AgUiClientHandlers {
   /**
    * Fired on every reasoning token, and once more when the block ends.
    *
-   * ``buffer`` is the text accumulated *before* the token that triggered the
-   * call, which is what the protocol client passes -- so the stream trails by
-   * one delta and the final call, at the end of the block, is what completes
-   * it. Render the buffer wholesale rather than appending it.
+   * ``buffer`` is the text accumulated so far, the token that triggered the
+   * call included, so the final call repeats the last one. Render the buffer
+   * wholesale rather than appending it.
    */
   onReasoningDelta(buffer: string): void;
   /** Fired when the reasoning block ends (before the answer text streams). */
@@ -1611,13 +1610,9 @@ export class AgUiClient {
       onReasoningStartEvent() {
         h.onReasoningStart();
       },
-      onReasoningMessageContentEvent({ reasoningMessageBuffer }) {
-        h.onReasoningDelta(reasoningMessageBuffer);
+      onReasoningMessageContentEvent({ event, reasoningMessageBuffer }) {
+        h.onReasoningDelta(reasoningMessageBuffer + event.delta);
       },
-      // The delta callback reports the buffer as it stood *before* the announced
-      // delta was appended, so on its own it always trails the stream by one and
-      // renders nothing at all for a block that arrives as a single delta. The
-      // end event carries the whole block, and it has to be
       // REASONING_MESSAGE_END rather than REASONING_END, because only the former
       // carries a buffer.
       onReasoningMessageEndEvent({ reasoningMessageBuffer }) {
