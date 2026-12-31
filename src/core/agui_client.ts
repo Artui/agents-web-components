@@ -18,6 +18,7 @@ import { MAX_TOOL_ROUNDS, TOOL_OUTCOME } from "../constants.js";
 import { type AttachmentRef, messageAttachments } from "./attachment.js";
 import { ConnectionLostError } from "./connection_lost_error.js";
 import { DetachedHttpAgent } from "./detached_http_agent.js";
+import { DisconnectedStreamError } from "./disconnected_stream_error.js";
 import { type MentionRef, messageMentions } from "./mention.js";
 import type { SendMessageOptions } from "./send_message_options.js";
 import { StalledStreamError } from "./stalled_stream_error.js";
@@ -914,6 +915,8 @@ export class AgUiClient {
           this.#handlers.onError(message, { code: "stalled" });
         } else if (error instanceof UnreachableServerError) {
           this.#handlers.onError(message, { code: "unreachable" });
+        } else if (error instanceof DisconnectedStreamError) {
+          this.#handlers.onError(message, { code: "disconnected" });
         } else if (refusal === null && status === null) {
           this.#handlers.onError(message);
         } else {

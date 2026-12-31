@@ -120,6 +120,11 @@ export interface UiStrings extends ConnectorsStrings {
   runErrorServer: string;
   /** A failed run's bubble when a request got no answer from the server: the code `unreachable`. */
   runErrorUnreachable: string;
+  /**
+   * A failed run's bubble when its connection was lost before the answer was finished: the code
+   * `disconnected`.
+   */
+  runErrorDisconnected: string;
   /** The offer on an `identifier_too_long` failure, which starts a new conversation. */
   runErrorNewChat: string;
   /** The usage line under a finished turn. Tokens: `{input}`, `{output}`. */
@@ -930,6 +935,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   runErrorStalled: "The response stopped arriving.",
   runErrorServer: "The server ran into a problem. Try again in a moment.",
   runErrorUnreachable: "Could not reach the server. Check your connection and try again.",
+  runErrorDisconnected:
+    "The connection was lost before the answer was finished. Check your connection and try again.",
   runErrorNewChat: "Start a new conversation",
   usageBoth: "{input} in · {output} out tokens",
   usageInput: "{input} in tokens",

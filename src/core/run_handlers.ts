@@ -712,6 +712,8 @@ export class RunHandlers {
         return strings.runErrorStalled;
       case "unreachable":
         return strings.runErrorUnreachable;
+      case "disconnected":
+        return strings.runErrorDisconnected;
       default:
         return strings.runErrorFailed;
     }

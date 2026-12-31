@@ -59,9 +59,11 @@ class DemoResponse extends Emitter {
         resolve({ status, headers });
         return this;
       };
-      // Hung up with nothing sent, which the page's fetch rejects as a network failure.
+      // Hung up: with nothing sent, the page's fetch rejects as a network failure, and
+      // midway, reading the answer's body does.
       this.destroy = () => {
         resolve({ status: 0 });
+        if (!this.#closed) this.#controller.error(new TypeError("network error"));
         this.close();
       };
     });
