@@ -9,6 +9,7 @@ import {
 import type { AgUiChat } from "../../core/ag_ui_chat.js";
 import { earlyProperties } from "../../core/early_properties.js";
 import type { OpenEditorDetail } from "../../core/events/open_editor_detail.js";
+import { readCredentials, writeCredentials } from "../../core/utils.js";
 import { PanelView } from "../shell/panel_view.js";
 import { csrfHeaders } from "./csrf_headers.js";
 import { EDITOR_STYLES } from "./editor_styles.js";
@@ -40,8 +41,6 @@ export interface EditorOpenThreadDetail {
 
 /** The directory keys an editor element may take its URL from under a provider. */
 export type EditorEntryKey = "routines_url" | "skill_editor_url";
-
-const CREDENTIALS_MODES: readonly string[] = ["omit", "same-origin", "include"];
 
 /**
  * The base of an editor that stands on the page as an element of its own
@@ -183,10 +182,11 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
 
   /** The cookie policy of a request made alone, as on `<ag-ui-chat>`; `same-origin` when unset. */
   get credentials(): RequestCredentials {
-    const mode = this.getAttribute("credentials");
-    return mode !== null && CREDENTIALS_MODES.includes(mode)
-      ? (mode as RequestCredentials)
-      : "same-origin";
+    return readCredentials(this) ?? "same-origin";
+  }
+
+  set credentials(value: RequestCredentials | null) {
+    writeCredentials(this, value);
   }
 
   connectedCallback(): void {

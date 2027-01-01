@@ -150,7 +150,8 @@ chart renderer when `enableCharts()` is called, and the sub-agent progress on a 
 delegation. The folder therefore has to stay reachable
 after the page has loaded: a missing chunk leaves the chat working without that feature and
 logs a warning (`<ag-ui-chat>: loading a panel failed`, or the tray, mic, skills menu, chart
-renderer or sub-agent progress), and the next use tries again. A Content-Security-Policy that admits the entry's directory
+renderer or sub-agent progress), and the next use tries again. A panel also says so in its place, with
+**Try again**. A Content-Security-Policy that admits the entry's directory
 admits its chunks, which sit under it.
 
 The other vendored files (`agents-web-components.threads.bundle.js` and the rest in the table
@@ -291,15 +292,7 @@ handler gets the browser's `CustomEvent`, with `detail` typed.
   does.
 - **`anchor`** on `<ag-ui-chat>`. The attribute is a selector and the property an element, and
   React would give the selector to the property. Call `setAttribute("anchor", ...)` from a `ref`.
-- **`credentials`** on `<ag-ui-agents>`, `<ag-ui-routines>`, `<ag-ui-skills>` and
-  `<ag-ui-connectors>`. Its property is read-only there, and React throws when it assigns it. Call
-  `setAttribute` from a `ref`.
 - **Attributes the element writes itself**, such as `data-running`.
 
-Two limits to know:
-
-- TypeScript accepts any JSX attribute with a hyphen in its name, so a misspelt `data-poll-run`
-  is not an error. A wrong value on a name spelt right is.
-- Give `<ag-ui-chat>` its `endpoint` and `credentials` on every render, once you have given them.
-  When a prop goes away React assigns `undefined` to the property, and the chat refuses that
-  value for `credentials`.
+One limit to know: TypeScript accepts any JSX attribute with a hyphen in its name, so a misspelt
+`data-poll-run` is not an error. A wrong value on a name spelt right is.

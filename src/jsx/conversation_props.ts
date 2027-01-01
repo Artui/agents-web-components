@@ -18,9 +18,10 @@ import type { InboxAnswerDetail, InboxSelectDetail, InboxVariant } from "../inbo
 import type { ThreadsSelectDetail, ThreadsVariant } from "../threads/types.js";
 import type { Flag, Present } from "./attribute_values.js";
 
-/** The attributes of `<ag-ui-agents>`, but for `credentials`, which a ref sets. */
+/** The attributes of `<ag-ui-agents>`. */
 export interface AgentsAttributes {
   agent: string;
+  credentials: RequestCredentials;
   "data-agents-url": string;
   "data-inbox-transport": InboxTransport;
   "data-inbox-url": string;

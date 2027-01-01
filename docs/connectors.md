@@ -306,7 +306,7 @@ The `data-*` attributes named here are for scripts and tests: a page's CSS reach
 | `connector-shared` | The add form's "One credential for everyone" switch. |
 | `connector-shared-label`, `connector-shared-hint`, `connector-shared-input` | That switch's words, the line under them and its box, beside `editor-switch-label`, `editor-hint` and `editor-switch-input`. |
 | `connector-empty` | The empty state, with its Add button. |
-| `connector-unavailable` | The line shown when the list could not be read. |
+| `connector-unavailable` | The line shown when the list could not be read, over `editor-retry`, its Try again. |
 | `connector-form` | The add form. |
 | `connector-field-label`, `connector-field-hint`, `connector-field-error`, `connector-form-error` | The form's words, beside `editor-label`, `editor-hint` and `editor-error`. |
 | `connector-preset-input`, `connector-name-input`, `connector-url-input`, `connector-token-input` | Its fields; a name, address or token that is refused is also `connector-input-invalid`. |

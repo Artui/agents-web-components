@@ -9,9 +9,10 @@ import type { SkillsChangeDetail } from "../core/events/skills_change_detail.js"
 import type { EditorOpenThreadDetail } from "../ui/standalone/editor_element.js";
 import type { Numeric } from "./attribute_values.js";
 
-/** The attributes every editor element reads, but for `credentials`, which a ref sets. */
+/** The attributes every editor element reads. */
 interface EditorAttributes {
   agents: string;
+  credentials: RequestCredentials;
   "data-csrf-cookie": string;
   "data-csrf-header": string;
   "data-csrf-token": string;

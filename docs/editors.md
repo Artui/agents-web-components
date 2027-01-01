@@ -68,7 +68,8 @@ Both elements share these rules:
   attribute names `light`, `dark` or `auto`.
 - **Capabilities.** An element bound to a chat (by `for` or the `chat` property) that has
   `data-capabilities-url` reads the chat's [capabilities document](contract/capabilities.md) first
-  and draws nothing, and requests nothing, unless it declares the element's surface (`routines`
+  and requests nothing until then. The element has its title meanwhile, and closes unless the
+  document declares its surface (`routines`
   for `<ag-ui-routines>`, `skill-editor` for `<ag-ui-skills>`, `connectors` for
   `<ag-ui-connectors>`): a chat that hides its Routines button has no bound Routines element
   either. A `surfaces` that is missing or not an array declares nothing, as for the chat. While the
@@ -90,6 +91,28 @@ Both elements share these rules:
 
 Neither element is in the main `/bundle`. Without a build step, load `/routines/bundle` or
 `/skills/bundle`; each carries the element and its view, and none of the chat or the provider.
+
+## While a list loads, and when it does not
+
+The title is there at once: in each element, and in the chat's own Routines, Skills and Connectors
+panels, which have Back beside it. Back works while the panel loads, and a late answer does not open
+it again. Once the wait has taken 300 ms, a line with the [spinner](theming.md#the-spinner) says
+"Loading routines..." (or skills, or connectors).
+
+A list that fails, or has not come within 60 seconds, says "Routines could not be loaded." in an
+alert, with **Try again** under it. Pressed, the button turns busy, keeps the focus and reads the
+list again. In the chat, the same is said when the panel's own code could not be fetched, and Try
+again fetches it. A browser may keep a failed file as failed until the page is loaded again, and the
+button then fails again.
+
+Words and looks are the host's to change:
+
+| What | String | Part |
+| --- | --- | --- |
+| The loading line | `routinesLoading`, `skillsLoading`, `connectorsLoading` | `editor-loading`, and `spinner` in it |
+| A list that failed | `routinesUnavailable`, `skillsUnavailable`, `connectorsUnavailable` | `routine-unavailable`, `skill-unavailable`, `connector-unavailable` |
+| A panel's code, or a capabilities document, that failed | the same | `editor-unavailable` |
+| The button | `tryAgain` | `editor-retry`, and `spinner` in it while busy |
 
 ## Keeping a list fresh
 

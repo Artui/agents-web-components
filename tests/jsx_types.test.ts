@@ -33,11 +33,7 @@ const CLASSES = {
 
 /** Attributes React 19 cannot set safely, because a property of the same name is not their string. */
 const LEFT_OUT: Readonly<Record<string, readonly string[]>> = {
-  "ag-ui-agents": ["credentials"],
   "ag-ui-chat": ["anchor"],
-  "ag-ui-connectors": ["credentials"],
-  "ag-ui-routines": ["credentials"],
-  "ag-ui-skills": ["credentials"],
 };
 
 /** Where each element but the chat reads its attributes; the chat's are the documented ones. */
@@ -47,7 +43,11 @@ const READERS: readonly {
   /** Read off something else: the chat or provider it is bound to, or a node it drew. */
   readonly elsewhere: readonly string[];
 }[] = [
-  { tags: ["ag-ui-agents"], paths: ["src/agents/"], elsewhere: [] },
+  {
+    tags: ["ag-ui-agents"],
+    paths: ["src/agents/", "src/core/utils.ts"],
+    elsewhere: [],
+  },
   { tags: ["ag-ui-threads"], paths: ["src/threads/"], elsewhere: [] },
   { tags: ["ag-ui-inbox"], paths: ["src/inbox/"], elsewhere: ["data-inbox-url", "data-scrolls"] },
   { tags: ["ag-ui-answer"], paths: ["src/answer/", "src/core/read_stall_ms.ts"], elsewhere: [] },
@@ -58,17 +58,22 @@ const READERS: readonly {
   },
   {
     tags: ["ag-ui-routines"],
-    paths: ["src/routines/", "src/ui/routines/", "src/ui/standalone/"],
+    paths: ["src/routines/", "src/ui/routines/", "src/ui/standalone/", "src/core/utils.ts"],
     elsewhere: ["data-capabilities-url"],
   },
   {
     tags: ["ag-ui-skills"],
-    paths: ["src/skills/ag_ui_skills.ts", "src/ui/skill_editor/", "src/ui/standalone/"],
+    paths: [
+      "src/skills/ag_ui_skills.ts",
+      "src/ui/skill_editor/",
+      "src/ui/standalone/",
+      "src/core/utils.ts",
+    ],
     elsewhere: ["data-capabilities-url"],
   },
   {
     tags: ["ag-ui-connectors"],
-    paths: ["src/connectors/", "src/ui/standalone/"],
+    paths: ["src/connectors/", "src/ui/standalone/", "src/core/utils.ts"],
     elsewhere: ["data-capabilities-url"],
   },
 ];
