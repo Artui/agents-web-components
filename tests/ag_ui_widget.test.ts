@@ -3760,6 +3760,105 @@ describe("a read that got no answer", () => {
   });
 });
 
+describe("the time of the data that a failed refresh leaves", () => {
+  const READ_AT = Date.parse("2026-12-01T09:30:00Z");
+  const FAILED = [
+    [401, "refreshSignInExpired"],
+    [500, "refreshFailed"],
+    [503, "refreshRetrying"],
+  ] as const;
+
+  /** A widget drawn at {@link READ_AT} whose first read is answered with `first`, refreshed an hour later. */
+  async function stale(first: Recorded, status: number, strings = {}): Promise<AgUiWidget> {
+    vi.setSystemTime(READ_AT);
+    serve({
+      "GET 1/": [live({ minRefreshSeconds: 0 }, [BUDGET])],
+      "POST 1/refresh/": [first, failure(status)],
+    });
+    const element = mount("1", { lang: "en" });
+    element.strings = strings;
+    await settle();
+    vi.setSystemTime(READ_AT + 3_600_000);
+    find(element, "refresh").click();
+    await settle();
+    return element;
+  }
+
+  it.each(FAILED)(
+    "is in the line of a %i, and stays the same over the next one",
+    async (_, key) => {
+      const element = await stale(ALL_READ, _);
+      const line = said(element) as string;
+      expect(line).toBe(old(key, READ_AT));
+      expect(line).toMatch(/This is the data read Dec 1, 2026, \d+:30\s[AP]M\.$/);
+      find(element, "refresh").click();
+      await settle();
+      expect(said(element)).toBe(line);
+    },
+  );
+
+  it.each(FAILED)(
+    "is no time, and no raw token, where a %i comes before any was read",
+    async (status, key) => {
+      const none = read([{ path: "/budget", status: "refused" }]);
+      const element = await stale(none, status);
+      expect(said(element)).toBe(old(key, null));
+      expect(said(element)).toMatch(/This is the data read before\.$/);
+    },
+  );
+
+  it("leaves a host's own text without the token as it is, with a time and with none", async () => {
+    const strings = { refreshFailed: "Nao foi possivel atualizar." };
+    expect(said(await stale(ALL_READ, 500, strings))).toBe(strings.refreshFailed);
+    document.body.replaceChildren();
+    expect(said(await stale(failure(500), 500, strings))).toBe(strings.refreshFailed);
+  });
+
+  it("fills a host's own token, in its words where no time is known, and when they change", async () => {
+    const strings = { refreshFailed: "Dados lidos {time}.", readBefore: "antes" };
+    const element = await stale(failure(500), 500, strings);
+    expect(said(element)).toBe("Dados lidos antes.");
+    element.strings = { ...strings, readBefore: "mais cedo" };
+    expect(said(element)).toBe("Dados lidos mais cedo.");
+  });
+});
+
+describe("what a widget shows while it works", () => {
+  const spinners = (element: AgUiWidget) =>
+    find(element, "status").querySelectorAll('[part="spinner"]').length;
+
+  it("has the spinner beside its loading line, once that is late", async () => {
+    serve({ "GET 1/": [live()], "POST 1/refresh/": [ALL_READ] });
+    const come = hold("GET 1/");
+    const element = mount("1");
+    await vi.advanceTimersByTimeAsync(299);
+    expect([said(element), find(element, "status").hidden]).toEqual(["", false]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect([said(element), spinners(element)]).toEqual(["Loading the widget...", 1]);
+    come();
+    await settle();
+    expect([said(element), spinners(element)]).toEqual(["", 0]);
+  });
+
+  it("has it while a viewer's refresh and an action are on their way, and not after", async () => {
+    serve({
+      "GET 1/": [live({ minRefreshSeconds: 0 })],
+      "POST 1/refresh/": [ALL_READ],
+      "POST 1/actions/": [failure(500)],
+    });
+    const element = mount("1");
+    await settle();
+    find(element, "refresh").click();
+    expect([said(element), spinners(element)]).toEqual(["Refreshing...", 1]);
+    await settle();
+    expect([said(element), spinners(element)]).toEqual(["Refreshed.", 0]);
+    (find(element, "surface").querySelector("button") as HTMLButtonElement).click();
+    expect([said(element), spinners(element)]).toEqual(["Working...", 1]);
+    await settle();
+    expect([said(element), spinners(element)]).toEqual(["That did not work.", 0]);
+  });
+});
+
 describe("a print", () => {
   const SEEN_AT = Date.parse("2026-12-01T09:30:00Z");
   const PAPER = "ag-ui-print";

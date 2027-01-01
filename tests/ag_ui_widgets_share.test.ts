@@ -226,6 +226,8 @@ describe("sharing a widget from the list", () => {
     const one = card(element, "1");
     press(one, "share", "share-agree");
     expect(seen(one, "share-status")).toBe("Sharing...");
+    const spinner = () => find(one, "share-status").querySelector('[part="spinner"]');
+    expect(spinner()).not.toBeNull();
     expect(find(one, "share-agree").getAttribute("aria-disabled")).toBe("true");
     press(one, "share-agree", "share-cancel", "share");
     expect(seen(one, "share-question")).not.toBeNull();
@@ -240,6 +242,7 @@ describe("sharing a widget from the list", () => {
     // Until the list is read again, only the scope is known, not what may follow it.
     expect([seen(one, "share"), seen(one, "share-question")]).toEqual([null, null]);
     expect(seen(one, "share-status")).toBe("Open invoices is shared.");
+    expect(spinner()).toBeNull();
     expect(find(one, "share-status").hasAttribute("data-failed")).toBe(false);
     press(one, "delete");
     expect(seen(one, "delete-shared")).toContain("It is shared");

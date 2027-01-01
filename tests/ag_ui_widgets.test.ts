@@ -712,6 +712,9 @@ describe("deleting a widget", () => {
     const left = cards(element).slice(1);
     press(card(element, "1"), "delete", "delete-agree");
     expect(shown(card(element, "1")).status).toBe("Deleting...");
+    expect(
+      card(element, "1").shadowRoot?.querySelector('.delete-status > [part="spinner"]'),
+    ).not.toBeNull();
     await settle();
 
     expect(cards(element)).toEqual(left);
