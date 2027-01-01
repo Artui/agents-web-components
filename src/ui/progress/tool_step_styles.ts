@@ -256,12 +256,9 @@ export const TOOL_STEP_STYLES: string = `
 }
 
 /* Arguments as they were sent are JSON, which reads from the left. A result as
-   it came may be a sentence, so only the JSON behind View raw turns. Two rules,
-   so a browser without :has() keeps the first. */
-.tool-call-args:not([data-formatted]) {
-  direction: ltr;
-}
-.tool-call-section-head:has(> [aria-pressed="true"]) + .tool-call-result {
+   it came may be a sentence, so only one the card marked as JSON turns. */
+.tool-call-args:not([data-formatted]),
+.tool-call-result[data-json]:not([data-formatted]) {
   direction: ltr;
 }
 

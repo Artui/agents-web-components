@@ -374,11 +374,28 @@ describe.each(["ltr", "rtl"] as const)("on a page that is %s", (dir) => {
       inside(card.element, `.tool-call-section--${kind} .tool-call-raw-toggle`).click();
       expectFromLeft(body, kind);
     }
-    // A result that is not JSON may be a sentence, which nothing here tells from code.
-    const said = new ToolCallCard("deploy", {});
-    one(el, ".messages").append(said.element);
-    said.settle("done", "Deployed.");
-    expect.soft(drawnDirection(inside(said.element, ".tool-call-result"))).toBe(dir);
+  });
+
+  /** The result box of a settled card, opened. */
+  function resultBox(text: string): HTMLElement {
+    const el = chat({});
+    const card = new ToolCallCard("deploy", {});
+    one(el, ".messages").append(card.element);
+    card.settle("done", text);
+    inside(card.element, ".tool-call-toggle").click();
+    return inside(card.element, ".tool-call-result");
+  }
+
+  it.each(['["--force","--watch"]', "[1,2]", "[]", "{}"])(
+    "the result %s, which has no list, reads from the left",
+    (text) => {
+      expectFromLeft(resultBox(text), text);
+    },
+  );
+
+  // Prose, and what parses as JSON but is a sentence or a number all the same.
+  it.each(["Deployed.", '"Deployed."', "42", "null"])("the result %s follows the page", (text) => {
+    expect(drawnDirection(resultBox(text))).toBe(dir);
   });
 
   it("the exact call a card asks about reads from the left, and its prose does not", () => {

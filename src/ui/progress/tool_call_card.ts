@@ -676,10 +676,16 @@ export class ToolCallCard {
   /** Fill the result region from the outcome and text, and remember what drew it. */
   #drawResult(status: SettledStatus, text: string): void {
     const rows = this.#resultDisplay();
+    const value = parseJson(text);
+    // Marked where the text is data, which the shadow CSS reads from the left; a sentence is not.
+    this.#resultSection.body.toggleAttribute(
+      "data-json",
+      typeof value === "object" && value !== null,
+    );
     const hostDrawn = this.#renderPayload(
       this.#resultSection,
       { kind: "result", toolName: this.#name, status, text },
-      parseJson(text),
+      value,
       prettyPrint(text),
       { ...this.#locale, nested: this.#nestedResult() },
       rows,
