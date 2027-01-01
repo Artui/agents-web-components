@@ -75,6 +75,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `connectorsLoading`, and on the chat `tryAgain`; until then they read in English. The new line is the part
   `editor-loading`, and `editor-unavailable` and `editor-retry` are now drawn by the chat too. `closeRoutines()`,
   `closeSkillEditor()` and `closeConnectors()` no longer cancel the opening of one of the other two panels.
+- **A button that writes in the editors is busy until the answer, and sends once.** Two presses of Create made two
+  routines, skills or connectors. Create, Save, Pause, Resume, Run now, Turn on, Turn off, Sign out and Remove now have
+  the spinner and keep the focus, and the other buttons of the same routine, skill or connector wait, so a skill cannot
+  be saved while it is turned off or shared. Closing the panel and coming back does not free them: only the answer does,
+  or a connection that fails. A write still has no time limit:
+  [While something is saved](https://artui.github.io/agents-web-components/editors/#while-something-is-saved).
+- **Nothing typed after Save is lost.** The form closed on the answer with whatever was typed meanwhile. It now takes no
+  typing until then, and a refusal gives it back as it was. A form opened while its routine or skill was being written
+  is drawn again with what was saved; its Save put the old values back.
+
+  Nothing to opt into, in either. A host that styles a busy or waiting button by `aria-disabled` or `aria-busy` now finds
+  them on these buttons, and a held form or field is the new part `editor-held`, drawn at `--ag-ui-disabled-opacity`.
+- **An approval card's Always allow gives the server's reason** for a connector that may not be used (a `409`), where it
+  said only that it was not saved. Nothing to opt into.
 - **Setting `credentials` on `<ag-ui-agents>`, `<ag-ui-routines>`, `<ag-ui-skills>` and `<ag-ui-connectors>`**
   writes the attribute, as on `<ag-ui-chat>`, where it threw: the property had no setter, so
   `<ag-ui-agents credentials="include">` in React 19 failed. `null` or `undefined` removes the attribute, and another

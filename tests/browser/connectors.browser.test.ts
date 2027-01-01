@@ -471,8 +471,10 @@ describe("connectors (real browser)", () => {
     q(el, ".connector-sign-out").click();
     for (const button of buttons) {
       const name = button.textContent ?? "";
-      await expect.poll(() => getComputedStyle(button).opacity, { message: name }).toBe("0.5");
-      expect(getComputedStyle(button).cursor, name).toBe("default");
+      const ink = name === "Sign out" ? "1" : "0.5";
+      await expect.poll(() => getComputedStyle(button).opacity, { message: name }).toBe(ink);
+      const cursor = name === "Sign out" ? "progress" : "default";
+      expect(getComputedStyle(button).cursor, name).toBe(cursor);
       button.focus();
       expect(root(el).activeElement, name).toBe(button);
     }

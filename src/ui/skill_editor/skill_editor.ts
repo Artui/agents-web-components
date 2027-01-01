@@ -360,7 +360,7 @@ export class SkillEditor {
     }
     // What is typed while a write is on its way would be lost with the form.
     this.#writes.show(this.#editing?.at ?? form, buttons, (now) =>
-      form.hold(now !== undefined, now === "move"),
+      form.hold(now !== undefined, scope instanceof SkillMove && scope.sending),
     );
     const cancel = editorButton("skill-cancel", strings.cancel, "ghost");
     cancel.addEventListener("click", () => this.back());

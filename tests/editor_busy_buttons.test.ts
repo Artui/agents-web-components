@@ -329,6 +329,29 @@ it("takes the line of a refused Delete away in the list opened since", async () 
   expect(look(at.inRow("1", "routine-delete"))).toBe("free");
 });
 
+it.each([
+  ["routines", "routine-delete", "routine-delete-agree", "routine-delete-question"],
+  ["connectors", "connector-remove", "connector-remove-agree", "connector-remove-question"],
+] as const)("keeps an answered question open on Escape, %s", async (kind, ask, agree, question) => {
+  const at = await mounted(kind);
+  if (kind === "connectors") {
+    at.inRow("1", "connector-row-button").click();
+  }
+  const pressEscape = () =>
+    at.part(question).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  const open = () => at.parts(question).some((one) => !one.hidden);
+  at.part(ask).click();
+  pressEscape();
+  expect(open()).toBe(false);
+  refuseLater("DELETE");
+  at.part(ask).click();
+  at.part(agree).click();
+  pressEscape();
+  expect(open()).toBe(true);
+  await land("DELETE");
+  expect(open()).toBe(false);
+});
+
 it("gives a skill's form opened while the skill is moved back to the list, read again", async () => {
   const at = await mounted("skills");
   at.inRow("1", "skill-row-button").click();
@@ -338,6 +361,8 @@ it("gives a skill's form opened while the skill is moved back to the list, read 
   at.part("back-button").click();
   at.inRow("1", "skill-row-button").click();
   expect(look(at.part("skill-save"))).toBe("waits");
+  // Its own Share has nothing to say of the move, so it is held with the rest.
+  expect(held(at.part("skill-share"))).toBe(true);
   await land("PATCH");
   expect(at.title()).toBe("Skills");
 });

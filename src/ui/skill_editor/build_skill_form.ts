@@ -15,7 +15,7 @@ export interface SkillForm {
   showError(message: string, field: string | null): void;
   /** Take what the last refusal said away. */
   clearErrors(): void;
-  /** Keep the form as it is while a write of the skill is on its way, or all but `scope`, whose write it then is. */
+  /** Keep the form as it is while a write of the skill is on its way, or all but `scope`, whose question then says so. */
   hold(held: boolean, butScope: boolean): void;
 }
 

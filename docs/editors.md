@@ -114,6 +114,40 @@ Words and looks are the host's to change:
 | A panel's code, or a capabilities document, that failed | the same | `editor-unavailable` |
 | The button | `tryAgain` | `editor-retry`, and `spinner` in it while busy |
 
+## While something is saved
+
+A button that writes is busy from the press to the answer: it has the [spinner](theming.md#the-spinner),
+keeps the focus, and pressing it again does nothing. So are Create and Save, a routine's Pause, Resume
+and Run now, a skill's Turn on and Turn off, and a connector's Turn on, Turn off, Sign out, Remove and
+Save. A routine's Delete and a skill's Share say so in a line under their question instead.
+
+One routine, skill or connector takes one write at a time. Its other buttons that write, or that ask
+before they do, are off until the answer, so a skill cannot be saved while it is turned off or shared. Other rows are free.
+
+A form that is being written takes no typing until the answer, since what was typed would go when the
+form closes. Accepted, it gives way to the list. Refused, it says why, and is free again with
+everything in it. A form opened while its routine or skill is being written waits too, and is then
+drawn again with what was saved.
+
+**A write has no time limit**, unlike a list. The server may still keep a write the page gave up on, and
+sending it again could then do it twice. So the button stays busy until the server answers or the connection
+fails, and a failed connection frees everything and says that it could not be saved. Meanwhile:
+
+- Back and Cancel work, and so does closing the panel. The write goes on, and the events below still
+  tell of it.
+- Coming back does not free the button, in the same element: its row, and its form, are busy until the
+  answer. The list is then read again. What was typed in a form for a *new* one is gone once it is left,
+  and the next such form is empty and free.
+- `reload()`, and another `user-key` on the chat, start afresh: a write from before them holds nothing.
+
+| What | Attribute | Part |
+| --- | --- | --- |
+| A busy button | `aria-busy="true"`, `aria-disabled="true"` | its own, and `spinner` in it |
+| A button that waits | `aria-disabled="true"` | its own |
+| A held form, or a held field | `inert` | `editor-held` |
+
+What is off is drawn at [`--ag-ui-disabled-opacity`](theming.md#disabled-controls).
+
 ## Keeping a list fresh
 
 **`refresh()`**, on `<ag-ui-routines>`, `<ag-ui-skills>` and `<ag-ui-connectors>`, reads the list
