@@ -495,6 +495,20 @@ export interface UiStrings extends ConnectorsStrings {
   chats: string;
   /** Empty-state line when there are no threads. */
   noConversations: string;
+  /** Line in the drawer while its list is on its way, once that takes a moment. */
+  threadsLoading: string;
+  /** Said in the drawer when the list could not be read and no row is known. Over `tryAgain`. */
+  threadsUnavailable: string;
+  /** The same over the rows that are still known. */
+  threadsOutdated: string;
+  /** Said at a row whose rename was not made, when the server gave no reason. */
+  threadRenameFailed: string;
+  /** The same with the server's reason. Token: `{reason}`. */
+  threadRenameRefused: string;
+  /** Said at a row whose delete was not made, when the server gave no reason. */
+  threadDeleteFailed: string;
+  /** The same with the server's reason. Token: `{reason}`. */
+  threadDeleteRefused: string;
   /** Rename row button (`title`). */
   rename: string;
   /** Rename row button `aria-label`. */
@@ -513,7 +527,7 @@ export interface UiStrings extends ConnectorsStrings {
   manageSkills: string;
   /** The back arrow out of a full-panel view. */
   backToConversation: string;
-  /** The button under the line that says such a view could not be loaded. */
+  /** The button under the line that says such a view, or a list of conversations or runs, could not be loaded. */
   tryAgain: string;
   /** The list view's add button. */
   newSkill: string;
@@ -774,6 +788,12 @@ export interface UiStrings extends ConnectorsStrings {
   checkpoints: string;
   /** Empty state when no run can be continued. */
   noCheckpoints: string;
+  /** Line in the panel while its runs are on their way, once that takes a moment. */
+  checkpointsLoading: string;
+  /** Said in the panel when the runs could not be read and none is known. Over `tryAgain`. */
+  checkpointsUnavailable: string;
+  /** The same over the runs that are still known. */
+  checkpointsOutdated: string;
   /** Action: continue a run from its last checkpoint. */
   resumeRun: string;
   /** Action: branch a run without touching the original. */
@@ -935,6 +955,9 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   copyFailed: "Copy failed",
   checkpoints: "Continue a run",
   noCheckpoints: "Nothing to continue yet.",
+  checkpointsLoading: "Loading runs...",
+  checkpointsUnavailable: "The runs to continue could not be loaded.",
+  checkpointsOutdated: "May be out of date. The list could not be refreshed.",
   resumeRun: "Resume",
   forkRun: "Fork",
   forkedRun: "branched",
@@ -1133,6 +1156,13 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
 
   chats: "Chats",
   noConversations: "No conversations yet.",
+  threadsLoading: "Loading conversations...",
+  threadsUnavailable: "Conversations could not be loaded.",
+  threadsOutdated: "May be out of date. The list could not be refreshed.",
+  threadRenameFailed: "This conversation could not be renamed.",
+  threadRenameRefused: "This conversation could not be renamed: {reason}",
+  threadDeleteFailed: "This conversation could not be deleted.",
+  threadDeleteRefused: "This conversation could not be deleted: {reason}",
   rename: "Rename",
   renameConversation: "Rename conversation",
   delete: "Delete",

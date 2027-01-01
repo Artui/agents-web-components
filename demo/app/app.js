@@ -1868,9 +1868,32 @@ function mount(pathname, restart) {
     }
     parentNode.insertBefore(chat, nextSibling);
   }, { signal });
+  const asks = (header, how) => {
+    const { [header]: _, ...headers } = chat.headers;
+    chat.headers = how === "" ? headers : { ...headers, [header]: how };
+  };
+  $("unl-list").addEventListener("change", (event) => asks("x-demo-list", event.target.value), { signal });
+  $("unl-change").addEventListener("change", (event) => asks("x-demo-change", event.target.value), { signal });
+  $("unl-threads").addEventListener("click", () => {
+    chat.setCollapsed(false);
+    chat.openThreads();
+  }, { signal });
+  $("unl-runs").addEventListener("click", () => {
+    chat.setCollapsed(false);
+    chat.openCheckpoints();
+  }, { signal });
+  $("unl-person").addEventListener("click", () => {
+    const next = chat.userKey === "bob" ? "ann" : "bob";
+    asks("x-demo-person", next === "bob" ? next : "");
+    chat.userKey = next;
+  }, { signal });
   $("unl-recover").addEventListener("click", () => {
     serverAnswers("");
     documentAnswers("");
+    for (const [id, header] of [["unl-list", "x-demo-list"], ["unl-change", "x-demo-change"]]) {
+      $(id).value = "";
+      asks(header, "");
+    }
   }, { signal });
 
   // ── Runs that outlive their connection ───────────────────────────────────────

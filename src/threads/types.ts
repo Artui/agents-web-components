@@ -38,6 +38,14 @@ export interface ThreadsStrings {
   readonly untitled: string;
   /** The list mode's text when there is nothing to list. */
   readonly empty: string;
+  /** The line while the list is on its way, once that takes a moment. */
+  readonly loading: string;
+  /** Said when the list could not be read and no row is known. Over `tryAgain`. */
+  readonly unavailable: string;
+  /** The same over the rows that are still known. */
+  readonly outdated: string;
+  /** The button under either, which reads the list again. */
+  readonly tryAgain: string;
   /** The delete button's accessible name; `{title}` is the row's title. */
   readonly delete: string;
   /** The inline confirm's question. */
@@ -60,6 +68,14 @@ export interface ThreadsStrings {
   readonly rename: string;
   /** The inline rename field's accessible name. */
   readonly renameInput: string;
+  /** Said at a row whose rename was not made, when the server gave no reason. */
+  readonly renameFailed: string;
+  /** The same with the server's reason, `{reason}`. */
+  readonly renameRefused: string;
+  /** Said at a row whose delete was not made, when the server gave no reason. */
+  readonly deleteFailed: string;
+  /** The same with the server's reason, `{reason}`. */
+  readonly deleteRefused: string;
   /** A row's time under `data-row-detail`, under a minute ago. */
   readonly justNow: string;
   /** A row's time in minutes; `{n}` is the count. */

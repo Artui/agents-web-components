@@ -20,6 +20,7 @@ const [RENAME, DELETE] = [ICON_RENAME, ICON_DELETE].map((icon) => {
 
 /** What two rows without children drew before the list nested any, one of them on screen. */
 const LIST_MARKUP = [
+  '<div class="list-notice" part="list-notice" role="status"></div>',
   '<ul class="list" part="list" aria-label="Conversations">',
   '<li class="row" part="row" data-thread-id="t1" data-status="waiting">',
   '<button type="button" class="row-main" part="row-button" data-detail="">',
@@ -40,6 +41,7 @@ const LIST_MARKUP = [
 ].join("");
 
 const PILLS_MARKUP = [
+  '<div class="list-notice" part="list-notice" role="status"></div>',
   '<ul class="list" part="list" aria-label="Conversations">',
   '<li class="row" part="row" data-thread-id="t1" data-status="waiting">',
   '<button type="button" class="row-main" part="row-button">',

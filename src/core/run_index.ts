@@ -49,6 +49,7 @@ export class RunIndex {
   readonly #headers: HeadersProvider;
   readonly #credentials: CredentialsProvider;
   readonly #retryUnauthorized: () => boolean;
+  #failed = false;
 
   /**
    * @param retryUnauthorized Read per request: whether a listing refused with
@@ -67,9 +68,8 @@ export class RunIndex {
   }
 
   /**
-   * The user's runs, or `[]` when the endpoint is unreachable or errors — the
-   * caller renders its empty state rather than a transport fault the user can
-   * do nothing about.
+   * The user's runs, or `[]` when the endpoint is unreachable or errors, which
+   * {@link listFailed} tells from having none.
    */
   async list(): Promise<readonly RunRow[]> {
     try {
@@ -86,14 +86,22 @@ export class RunIndex {
           ),
         this.#retryUnauthorized(),
       );
-      if (!response.ok) {
-        return [];
+      if (response.ok) {
+        const body = (await response.json()) as { runs?: readonly RunRow[] };
+        const runs = body.runs ?? [];
+        this.#failed = false;
+        return runs;
       }
-      const body = (await response.json()) as { runs?: readonly RunRow[] };
-      return body.runs ?? [];
     } catch {
-      return [];
+      // Out of reach, or no JSON: a failure like a refused request.
     }
+    this.#failed = true;
+    return [];
+  }
+
+  /** Whether the last {@link list} could not be read, so that its `[]` does not mean there are none. */
+  listFailed(): boolean {
+    return this.#failed;
   }
 
   /** The rows a client may actually continue. */

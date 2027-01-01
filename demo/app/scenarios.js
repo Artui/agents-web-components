@@ -556,12 +556,13 @@ export const SCENARIOS = [
     title: "A conversation that would not load",
     since: "0.86.0",
     summary:
-      "When data-threads-url cannot give a conversation, because the server fails, the sign-in has expired or a page comes in place of JSON, the chat says so with a Try again button and sends nothing into it: a run posts the whole conversation, so the server would store it without the turns that did not load. Open one with no copy in the tab, or one with an older copy, then let the server recover. The same holds while data-capabilities-url is unread, since the document says whether the server keeps the conversation: a message waits in its row until the document has answered, for ten seconds at most. The answer says how many of your turns were sent.",
+      "When data-threads-url cannot give a conversation, because the server fails, the sign-in has expired or a page comes in place of JSON, the chat says so with a Try again button and sends nothing into it: a run posts the whole conversation, so the server would store it without the turns that did not load. Open one with no copy in the tab, or one with an older copy, then let the server recover. The same holds while data-capabilities-url is unread, since the document says whether the server keeps the conversation: a message waits in its row until the document has answered, for ten seconds at most. The answer says how many of your turns were sent. The history and Continue a run say that they load or could not be read, keep their rows when a refresh fails, and put back a row whose rename or delete was refused (0.89.0).",
     prompts: [["Send a turn in a new conversation", "Plan the summer party"]],
     attrs: {
       endpoint: "/checkpoints/agent/",
       "data-threads-url": "/checkpoints/threads/",
       "data-runs-url": "/checkpoints/agent/runs/",
+      "user-key": "ann",
     },
   },
   {

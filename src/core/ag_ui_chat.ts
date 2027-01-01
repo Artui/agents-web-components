@@ -193,7 +193,7 @@ import { readJsonAttribute } from "./read_json_attribute.js";
 import { readMaxToolRounds } from "./read_max_tool_rounds.js";
 import { readPollMs } from "./read_poll_ms.js";
 import { readStallMs } from "./read_stall_ms.js";
-import { RemoteConversationStore } from "./remote_conversation_store.js";
+import { FORGET_LISTS, RemoteConversationStore } from "./remote_conversation_store.js";
 import type { RunErrorFormatter } from "./run_error_formatter.js";
 import { type FollowedStatus, type Heard, RunFollower } from "./run_follower.js";
 import { RunHandlers } from "./run_handlers.js";
@@ -2613,7 +2613,7 @@ export class AgUiChat extends HTMLElement {
       // move still lists the threads of the principal who left, titles and
       // all, until something reloads it. A plain move leaves it alone, since
       // the list it shows is still this principal's.
-      void this.#history.refreshDrawer();
+      this.#history.refreshLists();
     }
     // Last: everything above reads (and some of it sets) attributes, and none
     // of that should trip the connect-time warning.
@@ -2801,12 +2801,21 @@ export class AgUiChat extends HTMLElement {
   /**
    * Retitle a thread, as the drawer's rename does: the header, its tab and the
    * conversation store, which a host calling the store directly would leave stale.
+   * A store that could not keep it has all three go back.
    */
   renameThread(threadId: string, title: string): void {
     this.#retitleTab(threadId, title);
     this.#givenTitles.set(threadId, title);
     this.#retitle();
-    this.#history.renameThread(threadId, title);
+    this.#history.renameThread(threadId, title, (threads) => {
+      this.#titleTabsFrom(threads);
+      // The list just read has given the thread on screen its title back, unless that is the one
+      // its messages derive; and a later rename stands.
+      if (this.#givenTitles.get(threadId) === title) {
+        this.#givenTitles.delete(threadId);
+        this.#retitle();
+      }
+    });
   }
 
   /**
@@ -4753,6 +4762,12 @@ export class AgUiChat extends HTMLElement {
     // First, ahead of the purge: from here on, nothing a client built for the
     // previous principal does is written anywhere. See #tenure.
     this.#tenure = {};
+    // With them the titles on screen, and those a store that outlives this would still list.
+    const store = this.conversationStore;
+    if (store instanceof RemoteConversationStore) {
+      store[FORGET_LISTS]();
+    }
+    this.#history.forgetLists();
     SessionStorageStore.purge(previous);
     this.#toldCalls.close();
     this.#toldCalls = this.#newToldCalls();
@@ -4762,6 +4777,10 @@ export class AgUiChat extends HTMLElement {
     this.#loadTabs();
     if (live) {
       this.#rescopeStore(next);
+      if (this.conversationStore === store) {
+        // The watch may still have a list of the previous principal's on its way.
+        this.#watchStore();
+      }
     }
     // An Always allow is the previous principal's decision too, and it lives in
     // memory rather than in the store just purged, so it has to be forgotten
@@ -4799,7 +4818,7 @@ export class AgUiChat extends HTMLElement {
     this.#voice.wire();
     this.#history.adoptActiveThread();
     void this.#history.rehydrate("rescope");
-    void this.#history.refreshDrawer();
+    this.#history.refreshLists();
     void this.#skills.fetch();
     void this.#mentionsMenu.fetch();
   }

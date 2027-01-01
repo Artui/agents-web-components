@@ -84,6 +84,9 @@
       label.try {
         display: block;
       }
+      body:not([data-states]) .states {
+        display: none;
+      }
       @media (max-width: 720px) {
         main {
           grid-template-columns: minmax(0, 1fr);
@@ -96,13 +99,13 @@
           flex-basis: 100%;
         }
         /* The nested rail is what /threads/?children shows, so a phone stacks it over the chat. */
-        body[data-children] main {
+        body:is([data-children], [data-states]) main {
           height: auto;
         }
-        body[data-children] aside {
+        body:is([data-children], [data-states]) aside {
           display: block;
         }
-        body[data-children] ag-ui-chat {
+        body:is([data-children], [data-states]) ag-ui-chat {
           height: 480px;
         }
       }
@@ -129,6 +132,25 @@
           ><input type="checkbox" id="slow" /> Slow store: a conversation takes 3 seconds to load, so
           the row picked and the chat say so</label
         >
+        <div class="states">
+          <label class="try"
+            >The list is answered
+            <select id="listing">
+              <option value="">at once</option>
+              <option value="slow">after 3 seconds</option>
+              <option value="503">with a 503</option>
+            </select></label
+          >
+          <label class="try"
+            >A rename or a delete is
+            <select id="changes">
+              <option value="">made</option>
+              <option value="409">refused with a reason</option>
+              <option value="503">refused without one</option>
+            </select></label
+          >
+          <p class="try"><button type="button" id="person">Another person signs in</button></p>
+        </div>
         <label class="try"><input type="checkbox" id="dark" /> Dark page</label>
         <label class="try"><input type="checkbox" id="rtl" /> Right to left</label>
         <p class="try">
@@ -153,6 +175,12 @@
           started: each is drawn in a group under its parent, and one whose parent was deleted
           stands on its own. Send a message in a thread to start a child of it, which joins the
           group within five seconds. Arrow keys on a row or a pill walk them as drawn.
+        </p>
+        <p class="try">
+          <a href="/threads/?states">Late, failed and refused</a> lists threads from a server that
+          can be slow or fail: the rail and the pills say that the list loads, or that it could not
+          be read over Try again, and keep the rows they have. A rename or a delete it refuses is
+          put back, with a line that says why, and another person's sign-in clears the rows at once.
         </p>
       </aside>
       <ag-ui-chat id="chat" endpoint="/agent/" placement="embedded" data-start-open></ag-ui-chat>

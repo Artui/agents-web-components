@@ -2250,6 +2250,31 @@
                 <button type="button" id="unl-reload">Reload one with that document</button>
               </span>
             </div>
+            <label class="ctl" title="data-threads-url and data-runs-url"
+              ><span>The lists are answered</span>
+              <select id="unl-list">
+                <option value="" selected>at once</option>
+                <option value="slow">after three seconds</option>
+                <option value="503">with a 503</option>
+                <option value="page">with a sign-in page</option>
+              </select></label
+            >
+            <label class="ctl"
+              ><span>A rename or a delete is</span>
+              <select id="unl-change">
+                <option value="" selected>made</option>
+                <option value="409">refused with a reason</option>
+                <option value="503">refused without one</option>
+              </select></label
+            >
+            <div class="ctl wide">
+              <span>The lists</span>
+              <span class="inline">
+                <button type="button" id="unl-threads">chat.openThreads()</button>
+                <button type="button" id="unl-runs">chat.openCheckpoints()</button>
+                <button type="button" id="unl-person">Another person signs in</button>
+              </span>
+            </div>
           </div>
         </div>
         <div class="notes">
@@ -2282,6 +2307,20 @@
               <strong>The document failed.</strong> Do it with a 503, or with no answer, which fails
               after ten seconds: the same line and Try again, and a message that waited stays in its
               row. Press <em>The server recovers</em>, then Try again: it goes out.
+            </li>
+            <li>
+              <strong>The lists.</strong> Have them answered after three seconds or with a 503, and
+              open the history or Continue a run. A list that is late says that it loads, one that
+              failed says so over Try again, and neither says that there is nothing. Open a list
+              that is there, then have it fail: its rows stay under the line.
+            </li>
+            <li>
+              <strong>A refused change.</strong> Have a rename or a delete refused, and make one in
+              the history: the row is back as it was, with a line under it that says why.
+            </li>
+            <li>
+              <strong>Another person.</strong> With the history open and a slow or failing list,
+              press <em>Another person signs in</em>: the rows go at once.
             </li>
             <li>
               <strong>A new conversation.</strong> Press New chat while the server fails: it greets

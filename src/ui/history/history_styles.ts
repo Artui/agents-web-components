@@ -357,6 +357,29 @@ ${THEME_HOST.named} .drawer-new {
   color: var(--_muted);
 }
 
+.drawer-panel > .list-notice:not(:empty) {
+  padding: var(--_pad);
+}
+
+.checkpoints > .list-notice:not(:empty) {
+  padding: 0.5rem 0.25rem;
+}
+
+/* The panel's gap is there for the empty box too. */
+.checkpoints > .list-notice:empty {
+  margin-block-end: -0.25rem;
+}
+
+/* Under its row, whose edge it takes over so that the two read as one. */
+.drawer-row-refused {
+  padding: var(--_space) var(--_pad);
+  border-bottom: 1px solid var(--_border);
+  color: var(--_danger-text);
+  font-size: var(--_text-sm);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 /* An age group's heading: quieter than the rows it heads, and not a stop for Tab. */
 .drawer-group-label {
   padding: 0.75rem var(--_pad) 0.25rem;

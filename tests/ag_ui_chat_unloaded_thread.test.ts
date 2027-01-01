@@ -60,14 +60,14 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 function chatOf(el: AgUiChat) {
   const root = el.shadowRoot as ShadowRoot;
   const input = root.querySelector("textarea.input") as HTMLTextAreaElement;
-  const retry = () => root.querySelector<HTMLButtonElement>(".load-failure-retry");
+  const retry = () => root.querySelector<HTMLButtonElement>(".messages-wrap .load-failure-retry");
   return {
     el,
     root,
     input,
     retry,
     drawn: () => [...root.querySelectorAll(".message")].map((bubble) => bubble.textContent?.trim()),
-    failure: () => root.querySelector(".load-failure-text")?.textContent ?? null,
+    failure: () => root.querySelector(".messages-wrap .load-failure-text")?.textContent ?? null,
     said: () => root.querySelector('.sr-only[role="status"]')?.textContent,
     hint: () => {
       const hint = root.querySelector(".skill-hint") as HTMLElement;

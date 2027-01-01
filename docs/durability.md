@@ -142,6 +142,64 @@ class MyServerBackedStore {
 A store without `loadFailed` is taken at its word, as before: `null` is an empty conversation. So is
 one whose `loadMessages` rejects: the chat does not block what is sent after it.
 
+### A list that could not be read
+
+The history drawer, *Continue a run* and [`<ag-ui-threads>`](threads.md) tell a list that is still to come and one that
+could not be read from one that is empty. While a first list is on its way they say so, once that takes a moment. When
+it could not be read, a line with **Try again** says that, over the rows that are still known: a failed refresh takes no
+row away.
+
+A rename or a delete shows at once. When the server refuses it, or does not answer, the row is put back as it was, with
+a line under it that gives the reason in the JSON body's `error`, if there is one. A delete answered `404` is not a
+refusal: the conversation is gone.
+
+`RemoteConversationStore`, which `data-threads-url` builds, does all of this. **A store of your own** takes part through
+two optional methods:
+
+```js
+class MyServerBackedStore {
+  #rows = [];
+  #listFailed = false;
+  #changes = new Map();
+
+  async listThreads() {
+    const response = await fetch("/history/").catch(() => null);
+    this.#listFailed = !response?.ok;
+    if (!this.#listFailed) this.#rows = await response.json();
+    return this.#rows; // After a failure, the rows still known.
+  }
+
+  // Asked as each listThreads resolves.
+  listFailed() {
+    return this.#listFailed;
+  }
+
+  clear(threadId) {
+    this.#changes.set(threadId, this.#delete(threadId));
+  }
+
+  // Asked right after each clear and renameThread. It must not reject.
+  changeRefused(threadId) {
+    return this.#changes.get(threadId) ?? Promise.resolve(null);
+  }
+
+  async #delete(threadId) {
+    const response = await fetch(`/history/${threadId}/`, { method: "DELETE" }).catch(() => null);
+    return response?.ok ? null : { reason: null }; // Or what the server said.
+  }
+  // ...
+}
+```
+
+A store without them is taken at its word: the list it returns is the list, and a change it was asked for is made. Any
+store whose `listThreads` rejects has failed too, and the rows on screen stay.
+
+A change of [`user-key`](#who-the-stored-conversation-belongs-to-user-key) clears all three lists at once. A store of
+your own that keeps rows for a failure, as this one does, has to forget them then, or the next person is given them: make
+a new one for each person. A `RemoteConversationStore` you assign forgets them by itself.
+
+`RunIndex` has `listFailed()` too: its `list()` still resolves `[]` when the runs could not be read.
+
 ### Who the stored conversation belongs to (`user-key`)
 
 `sessionStorage` is scoped to a tab, not to a session. It survives every same-tab navigation,
@@ -161,6 +219,9 @@ element's namespace only. The tools they waived with *Always allow* are forgotte
 [`sharedState`](host-seams.md#host-seams-the-spa-story): whatever the agent last wrote into it for them is cleared rather than
 sent on the next principal's first run, so a host that seeds shared state assigns it again for the
 principal who arrived.
+
+Their conversations and runs leave the history drawer, *Continue a run* and `<ag-ui-threads>` at once, with any line about a
+refused change, and each list says that it loads until the next principal's has come.
 
 A handover also ends what the previous principal had in flight. Their run is stopped, and nothing
 it does afterwards is written into the next principal's storage or shared state: not the save a

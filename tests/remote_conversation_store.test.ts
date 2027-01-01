@@ -72,7 +72,10 @@ describe("RemoteConversationStore", () => {
     const store = new RemoteConversationStore("https://x/threads", () => ({ "X-CSRF": "tok" }));
     const metas = await store.listThreads();
     // URL gets a trailing slash; the live headers ride along.
-    expect(fetchMock).toHaveBeenCalledWith("https://x/threads/", { headers: { "X-CSRF": "tok" } });
+    expect(fetchMock).toHaveBeenCalledWith("https://x/threads/", {
+      headers: { "X-CSRF": "tok" },
+      cache: "no-store",
+    });
     expect(metas).toEqual([
       {
         threadId: "t1",
@@ -89,7 +92,10 @@ describe("RemoteConversationStore", () => {
   it("keeps a URL that already ends in a slash and defaults headers to empty", async () => {
     fetchMock.mockResolvedValue(ok({ threads: [] }));
     await new RemoteConversationStore("https://x/threads/").listThreads();
-    expect(fetchMock).toHaveBeenCalledWith("https://x/threads/", { headers: {} });
+    expect(fetchMock).toHaveBeenCalledWith("https://x/threads/", {
+      headers: {},
+      cache: "no-store",
+    });
   });
 
   it("treats a missing threads field as an empty list", async () => {

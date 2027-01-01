@@ -79,6 +79,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The conversation lists tell loading and failed from empty.** The history drawer said *No conversations yet.* until
+  its list arrived and when it could not be read, *Continue a run* said *Nothing to continue yet.* for any failure, and a
+  failed refresh emptied `<ag-ui-threads>`. Now each says that it is loading, once that takes a moment, or that it could
+  not be loaded, with Try again. A failed refresh keeps the rows there were.
+- **A change of `user-key` clears the earlier person's conversations at once** from the history drawer, *Continue a run*
+  and `<ag-ui-threads>`. Their titles stayed on screen until the next person's list came, and for good in *Continue a run*
+  when it failed. A list still on its way, a rename being typed and a line about a refused change go with them. A
+  `RemoteConversationStore` you assigned yourself forgets them too. Any other store that outlives the change has to do
+  so itself. The first `user-key` of a page clears nothing.
+- **A rename or a delete that the server refuses is put back, and says why.** The status was ignored, so a conversation
+  that was not deleted left the list and came back after a reload. Its row now returns with the server's `error` under it,
+  in the drawer and in `<ag-ui-threads>`. A delete answered `404` still counts as made.
+
+  Nothing to opt into with `data-threads-url` and `data-runs-url`. A store of your own joins in with two optional methods,
+  `listFailed()` and `changeRefused(threadId)` (type `ThreadRefusal`), and behaves as before without them. A
+  `RunIndex` you call yourself still resolves `[]` on a failure, which its new `listFailed()` tells from an empty list.
+  While the server cannot be read, `RemoteConversationStore.listThreads()` now resolves the last list it read, and this tab's own only
+  before any. A store whose `listThreads` rejects is now drawn as a failed list with its rows kept, in the drawer and in
+  `<ag-ui-threads>`. The list is asked for with `cache: "no-store"`, since the browser otherwise holds each of several
+  requests until the one before has answered. A page that translates the strings owes `threadsLoading`, `threadsUnavailable`, `threadsOutdated`,
+  `threadRenameFailed`, `threadRenameRefused`, `threadDeleteFailed`, `threadDeleteRefused`, `checkpointsLoading`,
+  `checkpointsUnavailable` and `checkpointsOutdated`, and on `<ag-ui-threads>` `loading`, `unavailable`, `outdated`,
+  `tryAgain`, `renameFailed`, `renameRefused`, `deleteFailed` and `deleteRefused`. The new parts are `list-notice`,
+  `drawer-row-refused` and, on `<ag-ui-threads>`, `row-refused`; a failed list draws the `load-failure` parts:
+  [A list that could not be read](https://artui.github.io/agents-web-components/durability/#a-list-that-could-not-be-read).
 - **Opening a conversation shows that it is loading.** A slow load, after a pick, a page load or `reload()`, left the
   transcript blank. After 300 ms it now says "Loading conversation..." at its top, until the messages are drawn or the
   line that it could not be loaded is. The row picked in `<ag-ui-threads>` has a spinner for as long:

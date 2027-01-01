@@ -14,6 +14,8 @@ import type { ThreadsChangeDetail } from "../core/events/threads_change_detail.j
 import { RowTimes } from "../core/row_times.js";
 import { reflectAttribute } from "../core/utils.js";
 import { showLate } from "../ui/busy/show_late.js";
+import { fillUiString } from "../ui/fill_ui_string.js";
+import { ListNotice } from "../ui/history/list_notice.js";
 import { markdownToText } from "../ui/history/markdown_to_text.js";
 import { nestThreads, type ThreadNode } from "../ui/history/nest_threads.js";
 import { threadsRelativeTime } from "./relative_time.js";
@@ -90,6 +92,23 @@ export class AgUiThreads extends HTMLElement {
   #confirming: string | null = null;
   #renaming: string | null = null;
   #opening: OpeningRow | null = null;
+  /** The change last refused, said after its row until the next one or a pick. */
+  #refused: {
+    readonly threadId: string;
+    readonly item: HTMLLIElement;
+    readonly line: HTMLElement;
+  } | null = null;
+  /** Says over the rows that they are being read, or could not be. */
+  readonly #notice = new ListNotice();
+  /** Whether the last listing failed, which a redraw says over the rows. */
+  #failed = false;
+  /** The last change asked of each row, whose refusal alone is said. Emptied with the rows. */
+  readonly #asked = new Map<string, object>();
+  /** The chat's `user-key`, whose rows these are. Watched, as the chat reports its own change only once loaded. */
+  #owner = "";
+  readonly #ownerWatch = new MutationObserver(() => this.#onOwner());
+  /** The store the rows are of; `null` before the chat's first list. */
+  #listedOf: ThreadsChat["conversationStore"] | null = null;
   /** The rename field's text, kept so a redraw mid-edit hands it to the new field. */
   #renameDraft = "";
   #renderRow: ThreadsRowRenderer | null = null;
@@ -119,7 +138,7 @@ export class AgUiThreads extends HTMLElement {
     this.#emptyText = document.createElement("slot");
     this.#emptyText.name = "empty";
     this.#empty.append(this.#emptyText);
-    root.append(this.#list, this.#empty);
+    root.append(this.#notice.element, this.#list, this.#empty);
     this.#label();
   }
 
@@ -236,17 +255,43 @@ export class AgUiThreads extends HTMLElement {
     }
     this.#listing += 1;
     const listing = this.#listing;
-    let rows: readonly ThreadRow[];
+    const store = chat.conversationStore;
+    // A list known to be empty keeps saying so: a refresh follows each run, and would blink it.
+    if (this.#rows.length === 0 && store !== this.#listedOf) {
+      this.#notice.loading(this.#strings.loading);
+      this.#render();
+    }
+    let rows: readonly ThreadRow[] | null = null;
     try {
-      rows = await chat.conversationStore.listThreads();
+      rows = await store.listThreads();
     } catch {
+      // A store that rejects has not read its list either.
+    }
+    if (listing !== this.#listing) {
       return;
     }
-    if (listing !== this.#listing || chat !== this.#chat) {
-      return;
+    if (store !== chat.conversationStore) {
+      // The host gave another meanwhile, as it may for another person.
+      return this.refresh();
     }
+    const failed = rows === null || store.listFailed?.() === true;
+    this.#take(store, rows ?? (store === this.#listedOf ? this.#rows : []), failed);
+  }
+
+  /** Draw `rows` as the list of `store`; `failed` says they are those still known of one that could not be read. */
+  #take(
+    store: ThreadsChat["conversationStore"],
+    rows: readonly ThreadRow[],
+    failed: boolean,
+  ): void {
     this.#rows = rows;
+    this.#listedOf = store;
+    this.#failed = failed;
+    const focus = !failed && this.#notice.clear();
     this.#render();
+    if (focus) {
+      this.#list.querySelector<HTMLElement>(".row-main")?.focus();
+    }
   }
 
   #bind(): void {
@@ -265,7 +310,39 @@ export class AgUiThreads extends HTMLElement {
       chat.addEventListener(type, this.#onChatEvent);
     }
     chat.addEventListener(THREADS_CHANGE_EVENT, this.#onThreadsChange);
+    this.#owner = ownerOf(chat);
+    this.#ownerWatch.observe(chat, { attributes: true, attributeFilter: ["user-key"] });
     void this.refresh();
+  }
+
+  /** Another person is at the chat: the rows go now, and not once theirs are here. */
+  #onOwner(): void {
+    const chat = this.#chat as ThreadsChat;
+    const left = this.#owner;
+    this.#owner = ownerOf(chat);
+    // A first key names whoever is here already.
+    if (left === "" || left === this.#owner) {
+      return;
+    }
+    this.#forget();
+    // Off the page the chat still has the last person's store; back on it, it reports its thread.
+    if (chat.isConnected) {
+      void this.refresh();
+    }
+  }
+
+  /** Let go of the rows, those still on their way included, and of what was being done to one. */
+  #forget(): void {
+    this.#endOpening();
+    this.#refused = null;
+    this.#confirming = null;
+    this.#asked.clear();
+    this.#listing += 1;
+    this.#rows = [];
+    this.#listedOf = null;
+    this.#failed = false;
+    this.#notice.clear();
+    this.#render();
   }
 
   #unbind(): void {
@@ -277,11 +354,9 @@ export class AgUiThreads extends HTMLElement {
       chat.removeEventListener(type, this.#onChatEvent);
     }
     chat.removeEventListener(THREADS_CHANGE_EVENT, this.#onThreadsChange);
+    this.#ownerWatch.disconnect();
     this.#chat = null;
-    this.#endOpening();
-    this.#listing += 1;
-    this.#rows = [];
-    this.#render();
+    this.#forget();
   }
 
   #lookup(): ThreadsChat | null {
@@ -336,8 +411,12 @@ export class AgUiThreads extends HTMLElement {
   /** A list the chat's watch received: drawn as it is, and newer than any listing in flight. */
   readonly #onThreadsChange = (event: Event): void => {
     this.#listing += 1;
-    this.#rows = (event as CustomEvent<ThreadsChangeDetail>).detail.threads;
-    this.#render();
+    const { conversationStore } = event.currentTarget as unknown as ThreadsChat;
+    this.#take(
+      conversationStore,
+      (event as CustomEvent<ThreadsChangeDetail>).detail.threads,
+      false,
+    );
   };
 
   /**
@@ -347,7 +426,7 @@ export class AgUiThreads extends HTMLElement {
   readonly #onArrow = (event: KeyboardEvent): void => {
     const pills = this.variant === "pills";
     const keys = pills ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];
-    if (pills && getComputedStyle(this).direction === "rtl") {
+    if (pills && this.#rtl) {
       keys.reverse();
     }
     const key = keys.indexOf(event.key);
@@ -362,6 +441,10 @@ export class AgUiThreads extends HTMLElement {
       next.focus();
     }
   };
+
+  get #rtl(): boolean {
+    return getComputedStyle(this).direction === "rtl";
+  }
 
   #label(): void {
     this.#list.setAttribute("aria-label", this.#strings.label);
@@ -378,8 +461,23 @@ export class AgUiThreads extends HTMLElement {
     if (!this.#canRename || !this.#rows.some((row) => row.threadId === this.#renaming)) {
       this.#renaming = null;
     }
+    if (this.#failed) {
+      const { unavailable, outdated, tryAgain } = this.#strings;
+      const text = this.#rows.length === 0 ? unavailable : outdated;
+      this.#notice.failed(text, tryAgain, () => this.refresh());
+    }
+    if (this.#refused?.item.isConnected === true) {
+      // Said already: put back among the new rows, it would be read out again.
+      this.#refused.line.removeAttribute("role");
+    }
     this.#times.clear();
     const items = nestThreads(this.#rows).flatMap((node) => this.#tree(node, activeId, false));
+    if (
+      this.#refused !== null &&
+      !this.#rows.some((row) => row.threadId === this.#refused?.threadId)
+    ) {
+      items.unshift(this.#refused.item);
+    }
     const focused = this.#focused();
     this.#swapping = true;
     this.#list.replaceChildren(...items);
@@ -388,8 +486,8 @@ export class AgUiThreads extends HTMLElement {
     if (focused !== null) {
       this.#control(focused.threadId, focused.control)?.focus();
     }
-    const empty = this.#chat !== null && this.#rows.length === 0;
-    this.#list.hidden = empty;
+    const empty = this.#listedOf !== null && this.#rows.length === 0 && !this.#notice.pending;
+    this.#list.hidden = items.length === 0;
     this.#empty.hidden = !empty || pills;
     this.#emptyText.textContent = this.#strings.empty;
     this.toggleAttribute("data-empty", empty);
@@ -411,16 +509,19 @@ export class AgUiThreads extends HTMLElement {
    */
   #tree(node: ThreadNode, activeId: string | null, child: boolean): HTMLLIElement[] {
     const { row, children } = node;
-    const item = this.#row(row, row.threadId === activeId, child);
+    const items = [this.#row(row, row.threadId === activeId, child)];
+    if (this.#refused?.threadId === row.threadId) {
+      items.push(this.#refused.item);
+    }
     if (children.length === 0) {
-      return [item];
+      return items;
     }
     const group = make("ul", "children", "children");
     group.setAttribute("aria-label", row.title || this.#strings.untitled);
     group.append(...children.flatMap((each) => this.#tree(each, activeId, true)));
     const holder = document.createElement("li");
     holder.append(group);
-    return [item, holder];
+    return [...items, holder];
   }
 
   #row(row: ThreadRow, active: boolean, child: boolean): HTMLLIElement {
@@ -506,6 +607,7 @@ export class AgUiThreads extends HTMLElement {
       this.#strings.rename.replaceAll("{title}", () => title),
     );
     button.addEventListener("click", () => {
+      this.#refused = null;
       this.#renaming = threadId;
       this.#renameDraft = row.title;
       this.#confirming = null;
@@ -557,6 +659,7 @@ export class AgUiThreads extends HTMLElement {
         each.threadId === row.threadId ? { ...each, title } : each,
       );
       this.#chat?.renameThread?.(row.threadId, title);
+      void this.#sayRefused(row.threadId, "rename");
     }
     this.#render();
     if (refocus) {
@@ -578,6 +681,7 @@ export class AgUiThreads extends HTMLElement {
       this.#strings.delete.replaceAll("{title}", () => title),
     );
     remove.addEventListener("click", () => {
+      this.#refused = null;
       this.#confirming = threadId;
       this.#render();
       this.#control(threadId, "no")?.focus();
@@ -614,6 +718,10 @@ export class AgUiThreads extends HTMLElement {
     if (!proceed || this.#chat === null) {
       return;
     }
+    if (this.#refused !== null) {
+      this.#refused.item.remove();
+      this.#refused = null;
+    }
     const opening = this.#markOpening(threadId);
     const done = (): void => {
       if (this.#opening === opening) {
@@ -648,8 +756,39 @@ export class AgUiThreads extends HTMLElement {
     // Deleting a thread that is not on screen fires nothing on the chat.
     this.#rows = this.#rows.filter((row) => row.threadId !== threadId);
     this.#chat?.deleteThread(threadId);
+    void this.#sayRefused(threadId, "delete");
     this.#render();
     void this.refresh();
+  }
+
+  /** Wait for the change just asked of the chat, and say after the thread's row if it was refused. */
+  async #sayRefused(threadId: string, change: "rename" | "delete"): Promise<void> {
+    const ask = {};
+    this.#asked.set(threadId, ask);
+    const refusal = (await this.#chat?.conversationStore.changeRefused?.(threadId)) ?? null;
+    if (refusal === null) {
+      return;
+    }
+    await this.refresh();
+    if (this.#asked.get(threadId) !== ask) {
+      return;
+    }
+    const strings = this.#strings;
+    const { reason } = refusal;
+    const text = reason === null ? strings[`${change}Failed`] : strings[`${change}Refused`];
+    const line = make("p", "refused", "row-refused", fillUiString(text, { reason: reason ?? "" }));
+    line.setAttribute("role", "alert");
+    const item = make("li", "refusal");
+    item.append(line);
+    this.#refused = { threadId, item, line };
+    this.#render();
+    // A strip too narrow for it is scrolled to where it starts.
+    const said = line.getBoundingClientRect();
+    const strip = this.#list.getBoundingClientRect();
+    if (said.left < strip.left || said.right > strip.right) {
+      const left = this.#rtl ? said.right - strip.right : said.left - strip.left;
+      this.#list.scrollBy({ left });
+    }
   }
 }
 
@@ -659,6 +798,11 @@ function markOf(row: ThreadRow, detail: boolean): ThreadsMark | null {
     return row.status;
   }
   return row.unread === true && !detail ? "unread" : null;
+}
+
+/** Whose conversations `chat` lists. Its attribute, which it has before its class is defined. */
+function ownerOf(chat: ThreadsChat): string {
+  return chat.getAttributeNode("user-key")?.value ?? "";
 }
 
 /** An element with its class, its part if it has one, and its text; a button never submits. */
