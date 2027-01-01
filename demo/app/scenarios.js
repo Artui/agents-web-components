@@ -57,6 +57,21 @@ export const SCENARIOS = [
     prompts: [["Send something", "echo hello"]],
     link: ["Open the full page", "/agents-web-components/demo/page/"],
   },
+  {
+    slug: "welcome",
+    group: "Layout",
+    title: "Welcoming a new person",
+    since: "0.91.0",
+    summary:
+      "The start card of data-welcome: hello, one sentence on what the agent does, what a new person should know, and the starters. The conversation list says who is new, or the host does. Nothing here asks a model, and the card leaves with the first message.",
+    prompts: [["Send the first message", "echo hello"]],
+    attrs: {
+      "data-welcome": "card",
+      "data-welcome-text": "I find orders, explain what happened to them and draft replies to customers.",
+      "data-newcomer": "true",
+      "data-starters": '["Which orders are late?", "Summarise today", "Draft a reply"]',
+    },
+  },
   // Look
   {
     slug: "themes",

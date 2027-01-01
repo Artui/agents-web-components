@@ -545,6 +545,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../welcome/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Welcoming a new person
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../messages/" class="md-nav__link">
         
   
@@ -1511,6 +1539,34 @@
     
   
     The mentions contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/named-agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The named agents contract
   
 
     
@@ -3933,6 +3989,10 @@ component sets, so a new one cannot ship undocumented.</p>
 <td><code>thoughts</code>, <code>thoughts-toggle</code>, <code>thoughts-body</code>, <code>thoughts-label</code></td>
 </tr>
 <tr>
+<td><a href="../welcome/">The welcome</a></td>
+<td><code>welcome</code> (plus <code>welcome-newcomer</code> for a new person), <code>welcome-hello</code>, <code>welcome-text</code>, <code>welcome-facts</code>, <code>welcome-fact</code></td>
+</tr>
+<tr>
 <td>Follow-up suggestions</td>
 <td><code>suggestions</code>, <code>suggestion-chip</code></td>
 </tr>
@@ -4154,8 +4214,12 @@ chat creates, so a new one cannot ship undocumented.</p>
 <td>The greeting's text, above the empty state, where the <a href="#the-greeting-on-an-empty-page">greeting layout</a> is on. Replaces the text only; <code>empty</code> and the starters still render beneath it.</td>
 </tr>
 <tr>
+<td><code>welcome</code></td>
+<td>The words on the <a href="../welcome/#your-own-words-and-your-own-look">start card</a>, with <code>data-welcome</code>. The card and the starters under it stay.</td>
+</tr>
+<tr>
 <td><code>empty</code></td>
-<td>The empty-state shown before any message.</td>
+<td>The empty-state shown before any message. Replaces the starters and the <a href="../welcome/">welcome</a>.</td>
 </tr>
 <tr>
 <td><code>pending</code></td>
@@ -4317,7 +4381,8 @@ phone it starts at the foot, for the reason below.</p>
 <li><strong>Which placements</strong>: on by default for <code>page</code>, which is a route of its own. <code>data-greeting="off"</code>
   restores the plain layout there. <code>embedded</code> opts in with <code>data-greeting</code> (any value but <code>off</code>),
   for an app shell that gives the panel a page-sized box. The corner placements and the sidebar
-  never show it: a panel opened from a launcher is already mid-task.</li>
+  never show it: a panel opened from a launcher is already mid-task. To say more than hello, in any
+  placement, see <a href="../welcome/">Welcoming a new person</a>.</li>
 <li><strong>On a phone</strong> the composer stays at the foot, the starters (or your own <code>empty</code> content) sit
   against it, and the greeting takes the middle of what they leave — the middle of the
   transcript when there are none. Centring is a shape for a screen with room to spare; at

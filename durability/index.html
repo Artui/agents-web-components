@@ -545,6 +545,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../welcome/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Welcoming a new person
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../messages/" class="md-nav__link">
         
   
@@ -1511,6 +1539,34 @@
     
   
     The mentions contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract/named-agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The named agents contract
   
 
     
@@ -2559,7 +2615,52 @@ run that failed, it is not, since it would need tool results kept here. What is 
 the thread endpoint is unreachable the chat shows
 <a href="#a-conversation-that-could-not-be-loaded">the line that says so</a> with no older copy above it, and the
 drawer's offline list loses its previews — a preview being an excerpt of a message, which is the
-thing being kept off the client. Constructing the store yourself takes the same option:</p>
+thing being kept off the client.</p>
+<p><strong>With <code>data-capabilities-url</code>, the capabilities document decides</strong>, since it says whether the server keeps the
+conversations at all. What the tab's storage gets of a new conversation with <code>data-threads-cache="false"</code>:</p>
+<table>
+<thead>
+<tr>
+<th>The document</th>
+<th>In <code>sessionStorage</code></th>
+<th>The text</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>is not read yet</td>
+<td>the thread's id and an untitled row</td>
+<td>in the page's memory</td>
+</tr>
+<tr>
+<td>could not be read (a <code>503</code>, no answer in ten seconds, no JSON)</td>
+<td>the same</td>
+<td>in the page's memory, until a later read answers</td>
+</tr>
+<tr>
+<td>lists <code>threads</code></td>
+<td>the same</td>
+<td>on the server</td>
+</tr>
+<tr>
+<td>answered <code>404</code>, or lists no <code>threads</code></td>
+<td>the whole conversation</td>
+<td>in the tab, which has the only copy</td>
+</tr>
+</tbody>
+</table>
+<p>Text in the page's memory is not lost when the document is read. If it lists <code>threads</code>, the chat shows the server's
+conversation, with any turn after it that the server never stored, and the next message sends all of it. If it answered
+<code>404</code>, or lists no <code>threads</code>, the tab stores what was held until then too, and a reload brings it back. <strong>So a server
+without the document, or without the <code>threads</code> surface, leaves the text in the browser whatever <code>data-threads-cache</code>
+says</strong>, and one that leaves <code>threads</code> out by mistake does too. Where that will not do, assign a <a href="#sensitive-data-keeping-the-conversation-off-the-clients-disk"><code>MemoryStore</code></a>.</p>
+<p>That memory goes with the element. A reload before the document is read empties it, and so does removing the chat and
+creating a new one, as a single-page app does on a change of route. Moving the same element keeps it. The server's copy
+then comes back once a document lists <code>threads</code>, and without one the conversation opens empty. A conversation that the
+tab stored earlier is not touched while the document is unread: it stays, as it was.</p>
+<p>Two things are not held back in any of these cases: a title the person gives a conversation in the history drawer, and the
+titles of <a href="#sensitive-data-keeping-the-conversation-off-the-clients-disk">open thread tabs</a>, if your page uses them.</p>
+<p>Constructing the store yourself takes the same option:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">conversationStore</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">RemoteConversationStore</span><span class="p">(</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="s2">"/agent/threads/"</span><span class="p">,</span>
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="s2">"X-CSRFToken"</span><span class="o">:</span><span class="w"> </span><span class="nx">token</span><span class="w"> </span><span class="p">}),</span><span class="w"> </span><span class="c1">// header name per the server</span>

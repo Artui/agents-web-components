@@ -979,6 +979,23 @@ function mount(pathname, restart) {
   $("cfg-latest").addEventListener("click", () => chat.scrollToLatest(), { signal });
   bindOptional("cfg-maxlength", "maxlength");
 
+  // ── The welcome ──────────────────────────────────────────────────────────────
+
+  // All four are live. An empty data-newcomer leaves it to the conversation list, which is
+  // asked once for each conversation: New chat asks again.
+  bindOptional("wl-newcomer", "data-newcomer");
+  bindOptional("wl-facts", "data-welcome-facts");
+  bind("wl-placement", "placement");
+  $("wl-slot").addEventListener("change", (event) => {
+    chat.querySelector(':scope > [slot="welcome"]')?.remove();
+    if (event.target.checked) {
+      chat.append(el("p", { slot: "welcome", textContent: "I am the order desk. Ask me where a parcel is." }));
+    }
+  }, { signal });
+  chat.addEventListener("ag-ui-welcome", ({ detail }) => {
+    $("wl-out").textContent = JSON.stringify(detail);
+  }, { signal });
+
   // ── Themes ───────────────────────────────────────────────────────────────────
 
   // The theme attribute is two words, a name and a scheme, so the two pickers
@@ -1557,7 +1574,7 @@ function mount(pathname, restart) {
     const place = chat.getPlace?.() ?? null;
     $("cfg-place-out").textContent = place === null ? "no chip" : place.label;
   };
-  if (on("place", "requests", "drive")) {
+  if (on("place", "requests", "drive", "welcome")) {
     // A ?place= the router pushed wins over the select.
     chat.getPlace = () =>
       PLACES[new URLSearchParams(location.search).get("place") ?? $("cfg-place").value] ?? null;

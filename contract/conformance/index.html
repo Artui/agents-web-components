@@ -545,6 +545,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../welcome/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Welcoming a new person
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../messages/" class="md-nav__link">
         
   
@@ -1533,6 +1561,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../named-agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The named agents contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../django-ag-ui-profile/" class="md-nav__link">
         
   
@@ -1648,6 +1704,17 @@
     <span class="md-ellipsis">
       
         What --writes changes on the server
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#requests-it-expects-to-be-refused" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Requests it expects to be refused
       
     </span>
   </a>
@@ -2141,6 +2208,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#requests-it-expects-to-be-refused" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Requests it expects to be refused
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2222,7 +2300,8 @@ validator is built into the command.</p>
 <code>--data-threads-url</code>, <code>--data-runs-url</code>, <code>--data-attachments-url</code>, <code>--data-transcribe-url</code>,
 <code>--data-tools-url</code>, <code>--data-skills-url</code>, <code>--data-skill-editor-url</code>, <code>--data-routines-url</code>,
 <code>--data-connectors-url</code>, <code>--data-capabilities-url</code>, <code>--data-agents-url</code>, <code>--data-inbox-url</code>,
-<code>--data-widgets-url</code>, <code>--data-mentions-url</code>, and
+<code>--data-widgets-url</code>, <code>--data-mentions-url</code>, <code>--data-named-agents-url</code> (the
+<a href="../named-agents/">named agents</a>, which no element reads yet), and
 the kit's own two: <code>--data-mcp-apps-url</code> (the <code>url</code> handed to <code>registerMcpApps</code>) and <code>--src</code> (an
 <code>&lt;ag-ui-answer src&gt;</code>). A surface given no URL reads <code>unconfigured</code> and is not sent anything.
 <code>thread-runs</code> is reached through <code>--data-threads-url</code>, as the chat reaches it.</p>
@@ -2270,7 +2349,7 @@ not reached, and 2 on a usage error.</p>
 <p>In order: the capabilities document, then one run POST at <code>endpoint</code> (a fresh <code>threadId</code>, one user
 message), then each configured surface's routes, in the route map's order. The run's <code>RUN_STARTED</code> names the thread and run
 that later routes use for <code>{thread}</code> and <code>{run}</code>. Every other placeholder is captured from an
-earlier answer (<code>{attachment}</code>, and <code>{skill}</code> or <code>{routine}</code> from what the kit created) or taken
+earlier answer (<code>{attachment}</code>, and <code>{skill}</code>, <code>{routine}</code> or <code>{agent}</code> from what the kit created) or taken
 from <code>--param</code>: <code>{task}</code> and <code>{question}</code> for the task controls, <code>{answer}</code> and <code>{subject}</code> for
 answers, <code>{message}</code> and <code>{widget}</code> for <a href="../widgets/#the-conformance-kit">widgets</a>, <code>{trigger}</code> for <a href="../mentions/#the-conformance-kit">mentions</a> (taken from the trigger list unless given), <code>{scope}</code> for the <a href="../skill-editor/#scopes">move of a skill</a> (a scope the disabled skill's <code>scopes</code> offers, never <code>--param</code>), <code>{delegation}</code> for the <a href="../thread-runs/#stopping-a-delegation">delegation stop</a>, <code>{server}</code> and <code>{uri}</code> for the MCP Apps bridge. <code>{uuid}</code> is neither: it is a fresh UUID at
 each use (the <code>runId</code> and message <code>id</code> of a resume or fork), and a <code>--param uuid=</code> is not read. The
@@ -2303,7 +2382,7 @@ that echoes the thread but names a standing run is never resumed or forked, thou
 writes go ahead. Each such write reads <code>skipped</code>, and its reason names both ids: the thread (or run)
 the kit posted and the one its stream named. A fork that reads <code>skipped</code> creates no thread, so
 the kit deletes none for it, and the held-thread request after it reads <code>skipped</code> too. A
-skill or routine named with <code>--param</code> is not written either.</p>
+skill, routine or named agent named with <code>--param</code> is not written either.</p>
 <p>A <a href="../widgets/#the-conformance-kit">widget</a> is saved from the kit's own run thread and deleted at
 the end of the walk, so it stays behind only when the delete itself fails or the save's answer
 does not match the schema; a widget named with <code>--param widget=</code> is read without <code>--writes</code>, and with it the
@@ -2318,19 +2397,30 @@ walk writes to the widget it saved, never to that one.</p>
   <a href="../routines/#deleting">delete route</a> or while its firing is still running. The kit deletes the
   routine it created at the end of the walk: <code>404</code> or <code>405</code> reads the route as absent, and <code>409</code>
   passes with a warning.</li>
+<li><strong>One named agent per run of the command</strong>, turned off, on a server whose list says <code>canCreate</code>, and the
+  account it acts as, where the server makes one. It is named <code>agui-conformance</code> and may use no tool unasked.
+  It stays as the server created it when the answer to the create does not match the schema, since the kit then
+  does not know its id, or when it holds an id the list already held. A create answered with the <code>409</code> of
+  <code>needs_sponsor</code> makes none.</li>
 <li><strong>One attachment</strong>, uploaded as a small text file, unless the server refuses its type (below).</li>
 <li><strong>One forked thread</strong>, when the threads surface is not configured or the delete of it fails.</li>
 <li><strong>A real firing of that routine.</strong> The routine's "run now" route starts it, as the button in the
   editor does, so the server runs its agent once.</li>
 </ul>
 <p>Point <code>--writes</code> at a server whose data can take that, never at a production account.</p>
+<h3 id="requests-it-expects-to-be-refused">Requests it expects to be refused<a class="headerlink" href="#requests-it-expects-to-be-refused" title="Permanent link">&para;</a></h3>
+<p>With <code>--writes</code> the <a href="../named-agents/#the-conformance-kit">named agents</a> surface is also sent requests the contract
+refuses, each about the agent the kit created or an id no agent has. Each is a result of its own, under the
+route's path and a label, such as <code>{agent}/ (enabled and limits)</code>, and passes on the refusal the contract asks for:
+its status, and a body that matches the schema.</p>
 <h2 id="reading-the-report">Reading the report<a class="headerlink" href="#reading-the-report" title="Permanent link">&para;</a></h2>
 <p>Each route reads one of:</p>
 <ul>
 <li><code>pass</code>: the status is one the route accepts, and the body validates against its <code>$defs</code>.</li>
 <li><code>fail</code>: a status the route does not accept, a body that is not JSON, or a body that does not
   validate. The report names the schema pointer (<code>threads.schema.json#/$defs/row</code>) and each error.</li>
-<li><code>absent</code>: a 404 or 405 from a route the contract lets a server leave out.</li>
+<li><code>absent</code>: a 404 or 405 from a route the contract lets a server leave out, and also a 400 from the list with
+  <a href="../skill-editor/#skills-the-caller-may-only-read">read-only skills</a>.</li>
 <li><code>skipped</code>: not sent, with the reason (a write without <code>--writes</code>, a placeholder with no value),
   or sent and answered where the contract asks for a different status and the server is not failed
   for it, which carries a warning (a fork into a thread the server already holds).</li>
@@ -2345,7 +2435,7 @@ without that body, fails as before.</p>
 <p>A surface passes when no route fails and at least one passes. The level reached is the highest N
 whose every surface, and every surface below it, passes (a surface given no URL does not). Every
 surface is still reported, so a server that stops at level 1 still shows its attachments passing.
-<code>agents</code>, <code>inbox</code>, <code>answers</code> and <code>widgets</code> carry no level.</p>
+<code>agents</code>, <code>inbox</code>, <code>answers</code>, <code>widgets</code>, <code>mentions</code> and <code>named-agents</code> carry no level.</p>
 <p>With the defaults, a server that serves every surface reports level 2. Level 3 needs <code>--writes</code>:
 <code>attachments</code> and <code>transcribe</code> have only routes that write, so without it they read <code>skipped</code>.
 Level 4 also needs <code>--param server=... --param uri=...</code>, the MCP server and the <code>ui://</code> resource
@@ -2363,8 +2453,9 @@ attribute, schema and routes, each with its <code>method</code>, <code>path</cod
 whether it <code>writes</code>, and the body it sends (<code>{uuid}</code> in it is a fresh UUID). The fork's body names
 <code>{thread}</code>, the held thread it is sent to second; the kit's first fork replaces that <code>threadId</code>
 with a fresh UUID of its own. Its test pins each
-route and body to the request the component sends (the routes of <code>widgets</code> no element
-sends yet, its delete and the list of one scope, are held to their schema instead), and <code>scripts/check-contract</code> hashes it with
+route and body to the request the component sends (the routes no element
+sends yet, the list of one scope of <code>widgets</code>, the list of <code>skill-editor</code> with
+<a href="../skill-editor/#skills-the-caller-may-only-read">read-only skills</a> and all of <code>named-agents</code>, are held to their schema instead), and <code>scripts/check-contract</code> hashes it with
 the schemas, so a newly required route raises the <a href="../#version">contract version</a> as a
 schema change does.</p>
 <h2 id="from-a-servers-own-tests">From a server's own tests<a class="headerlink" href="#from-a-servers-own-tests" title="Permanent link">&para;</a></h2>

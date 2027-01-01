@@ -545,6 +545,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../welcome/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Welcoming a new person
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../messages/" class="md-nav__link">
         
   
@@ -1526,6 +1554,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-named-agents-url" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The named agents URL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#capabilities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1660,6 +1699,34 @@
     
   
     The mentions contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../named-agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The named agents contract
   
 
     
@@ -2181,6 +2248,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-named-agents-url" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The named agents URL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#capabilities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2267,6 +2345,10 @@ the schema <a href="../agents.schema.json"><code>agents.schema.json</code></a>. 
 django-ag-ui's <code>AgentsDirectory</code> (<a href="../django-ag-ui-profile/">its profile</a>) and go-services'
 <code>aguistore</code> directory, and split into what the component <strong>requires</strong> and what a server <strong>adds</strong>.
 How a host uses the provider is on <a href="../../agents/">Agents and the inbox</a>.</p>
+<p><strong>An agent here is a mount</strong>: a configuration a developer set up in code, with its own run endpoint. The
+agents people create and name, which run on such a configuration, are
+<a href="../named-agents/">named agents</a>, a surface of their own. <a href="../named-agents/#not-the-agents-directory">The two side by
+side</a>.</p>
 <p>The django-ag-ui examples are quoted from <code>tests/fixtures/agents_directory.json</code>, recorded by
 <code>scripts/record_agents_directory_fixture.py</code> against django-ag-ui installed from PyPI over three
 mounts (<code>helper</code> with a run and step store, <code>plain</code> with a run store, <code>bare</code> with none), with
@@ -2430,6 +2512,11 @@ older server does not send</a>.</p>
 go-services sends every key but <code>capabilities_url</code>, <code>connectors_url</code>, <code>widgets_url</code> and
 <code>mentions_url</code>. No URL key is required, and <code>widgets_url</code> and <code>mentions_url</code> are optional
 additions, so the contract version does not change with them.</p>
+<h3 id="the-named-agents-url">The named agents URL<a class="headerlink" href="#the-named-agents-url" title="Permanent link">&para;</a></h3>
+<p><code>named_agents_url</code> is optional: a string, or <code>null</code> where the mount does not serve its
+<a href="../named-agents/">named agents</a>. <strong>The provider does not read it yet</strong>, and it fills no attribute, since no
+element reads that surface. A server may send it already. Like the three keys above that an older server may
+not send, it belongs in every entry or in none.</p>
 <h3 id="capabilities"><code>capabilities</code><a class="headerlink" href="#capabilities" title="Permanent link">&para;</a></h3>
 <p>Optional. AG-UI's <code>AgentCapabilities</code> under its wire keys, as the mount declares them; an
 undeclared key is absent, never <code>false</code>. It is AgentCapabilities alone, not the
