@@ -265,18 +265,23 @@ export class RoutinesView {
     what: RoutineWrite,
     answer: Promise<RoutinesResult<T>>,
     name: string,
-  ): Promise<{ readonly result: RoutinesResult<T>; readonly here: boolean }> {
+  ): Promise<{
+    readonly result: RoutinesResult<T>;
+    readonly here: boolean;
+    readonly same: boolean;
+  }> {
     const generation = this.#generation;
     // A reload(), and another person, start new ones.
     const writes = this.#writes;
     const result = await writes.send(row, what, answer);
     const here = generation === this.#generation;
-    if (!result.ok && !here && writes === this.#writes && this.isOpen) {
+    const same = writes === this.#writes;
+    if (!result.ok && !here && same && this.isOpen) {
       const strings = this.#host.strings();
       const fallback = what === "delete" ? strings.routineDeleteFailed : strings.routineSaveFailed;
       this.#refusedElsewhere(name, refusalInWords(result, strings, fallback));
     }
-    return { result, here };
+    return { result, here, same };
   }
 
   /** Tell the page of a write that the server kept, whatever the view shows by now. */
@@ -674,7 +679,7 @@ export class RoutinesView {
     const write = routine === null ? client.create(draft) : client.update(routine.id, draft);
     const name = routine?.name ?? (draft.name.trim() || this.#host.strings().newRoutineTitle);
     const row = routine ? client.item(routine.id) : form;
-    const { result, here } = await this.#send(row, "save", write, name);
+    const { result, here, same } = await this.#send(row, "save", write, name);
     if (!result.ok) {
       if (here) {
         this.#saveRefused(result, form, name);
@@ -684,7 +689,7 @@ export class RoutinesView {
     if (here) {
       this.#landed(result.value, this.#host.strings().routineSaved, form);
     } else {
-      this.#landedLate(client, result.value);
+      this.#landedLate(client, result.value, same);
     }
     this.#tell(result.value.id, routine === null ? "created" : "edited");
   }
@@ -692,7 +697,7 @@ export class RoutinesView {
   async #setEnabled(routine: Routine, enabled: boolean): Promise<void> {
     const client = this.#client as RoutinesClient;
     const write = client.setEnabled(routine.id, enabled);
-    const { result, here } = await this.#send(
+    const { result, here, same } = await this.#send(
       client.item(routine.id),
       "toggle",
       write,
@@ -709,7 +714,7 @@ export class RoutinesView {
       const said = enabled ? strings.routineResumedStatus : strings.routinePausedStatus;
       this.#landed(result.value, said, null);
     } else {
-      this.#landedLate(client, result.value);
+      this.#landedLate(client, result.value, same);
     }
     this.#tell(routine.id, enabled ? "resumed" : "paused");
   }
@@ -891,10 +896,13 @@ export class RoutinesView {
     this.#host.view.announce(fillUiString(template, { name: saved.name }));
   }
 
-  /** A write of `client`'s, from before the view was closed: what was read since may not have it. */
-  #landedLate(client: RoutinesClient, saved: Routine): void {
+  /**
+   * A write of `client`'s, from before the view was closed: what was read since may not have it. An
+   * open form takes it only from the `same` person's write.
+   */
+  #landedLate(client: RoutinesClient, saved: Routine, same: boolean): void {
     void this.refresh();
-    if (this.#editing === client.item(saved.id)) {
+    if (same && this.#editing === client.item(saved.id)) {
       this.#edit(saved, null, true);
     }
   }
