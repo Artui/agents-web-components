@@ -339,6 +339,8 @@ export function testEarlyProperties(): void {
         Object.assign(el, { [name]: value });
         const written = markup();
         Object.assign(el, { [name]: gone });
+        // Twice: a flag that toggles is off after the first and on again after the second.
+        Object.assign(el, { [name]: gone });
         // What the property wrote goes with it, over the markup's own value too.
         const untouched = Object.entries(row.markup).filter(
           ([attribute]) => before[attribute] === written[attribute],
