@@ -551,9 +551,7 @@ export class AgUiChat extends HTMLElement {
    * Attachments are deliberately not restated here: the server derives its own
    * manifest from the refs riding the messages.
    */
-  getContext: () => Context[] = () => [
-    ...createPageMapContext(this.getPageMap, this.autoInjectPageMap),
-  ];
+  getContext: () => Context[] = () => this.#pageContext();
 
   /**
    * Navigable routes the agent can jump to via the built-in `route.*` tools.
@@ -632,10 +630,7 @@ export class AgUiChat extends HTMLElement {
    * reloads. Defaults to the landed URL; a host (e.g. the admin package) can
    * override to include a page snapshot or post-reload validation errors.
    */
-  navigationResult: (checkpoint: NavigationCheckpoint) => unknown = () => ({
-    navigated: true,
-    url: window.location.href,
-  });
+  navigationResult: (checkpoint: NavigationCheckpoint) => unknown = landedResult;
 
   /**
    * Named values used to fill a skill prompt's `{placeholder}`s before send
@@ -855,7 +850,7 @@ export class AgUiChat extends HTMLElement {
     // Late-bound: the history is built in the constructor, after this field.
     threadId: () => this.#history.threadId,
     follow: () => this.#transcript.follow(),
-    messageActions: () => this.messageActions,
+    messageActions: () => this.messageActions ?? null,
   });
 
   readonly #root: ShadowRoot;
@@ -1277,14 +1272,17 @@ export class AgUiChat extends HTMLElement {
   readonly #tools = new ToolCatalog({
     element: this,
     surfaceUrl: () => this.#surfaceUrl("tools"),
-    routeMap: () => this.routeMap,
-    navigate: () => this.navigate,
-    getPageMap: () => this.getPageMap,
+    routeMap: () => this.routeMap ?? [],
+    navigate: () => this.navigate ?? null,
+    getPageMap: () => this.getPageMap ?? null,
     pageWithheld: () => this.#place.withheld,
-    resolvePageTarget: (target) => this.resolvePageTarget(target),
-    getTools: () => this.getTools(),
+    resolvePageTarget: (target) =>
+      this.resolvePageTarget == null
+        ? resolvePageMapHandle(target)
+        : this.resolvePageTarget(target),
+    getTools: () => this.getTools?.() ?? this.#tools.defaultTools(),
     askUser: () => this.askUser,
-    askUserRenderer: () => this.askUserRenderer,
+    askUserRenderer: () => this.askUserRenderer ?? null,
     decision: this.#decision,
     setAsking: (callId, asking) => this.#transcript.setAsking(callId, asking),
     ensureGroup: () => this.#transcript.ensureGroup(),
@@ -1400,7 +1398,7 @@ export class AgUiChat extends HTMLElement {
       strings: () => this.#strings,
       allowImages: () => this.allowImages,
       resolveTool: (name) => this.#tools.resolve(name),
-      toolSummaries: () => this.toolSummaries,
+      toolSummaries: () => this.toolSummaries ?? {},
       serverSummary: (name) => this.#tools.summary(name),
       serverSummaryTemplate: (name) => this.#tools.summaryTemplate(name),
       argumentDisplays: (name) => this.#tools.argumentDisplays(name),
@@ -1425,13 +1423,13 @@ export class AgUiChat extends HTMLElement {
       strings: () => this.#strings,
       announce: (message) => this.#announcer.announce(message),
       autoConfirm: () => this.autoConfirm,
-      confirmPredicate: () => this.confirmPredicate,
-      navigate: () => this.navigate,
+      confirmPredicate: () => this.confirmPredicate ?? null,
+      navigate: () => this.navigate ?? null,
       approveWithEdits: () => this.approveWithEdits,
       locale: () => this.locale,
       formatToolPayload: (payload) => this.formatToolPayload?.(payload) ?? null,
-      approvalRenderer: () => this.approvalRenderer,
-      confirmationRenderer: () => this.confirmationRenderer,
+      approvalRenderer: () => this.approvalRenderer ?? null,
+      confirmationRenderer: () => this.confirmationRenderer ?? null,
       alwaysAllow: () => {
         const url = this.#connectorsUrl();
         return url === null
@@ -1526,7 +1524,7 @@ export class AgUiChat extends HTMLElement {
       fileInput: this.#fileInput,
       button: this.#attachButton,
       strings: () => this.#strings,
-      uploadHandler: () => (this.#declares("attachments") ? this.uploadHandler : null),
+      uploadHandler: () => (this.#declares("attachments") ? (this.uploadHandler ?? null) : null),
       surfaceUrl: () => this.#surfaceUrl("attachments"),
       headersFor: (url) => this.#headersFor(url),
       credentialsOption: () => this.#credentialsOption(),
@@ -1538,7 +1536,7 @@ export class AgUiChat extends HTMLElement {
       slot: this.#voiceSlot,
       input: this.#input,
       strings: () => this.#strings,
-      transcribeHandler: () => this.transcribeHandler,
+      transcribeHandler: () => this.transcribeHandler ?? null,
       surfaceUrl: () => this.#surfaceUrl("transcribe"),
       headersFor: (url) => this.#headersFor(url),
       credentialsOption: () => this.#credentialsOption(),
@@ -1609,7 +1607,7 @@ export class AgUiChat extends HTMLElement {
       input: this.#input,
       hint: this.#composerHint,
       strings: () => this.#strings,
-      context: () => this.skillContext(),
+      context: () => this.skillContext?.() ?? {},
       flag: (name) => readFlag(this, name),
       readJsonAttribute: (name) => readJsonAttribute(this, name),
       request: (url) => this.request(url),
@@ -1687,7 +1685,7 @@ export class AgUiChat extends HTMLElement {
       });
     });
     for (const list of [this.#drawer, this.#checkpoints]) {
-      list.readRelativeTimeFormatter(() => this.formatRelativeTime);
+      list.readRelativeTimeFormatter(() => this.formatRelativeTime ?? null);
     }
     this.#history = new ConversationHistory({
       element: this,
@@ -1704,7 +1702,7 @@ export class AgUiChat extends HTMLElement {
       strings: () => this.#strings,
       allowImages: () => this.allowImages,
       conversationStore: () => this.conversationStore,
-      navigationResult: () => this.navigationResult,
+      navigationResult: () => this.navigationResult ?? landedResult,
       headersFor: (url) => this.#headersFor(url),
       requestCredentials: () => this.#requestCredentials(),
       retryUnauthorized: () => this.retryUnauthorized,
@@ -3059,6 +3057,12 @@ export class AgUiChat extends HTMLElement {
       enumerable: true,
       get: () => held,
       set: (next: ClientConversationStore) => {
+        // Taken away: the store of a chat given none, scoped and wrapped as connecting does.
+        if (next == null) {
+          this.#holdStore(this.#storage.scopeStore(new SessionStorageStore(), this.userKey));
+          this.#wireThreadStore();
+          return;
+        }
         const changed = next !== held;
         held = next;
         // Connecting starts the watch itself, over the store it settles on.
@@ -3347,7 +3351,7 @@ export class AgUiChat extends HTMLElement {
     const wrapped = this.#threadStore;
     return wrapped !== null && this.conversationStore === wrapped.remote
       ? wrapped.inner
-      : this.conversationStore;
+      : (this.conversationStore ?? new SessionStorageStore());
   }
 
   /**
@@ -3735,7 +3739,7 @@ export class AgUiChat extends HTMLElement {
       .filter(
         ([surface, url]) =>
           this.#declares(surface) &&
-          (url !== null || (surface === "attachments" && this.uploadHandler !== null)),
+          (url !== null || (surface === "attachments" && this.uploadHandler != null)),
       )
       .map(([surface]) => surface)
       .join(",");
@@ -3973,8 +3977,8 @@ export class AgUiChat extends HTMLElement {
     if (!this.isConnected) {
       return;
     }
-    const matched = placeFromRoute(this.routeMap, window.location.pathname);
-    if (this.getPlace === null) {
+    const matched = placeFromRoute(this.routeMap ?? [], window.location.pathname);
+    if (this.getPlace == null) {
       this.#place.update(matched);
       return;
     }
@@ -4027,6 +4031,11 @@ export class AgUiChat extends HTMLElement {
     this.#referenceThread = threadId;
   }
 
+  /** The page map, as {@link getContext} sends it unless a host replaces that. */
+  #pageContext(): Context[] {
+    return createPageMapContext(this.getPageMap ?? null, this.autoInjectPageMap ?? true);
+  }
+
   /**
    * A round's context: the host's, then its registered providers', then the
    * place, then the widget the conversation is about. A withheld place
@@ -4035,7 +4044,7 @@ export class AgUiChat extends HTMLElement {
    */
   #roundContext(): Context[] {
     const context = [
-      ...this.getContext(),
+      ...(this.getContext?.() ?? this.#pageContext()),
       ...this.#contextProviders.flatMap((provider) => provider.read()),
     ];
     const kept = this.#place.withheld
@@ -7082,6 +7091,7 @@ export class AgUiChat extends HTMLElement {
     initialMessages: readonly Message[],
   ): AbstractAgent {
     const runRoutes = this.#runRoutes();
+    this.agentFactory ??= createHttpAgent;
     const agent = this.agentFactory({
       endpoint,
       headers: this.#buildHeaders(),
@@ -7274,6 +7284,11 @@ function fillSlotFallback(button: HTMLElement, html: string): void {
 function compactionRemoved(content: unknown): number | null {
   const removed = (content as { removed?: unknown } | null | undefined)?.removed;
   return typeof removed === "number" ? removed : null;
+}
+
+/** The default {@link AgUiChat.navigationResult}: where the navigation landed. */
+function landedResult(): unknown {
+  return { navigated: true, url: window.location.href };
 }
 
 function runOver(status: FollowedStatus): status is "ended" | "failed" {

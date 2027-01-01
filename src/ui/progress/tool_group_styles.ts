@@ -183,6 +183,28 @@ ${GROUPED} .tool-group[data-state="waiting"] .tool-group-meta {
   font-weight: 500;
 }
 
+/* Settled with nothing that succeeded: the glyph the card draws for a call declined or not
+   finished, muted since nothing failed. A theme that masks the card's mark masks this one. */
+${GROUPED} .tool-group:is([data-state="interrupted"], [data-state="declined"]) .tool-group-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  mask: none;
+  background: none;
+  color: var(--_muted);
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+${GROUPED} .tool-group[data-state="interrupted"] .tool-group-icon::before {
+  content: var(--_tool-icon-interrupted);
+}
+
+${GROUPED} .tool-group[data-state="declined"] .tool-group-icon::before {
+  content: var(--_tool-icon-declined);
+}
+
 ${GROUPED} .tool-group-chevron {
   flex: none;
   width: 12px;
@@ -191,6 +213,11 @@ ${GROUPED} .tool-group-chevron {
   mask: var(--_ico-chevron) center / contain no-repeat;
   opacity: 0.7;
   transition: transform var(--_motion) var(--_ease);
+}
+
+/* Closed, it points at what it opens. Turned half a circle, so opening still turns it a quarter. */
+${GROUPED} .tool-group-chevron:dir(rtl) {
+  transform: rotate(180deg);
 }
 
 ${GROUPED} .tool-group[data-open="true"] .tool-group-chevron {
@@ -352,10 +379,10 @@ ${CARDS} .tool-call-repeat {
 :host .tool-group-list[hidden] {
   display: none;
 }
-/* The marks are a mask over a fill, and forced colours take the fill. A spinner is told from a
-   ring by the gap in it, which they close. */
+/* A masked mark is a fill, which forced colours take; a glyph keeps its ink and takes none. A
+   spinner is told from a ring by the gap in it, which they close. */
 @media (forced-colors: active) {
-  ${GROUPED} .tool-group:not([data-state="running"]) .tool-group-icon,
+  ${GROUPED} .tool-group:not([data-state="running"], [data-state="interrupted"], [data-state="declined"]) .tool-group-icon,
   ${GROUPED} .tool-group-chevron {
     background: CanvasText;
   }

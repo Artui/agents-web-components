@@ -108,6 +108,57 @@ describe("ToolStepGroup", () => {
     expect(text(group, ".tool-call-repeat")).toBe("#2");
   });
 
+  describe("the row of settled steps of which none succeeded", () => {
+    function row(...statuses: string[]): ToolStepGroup {
+      const group = new ToolStepGroup(DEFAULT_UI_STRINGS, () => "full");
+      for (const status of statuses) {
+        group.add(step(status), "Look up");
+      }
+      return group;
+    }
+
+    function drawn(group: ToolStepGroup): (string | null | undefined)[] {
+      return [
+        group.element.getAttribute("data-state"),
+        group.element.getAttribute("part"),
+        group.element.querySelector(".tool-group-icon")?.getAttribute("part"),
+      ];
+    }
+
+    function named(state: string): string[] {
+      return [state, `tool-group tool-group-${state}`, `tool-group-icon tool-group-icon-${state}`];
+    }
+
+    it("reads as not finished when its one call was left open", () => {
+      const group = row("interrupted");
+
+      expect(drawn(group)).toEqual(named("interrupted"));
+      expect(text(group, ".tool-group-meta")).toBe("1 not finished");
+    });
+
+    it("reads as declined when its one call was declined", () => {
+      const group = row("declined");
+
+      expect(drawn(group)).toEqual(named("declined"));
+      expect(text(group, ".tool-group-meta")).toBe("1 declined");
+    });
+
+    it("reads as not finished when one step was declined and another did not finish", () => {
+      expect(drawn(row("declined", "interrupted"))).toEqual(named("interrupted"));
+    });
+
+    it("keeps the check and the notes when one step succeeded", () => {
+      const group = row("done", "declined", "interrupted");
+
+      expect(drawn(group)).toEqual(named("done"));
+      expect(text(group, ".tool-group-meta")).toBe("1 declined1 not finished");
+    });
+
+    it("stays an error when a step failed", () => {
+      expect(drawn(row("error", "interrupted", "declined"))).toEqual(named("error"));
+    });
+  });
+
   describe("opening for a wait", () => {
     it("opens again for a second wait after the user folded the group during the first", async () => {
       const group = new ToolStepGroup(DEFAULT_UI_STRINGS, () => "full");

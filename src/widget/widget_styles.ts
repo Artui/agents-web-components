@@ -259,6 +259,14 @@ const HOST_STYLES = `
   font-family: inherit;
   white-space: normal;
 }
+/* The exact JSON reads from the left. */
+.consent-arguments:not([data-formatted]) {
+  direction: ltr;
+}
+/* Past the right edge of a page that reads from the right, nothing scrolls. */
+.consent-arguments:dir(rtl) {
+  overflow-wrap: anywhere;
+}
 .consent .tool-call-raw-toggle {
   align-self: flex-end;
   padding: 0;

@@ -15,7 +15,8 @@ ${THEME_HOST.quiet} .chat {
 }
 
 ${THEME_HOST.quiet} .header {
-  padding: 12px 14px 12px 18px;
+  padding: 12px 14px;
+  padding-inline-start: 18px;
 }
 
 ${THEME_HOST.quiet} .header-title {

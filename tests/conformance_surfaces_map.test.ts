@@ -174,7 +174,7 @@ const ROUTES: Record<string, readonly [string, ...string[]]> = {
     MENTIONS,
     "new URLSearchParams({ trigger: name, q: query.text })",
   ],
-  "skill-editor GET ": [SKILL_EDITOR, 'this.#call(this.#url, { method: "GET" }'],
+  "skill-editor GET ": [SKILL_EDITOR, 'this.#call(this.#url, { method: "GET", signal }'],
   "skill-editor POST ": [SKILL_EDITOR, 'this.#write(this.#url, "POST", draft)'],
   "skill-editor PUT {skill}/": [SKILL_EDITOR, 'this.#write(this.#item(id), "PUT", draft)'],
   "skill-editor PATCH {skill}/": [
@@ -182,7 +182,7 @@ const ROUTES: Record<string, readonly [string, ...string[]]> = {
     'this.#write(this.#item(id), "PATCH", { enabled })',
   ],
   [MOVE]: [SKILL_EDITOR, 'this.#write(this.#item(id), "PATCH", { scope })'],
-  "routines GET ": [ROUTINES, 'this.#call(this.#url, { method: "GET" }'],
+  "routines GET ": [ROUTINES, 'this.#call(this.#url, { method: "GET", signal }'],
   "routines POST ": [ROUTINES, 'this.#write(this.#url, "POST", draft, parseRoutine)'],
   "routines PUT {routine}/": [ROUTINES, 'this.#write(this.#item(id), "PUT", draft, parseRoutine)'],
   "routines PATCH {routine}/": [
@@ -198,7 +198,7 @@ const ROUTES: Record<string, readonly [string, ...string[]]> = {
   "connectors GET ": [CONNECTORS, 'this.#call(this.#base, { method: "GET" }'],
   "connectors GET available/": [
     CONNECTORS,
-    'this.#call(`${this.#base}available/`, { method: "GET" }',
+    'this.#call(`${this.#base}available/`, { method: "GET", signal }',
   ],
   "mcp-apps POST ": [
     "src/mcp_apps/server_route.ts",

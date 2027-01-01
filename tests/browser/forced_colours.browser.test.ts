@@ -258,15 +258,19 @@ describe.each(THEMES)("a question and a failure of an editor, under theme '%s'",
     },
   );
 
-  it("keep Try again a button, which looks different while it waits", async () => {
+  it("keep Try again a button, which turns a spinner while it waits", async () => {
     const el = await unread("connectors", { theme });
     const retry = one(el, "[part~='editor-retry']");
     expectReadable(one(el, "[part~='editor-unavailable']"));
     expectLine(retry);
     await expectHover(retry);
     const { ink } = looks(retry);
-    retry.setAttribute("aria-disabled", "true");
-    expect(getComputedStyle(retry).opacity).toBe("0.5");
+    vi.stubGlobal("fetch", () => new Promise(() => {}));
+    await userEvent.click(retry);
+    await expect.poll(() => retry.getAttribute("aria-busy")).toBe("true");
+    const ring = getComputedStyle(retry.querySelector(".busy-spinner") as HTMLElement);
+    expect(ring.borderRightColor).toBe(ink);
+    expect(ring.borderTopColor).not.toBe(ring.borderRightColor);
     await userEvent.hover(retry);
     expect(looks(retry).ink).toBe(ink);
   });

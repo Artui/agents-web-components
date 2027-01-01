@@ -415,6 +415,10 @@ ${THEME_HOST.named} .drawer-new {
   content: "\\2190\\00a0";
 }
 
+.parent-breadcrumb-link:dir(rtl)::before {
+  content: "\\2192\\00a0";
+}
+
 .parent-breadcrumb-link:hover {
   color: var(--_fg);
   text-decoration: underline;

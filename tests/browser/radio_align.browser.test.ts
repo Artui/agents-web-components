@@ -82,6 +82,7 @@ describe("the routine form's schedule", () => {
     (root.querySelector(".header-btn--routines") as HTMLElement).click();
     const chat = root.querySelector(".chat") as HTMLElement;
     await expect.poll(() => chat.hasAttribute("data-panel-view")).toBe(true);
+    await expect.poll(() => root.querySelector(".header-btn--new-routine")).not.toBeNull();
     (root.querySelector(".header-btn--new-routine") as HTMLElement).click();
     await expect.poll(() => root.querySelectorAll(".routine-kinds label").length).toBe(2);
     return root;

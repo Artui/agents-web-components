@@ -200,6 +200,12 @@ export const TOOL_STEP_STYLES: string = `
   margin-inline-end: 6px;
 }
 
+/* Its own direction keeps the slash before the name, and its margin on the
+   page's side. */
+.skill-item-token:dir(rtl) {
+  unicode-bidi: plaintext;
+}
+
 /* The lasting record of a human decision on a gated call — without it an
    approved call looks exactly like one that was never gated. The answered-by
    mark is the same record for a call a reviewer model or a routine approved
@@ -247,6 +253,16 @@ export const TOOL_STEP_STYLES: string = `
 .tool-call-args[data-formatted],
 .tool-call-result[data-formatted] {
   white-space: normal;
+}
+
+/* Arguments as they were sent are JSON, which reads from the left. A result as
+   it came may be a sentence, so only the JSON behind View raw turns. Two rules,
+   so a browser without :has() keeps the first. */
+.tool-call-args:not([data-formatted]) {
+  direction: ltr;
+}
+.tool-call-section-head:has(> [aria-pressed="true"]) + .tool-call-result {
+  direction: ltr;
 }
 
 /* The heading row of a region: its label, and the View raw control when the
