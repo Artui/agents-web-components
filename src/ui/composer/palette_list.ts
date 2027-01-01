@@ -41,6 +41,11 @@ export class PaletteList {
     return !this.#element.hidden;
   }
 
+  /** Whether there are rows to choose from, and not a note or nothing. */
+  hasRows(): boolean {
+    return this.#rows.length > 0;
+  }
+
   /** Open on `rows`, with the first one active. */
   show(rows: readonly PaletteRow[]): void {
     this.#rows = rows;

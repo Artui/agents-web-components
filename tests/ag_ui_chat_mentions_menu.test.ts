@@ -371,6 +371,8 @@ describe("the search behind the mentions menu", () => {
     await vi.waitFor(() => expect(labels()).toHaveLength(3));
     server.next.push(() => new Promise(() => {}));
     type("@ana");
+    // For as long as it takes, past the delay after which a first search is said to be out.
+    await new Promise((resolve) => setTimeout(resolve, 550));
     expect(labels()).toHaveLength(3);
     expect(palette.querySelector("[aria-selected=true]")).toBeNull();
     await send();
@@ -405,6 +407,63 @@ describe("the search behind the mentions menu", () => {
     expect(server.runs[0]?.messages.at(-1)?.content).toBe("@ana");
   });
 
+  it("says that nothing was found, once for the same words, and a later search that it is out", async () => {
+    const { root, type, palette, labels } = await mount();
+    const region = root.querySelector("[aria-live]") as HTMLElement;
+    const heard: string[] = [];
+    new MutationObserver(() => {
+      if (region.textContent !== "") {
+        heard.push(region.textContent as string);
+      }
+    }).observe(region, { childList: true });
+    server.next.push(
+      () => Response.json([]),
+      () => Response.json([]),
+      () => new Promise(() => {}),
+    );
+    type("@x");
+    await vi.waitFor(() => expect(palette.textContent).toBe(DEFAULT_UI_STRINGS.mentionsNone));
+    type("@xy");
+    await searched();
+    expect([palette.textContent, asked().length]).toEqual([DEFAULT_UI_STRINGS.mentionsNone, 2]);
+    expect(heard).toEqual([DEFAULT_UI_STRINGS.mentionsNone]);
+    type("@a");
+    await vi.waitFor(() => expect(palette.textContent).toBe(DEFAULT_UI_STRINGS.mentionsSearching));
+    expect(heard[1]).toBe(DEFAULT_UI_STRINGS.mentionsSearching);
+    type("@an");
+    await vi.waitFor(() => expect(labels()).toHaveLength(3));
+  });
+
+  it("does not say it is out for an answer within the delay, or a mention that ended", async () => {
+    const { type, palette, labels } = await mount();
+    const shown: string[] = [];
+    new MutationObserver(() => shown.push(palette.textContent as string)).observe(palette, {
+      childList: true,
+      subtree: true,
+    });
+    server.next.push(() => new Promise(() => {}));
+    type("@an");
+    await searched();
+    type("@an ");
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    expect(palette.hidden).toBe(true);
+    type("#");
+    await vi.waitFor(() => expect(labels()).toEqual(["Quarterly plan"]));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    expect(shown.filter((text) => text.includes(DEFAULT_UI_STRINGS.mentionsSearching))).toEqual([]);
+  });
+
+  it("leaves the rows of a later search alone once the delay of the first one is over", async () => {
+    const { type, labels } = await mount();
+    server.next.push(() => new Promise(() => {}));
+    type("@a");
+    await searched();
+    type("@an");
+    await vi.waitFor(() => expect(labels()).toHaveLength(3));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    expect(labels()).toHaveLength(3);
+  });
+
   it("goes out for no mention the page wrote into the composer", async () => {
     const { el, labels, type, palette } = await mount();
     type("@an");
@@ -434,7 +493,7 @@ describe("a row of the mentions menu", () => {
     type("@ana");
     await vi.waitFor(() => expect(labels()).toHaveLength(1));
     press("Tab");
-    expect(input.value).toBe("@Ana Silva");
+    expect(input.value).toBe("@Ana Silva ");
     await send();
     expect(sent()).toEqual([
       [{ id: "1", kind: "person", label: " Ana\n  Silva ", text: "@Ana Silva" }],

@@ -154,6 +154,10 @@ export interface UiStrings extends ConnectorsStrings {
   skillNeeds: string;
   /** Said in the mentions menu when a search for what to mention failed. */
   mentionsFailed: string;
+  /** Said in the mentions menu when a search found nothing. */
+  mentionsNone: string;
+  /** Said in the mentions menu while a search is out and there are no rows to keep. */
+  mentionsSearching: string;
   /** Notice shown when the agent condensed earlier turns. Token: `{count}`. */
   historyCompacted: string;
   /** Notice shown when the agent loads an agent skill. Token: `{name}`. */
@@ -247,8 +251,10 @@ export interface UiStrings extends ConnectorsStrings {
   stopRecording: string;
   /** Mic button while the clip is being transcribed. */
   transcribing: string;
-  /** Mic button fallback message when transcription fails. */
+  /** Composer hint when a transcription fails and its error says nothing better. */
   transcriptionFailed: string;
+  /** Composer hint when the microphone was refused, is missing or cannot record. */
+  microphoneUnavailable: string;
   /**
    * Mic button message after a recording hit its length cap and stopped itself.
    * The clip is kept and transcribed, so this explains the silence rather than
@@ -1009,6 +1015,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   conversationTryAgain: "Try again",
   skillNeeds: "“{title}” needs {fields} — fill it in below, then send.",
   mentionsFailed: "The search failed. Keep typing to try again.",
+  mentionsNone: "No matches",
+  mentionsSearching: "Searching...",
 
   message: "Message",
   inputPlaceholder: "Ask anything...",
@@ -1022,6 +1030,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   stopRecording: "Stop recording",
   transcribing: "Transcribing...",
   transcriptionFailed: "Transcription failed",
+  microphoneUnavailable:
+    "The microphone could not be used. Allow it for this page, then try again.",
   recordingLimit: "Stopped at the {n}-minute limit — transcribing what was recorded.",
   placeShared: "The agent is told you are on {label}",
   placeWithheld: "{label} is not sent with your next message",

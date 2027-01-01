@@ -171,6 +171,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Host opt-in: none. A host that matched these rows by `data-state="done"` or the parts `tool-group-done` and
   `tool-group-icon-done` now finds `interrupted` or `declined` in their place.
+- **Voice input says why it failed, and shows that it is working.** A failure changed only the microphone's tooltip, and a
+  refused microphone read "Transcription failed". The line over the composer now says it and a screen reader hears it,
+  with words of its own for a microphone that was refused, is missing or cannot record (the string
+  `microphoneUnavailable`). While a clip is transcribed the spinner turns in the button, which was dimmed, and the button
+  keeps the focus: it is `aria-disabled` and no longer `disabled`. An error your `transcribeHandler` throws is now text on
+  the page, so word it for the person. A `TypeError`, which is what `fetch` throws when nothing answers, is said as
+  `transcriptionFailed`: [Voice input](https://artui.github.io/agents-web-components/theming/#voice-input).
+- **The mentions menu says that it is searching, and that it found nothing.** A slow first search showed nothing, and one
+  that found nothing closed the menu. After 300 ms the menu says "Searching...", and "No matches" where there are none (the
+  strings `mentionsSearching` and `mentionsNone`, the part `mention-note`). Enter still sends the message over either
+  line. Escape closes it first, and stops a run only when pressed again.
+
+  Host opt-in: none for either. A table in `strings` or `data-strings` has three new keys to translate.
+- **A name chosen in the mentions menu is followed by a space**, so typing on does not run into it: `@ana`, Enter and "in"
+  gave "@Ana Silvain". Closing punctuation typed right after takes the place of that space ("@Ana Silva?"), also after Undo
+  and Redo, while a space the person typed or that was already there is kept. Backspace takes out the space first and the
+  whole mention next. The space is in neither the reference nor the message sent:
+  [A chosen mention](https://artui.github.io/agents-web-components/mentions/#a-chosen-mention).
+
+  Host opt-in: none. A test of yours that reads the composer after a choice finds the space there.
 
 ## [0.86.0] — 2026-12-31
 

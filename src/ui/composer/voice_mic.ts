@@ -17,6 +17,7 @@ export function voiceMic(
   const voice = new VoiceInput({
     transcribe: handler ?? defaultTranscribeHandler(host, url as string),
     onText: (text) => insertText(host, text),
+    onFailure: failureLine(host),
     strings: host.strings(),
   });
   host.slot.appendChild(voice.element);
@@ -29,6 +30,21 @@ function defaultTranscribeHandler(host: ComposerVoiceHost, url: string): Transcr
     whenReady(host.headersFor(url), (headers) =>
       transcribeAudio(audio, { url, headers, ...host.credentialsOption() }),
     );
+}
+
+/** Say a failure on the composer's hint line, and take it down again if the line still says it. */
+function failureLine({ hint, announce }: ComposerVoiceHost): (message: string | null) => void {
+  let said: string | null = null;
+  return (message) => {
+    if (message !== null) {
+      hint.textContent = message;
+      hint.hidden = false;
+      announce(message);
+    } else if (hint.textContent === said) {
+      hint.hidden = true;
+    }
+    said = message;
+  };
 }
 
 /** Drop a voice transcript into the composer (appended to any typed text). */

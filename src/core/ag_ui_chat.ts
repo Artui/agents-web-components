@@ -1541,6 +1541,8 @@ export class AgUiChat extends HTMLElement {
       headersFor: (url) => this.#headersFor(url),
       credentialsOption: () => this.#credentialsOption(),
       onInput: () => this.#onInput(),
+      hint: this.#composerHint,
+      announce: (message) => this.#announcer.announce(message),
     });
     // The compaction notice is a registration, not a branch -- and going through
     // the seam earns it two things it did not have: a reload puts it back (it is

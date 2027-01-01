@@ -43,7 +43,7 @@ function perceived(button: HTMLButtonElement): Record<string, unknown> {
     title: button.title,
     label: button.getAttribute("aria-label"),
     pressed: button.getAttribute("aria-pressed"),
-    disabled: button.disabled,
+    busy: button.getAttribute("aria-busy"),
   };
 }
 
@@ -143,7 +143,7 @@ describe("VoiceInput", () => {
     voice.element.click();
     await flush();
     expect(voice.element.dataset["state"]).toBe("idle");
-    expect(voice.element.title).toBe("Transcription failed");
+    expect(voice.element.title).toBe(DEFAULT_UI_STRINGS.microphoneUnavailable);
   });
 
   // A granted stream the browser then cannot record. The click discards the
@@ -159,7 +159,7 @@ describe("VoiceInput", () => {
     expect(media.streams()).toHaveLength(1);
     expect(media.streams()[0]?.track.stopped).toBe(true);
     expect(voice.element.dataset["state"]).toBe("idle");
-    expect(voice.element.title).toBe("Transcription failed");
+    expect(voice.element.title).toBe(DEFAULT_UI_STRINGS.microphoneUnavailable);
   });
 
   it.each([
@@ -200,6 +200,23 @@ describe("VoiceInput", () => {
     expect(voice.element.title).toBe("server is down");
   });
 
+  it.each([
+    ["nothing answered", new TypeError("Failed to fetch")],
+    ["an error has no message", new Error("")],
+  ])("says that the transcription failed when %s", async (_why, error) => {
+    media = installFakeMedia();
+    const onFailure = vi.fn();
+    const voice = new VoiceInput({
+      transcribe: () => Promise.reject(error),
+      onText: () => {},
+      onFailure,
+    });
+    await voice.toggle();
+    await voice.toggle();
+    await flush();
+    expect(onFailure.mock.calls).toEqual([[null], [DEFAULT_UI_STRINGS.transcriptionFailed]]);
+  });
+
   it("ignores clicks while a clip is transcribing", async () => {
     media = installFakeMedia();
     let resolve: (text: string) => void = () => {};
@@ -214,15 +231,19 @@ describe("VoiceInput", () => {
     voice.element.click(); // stop → transcribing (promise pending)
     await flush();
     expect(voice.element.dataset["state"]).toBe("transcribing");
-    expect(voice.element.disabled).toBe(true);
+    // Not disabled, which would drop the focus that is on it.
+    expect(voice.element.disabled).toBe(false);
+    expect(voice.element.getAttribute("aria-disabled")).toBe("true");
+    expect(voice.element.querySelector("[part=spinner]")).not.toBeNull();
 
-    // A programmatic toggle while transcribing is a no-op (the button is also
-    // disabled, so a click can't reach it — exercise the guard directly).
+    // Neither a click nor a programmatic toggle does anything meanwhile.
+    voice.element.click();
     await voice.toggle();
     expect(transcribe).toHaveBeenCalledOnce();
 
     resolve("done");
     await flush();
+    expect(voice.element.querySelector("[part=spinner]")).toBeNull();
     expect(voice.element.dataset["state"]).toBe("idle");
   });
 
@@ -422,7 +443,7 @@ describe("VoiceInput after dispose", () => {
     prompt.reject(new Error("denied"));
     await flush();
 
-    expect(voice.element.title).not.toBe(DEFAULT_UI_STRINGS.transcriptionFailed);
+    expect(voice.element.title).not.toBe(DEFAULT_UI_STRINGS.microphoneUnavailable);
     expect(perceived(voice.element)).toEqual(before);
   });
 });
@@ -542,7 +563,7 @@ describe("VoiceInput with overlapping starts", () => {
     // The superseded start never built a recorder; only the winner's, which threw.
     expect(FakeMediaRecorder.instances).toHaveLength(1);
     expect(voice.element.dataset["state"]).toBe("idle");
-    expect(voice.element.title).toBe(DEFAULT_UI_STRINGS.transcriptionFailed);
+    expect(voice.element.title).toBe(DEFAULT_UI_STRINGS.microphoneUnavailable);
     expect(vi.getTimerCount()).toBe(0);
     // A first recorder that had started would still be running here, with no
     // handle to stop it by; the cap would fire into nothing.
@@ -688,5 +709,75 @@ describe("VoiceInput in <ag-ui-chat>, across a change of user-key", () => {
     expect(mics[0]).not.toBe(aliceMic);
     expect(mics[0]?.dataset["state"]).toBe("idle");
     expect(mics[0]?.title).toBe(DEFAULT_UI_STRINGS.recordVoice);
+  });
+});
+
+describe("the line over the composer, when voice input fails", () => {
+  beforeAll(() => {
+    defineChat();
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  async function mount(transcribe: () => Promise<string>) {
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    el.setAttribute("data-start-open", "");
+    el.transcribeHandler = transcribe;
+    document.body.appendChild(el);
+    await settleChunks();
+    const root = el.shadowRoot as ShadowRoot;
+    const hint = root.querySelector("[part=skill-hint]") as HTMLElement;
+    const press = async () => {
+      (root.querySelector(".voice-btn") as HTMLElement).click();
+      await flush();
+    };
+    return {
+      root,
+      hint,
+      press,
+      line: () => (hint.hidden ? null : hint.textContent),
+      heard: () => root.querySelector(".sr-only[role=status]")?.textContent,
+    };
+  }
+
+  it("says that the microphone was refused, until the next recording starts", async () => {
+    media = installFakeMedia({ deny: true });
+    const { press, line, heard } = await mount(async () => "x");
+    await press();
+    expect(line()).toBe(
+      "The microphone could not be used. Allow it for this page, then try again.",
+    );
+    expect(heard()).toBe(DEFAULT_UI_STRINGS.microphoneUnavailable);
+    media.restore();
+    media = installFakeMedia();
+    await press();
+    expect(line()).toBeNull();
+  });
+
+  it("says why a transcription failed, and a transcript that lands takes it down", async () => {
+    media = installFakeMedia();
+    const transcribe = vi.fn().mockRejectedValueOnce(new Error("The clip is too long."));
+    const { root, press, line, heard } = await mount(transcribe);
+    await press();
+    await press();
+    expect(line()).toBe("The clip is too long.");
+    expect(heard()).toBe("The clip is too long.");
+    transcribe.mockResolvedValueOnce("words");
+    await press();
+    await press();
+    expect(line()).toBeNull();
+    expect(root.querySelector<HTMLTextAreaElement>(".input")?.value).toBe("words");
+  });
+
+  it("leaves a line that says something else when a recording starts", async () => {
+    media = installFakeMedia();
+    const { hint, press, line } = await mount(async () => "x");
+    hint.textContent = "Another line";
+    hint.hidden = false;
+    await press();
+    expect(line()).toBe("Another line");
   });
 });
