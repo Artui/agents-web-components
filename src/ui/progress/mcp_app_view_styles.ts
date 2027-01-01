@@ -35,26 +35,21 @@ export const MCP_APP_VIEW_STYLES: string = `
   border: 0;
 }
 
-/* In the frame's place, as high as the entry makes the frame at first, then over the frame placed
-   after it while its app boots, and never in the way of a click. The line has a ground of its own,
-   as the page under it may be light in a dark chat. */
+/* In the frame's place during the read, as high as the entry makes the frame at first, then a line
+   under it while its app boots, which covers nothing the app has painted. */
 .mcp-app-view-loading {
   display: grid;
   place-items: center;
-  position: relative;
   height: 320px;
-  pointer-events: none;
 }
 
-.mcp-app-view-loading:not(:last-child) {
-  margin-bottom: -320px;
+.mcp-app-view-frame + .mcp-app-view-loading {
+  height: auto;
 }
 
 .mcp-app-view-loading > p {
   margin: 0;
   padding: 4px 12px;
-  border-radius: var(--_radius);
-  background: var(--_bg);
   color: var(--_muted);
 }
 

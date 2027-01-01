@@ -2727,7 +2727,7 @@ const SLOW_MCP_APP_VIEW = MCP_APP_VIEW.replace("<style>", "<style>\n  body:not(.
 // A page that paints at once and speaks no bridge: the loading line goes after its limit.
 const SILENT_MCP_APP_VIEW = `<!doctype html><body style="margin:0;padding:12px 14px;font:14px system-ui;background:#fff;color:#222">
 <h3 style="margin:0 0 8px">A page that says nothing</h3>
-<button onclick="this.textContent = 'Clicked ' + ++this.value" value="0" style="position:fixed;inset:120px 30% auto;height:80px">Click me, under the line too</button></body>`;
+<button onclick="this.textContent = 'Clicked ' + ++this.value" value="0" style="position:fixed;inset:120px 30% auto;height:80px">Click me, at once</button></body>`;
 
 let salesCalls = 0;
 

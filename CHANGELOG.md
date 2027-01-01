@@ -117,8 +117,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   approvals its run waits for are read too, where the greeting used to show for that moment.
 - **An MCP App says that it is loading.** Its place was empty while the view was read, and then a blank frame until the app
   drew. Now a box as high as the frame is there from the start of the read, and after 300 ms it says "Loading the app
-  view..." until the app runs. Clicks go through it, and for an app that never says that it runs it goes after five
-  seconds: [MCP Apps views](https://artui.github.io/agents-web-components/server-pushed-ui/#mcp-apps-views).
+  view...". Once the frame is there the line stands under it until the app runs, and for an app that never says that it
+  runs it goes after five seconds: [MCP Apps views](https://artui.github.io/agents-web-components/server-pushed-ui/#mcp-apps-views).
 
   Host opt-in: none. The words are the new string `mcpAppLoading`, and the box is the new part `mcp-app-loading`.
 - **Voice input says why it failed, and shows that it is working.** A failure changed only the microphone's tooltip, and a
@@ -126,9 +126,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with words of its own for a microphone that was refused, is missing or cannot record (the string
   `microphoneUnavailable`). While a clip is transcribed the spinner turns in the button, which was dimmed, and the button
   keeps the focus: it is `aria-disabled` and no longer `disabled`. The line also says that a recording stopped at its
-  two-minute limit. An error your `transcribeHandler` throws is now text on
-  the page, so word it for the person. A `TypeError`, which is what `fetch` throws when nothing answers, is said as
-  `transcriptionFailed`: [Voice input](https://artui.github.io/agents-web-components/theming/#voice-input).
+  two-minute limit. What your `transcribeHandler` throws was the
+  microphone's tooltip, and is now a warning in the console: the page says `transcriptionFailed`. The `error` of your
+  endpoint's answer is text on the page, so word it for the person: [Voice input](https://artui.github.io/agents-web-components/theming/#voice-input).
 - **The mentions menu says that it is searching, and that it found nothing.** A slow first search showed nothing, and one
   that found nothing closed the menu. After 300 ms the menu says "Searching...", and "No matches" where there are none (the
   strings `mentionsSearching` and `mentionsNone`, the part `mention-note`). Enter still sends the message over either
@@ -137,7 +137,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none for either. A table in `strings` or `data-strings` has three new keys to translate.
 - **A name chosen in the mentions menu is followed by a space**, so typing on does not run into it: `@ana`, Enter and "in"
   gave "@Ana Silvain". Closing punctuation typed right after takes the place of that space ("@Ana Silva?"), also after Undo
-  and Redo, while a space the person typed or that was already there is kept. Backspace takes out the space first and the
+  and Redo, while a space the person typed or that was already there is kept. A space typed right after the name is the
+  one already there, and not a second. Backspace takes out the space first and the
   whole mention next. The space is in neither the reference nor the message sent:
   [A chosen mention](https://artui.github.io/agents-web-components/mentions/#a-chosen-mention).
 

@@ -2,6 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
+import { TranscriptionRefusal } from "../src/core/transcription_refusal.js";
 import { VoiceInput } from "../src/ui/composer/voice_input.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 import {
@@ -124,19 +125,6 @@ describe("VoiceInput", () => {
     expect(voice.element.dataset["state"]).toBe("idle");
   });
 
-  it("falls back to a generic message when a non-Error is thrown", async () => {
-    media = installFakeMedia();
-    const voice = new VoiceInput({
-      transcribe: () => Promise.reject("nope"),
-      onText: () => {},
-    });
-    voice.element.click();
-    await flush();
-    voice.element.click();
-    await flush();
-    expect(voice.element.title).toBe("Transcription failed");
-  });
-
   it("surfaces a denied-permission failure and stays idle", async () => {
     media = installFakeMedia({ deny: true });
     const voice = new VoiceInput({ transcribe: async () => "x", onText: () => {} });
@@ -184,38 +172,47 @@ describe("VoiceInput", () => {
     },
   );
 
-  it("surfaces a transcription failure on the button title", async () => {
+  it("says what the endpoint refused the clip with, on the button's title and in the notice", async () => {
     media = installFakeMedia();
-    const voice = new VoiceInput({
-      transcribe: async () => {
-        throw new Error("server is down");
-      },
-      onText: () => {},
-    });
-    voice.element.click();
-    await flush();
-    voice.element.click();
-    await flush();
-    expect(voice.element.dataset["state"]).toBe("idle");
-    expect(voice.element.title).toBe("server is down");
-  });
-
-  it.each([
-    ["nothing answered", new TypeError("Failed to fetch")],
-    ["an error has no message", new Error("")],
-  ])("says that the transcription failed when %s", async (_why, error) => {
-    media = installFakeMedia();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const onNotice = vi.fn();
     const voice = new VoiceInput({
-      transcribe: () => Promise.reject(error),
+      transcribe: () => Promise.reject(new TranscriptionRefusal("audio exceeds the limit")),
       onText: () => {},
       onNotice,
     });
     await voice.toggle();
     await voice.toggle();
     await flush();
-    expect(onNotice.mock.calls).toEqual([[null], [DEFAULT_UI_STRINGS.transcriptionFailed]]);
+    expect(voice.element.dataset["state"]).toBe("idle");
+    expect(voice.element.title).toBe("audio exceeds the limit");
+    expect(onNotice.mock.calls).toEqual([[null], ["audio exceeds the limit"]]);
+    expect(warn).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["nothing answered", new TypeError("Failed to fetch")],
+    ["a host's handler throws", new Error("POST https://stt.internal/v1: bad key sk-1")],
+    ["what is thrown is no error", "nope"],
+  ])(
+    "says only that the transcription failed when %s, and warns with the rest",
+    async (_why, error) => {
+      media = installFakeMedia();
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const onNotice = vi.fn();
+      const voice = new VoiceInput({
+        transcribe: () => Promise.reject(error),
+        onText: () => {},
+        onNotice,
+      });
+      await voice.toggle();
+      await voice.toggle();
+      await flush();
+      expect(voice.element.title).toBe(DEFAULT_UI_STRINGS.transcriptionFailed);
+      expect(onNotice.mock.calls).toEqual([[null], [DEFAULT_UI_STRINGS.transcriptionFailed]]);
+      expect(warn).toHaveBeenCalledExactlyOnceWith("<ag-ui-chat>: the transcription failed", error);
+    },
+  );
 
   it("ignores clicks while a clip is transcribing", async () => {
     media = installFakeMedia();
@@ -759,7 +756,9 @@ describe("the line over the composer, when voice input fails", () => {
 
   it("says why a transcription failed, and a transcript that lands takes it down", async () => {
     media = installFakeMedia();
-    const transcribe = vi.fn().mockRejectedValueOnce(new Error("The clip is too long."));
+    const transcribe = vi
+      .fn()
+      .mockRejectedValueOnce(new TranscriptionRefusal("The clip is too long."));
     const { root, press, line, heard } = await mount(transcribe);
     await press();
     await press();

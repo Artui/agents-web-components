@@ -1273,8 +1273,9 @@ While the clip is transcribed, the [spinner](#the-spinner) turns in the button i
 comes to nothing, the line over the composer (part `skill-hint`) says why and a screen reader hears it, until the person
 types or records again. It also says when a recording stopped at the two-minute limit, until its words are in the field.
 A microphone that was refused, is missing or cannot record has its own words, the string
-`microphoneUnavailable`. A transcription that fails shows the message of the error your handler throws, or the `error` of the
-endpoint's answer, and `transcriptionFailed` where nothing answered or the error has no message.
+`microphoneUnavailable`. A transcription that fails shows the `error` of the endpoint's answer, so word that for the
+person, and the string `transcriptionFailed` for any other failure. What a `transcribeHandler` of yours throws is never
+shown: it is a warning in the console.
 
 ```html
 <ag-ui-chat endpoint="/agent/" data-transcribe-url="/agent/transcribe/"></ag-ui-chat>

@@ -1,5 +1,6 @@
 import { ICON_VOICE } from "../../constants.js";
 import type { TranscribeHandler } from "../../core/transcribe_audio.js";
+import { TranscriptionRefusal } from "../../core/transcription_refusal.js";
 import { BusyButton } from "../busy/busy_button.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { nameState } from "../name_state.js";
@@ -246,9 +247,11 @@ export class VoiceInput {
         this.#onText(text);
       }
     } catch (error) {
-      // A TypeError is how fetch says that nothing answered, in the browser's own words.
-      const told = error instanceof Error && !(error instanceof TypeError) ? error.message : "";
-      this.#fail(told || this.#strings.transcriptionFailed);
+      const isRefusal = error instanceof TranscriptionRefusal;
+      if (!isRefusal) {
+        console.warn("<ag-ui-chat>: the transcription failed", error);
+      }
+      this.#fail(isRefusal ? error.message : this.#strings.transcriptionFailed);
     } finally {
       this.#recorder = null;
     }
