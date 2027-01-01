@@ -116,9 +116,13 @@ Until then it keeps waiting, and it stops listening when the wait ends, on Cance
 The spinner goes once the popup reads closed and that read finds no sign-in, with a line that the
 window seems to be closed (`connectorWindowClosed`). It says "seems" because a popup the browser cut
 off reads closed while the person is still signing in there, and that sign-in completes as above. A
-sign-in reported as failed ends the spinner too, and its line stays. Open again starts both afresh.
-A list that cannot be read changes nothing on the screen. A blocked popup keeps its own line, with no
-spinner until Open again opens a window.
+sign-in reported as failed ends the spinner too, and its line stays. A list that cannot be read
+changes nothing on the screen. A blocked popup keeps its own line, with no spinner.
+
+While a line says the sign-in is not under way (blocked, closed, failed or not checked), the heading
+and the sentence under it (`connectorWaiting`, `connectorWaitingBody`) are hidden with the spinner,
+for a screen reader too; the panel's bar still says which connector this is. Open again brings all
+three back once it opens a window.
 
 A Sign in again cannot go by the list, which reads the connector signed in all
 along, so there the panel tests the connector instead. Only a test that lists its tools completes the
