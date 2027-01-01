@@ -19,9 +19,16 @@ export const HEADER_MENU_STYLES: string = `
   box-shadow: var(--_shadow-set, var(--_frame-shadow));
 }
 
-/* The display above beats the user-agent rule for the hidden attribute. */
+/* Closed, the menu is laid out and not drawn, not display: none: a style that hides
+   one of its items then takes a size from it, which is what refits the header.
+   Flat and clipped, so it adds nothing to scroll to in a short or narrow panel. */
 .header-menu[hidden] {
-  display: none;
+  visibility: hidden;
+  height: 0;
+  min-width: 0;
+  padding: 0;
+  border-width: 0;
+  overflow: hidden;
 }
 
 /* A control in the menu is a row: its glyph, then its name, in the panel's ink

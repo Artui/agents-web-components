@@ -3924,9 +3924,7 @@ export class AgUiChat extends HTMLElement {
       controls.map((name) => header.named[name]).filter((button) => button !== null),
     );
     // The scheme may have changed while the toggle was out.
-    if (this.#themeToggle.isConnected) {
-      this.#syncThemeGlyph();
-    }
+    this.#syncThemeGlyph();
   }
 
   /**
