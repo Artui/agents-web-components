@@ -129,7 +129,8 @@ along, so there the panel tests the connector instead, on the popup's message to
 lists its tools completes the wait. When the test cannot be made, because the connector's server cannot be reached or the request
 itself failed, the panel goes on waiting, and once the popup reads closed a line says the sign-in
 could not be checked (`connectorUnchecked`). The next read asks again, and the line says what that one
-found. A test the URL policy refuses ends the wait on the connector's screen, with the server's
+found. A test nobody answers is given up after a minute: the same line says so, whether
+or not the popup reads closed. A test the URL policy refuses ends the wait on the connector's screen, with the server's
 reason. A plain Connect completes by the list alone, whether or not the connector's server is up.
 
 Nothing to opt into. With a

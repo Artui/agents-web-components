@@ -23,6 +23,7 @@ import {
   WIDGET_SHARED_EVENT,
 } from "../constants.js";
 import { earlyProperties } from "../core/early_properties.js";
+import { readUrl } from "../core/read_url.js";
 import { inTime } from "../core/utils.js";
 import type { MaybeAsync } from "../core/when_ready.js";
 import { type ClientTool, ClientToolRegistry } from "../tools/client_tool_registry.js";
@@ -278,6 +279,8 @@ export class AgUiWidget extends HTMLElement {
   #scheduled = false;
   /** Whether what is scheduled is no more than what {@link reload} asked for. */
   #asked = false;
+  /** Whether {@link reload} was called for what is scheduled, which a change of widget may share. */
+  #reloading = false;
   #offering = false;
   /** Cancels everything the widget on screen, or on its way, asked for; aborted is superseded. */
   #life = new AbortController();
@@ -482,6 +485,7 @@ export class AgUiWidget extends HTMLElement {
    */
   async reload(): Promise<void> {
     this.#clock.lift();
+    this.#reloading = true;
     if (!this.#scheduled) {
       this.#schedule(true);
     }
@@ -655,8 +659,10 @@ export class AgUiWidget extends HTMLElement {
     this.#scheduled = true;
     queueMicrotask(() => {
       this.#scheduled = false;
+      const reloading = this.#reloading;
+      this.#reloading = false;
       if (this.isConnected) {
-        void (this.#asked ? this.#reloadNow() : this.#load());
+        void (this.#asked ? this.#reloadNow() : this.#load(false, reloading));
       }
     });
   }
@@ -740,7 +746,7 @@ export class AgUiWidget extends HTMLElement {
     this.#frame.focus({ preventScroll: this.#held !== null });
   }
 
-  /** `again`: a try made by itself, after one that failed; `asked`: by {@link reload}. */
+  /** `again`: a try made by itself, after one that failed; `asked`: {@link reload} was called. */
   #load(again = false, asked = false): Promise<void> {
     if (!again && this.#heldBack()) {
       return Promise.resolve();
@@ -775,7 +781,7 @@ export class AgUiWidget extends HTMLElement {
     } else {
       this.#clear(this.#held);
     }
-    const url = this.getAttribute("data-widgets-url") ?? "";
+    const url = readUrl(this, "data-widgets-url") ?? "";
     const id = this.#id;
     if (url === "" || id === "") {
       this.#hold(null);

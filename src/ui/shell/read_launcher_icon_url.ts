@@ -1,3 +1,5 @@
+import { readUrl } from "../../core/read_url.js";
+
 /**
  * The launcher's own image URL. `data-launcher-icon-url` lets the collapsed
  * button carry a different mark from the header's — a product logo reads at
@@ -5,5 +7,5 @@
  * header icon so a single `data-icon-url` still feeds both.
  */
 export function readLauncherIconUrl(element: Element): string | null {
-  return element.getAttribute("data-launcher-icon-url") ?? element.getAttribute("data-icon-url");
+  return readUrl(element, "data-launcher-icon-url") ?? readUrl(element, "data-icon-url");
 }
