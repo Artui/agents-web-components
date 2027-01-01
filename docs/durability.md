@@ -276,8 +276,9 @@ the client:
 
 The client-only concerns (the active thread id, the navigation checkpoint) keep their local store
 either way, so reloads and navigating tools still work. A
-[Continue](concepts.md#continue-after-a-reload) offered at the round limit is not there after a
-reload, since it would need tool results kept here. What is also lost is the offline fallback: when
+[Continue](concepts.md#continue-after-a-reload) offered at the round limit is there after a reload if
+the server keeps the stop, as django-ag-ui does from 0.145.0. With another server, and for a continued
+run that failed, it is not, since it would need tool results kept here. What is also lost is the offline fallback: when
 the thread endpoint is unreachable the chat shows
 [the line that says so](#a-conversation-that-could-not-be-loaded) with no older copy above it, and the
 drawer's offline list loses its previews — a preview being an excerpt of a message, which is the

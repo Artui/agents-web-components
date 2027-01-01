@@ -26,6 +26,7 @@ import { detachedRoute } from "./detached-runs.mjs";
 import { imagesRoute, imageComponents } from "./remote-images.mjs";
 import { mentionsRoute } from "./mentions.mjs";
 import { MODEL_FILES, MODEL_PICTURE } from "./model-files.mjs";
+import { LIMIT_AGENT, roundLimitRoute, storingRun } from "./round-limit.mjs";
 import { runCheckpointsRoute } from "./run-checkpoints.mjs";
 import { subagentStopRoute } from "./subagent-stop.mjs";
 import { taskControlsRoute } from "./task-controls.mjs";
@@ -3325,6 +3326,7 @@ function answerRequest(req, res, waited = false) {
   if (
     detachedRoute(req, res, path) ||
     runCheckpointsRoute(req, res, path) ||
+    roundLimitRoute(req, res, path) ||
     statusRoute(req, res, path) ||
     childSessionsRoute(req, res, path) ||
     taskControlsRoute(req, res, path) ||
@@ -3352,13 +3354,14 @@ function answerRequest(req, res, waited = false) {
     });
     return;
   }
-  if (req.method === "POST" && req.url === "/agent/") {
+  if (req.method === "POST" && (req.url === "/agent/" || req.url === LIMIT_AGENT)) {
     let body = "";
     req.on("data", (chunk) => {
       body += chunk;
     });
     req.on("end", () => {
-      handleAgent(res, body, req.headers.host).catch((error) => {
+      const answer = req.url === LIMIT_AGENT ? storingRun(res, JSON.parse(body)) : res;
+      handleAgent(answer, body, req.headers.host).catch((error) => {
         res.writeHead(500);
         res.end(String(error));
       });

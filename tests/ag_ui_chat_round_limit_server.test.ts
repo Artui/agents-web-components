@@ -9,7 +9,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { MemoryStore } from "../src/core/memory_store.js";
-import { RemoteConversationStore, STOPPED_AT } from "../src/core/remote_conversation_store.js";
+import {
+  FORGET_LISTS,
+  RemoteConversationStore,
+  STOPPED_AT,
+  TELL_STOP,
+} from "../src/core/remote_conversation_store.js";
 import recorded from "./fixtures/round_limit.json";
 import { notices, settle, shadow } from "./helpers/filling_chat.js";
 import { continues, press, records, statuses } from "./helpers/reloaded_chat.js";
@@ -374,6 +379,33 @@ describe("while the server is being told", () => {
 
     expect(statuses(el)).toEqual(["done", "done", "done", "declined"]);
     expect(continues(el)).toHaveLength(1);
+  });
+
+  it("the next person's record stays, whatever the answer", async () => {
+    const answerIt = held(server);
+    const local = new MemoryStore();
+    const store = new RemoteConversationStore("/agent/threads/", undefined, local);
+    const telling = store[TELL_STOP](THREAD, { runId: "r3", limit: 3, results: [] });
+    store[FORGET_LISTS]();
+    const theirs = { ending: { limit: 5 }, turn: [], results: [] };
+    store.saveContinue(THREAD, theirs);
+    await answerIt();
+    await telling;
+
+    expect(store[STOPPED_AT](THREAD)).toBeUndefined();
+    expect(local.loadContinue(THREAD)).toEqual(theirs);
+  });
+
+  it("a limit not met before the person left is not told", async () => {
+    const { el } = await openPage({ "user-key": "ada" });
+    await el.switchThread(THREAD);
+    const decline = await toTheLastField(el);
+    el.setAttribute("user-key", "bob");
+    decline.click();
+    await settle();
+
+    expect(server.told).toEqual([]);
+    expect(server.asked).toHaveLength(3);
   });
 
   it("another person's sign-in is not used for these results", async () => {

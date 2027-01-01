@@ -286,6 +286,7 @@ export class RemoteConversationStore implements ClientConversationStore {
    */
   async [TELL_STOP](threadId: string, { runId, limit, results }: RoundStop): Promise<boolean> {
     const body = { stopped: { run_id: runId, reason: ROUND_LIMIT, limit }, results };
+    const person = this.#person;
     const ask = async (signal: AbortSignal) => {
       const response = await this.#mutate(threadId, "PATCH", body, "", signal);
       const told = response?.ok === true ? await this.#readJson<StopAnswer>(response) : null;
@@ -297,7 +298,7 @@ export class RemoteConversationStore implements ClientConversationStore {
       { status: 0, told: null },
       STOP_ANSWER_MS,
     );
-    if (told?.stopped?.reason === ROUND_LIMIT) {
+    if (person === this.#person && told?.stopped?.reason === ROUND_LIMIT) {
       this.#stopped.set(threadId, limit);
       this.#local.saveContinue?.(threadId, null);
     }
