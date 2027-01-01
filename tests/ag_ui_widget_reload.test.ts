@@ -460,6 +460,24 @@ describe("reload() of a widget", () => {
     expect([title(element), said(element)]).toEqual(["Version 1", ""]);
   });
 
+  it.each([
+    ["before", (element: AgUiWidget) => [element.reload(), element.setAttribute("widget-id", "2")]],
+    ["after", (element: AgUiWidget) => [element.setAttribute("widget-id", "2"), element.reload()]],
+  ])("tries once by itself when told to wait, called %s the widget changes", async (_, change) => {
+    widget("1");
+    widget("2");
+    const element = await mount();
+    instead.set("GET 2/", [{ status: 429, retryAfter: 30 }]);
+
+    change(element);
+    await settle();
+    await pass(30);
+
+    expect(sent.filter((route) => route === "GET 2/")).toHaveLength(2);
+    expect(title(element)).toBe("Version 1");
+    expect(find(element, "retry").hidden).toBe(true);
+  });
+
   it("never rejects, whatever the answer is", async () => {
     widget("1");
     const element = await mount();
@@ -819,6 +837,22 @@ describe("a reload() whose own fetch the server said to wait with", () => {
     await pass(0.1);
     expect(sent.slice(0, 2)).toEqual(["GET 1/", "GET 1/"]);
     expect([title(element), retry.hidden, held(element)]).toEqual(["Version 1", true, false]);
+  });
+
+  it("is not carried to the next widget the element is given", async () => {
+    widget("1");
+    widget("2");
+    const element = await mount();
+    await element.reload();
+    await settle();
+    sent = [];
+    instead.set("GET 2/", [refusal()]);
+
+    element.setAttribute("widget-id", "2");
+    await settle();
+    await pass(60);
+
+    expect(sent).toEqual(["GET 2/"]);
   });
 
   it("is given up where that try is told to wait as well", async () => {

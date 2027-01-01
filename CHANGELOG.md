@@ -7,6 +7,96 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.92.0] — 2027-01-01
+
+### Added
+
+- **`data-welcome="message"`: the welcome as a message that stays.** It says what the start card says, as the first
+  message of every conversation, marked Ready-made and without Copy, Retry or rating. It is there after a reload and in a
+  second tab, above the replies. It is drawn and never stored: your server receives no message, and nothing is listed
+  before the person writes. A conversation that a routine or another conversation started has none:
+  [The message](https://artui.github.io/agents-web-components/welcome/#the-message).
+
+  Host opt-in: set `data-welcome="message"`. Until now that value drew nothing and logged a warning. The card and a chat
+  without the attribute draw and send what they did. With it:
+
+  - Each run carries the message's words as an entry of its `context`, so the model knows what the person may be
+    answering. Your server has to pass the context on: django-ag-ui does, unless `CLIENT_CONTEXT` is off. The person's
+    name is left out. The property `getWelcomeContext` changes the entry, or leaves it out by returning `null`.
+  - The centred greeting of a page is off, since the message says hello.
+  - The card's attributes, its slot `welcome`, `ag-ui-welcome` and `welcomeShown` serve both forms, with `form` saying
+    which. New are the parts `welcome-message` and `welcome-mark`, and the string `welcomeMark` if you translate the chat.
+
+### Changed
+
+- **Words and a mark that a new person can read.** No opt-in, and the string keys keep their names, so a page's own
+  words still apply.
+  - `connectorNoneBody`, on an empty connectors list, no longer says "MCP server": "Let the agent use another tool
+    your team has, such as your issue tracker or wiki. You choose what it may do there." The address field still does.
+  - `noWidgets`, on an empty widgets list, says how a widget gets there: "No widgets yet. Where an answer in the chat
+    has a "Save as a widget" button, use it to make one." A page that renames that button with `saveOpen` should give
+    the list its own `noWidgets`.
+  - `noPinnedWidgets`, on an empty list of pinned widgets, says it too: "No pinned widgets yet. Use Pin on a widget to
+    keep it here." A page that renames that button with `pin`, or hides it, should give the list its own.
+  - The mark of **Continue a run** is a stop bar and play, where it was an arrow turning back that read as Undo.
+- **A card that asks for a decision shows every level of the arguments.** The approval card, the tool card of a call
+  waiting on an approval, the confirmation, and the consent cards of a widget and of an embedded view opened three
+  levels of fields and three lists inside one another; a fourth read "Fields (3)", and its content was only under View
+  raw. They now open every level. A value inside more than twenty objects and lists is written out as JSON in its
+  place, so no level is left out. Other tool cards and results still open three levels, where nothing is decided:
+  [Nested objects and lists](https://artui.github.io/agents-web-components/tool-calls/#nested-objects-and-lists).
+
+  Nothing to opt in to, and no setting: a page that could set the depth could hide what is approved. New part
+  `tool-card-field-value-json` for the value written as JSON. Titles, formats, choices and `x-hidden` are read from a
+  tool's schema at every level too, where they stopped at three. A schema that refers back to itself gives
+  `ArgumentDisplays` that do too, so code that walks one needs an end of its own.
+- **A card that asks says when its arguments go on below the edge of their box**, with a shade on the lower edge that
+  leaves at the end. Nothing to opt in to. A `background` you set on `confirm-args` or `tool-card-args` replaces it.
+- A list inside a list is set in under its heading, on every card that opens one.
+
+### Fixed
+
+No host has to opt in.
+
+- **An empty address attribute reads as not set.** `data-threads-url=""` asked the page's own site for conversations,
+  and several other `data-…-url` attributes, empty or holding only whitespace, drew their control or sent requests to
+  the page's own address. Every one of them now behaves as if it were absent. A blank address in an entry of the
+  `<ag-ui-agents>` directory reads as `null` does: for `connectors_url`, `widgets_url` and `mentions_url` the page's own
+  address gives way to it, where an entry without the key keeps it. An empty `data-launcher-icon-url` now falls back to
+  `data-icon-url`.
+- **An inbox opened before it is on the page** listens for nothing on the document until it is attached, and then
+  focuses its first row.
+- **Sign in again no longer spins for good** when the server never answers the test of the tools: after a minute the
+  waiting screen says the sign-in could not be checked, with Open again and Cancel. Where the sign-in window reported
+  success and is still open, a connector's server that cannot be reached is now said at once, not when the window closes.
+- **A connector's tools that are never answered for** stop being waited for after a minute, in the list and on the
+  connector's screen: it reads as not reachable, with Test again.
+- **A widget's `reload()` called in the same moment as a change of its `widget-id`** tries again once by itself when
+  the server says to wait, as a `reload()` alone does.
+- **Taking `conversationStore` away from a chat under `<ag-ui-agents>`** keeps the agent's conversation. The chat took
+  the store of a chat on its own, which showed none of it until the next switch of agent. This holds where a store of
+  the host's own was in place too, and a chat that has left its provider gets the store of a chat on its own.
+- **A host's `::part()` rule no longer brings back what an element has hidden.** A rule that set `display` on a part
+  showed that node even while it was hidden: a thread row's buttons under the delete question, for one. The chat, the
+  thread list, the inbox, the answer and the editor elements now keep their hidden parts hidden. The history drawer, the
+  checkpoints panel, the header menu and the sheet's backdrop are hidden as before, by visibility, so they still animate.
+  A page that used a part rule to show one of these nodes against the element can no longer do so.
+- **A start card no longer leaves a listener behind for each new conversation.** With `data-welcome`, every empty
+  conversation added one that stayed until the chat left the page.
+- **`registerA2ui` can be called without a DOM**, in server rendering or a test under Node. It threw
+  `ReferenceError: MutationObserver is not defined`. Drawing a surface still takes a page.
+- **An embedded view is asked about its next call after one that cannot be shown.** A `tools/call` whose arguments hold
+  themselves drew no card and stayed in line, so every later request failed, and one behind another card was never
+  answered.
+- A call with a hundred thousand arguments or more in one object, or thousands of levels deep, made its card throw before
+  it was drawn, so the person was never asked. Both are drawn now. Past a hundred levels, View raw and Edit as JSON write
+  the call on one line. Past five hundred the approval card offers no edit, and refuses one typed that deep: it said
+  "approved" and sent nothing.
+- A result whose row title is an object thousands of levels deep made its card throw as the call settled. The title is
+  written out like any other deep value.
+- Safari stood still for about twenty seconds on a list of fifty thousand arguments or values. Lists of a thousand or
+  more are laid out row by row, which takes it about four.
+
 ## [0.91.0] — 2027-01-01
 
 ### Added
@@ -5470,7 +5560,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.91.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.92.0...HEAD
+[0.92.0]: https://github.com/Artui/agents-web-components/compare/v0.91.0...v0.92.0
 [0.91.0]: https://github.com/Artui/agents-web-components/compare/v0.90.0...v0.91.0
 [0.90.0]: https://github.com/Artui/agents-web-components/compare/v0.89.0...v0.90.0
 [0.89.0]: https://github.com/Artui/agents-web-components/compare/v0.88.0...v0.89.0

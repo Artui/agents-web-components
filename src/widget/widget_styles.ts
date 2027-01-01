@@ -305,8 +305,21 @@ const HOST_STYLES = `
   gap: 2px 10px;
   margin: 0;
 }
+/* Many levels in a narrow card scroll sideways inside it, rather than run past its edge. */
+.consent-arguments > .tool-call-fields {
+  overflow-x: auto;
+}
 .consent .tool-call-field {
   display: contents;
+}
+.consent .tool-call-fields[data-many] {
+  display: block;
+}
+.consent .tool-call-fields[data-many] > .tool-call-field {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(8ch, 3fr);
+  gap: 2px 10px;
+  margin-block-end: 2px;
 }
 .consent .tool-call-field-label,
 .consent .tool-call-field-item-label {
@@ -323,6 +336,10 @@ const HOST_STYLES = `
   color: var(--_ink-3);
   font-style: italic;
 }
+.consent [data-kind="json"] {
+  direction: ltr;
+  font-family: var(--_code-font);
+}
 .consent .tool-call-field--nested > * {
   grid-column: 1 / -1;
 }
@@ -338,9 +355,24 @@ const HOST_STYLES = `
   padding: 0;
   list-style: none;
 }
+/* A list in a list is set in, or its "1 of 2" reads as one more of the outer list. */
+.consent .tool-call-field-item > .tool-call-field-value[data-kind="list"] {
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--_line);
+}
 .consent ul.tool-call-field-items {
   padding-inline-start: 1.4em;
   list-style: disc;
+}
+.consent .tool-call-field-items[data-many] > .tool-call-field-item {
+  display: block;
+}
+.consent ul.tool-call-field-items[data-many] > .tool-call-field-item::before {
+  content: "\\2022";
+  display: inline-block;
+  width: 1.4em;
+  margin-inline-start: -1.4em;
+  text-align: center;
 }
 .consent-buttons {
   display: flex;

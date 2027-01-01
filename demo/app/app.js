@@ -678,6 +678,22 @@ function mount(pathname, restart) {
     },
   });
 
+  if (scenario?.slug === "nested-arguments") {
+    chat.registerTool({
+      name: "apply_prices",
+      description: "Apply new prices to the stores. Destructive: asks for confirmation.",
+      parameters: {
+        type: "object",
+        // No title below the first level: what the schema does not name reads by its own key.
+        properties: { change: { type: "object", title: "New prices" } },
+        [X_DESTRUCTIVE_KEY]: true,
+        "x-confirm": "Apply these prices?",
+        "x-summary": "Apply prices",
+      },
+      handler: async () => "applied",
+    });
+  }
+
   if (scenario?.slug === "approvals") {
     // One node a call, as the card and its confirmation are on screen together.
     chat.formatToolPayload = (payload) => {
@@ -981,6 +997,20 @@ function mount(pathname, restart) {
 
   // ── The welcome ──────────────────────────────────────────────────────────────
 
+  // Kept over a reload, which the message outlives.
+  if (on("welcome")) {
+    $("wl-form").value = sessionStorage.getItem("demo:welcome") ?? "card";
+    chat.setAttribute("data-welcome", $("wl-form").value);
+    // The words of the message as a run carries them: the host could send others, or none.
+    chat.getWelcomeContext = (entry) => {
+      $("wl-told").textContent = entry.value;
+      return entry;
+    };
+  }
+  bind("wl-form", "data-welcome");
+  $("wl-form").addEventListener("change", (event) => {
+    sessionStorage.setItem("demo:welcome", event.target.value);
+  }, { signal });
   // All four are live. An empty data-newcomer leaves it to the conversation list, which is
   // asked once for each conversation: New chat asks again.
   bindOptional("wl-newcomer", "data-newcomer");

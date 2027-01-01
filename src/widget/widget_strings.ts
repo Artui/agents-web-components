@@ -79,8 +79,12 @@ export const DEFAULT_WIDGET_STRINGS: WidgetStrings = {
   listRetrying: "Could not load the widgets. Trying again...",
   listSignInExpired: "Your sign-in has expired. Sign in again to see these widgets.",
   listForbidden: "You may not see these widgets.",
-  noPinnedWidgets: "No pinned widgets yet.",
-  noWidgets: "No widgets yet.",
+  // Names the button by the default `pin`, so a host that renames it gives this sentence too.
+  noPinnedWidgets: "No pinned widgets yet. Use Pin on a widget to keep it here.",
+  // Says "where", since a chat may offer no save control. Quotes the default `saveOpen`, so a host
+  // that renames that button gives this sentence too.
+  noWidgets:
+    'No widgets yet. Where an answer in the chat has a "Save as a widget" button, use it to make one.',
   unpinned: "{title} is no longer pinned.",
   delete: "Delete",
   deletePrompt: 'Delete "{title}"?',

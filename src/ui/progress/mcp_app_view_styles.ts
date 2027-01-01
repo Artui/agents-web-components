@@ -69,7 +69,7 @@ export const MCP_APP_VIEW_STYLES: string = `
 }
 
 .mcp-app-view-exit[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .mcp-app-view-exit:hover {

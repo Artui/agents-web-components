@@ -41,6 +41,19 @@ export const CONFIRMATION_STYLES: string = `
   word-break: break-word;
 }
 
+/* While there is more below the edge, a shade lies on it: some systems draw no
+   scrollbar, and a person must know that they have not seen the whole call. The
+   plain strip scrolls with the text and covers the shade at the end, over the
+   card's own ground, as a theme may give this box a tint that lets it through. */
+.confirm-args {
+  background:
+    linear-gradient(var(--_assistant-bg), var(--_assistant-bg)) bottom / 100% 14px no-repeat local,
+    linear-gradient(var(--_bg), var(--_bg)) bottom / 100% 14px no-repeat local,
+    linear-gradient(to top, color-mix(in srgb, var(--_fg) 30%, transparent), transparent) bottom /
+      100% 12px no-repeat scroll,
+    var(--_assistant-bg);
+}
+
 /* The labelled list, in the card's own face: only the exact text is code. Taller
    than that text, since it is what the person reads before they answer. */
 .confirm-args[data-formatted] {

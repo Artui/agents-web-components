@@ -72,12 +72,14 @@ export interface UiStrings extends ConnectorsStrings {
   greeting: string;
   /** The same greeting when the host named nobody: no `user-name`, or a blank one. */
   greetingNoName: string;
-  /** On the start card (`data-welcome`), for a new person, where the place chip names the page. */
+  /** In the welcome (`data-welcome`), for a new person, where the place chip names the page. */
   welcomePlace: string;
-  /** On the start card, for a new person, where the chat asks for an OK in cards of its own. */
+  /** In the welcome, for a new person, where the chat asks for an OK in cards of its own. */
   welcomeApproval: string;
-  /** On the start card, for a new person: what Stop does and does not do. */
+  /** In the welcome, for a new person: what Stop does and does not do. */
   welcomeStop: string;
+  /** On the ready-made message (`data-welcome="message"`), over its words: that the agent did not write it. */
+  welcomeMark: string;
   /** `aria-label` of the scrolling message log. */
   conversation: string;
   /** The button offering to return to the foot of the transcript. */
@@ -974,6 +976,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
     "The agent is told which page you are on. You can turn that off next to the message box.",
   welcomeApproval: "When a step needs your OK, a card in the chat asks you for it.",
   welcomeStop: "Stop ends an answer. It does not undo what is already done.",
+  welcomeMark: "Ready-made",
   conversation: "Conversation",
   jumpToLatest: "Jump to latest",
   announceResponding: "Assistant is responding",

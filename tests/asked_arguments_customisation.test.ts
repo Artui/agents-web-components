@@ -349,13 +349,18 @@ describe("the state parts of a readable list", () => {
   });
 
   it("names each kind of value a host may style apart, and whether raw text is shown", async () => {
-    const args = { note: null, paid: true, deep: { a: { b: { c: 1 } } }, tags: ["x", null], n: 1 };
+    const deep = Array.from({ length: 21 }).reduce((inside) => ({ next: inside }), { c: 1 });
+    const args = { note: null, paid: true, sealed: { id: 1 }, deep, tags: ["x", null], n: 1 };
+    // An object whose every field is hidden is the one still counted on a card that asks.
+    const sealed = { properties: new Map([["id", { hidden: true }]]) };
     const node = document.createElement("div");
-    void requestConfirmation(node, { toolName: "x", args });
+    const display = { arguments: new Map([["sealed", sealed]]) };
+    void requestConfirmation(node, { toolName: "x", args }, { display });
     const parts = (name: string) => node.querySelectorAll(`[part~="${name}"]`).length;
     expect(parts("tool-card-field-value-empty")).toBe(1);
     expect(parts("tool-card-field-value-boolean")).toBe(1);
     expect(parts("tool-card-field-value-count")).toBe(1);
+    expect(parts("tool-card-field-value-json")).toBe(1);
     expect(parts("tool-card-field-item-empty")).toBe(1);
     expect(region(node)?.getAttribute("part")).toBe("confirm-args confirm-args-formatted");
     node.querySelector<HTMLButtonElement>('[part~="confirm-raw-toggle"]')?.click();
@@ -376,6 +381,7 @@ describe("the state parts of a readable list", () => {
     expect(drawn).toContain("consent-arguments-formatted");
     expect(drawn).toContain("consent-arguments-raw");
     const forwarded = list?.shadowRoot?.querySelector(WIDGET_TAG)?.getAttribute("exportparts");
+    expect(forwarded?.split(", ")).toContain("tool-card-field-value-json");
     expect(drawn.filter((part) => !forwarded?.split(", ").includes(part))).toEqual([]);
   });
 });

@@ -120,6 +120,8 @@ export class Transcript {
    * redraws the same thread.
    */
   readonly #guides = new Map<string, Set<string>>();
+  /** What stands ahead of the conversation without being part of it; see {@link lead}. */
+  #lead: HTMLElement | null = null;
   /** Follows the foot of the transcript, and stops when the reader scrolls away. */
   #scroller!: StickToBottom;
   /** The dots at the foot of the open answer, and the rule for when they show. */
@@ -313,8 +315,38 @@ export class Transcript {
 
   /** Empty the list back to its empty-state region. The last half of wiping it. */
   empty(): void {
-    this.#host.messages.replaceChildren(this.#host.emptyWrap);
+    this.#host.messages.replaceChildren(
+      ...(this.#lead === null ? [] : [this.#lead]),
+      this.#host.emptyWrap,
+    );
     this.updateEmptyState();
+  }
+
+  /**
+   * Put `row` ahead of everything in the list, or nothing for `null`, and `draw` it in its place.
+   * It is not counted as part of the conversation, and a wipe leaves it. What the reader has before
+   * them stays where it is, and an empty conversation starts at its top.
+   */
+  lead(row: HTMLElement | null, draw: () => void): void {
+    const { messages, emptyWrap } = this.#host;
+    const { scrollHeight, scrollTop } = messages;
+    const following = this.#scroller.following();
+    const moved = row !== this.#lead;
+    draw();
+    if (moved) {
+      this.#lead?.remove();
+      this.#lead = row;
+      if (row !== null) {
+        emptyWrap.before(row);
+      }
+    }
+    if (this.isEmpty()) {
+      messages.scrollTop = moved ? 0 : scrollTop;
+    } else if (following) {
+      this.follow();
+    } else {
+      messages.scrollTop = scrollTop + messages.scrollHeight - scrollHeight;
+    }
   }
 
   /** The bubble behind `AgUiChat.appendMessage`, whose doc is the contract. */
@@ -439,7 +471,8 @@ export class Transcript {
    * chat.
    */
   updateEmptyState(): void {
-    this.#host.emptyWrap.hidden = this.#host.messages.childElementCount > 1;
+    const uncounted = this.#lead === null ? 1 : 2;
+    this.#host.emptyWrap.hidden = this.#host.messages.childElementCount > uncounted;
     this.#host.element.toggleAttribute("data-empty", !this.#host.emptyWrap.hidden);
     this.#host.changed();
   }

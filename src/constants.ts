@@ -65,9 +65,9 @@ export const UNREAD_EVENT = "ag-ui-unread";
 export const THEME_EVENT = "ag-ui-theme";
 
 /**
- * The welcome that `data-welcome` turns on is on view in an empty conversation: once for each, and
- * again when the page then changes `data-newcomer`. `detail` is {@link WelcomeDetail}, which
- * `chat.welcomeShown` holds for a page that listens later.
+ * The welcome that `data-welcome` turns on is on view in a conversation that was opened empty: once
+ * for each, and again when the page then changes `data-newcomer`. `detail` is {@link WelcomeDetail},
+ * which `chat.welcomeShown` holds for a page that listens later.
  */
 export const WELCOME_EVENT = "ag-ui-welcome";
 
@@ -430,6 +430,13 @@ export const PLACE_CONTEXT = "place";
  */
 export const WIDGET_CONTEXT = "widget";
 
+/**
+ * The description of the context entry carrying what the ready-made message says. The model reads
+ * it, and django-ag-ui cuts a description at 120 characters.
+ */
+export const WELCOME_CONTEXT =
+  "Ready-made text shown above this chat, written by the site and not by you. The user may be answering it.";
+
 /** What of a widget a reference can include, in the order the chip offers them. */
 export const WIDGET_INCLUDES = ["both", "widget", "data"] as const;
 
@@ -739,8 +746,8 @@ export const ICON_RENAME = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="
 /** Deletes a conversation (a bin). */
 export const ICON_DELETE = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4h5v3M6.5 7l1 13h9l1-13"/></svg>`;
 
-/** The checkpoints control's mark (an arrow turning back, counter-clockwise). */
-export const ICON_CHECKPOINTS = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`;
+/** The checkpoints control's mark: a stop bar and play, for carrying on a run that stopped. */
+export const ICON_CHECKPOINTS = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14"/><path d="M10.5 5.5 19 12l-8.5 6.5z"/></svg>`;
 
 /** The default launcher mark (a speech bubble), shown when the host slots none. */
 export const ICON_LAUNCHER = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H9l-5 4z"/></svg>`;

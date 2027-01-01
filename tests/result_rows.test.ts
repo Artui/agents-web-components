@@ -346,3 +346,16 @@ describe("a row whose label is an object or a list", () => {
     expect(section?.querySelector(".tool-call-row-title")?.textContent).toBe(label);
   });
 });
+
+describe("ToolCallCard with a row title thousands of levels deep", () => {
+  it("settles, with the title written out", () => {
+    const title = `${'{"n":'.repeat(8_000)}1${"}".repeat(8_000)}`;
+    const card = new ToolCallCard("list_invoices", {}, undefined, DEFAULT_UI_STRINGS, {
+      resultDisplay: () => INVOICES,
+    });
+    card.settle("done", `{"items":[{"id":1,"number":${title}}]}`);
+
+    expect(card.element.getAttribute("data-status")).toBe("done");
+    expect(card.element.querySelector(".tool-call-row-title")?.textContent).toBe(title);
+  });
+});

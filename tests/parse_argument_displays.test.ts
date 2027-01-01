@@ -174,40 +174,46 @@ describe("parseArgumentDisplays", () => {
     expect(parsed?.size).toBe(6);
   });
 
-  it("stops at three levels of fields and three lists, so a schema that holds itself ends", () => {
+  it("ends on a schema that holds itself, whose displays do too", () => {
     const node: Record<string, unknown> = { title: "Node" };
-    node["properties"] = { child: node };
-    const nodes = plain(parseArgumentDisplays({ node }));
-    const third = { title: "Node" };
-    const second = { title: "Node", properties: { child: third } };
-    expect(nodes).toEqual({ node: { title: "Node", properties: { child: second } } });
+    node["properties"] = { left: node, right: node, other: {} };
+    const parsed = parseArgumentDisplays({ node })?.get("node");
+    expect(parsed?.title).toBe("Node");
+    expect([...(parsed?.properties?.keys() ?? [])]).toEqual(["left", "right"]);
+    expect(parsed?.properties?.get("left")).toBe(parsed);
+    expect(parsed?.properties?.get("right")).toBe(parsed);
 
     const list: Record<string, unknown> = { title: "List" };
     list["items"] = list;
-    const inner = { title: "List" };
-    expect(plain(parseArgumentDisplays({ list }))).toEqual({
-      list: {
-        title: "List",
-        items: { title: "List", items: { title: "List", items: inner } },
-      },
-    });
+    const read = parseArgumentDisplays({ list })?.get("list");
+    expect(read?.items).toBe(read);
   });
 
-  it("keeps a list at its level, and counts a field's own lists afresh", () => {
-    const deep = { title: "Leaf", properties: { gone: { title: "Too deep" } } };
-    const parsed = parseArgumentDisplays({
-      a: {
-        items: { items: { items: { properties: { b: { items: { properties: { c: deep } } } } } } },
-      },
-    });
-    expect(plain(parsed)).toEqual({
-      a: {
-        items: {
-          items: {
-            items: { properties: { b: { items: { properties: { c: { title: "Leaf" } } } } } },
-          },
-        },
-      },
-    });
+  it("finds nothing in a schema that holds itself and says nothing", () => {
+    const node: Record<string, unknown> = {};
+    node["properties"] = { child: node };
+    node["items"] = node;
+    expect(parseArgumentDisplays({ node })).toBeUndefined();
+  });
+
+  it("reads every level of fields and of lists", () => {
+    const leaf = { title: "Leaf", properties: { last: { title: "Last" } } };
+    const schema = {
+      a: { items: { items: { items: { items: { properties: { b: { items: leaf } } } } } } },
+      c: { properties: { d: { properties: { e: { properties: { f: { title: "Fourth" } } } } } } },
+    };
+    expect(plain(parseArgumentDisplays(schema))).toEqual(schema);
+  });
+
+  it("reads a schema thousands of levels deep without running out of stack", () => {
+    let schema: unknown = { title: "Last" };
+    for (let level = 0; level < 20_000; level += 1) {
+      schema = { properties: { next: schema } };
+    }
+    let found = parseArgumentDisplays({ next: schema })?.get("next");
+    for (let level = 0; level < 20_000; level += 1) {
+      found = found?.properties?.get("next");
+    }
+    expect(found).toEqual({ title: "Last" });
   });
 });

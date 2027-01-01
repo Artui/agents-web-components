@@ -1,12 +1,6 @@
 /** The WC contract key a server stamps on an argument a readable view leaves out. */
 const X_HIDDEN_KEY = "x-hidden";
 
-/** How deep fields are read, the arguments being the first level; the server projects as far. */
-const MAX_LEVELS = 3;
-
-/** How many lists inside lists are followed; a list stays at its own level. */
-const MAX_LISTS = 3;
-
 /** One choice of an enumerated argument: the value on the wire and, if the server named it, its label. */
 export interface ArgumentChoice {
   readonly const: unknown;
@@ -58,44 +52,64 @@ function parseChoices(oneOf: unknown): ArgumentChoice[] {
   return choices;
 }
 
-/**
- * One property's display, or null when it says nothing a reader would see.
- * The limits also end a client tool's schema that refers back to itself.
- */
-function parseOne(property: unknown, level: number, lists: number): ArgumentDisplay | null {
-  if (!isRecord(property)) {
-    return null;
-  }
+/** What a property says of itself, apart from what it holds. */
+function parseOwn(property: Record<string, unknown>): ArgumentDisplay {
   const title = property["title"];
   const format = property["format"];
   const choices = parseChoices(property["oneOf"]);
-  const properties =
-    level < MAX_LEVELS ? parseFields(property["properties"], level + 1) : undefined;
-  const items = lists < MAX_LISTS ? parseOne(property["items"], level, lists + 1) : null;
-  const display: ArgumentDisplay = {
+  return {
     ...(typeof title === "string" ? { title } : {}),
     ...(typeof format === "string" ? { format } : {}),
     ...(choices.length > 0 ? { choices } : {}),
     ...(property[X_HIDDEN_KEY] === true ? { hidden: true } : {}),
-    ...(properties === undefined ? {} : { properties }),
-    ...(items === null ? {} : { items }),
   };
-  return Object.keys(display).length > 0 ? display : null;
 }
 
-/** The displays of a `name -> property` record at `level`, or undefined when none says anything. */
-function parseFields(data: unknown, level: number): ArgumentDisplays | undefined {
-  if (!isRecord(data)) {
-    return undefined;
-  }
-  const out = new Map<string, ArgumentDisplay>();
-  for (const [key, property] of Object.entries(data)) {
-    const display = parseOne(property, level, 0);
-    if (display !== null) {
-      out.set(key, display);
+/** One property of the schema while it is read, with the properties it holds and those holding it. */
+interface Node {
+  readonly source: Record<string, unknown>;
+  readonly display: { -readonly [Key in keyof ArgumentDisplay]: ArgumentDisplay[Key] };
+  readonly fields: [string, Node][];
+  items: Node | null;
+  readonly holders: Node[];
+}
+
+/**
+ * Every property under `root`, each read once and the root first. So a client tool's schema that
+ * refers back to itself ends, and one that is very deep does not overflow the stack.
+ */
+function readNodes(root: Record<string, unknown>): Node[] {
+  const known = new Map<Record<string, unknown>, Node>();
+  const nodes: Node[] = [];
+  const nodeOf = (property: unknown, holder: Node | null): Node | null => {
+    if (!isRecord(property)) {
+      return null;
     }
+    let node = known.get(property);
+    if (node === undefined) {
+      const display = parseOwn(property);
+      node = { source: property, display, fields: [], items: null, holders: [] };
+      known.set(property, node);
+      nodes.push(node);
+    }
+    if (holder !== null) {
+      node.holders.push(holder);
+    }
+    return node;
+  };
+  nodeOf(root, null);
+  // Grows as it is read.
+  for (const node of nodes) {
+    const fields = node.source["properties"];
+    for (const [key, property] of isRecord(fields) ? Object.entries(fields) : []) {
+      const field = nodeOf(property, node);
+      if (field !== null) {
+        node.fields.push([key, field]);
+      }
+    }
+    node.items = nodeOf(node.source["items"], node);
   }
-  return out.size > 0 ? out : undefined;
+  return nodes;
 }
 
 /**
@@ -103,12 +117,30 @@ function parseFields(data: unknown, level: number): ArgumentDisplays | undefined
  * `arguments` or a client tool's `parameters.properties`.
  *
  * An object's fields are read under `properties` and a list's elements under
- * `items`, to three levels of fields and three lists deep.
+ * `items`, to every level. A schema that refers back to itself gives displays
+ * that do too.
  *
  * Tolerant per key: a malformed value costs that key, a malformed property
  * costs that property, and anything but a record yields undefined, so the
  * caller keeps the entry it came with.
  */
 export function parseArgumentDisplays(data: unknown): ArgumentDisplays | undefined {
-  return parseFields(data, 1);
+  const nodes = readNodes({ properties: data });
+  // A property that says nothing a reader would see is left out, unless one it holds does.
+  const telling = new Set(nodes.filter(({ display }) => Object.keys(display).length > 0));
+  for (const { holders } of telling) {
+    for (const holder of holders) {
+      telling.add(holder);
+    }
+  }
+  for (const { display, fields, items } of telling) {
+    const told = fields.filter(([, field]) => telling.has(field));
+    if (told.length > 0) {
+      display.properties = new Map(told.map(([key, field]) => [key, field.display]));
+    }
+    if (items !== null && telling.has(items)) {
+      display.items = items.display;
+    }
+  }
+  return (nodes[0] as Node).display.properties;
 }

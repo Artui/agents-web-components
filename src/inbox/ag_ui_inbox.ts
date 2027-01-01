@@ -10,6 +10,7 @@ import {
 } from "../constants.js";
 import { earlyProperties } from "../core/early_properties.js";
 import { randomRunId } from "../core/random_run_id.js";
+import { readUrl } from "../core/read_url.js";
 import { RowTimes } from "../core/row_times.js";
 import { reflectAttribute } from "../core/utils.js";
 import { whenReady } from "../core/when_ready.js";
@@ -251,9 +252,9 @@ export class AgUiInbox extends HTMLElement {
     }
     this.#bind();
     this.#render();
-    // One opened off the page was measured with no box to measure.
+    // One opened off the page has nothing listening, no box it was measured by and no focus.
     if (this.#open) {
-      this.#place();
+      this.#arrive();
     }
   }
 
@@ -353,7 +354,7 @@ export class AgUiInbox extends HTMLElement {
     if (provider.inbox !== undefined) {
       return "read";
     }
-    return provider.getAttribute("data-inbox-url") ? "loading" : "off";
+    return readUrl(provider, "data-inbox-url") === null ? "off" : "loading";
   }
 
   async #tryAgain(): Promise<void> {
@@ -373,18 +374,22 @@ export class AgUiInbox extends HTMLElement {
       return;
     }
     this.#open = next;
-    if (next) {
-      document.addEventListener("pointerdown", this.#onOutside, true);
-      window.addEventListener("resize", this.#place);
-    } else {
+    if (!next) {
       document.removeEventListener("pointerdown", this.#onOutside, true);
       window.removeEventListener("resize", this.#place);
     }
     this.#render();
-    if (next) {
-      this.#place();
-      this.#list.querySelector<HTMLButtonElement>(".row-main")?.focus();
+    if (next && this.isConnected) {
+      this.#arrive();
     }
+  }
+
+  /** What an open panel does on the page: hear a press outside and a resize, fit, take the focus. */
+  #arrive(): void {
+    document.addEventListener("pointerdown", this.#onOutside, true);
+    window.addEventListener("resize", this.#place);
+    this.#place();
+    this.#list.querySelector<HTMLButtonElement>(".row-main")?.focus();
   }
 
   /** Measures the open panel unshifted, then slides it back inside the viewport's edges. */

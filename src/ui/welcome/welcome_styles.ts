@@ -1,5 +1,5 @@
-// The welcome in the empty conversation: its card, and the empty state while
-// it is being decided.
+// The welcome: its card in the empty conversation, the ready-made message ahead
+// of one, and the empty state while either is being decided.
 export const WELCOME_STYLES: string = `
 /* Out of sight while the welcome waits for what it depends on, with the
    greeting and the starters around it, so that none of them moves when it is
@@ -51,12 +51,36 @@ export const WELCOME_STYLES: string = `
 }
 
 /* Hello is said once. These are the two selectors that show the greeting, in
-   the greeting styles: where it is on view the card leaves hello out, and a
+   the greeting styles, which the message turns off: where it is on view the card leaves hello out, and a
    card with nothing else to say is not drawn. */
-:host([placement="page"]:not([data-greeting="off"])) .welcome-hello,
-:host([placement="embedded"][data-greeting]:not([data-greeting="off"])) .welcome-hello,
+:host([placement="page"]:not([data-greeting="off"], [data-welcome="message"])) .welcome-hello,
+:host([placement="embedded"][data-greeting]:not([data-greeting="off"], [data-welcome="message"])) .welcome-hello,
 :host([placement="page"]:not([data-greeting="off"])) .welcome[data-hello-only]:not([data-filled]),
 :host([placement="embedded"][data-greeting]:not([data-greeting="off"])) .welcome[data-hello-only]:not([data-filled]) {
   display: none;
+}
+
+/* The ready-made message is an answer's bubble, so that a theme that draws
+   those draws this. What tells it apart is the mark over its words. */
+.welcome-message {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--_space) / 2);
+  text-wrap: pretty;
+}
+
+.welcome-mark {
+  color: var(--_muted);
+  font-size: var(--_text-sm);
+  line-height: 1.2;
+}
+
+/* Said, rather than a heading over the card's sheet. */
+.welcome-message .welcome-hello {
+  font-size: inherit;
+}
+
+.welcome-message .welcome-facts {
+  margin: 0;
 }
 `;

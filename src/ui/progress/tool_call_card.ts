@@ -11,6 +11,7 @@ import { markPayload } from "./mark_payload.js";
 import { rawPayloadToggle } from "./raw_payload_toggle.js";
 import { type PayloadDisplay, renderReadablePayload } from "./readable_payload.js";
 import { renderResultRows } from "./result_rows.js";
+import { writeJson } from "./write_json.js";
 
 /** Any state a tool-call card can be in. */
 export type ToolCallStatus = (typeof TOOL_CALL_STATUS)[keyof typeof TOOL_CALL_STATUS];
@@ -65,7 +66,7 @@ function answeredByLabels(strings: UiStrings): ReadonlyMap<string, string> {
  */
 function prettyPrint(text: string): string {
   const parsed = parseJson(text);
-  return parsed === undefined ? text : JSON.stringify(parsed, null, 2);
+  return parsed === undefined ? text : writeJson(parsed, 2);
 }
 
 /** Parse a result string, or `undefined` when it is not JSON. */
@@ -449,7 +450,7 @@ export class ToolCallCard {
       this.#argsSection,
       { kind: "arguments", toolName: this.#name, args },
       args,
-      JSON.stringify(args, null, 2),
+      writeJson(args, 2),
       { ...display, ...this.#locale, nested: "expand" },
     );
     this.#argumentsKey = hostDrawn ? null : displaysKey(this.#argumentDisplays);
@@ -687,7 +688,7 @@ export class ToolCallCard {
     }
     const displays = this.#argumentDisplays;
     try {
-      const raw = JSON.stringify(this.args, null, 2);
+      const raw = writeJson(this.args, 2);
       this.#redraw(this.#argsSection, () => {
         const hostDrawn = this.#renderPayload(
           this.#argsSection,

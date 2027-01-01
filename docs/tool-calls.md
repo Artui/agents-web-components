@@ -216,7 +216,8 @@ A call waiting on an approval shows its arguments in every display mode, so the 
 this list too. Parts: `tool-card-section-head` (the heading row), `tool-card-raw-toggle`,
 `tool-card-fields` (the list), `tool-card-field` (one row), `tool-card-field-label`,
 `tool-card-field-value`; a value the card worded itself is also the part `tool-card-field-value-boolean`,
-`tool-card-field-value-empty` or `tool-card-field-value-count`. For a script or a test, `data-kind` holds the
+`tool-card-field-value-empty` or `tool-card-field-value-count`, and one written out as JSON is
+`tool-card-field-value-json`. For a script or a test, `data-kind` holds the
 same word, `text` for any other value, and `group` or `list` for an opened one.
 
 #### Nested objects and lists
@@ -230,8 +231,20 @@ The arguments list opens what is nested in it, so a person approves a call they 
 - an empty object or list reads as `toolPayloadEmpty`, except
   [on a card that asks](#exact-values-on-the-cards-that-ask).
 
-It opens three levels of fields, the arguments being the first, and three lists inside one another.
-Anything deeper is drawn as its count. A nested field marked [`x-hidden`](#what-the-server-says-about-each-argument)
+How deep it opens depends on the card:
+
+- **A card that asks opens every level**, lists inside lists too, so a person sees all of what they
+  approve. Those are the approval card, the tool card of a call waiting on an approval, the confirmation
+  and both [consent](widget.md#consent) cards. A value inside more than twenty objects and lists is
+  written out as JSON in its place, hidden fields included, and is never counted. There is no setting
+  for this: one set low would hide what is approved.
+- **Any other tool card opens three levels** of fields, the arguments being the first, and three lists
+  inside one another. Anything deeper is drawn as its count, and is in View raw.
+
+A list too tall for its box scrolls in it, and on a card that asks a shade lies on the lower edge until the
+end is in view.
+
+A nested field marked [`x-hidden`](#what-the-server-says-about-each-argument)
 is left out of the list, as a top-level argument is. A nested value whose every field is hidden (and a
 list whose `items` are marked hidden) draws as its count, which says that something is there without
 showing it. View raw and Edit as JSON show everything, hidden fields included.
@@ -884,7 +897,8 @@ the resume payload **only when something actually changed**, so a server can tel
 already sent. A host's [`formatToolPayload`](#on-a-card-that-asks) may draw the call in the list's place,
 with View raw above it; the two ways to edit stay. Unparseable JSON, or JSON that is not an object, keeps the card
 open with the reason on it rather than approving the original behind the user's
-back.
+back. A call nested more than 500 levels deep is listed with Approve and Deny and neither way of editing it (a field
+shown at once is read-only), and an edit typed that deep is refused as unparseable JSON is: it could not be sent.
 
 Only offered for an interrupt naming a tool call this component holds a card
 for — the card is where the arguments still are.

@@ -180,7 +180,7 @@ export const TOOL_STEP_STYLES: string = `
    made with no arguments, in the display mode that shows arguments by
    default. */
 .tool-call-section[hidden] {
-  display: none;
+  display: none !important;
 }
 
 /* The heading that tells the two payloads apart. Without it the arguments and
@@ -255,6 +255,17 @@ export const TOOL_STEP_STYLES: string = `
   white-space: normal;
 }
 
+/* While there is more below the edge, a shade lies on it: some systems draw no
+   scrollbar, and a person must know that they have not seen the whole call. The
+   plain strip scrolls with the text and covers the shade at the end. */
+.tool-call[data-status="deferred"] .tool-call-args {
+  background:
+    linear-gradient(var(--_bg), var(--_bg)) bottom / 100% 14px no-repeat local,
+    linear-gradient(to top, color-mix(in srgb, var(--_fg) 30%, transparent), transparent) bottom /
+      100% 12px no-repeat scroll,
+    var(--_bg);
+}
+
 /* Arguments as they were sent are JSON, which reads from the left. A result as
    it came may be a sentence, so only one the card marked as JSON turns. */
 .tool-call-args:not([data-formatted]),
@@ -304,6 +315,19 @@ export const TOOL_STEP_STYLES: string = `
   display: contents;
 }
 
+/* A list of a thousand rows or more: each row is a grid of its own, with columns that
+   line up because neither depends on what the row holds. */
+.tool-call-fields[data-many]:not([hidden]) {
+  display: block;
+}
+
+.tool-call-fields[data-many] > .tool-call-field {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(8ch, 3fr);
+  gap: 2px 10px;
+  margin-block-end: 2px;
+}
+
 .tool-call-field-label {
   color: var(--_muted);
   overflow-wrap: anywhere;
@@ -323,6 +347,12 @@ export const TOOL_STEP_STYLES: string = `
 .tool-call-field-item[data-kind="count"] {
   color: var(--_muted);
   font-style: italic;
+}
+
+/* What a card that asks wrote out as JSON, past the levels it opens. */
+.tool-call-fields [data-kind="json"] {
+  direction: ltr;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 /* A nested object, or a list of them, under its label rather than beside it: a
@@ -348,6 +378,12 @@ export const TOOL_STEP_STYLES: string = `
   list-style: none;
 }
 
+/* A list in a list is set in, or its "1 of 2" reads as one more of the outer list. */
+.tool-call-field-item > .tool-call-field-value[data-kind="list"] {
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--_border);
+}
+
 /* Bullets, so a value that wraps does not read as two. */
 ul.tool-call-field-items {
   padding-inline-start: 1.4em;
@@ -356,6 +392,18 @@ ul.tool-call-field-items {
 
 ol.tool-call-field-items > .tool-call-field-item + .tool-call-field-item {
   margin-top: 6px;
+}
+
+.tool-call-field-items[data-many] > .tool-call-field-item {
+  display: block;
+}
+
+ul.tool-call-field-items[data-many] > .tool-call-field-item::before {
+  content: "\\2022";
+  display: inline-block;
+  width: 1.4em;
+  margin-inline-start: -1.4em;
+  text-align: center;
 }
 
 .tool-call-field-item-label {
@@ -385,8 +433,9 @@ ol.tool-call-field-items > .tool-call-field-item + .tool-call-field-item {
 .tool-call-section-head[hidden],
 .tool-call-rows[hidden],
 .tool-call-fields[hidden],
-.tool-call-field[hidden] {
-  display: none;
+.tool-call-field[hidden],
+.tool-call-decision[hidden] {
+  display: none !important;
 }
 
 /* Display modes are pure visibility over one DOM shape, selected from the host
@@ -507,7 +556,7 @@ ol.tool-call-field-items > .tool-call-field-item + .tool-call-field-item {
 }
 
 .child-session-link[hidden] {
-  display: none;
+  display: none !important;
 }
 
 /* Underlined at rest, because the default theme draws it in the body colour
@@ -654,7 +703,7 @@ ${THEME_HOST.quiet} .child-session-link:not([data-status="waiting"]) {
 }
 
 .subagent-steps[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .subagent-step {

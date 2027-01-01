@@ -158,7 +158,7 @@ describe("renderReadablePayload expanding nested values", () => {
     ]);
   });
 
-  it("stops at three levels of fields, with the count below them", () => {
+  it("stops at three levels of fields where nobody is asked, with the count below them", () => {
     expect(expand({ a: { b: { c: { d: 1 }, e: [{ f: 1 }, { f: 2 }], g: [1, 2] } } })).toEqual([
       [
         "A",
@@ -188,7 +188,7 @@ describe("renderReadablePayload expanding nested values", () => {
     ]);
   });
 
-  it("follows a list in a list three deep, with the count below them", () => {
+  it("follows a list in a list three deep where nobody is asked, with the count below them", () => {
     expect(expand({ a: [[["x"]]], b: [[[["x"]]]] })).toEqual([
       ["A", [[["1 of 1", [[["1 of 1", ["x"]]]]]]]],
       ["B", [[["1 of 1", [[["1 of 1", [[["1 of 1", "Items (1)"]]]]]]]]]],

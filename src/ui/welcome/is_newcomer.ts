@@ -1,4 +1,4 @@
-import type { ClientConversationStore } from "../../core/conversation_store.js";
+import type { ThreadListing } from "./list_once.js";
 
 /**
  * Whether the person has no conversation of their own but `open`, the one on screen.
@@ -7,7 +7,7 @@ import type { ClientConversationStore } from "../../core/conversation_store.js";
  * proves nothing, so the answer is no: what the store lists then may be this tab's rows, or none,
  * which would make everybody new.
  */
-export async function isNewcomer(store: ClientConversationStore, open: string): Promise<boolean> {
+export async function isNewcomer(store: ThreadListing, open: string): Promise<boolean> {
   try {
     const threads = await store.listThreads();
     return (

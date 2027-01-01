@@ -19,7 +19,7 @@ export const PANEL_VIEW_STYLES: string = `
 
 /* The display above beats the user-agent rule for the hidden attribute. */
 .panel-view[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .panel-view-bar {
@@ -71,7 +71,7 @@ export const PANEL_VIEW_STYLES: string = `
 }
 
 .panel-view-sub[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .panel-view-actions {
@@ -107,7 +107,7 @@ export const PANEL_VIEW_STYLES: string = `
 }
 
 .panel-view-footer[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .panel-view-status {

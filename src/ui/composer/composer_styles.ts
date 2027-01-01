@@ -100,7 +100,7 @@ export const COMPOSER_STYLES: string = `
    returns before constructing the button, leaving only an empty voice slot that
    is display: contents. A hidden-state rule for the mic would match nothing. */
 .attach-btn[hidden] {
-  display: none;
+  display: none !important;
 }
 
 /* The length counter, shown only near maxlength. It takes Send's push to the
@@ -119,7 +119,7 @@ export const COMPOSER_STYLES: string = `
 }
 
 .composer-counter[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .composer-counter[data-state="over"] {

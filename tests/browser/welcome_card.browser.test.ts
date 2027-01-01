@@ -218,7 +218,7 @@ describe("a low panel", () => {
 
   it("stays at the foot of a tall empty state without data-welcome", async () => {
     await page.viewport(1100, 820);
-    const { el, find } = await mount({ ...low, attributes: { "data-welcome": "message" } });
+    const { el, find } = await mount({ ...low, attributes: { "data-welcome": "banner" } });
     const tall = document.createElement("div");
     tall.slot = "empty";
     tall.style.height = "600px";

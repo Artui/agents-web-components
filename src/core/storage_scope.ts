@@ -150,6 +150,11 @@ export class StorageScope {
     return key === "" ? base : `${base}#${key}`;
   }
 
+  /** The built-in store for a chat given none: `agent`'s, where a provider has it mounted on one. */
+  storeGivenNone(agent: string | null): SessionStorageStore {
+    return agent === null ? new SessionStorageStore() : new AgentStore(agent);
+  }
+
   /**
    * Namespace the built-in default store, and hand back the store to use. An
    * {@link AgentStore} moves the conversation onto its agent's namespace. A

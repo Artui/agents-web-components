@@ -254,7 +254,7 @@ export const SHEET_STYLES: string = `
 }
 
 .sheet-strip-badge[hidden] {
-  display: none;
+  display: none !important;
 }
 
 /* The running mark, as on the bar: the element reflects a run as data-running. */

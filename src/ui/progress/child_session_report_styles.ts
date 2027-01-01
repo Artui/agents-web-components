@@ -17,8 +17,9 @@ export const CHILD_SESSION_REPORT_STYLES: string = `
   overflow-wrap: break-word;
 }
 
-.child-report[hidden] {
-  display: none;
+.child-report[hidden],
+.child-report-toggle[hidden] {
+  display: none !important;
 }
 
 .child-report[data-outcome="failed"] {

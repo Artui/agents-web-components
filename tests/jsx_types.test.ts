@@ -116,7 +116,7 @@ function keysOf(name: string): string[] {
 /** Every attribute name read in `source`, a constant's followed to its value in the file. */
 function readsOf(source: string): string[] {
   const reads = source.matchAll(
-    /(?:getAttribute|hasAttribute|readFlag)\(\s*(?:this, )?(?:"([^"]+)"|([A-Z][A-Z_]+))/g,
+    /(?:getAttribute|hasAttribute|readFlag|readUrl)\(\s*(?:[\w.#]+, )?(?:"([^"]+)"|([A-Z][A-Z_]+))/g,
   );
   return [...reads].map(
     ([, literal, constant]) =>

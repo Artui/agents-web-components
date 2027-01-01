@@ -56,6 +56,8 @@ interface Waiting {
   readonly channel: BroadcastChannel | null;
   /** Set while a test that the callback's report asked for is on its way. */
   reported?: boolean;
+  /** How often Open again was pressed: a test left unanswered by an earlier window says nothing. */
+  reopened: number;
 }
 
 /** The two ways an editor's screen ends a connection. */
@@ -971,7 +973,7 @@ export class ConnectorsView {
       // Missing, or refused where storage is blocked: the popup's own message still completes.
     }
     channel?.addEventListener("message", this.#onChannel);
-    this.#waiting = { entry, popup, timer: undefined, channel };
+    this.#waiting = { entry, popup, timer: undefined, channel, reopened: 0 };
     window.addEventListener("message", this.#onMessage);
     this.#watch();
     const wrap = element("div", "connector-wait");
@@ -994,6 +996,7 @@ export class ConnectorsView {
       waiting.popup = window.open(this.#api.authorizeUrl(entry.id), POPUP_NAME, POPUP_FEATURES);
       // What the new window reports is not covered by a test already on its way.
       waiting.reported = false;
+      waiting.reopened += 1;
       line.textContent = strings.connectorBlocked;
       line.hidden = waiting.popup !== null;
       if (waiting.popup === null) {
@@ -1089,10 +1092,14 @@ export class ConnectorsView {
    * browser cut off reads closed too, so the wait goes on. A reported failure's line stays.
    */
   #sayAfterClose(found: "connectorWindowClosed" | "connectorUnchecked"): void {
-    const { entry, popup } = this.#waiting as Waiting;
-    if (popup?.closed !== true) {
-      return;
+    if ((this.#waiting as Waiting).popup?.closed === true) {
+      this.#sayFound(found);
     }
+  }
+
+  /** Say what was found, over anything but a reported failure's line. */
+  #sayFound(found: "connectorWindowClosed" | "connectorUnchecked"): void {
+    const { entry } = this.#waiting as Waiting;
     const line = this.#line as HTMLElement;
     if (line.hidden || line.textContent !== fill(this.#strings.connectorNotConnected, entry)) {
       this.#sayInWait(fill(this.#strings[found], entry));
@@ -1175,6 +1182,7 @@ export class ConnectorsView {
     }
     waiting.reported = reported;
     const entry = waiting.entry as ConnectorEntry;
+    const { reopened } = waiting;
     this.#then(this.#api.test(id), (test) => {
       waiting.reported = false;
       if (test.kind === "unavailable") {
@@ -1182,7 +1190,12 @@ export class ConnectorsView {
       } else if (test.kind === "signIn") {
         this.#sayAfterClose("connectorWindowClosed");
       } else if (test.kind === "unreachable") {
-        this.#sayAfterClose("connectorUnchecked");
+        // A reported sign-in is said at once, unless Open again has since asked for another window.
+        if (reported && waiting.reopened === reopened) {
+          this.#sayFound("connectorUnchecked");
+        } else {
+          this.#sayAfterClose("connectorUnchecked");
+        }
       } else {
         this.#tests.set(id, test);
         if (test.kind === "tools") {
@@ -2120,7 +2133,13 @@ class ConnectorsClient {
    * a connector that may not be used (0.140.0), anything else no answer.
    */
   async test(id: string): Promise<ConnectorTest> {
-    const answer = await this.#write(`${this.item(id)}test/`, "POST", {}, parseTest);
+    const url = `${this.item(id)}test/`;
+    // It gives up in time: a test nobody answers would leave its screen waiting for good.
+    const answer = await inTime<Answer<ConnectorTest>>(
+      new AbortController().signal,
+      (signal) => this.#write(url, "POST", {}, parseTest, false, signal),
+      NO_ANSWER,
+    );
     if (answer.ok) {
       return answer.value;
     }
@@ -2146,8 +2165,9 @@ class ConnectorsClient {
     body: object,
     parse: (body: unknown) => T | null,
     empty = false,
+    signal: AbortSignal | null = null,
   ): Promise<Answer<T>> {
-    const init = { method, headers: JSON_HEADERS, body: JSON.stringify(body) };
+    const init = { method, headers: JSON_HEADERS, body: JSON.stringify(body), signal };
     return this.#call(url, init, parse, empty);
   }
 
