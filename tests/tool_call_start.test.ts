@@ -1,11 +1,12 @@
 /** A tool call's card from the call's start, over the real `HttpAgent`. */
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { MISSED_CALLS_EVENT, RUN_FINISHED_EVENT } from "../src/constants.js";
+import { ELEMENT_TAG, MISSED_CALLS_EVENT, RUN_FINISHED_EVENT } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import type { RunFinishedDetail } from "../src/core/events/run_finished_detail.js";
 import type { ToolPayload } from "../src/ui/progress/tool_call_card.js";
+import { type Emit, makeFakeAgent } from "./helpers/fake_agent.js";
 import { type LiveRun, liveRun } from "./helpers/live_run.js";
 
 const STARTED = { type: "RUN_STARTED", threadId: "t", runId: "r" };
@@ -311,5 +312,128 @@ describe("a run that ends before the call is written", () => {
     expect(all(live, '[data-state="running"], .pending')).toHaveLength(0);
     expect(finished.map(({ tools }) => tools)).toEqual([[]]);
     expect(missed).not.toHaveBeenCalled();
+  });
+});
+
+describe("a card a run's end left unwritten, once its id comes again", () => {
+  const result = (id: string, content: string): unknown => ({
+    type: "TOOL_CALL_RESULT",
+    toolCallId: id,
+    messageId: `result-${id}-${content}`,
+    content,
+  });
+
+  /** A run with one call done and a second cut off while written, then another run. */
+  async function cutOff(mode: string): Promise<LiveRun> {
+    const live = await run(
+      [
+        starts("c0", "book_room"),
+        writes("c0", "{}"),
+        ends("c0"),
+        result("c0", "Booked"),
+        starts("c1", "book_room"),
+        writes("c1", '{"room":'),
+      ],
+      { "data-tool-display": mode },
+    );
+    await live.end();
+    void live.el.sendMessage("Again.");
+    await live.settle();
+    await live.stream([STARTED]);
+    return live;
+  }
+
+  const cards = (live: LiveRun): HTMLElement[] => all(live, ".tool-call");
+  const groups = (live: LiveRun): (string | null)[][] =>
+    all(live, ".tool-group").map((group) => [
+      group.getAttribute("data-state"),
+      group.getAttribute("data-count"),
+    ]);
+
+  it.each(["full", "grouped"])("is drawn anew where it was (%s)", async (mode) => {
+    const grouped = mode === "grouped";
+    const live = await cutOff(mode);
+    const again = all(live, ".message--user")[1] as HTMLElement;
+
+    await live.stream([starts("c1", "cancel_room")]);
+
+    expect(cards(live)).toHaveLength(2);
+    const card = cards(live)[1] as HTMLElement;
+    expect(card.getAttribute("data-status")).toBe("pending");
+    expect(card.getAttribute("data-preparing")).toBe("");
+    expect(card.querySelector(".tool-call-name")?.textContent).toBe("Cancel room");
+    expect(card.querySelector(".tool-call-section:not([hidden])")).toBeNull();
+    expect(card.compareDocumentPosition(again)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(groups(live)).toEqual(grouped ? [["running", "2"]] : []);
+    expect(all(live, ".tool-group-note").map((note) => note.textContent)).toEqual(
+      grouped ? ["Cancel room"] : [],
+    );
+    expect(all(live, ".tool-call-repeat")).toHaveLength(0);
+
+    await live.stream([writes("c1", '{"room":"Red"}'), ends("c1"), result("c1", "Cancelled")]);
+
+    expect(cards(live)[1]).toBe(card);
+    expect(card.getAttribute("data-status")).toBe("done");
+    expect(card.querySelector(".tool-call-section--args")?.textContent).toContain("Red");
+    expect(card.querySelector(".tool-call-section--result")?.textContent).toContain("Cancelled");
+    expect(groups(live)).toEqual(grouped ? [["done", "2"]] : []);
+    expect(all(live, ".tool-group-note")).toHaveLength(0);
+  });
+
+  it.each(["full", "grouped"])(
+    "is drawn anew by a call that arrives complete, with no start (%s)",
+    async (mode) => {
+      let runs = 0;
+      const script = (emit: Emit): void => {
+        runs += 1;
+        if (runs === 1) {
+          emit.toolStart("c1", "book_room");
+          return;
+        }
+        emit.toolCall("c1", "book_room", { room: "Blue" });
+        emit.toolResult("c1", "Booked");
+      };
+      const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+      el.setAttribute("endpoint", "/agent/");
+      el.setAttribute("data-tool-display", mode);
+      el.agentFactory = () => makeFakeAgent({ script }).agent;
+      document.body.appendChild(el);
+      const found = (selector: string): HTMLElement[] => [
+        ...(el.shadowRoot as ShadowRoot).querySelectorAll<HTMLElement>(selector),
+      ];
+      await el.sendMessage("Book it.");
+      expect(found(".tool-call")[0]?.getAttribute("data-status")).toBe("interrupted");
+
+      await el.sendMessage("Again.");
+
+      expect(found(".tool-call")).toHaveLength(1);
+      const card = found(".tool-call")[0] as HTMLElement;
+      expect(card.getAttribute("data-status")).toBe("done");
+      expect(card.querySelector(".tool-call-section--args")?.textContent).toContain("Blue");
+      const again = found(".message--user")[1] as HTMLElement;
+      expect(card.compareDocumentPosition(again)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    },
+  );
+
+  it("is not one still being written, which a start sent again leaves alone", async () => {
+    const seen: Element[] = [];
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("endpoint", "/agent/");
+    const found = (): Element[] => [
+      ...(el.shadowRoot as ShadowRoot).querySelectorAll(".tool-call"),
+    ];
+    const script = (emit: Emit): void => {
+      emit.toolStart("c1", "book_room");
+      seen.push(...found());
+      emit.toolStart("c1", "book_room");
+      seen.push(...found());
+    };
+    el.agentFactory = () => makeFakeAgent({ script }).agent;
+    document.body.appendChild(el);
+
+    await el.sendMessage("Book it.");
+
+    expect(seen).toHaveLength(2);
+    expect(seen[1]).toBe(seen[0]);
   });
 });

@@ -147,7 +147,9 @@ instead.
   [notice](skills.md#run-notices-compaction-and-agent-skills), and the second is its panel's to show.
 - A page tool still runs only once its call is complete.
 - A run that stops, fails or ends first settles the card as *not finished*, and a step's row notes
-  it. Such a call has not run, so `ag-ui-run-finished` does not list it.
+  it. The chat never had the whole call, so `ag-ui-run-finished` does not list it.
+- A call of the same id that starts or completes after that, as when the chat joins again a run the
+  server kept going, takes that card's place.
 
 The card has `data-preparing` and the part `tool-card-preparing` beside `tool-card-pending` (and
 `tool-card-status-preparing`, `tool-card-icon-preparing`). The words are the strings `toolPreparing`
