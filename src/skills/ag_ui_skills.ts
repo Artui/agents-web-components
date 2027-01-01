@@ -1,13 +1,11 @@
 import { CUSTOM_AGENT_EVENT, SKILL_DRAFT_EVENT, SKILLS_CHANGED_CUSTOM_NAME } from "../constants.js";
 import type { CustomAgentDetail } from "../core/events/custom_agent_detail.js";
-import type { OpenEditorDetail } from "../core/events/open_editor_detail.js";
-import type { ListedSkill } from "../core/events/skills_loaded_detail.js";
 import { SkillEditor } from "../ui/skill_editor/skill_editor.js";
 import { SKILL_ONLY_STYLES } from "../ui/skill_editor/skill_only_styles.js";
 import { EditorElement } from "../ui/standalone/editor_element.js";
 import { SkillEditorClient } from "./skill_editor_client.js";
 import { DEFAULT_AG_UI_SKILLS_STRINGS } from "./skills_element_strings.js";
-import type { AgUiSkillsStrings, SkillsChat } from "./skills_element_types.js";
+import type { AgUiSkillsStrings, ListedSkill, SkillsChat } from "./skills_element_types.js";
 
 /**
  * `<ag-ui-skills>`: the stored-skill editor as an element of its own, for a
@@ -55,11 +53,14 @@ export class AgUiSkills extends EditorElement<AgUiSkillsStrings> {
   }
 
   /**
-   * The skills of the list, in its order, as last read or written: none before the first answer.
-   * Each time a copy, so that a page that changes it changes nothing here.
+   * The skills of the list, in its order, as last read or written: none before the first answer,
+   * which {@link refresh} waits for. Each time a copy, so that a page that changes it changes
+   * nothing here.
    */
   get skills(): readonly ListedSkill[] {
-    return this.#editor.listed;
+    return this.#editor.listed.map(({ id, name, managed }) =>
+      structuredClone({ id, name, ...(managed && { managed }) }),
+    );
   }
 
   /**
@@ -104,11 +105,7 @@ export class AgUiSkills extends EditorElement<AgUiSkillsStrings> {
     this.#editor.reset(another);
   }
 
-  protected asked({ draft }: OpenEditorDetail): void {
-    if (draft !== undefined) {
-      this.#editor.compose(draft);
-    }
-  }
+  protected asked(): void {}
 
   protected chatEvents(): readonly (readonly [string, (event: Event) => void])[] {
     return [[CUSTOM_AGENT_EVENT, this.#onCustom]];
