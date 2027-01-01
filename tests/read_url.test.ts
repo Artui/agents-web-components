@@ -181,10 +181,10 @@ describe.each(BLANKS)("an address that is %s, on the other elements", (_, blank)
     expect(element.url).toBeNull();
   });
 
+  // <ag-ui-connectors agents> takes no address from the entry.
   it.each([
     ["ag-ui-routines", "routines_url"],
     ["ag-ui-skills", "skill_editor_url"],
-    ["ag-ui-connectors", "connectors_url"],
   ])("<%s agents> reads the entry's %s as unset", async (tag, key) => {
     fetchMock.mockImplementation(
       async () =>
