@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.88.0] — 2027-01-01
+
 ### Changed
 
 - **A tool call's card is there from the call's start**, before its arguments are written, in every `data-tool-display`
@@ -5224,7 +5226,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.87.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.88.0...HEAD
+[0.88.0]: https://github.com/Artui/agents-web-components/compare/v0.87.0...v0.88.0
 [0.87.0]: https://github.com/Artui/agents-web-components/compare/v0.86.0...v0.87.0
 [0.86.0]: https://github.com/Artui/agents-web-components/compare/v0.85.0...v0.86.0
 [0.85.0]: https://github.com/Artui/agents-web-components/compare/v0.84.0...v0.85.0
