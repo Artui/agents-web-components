@@ -5,6 +5,7 @@ import {
   GUIDES_OFFERED_CUSTOM_NAME,
   INVALIDATE_CUSTOM_NAME,
   INVALIDATE_EVENT,
+  LOAD_CAPABILITY_TOOL,
   MESSAGE_ROLE,
   RUN_FINISHED_EVENT,
   RUN_STARTED_EVENT,
@@ -534,6 +535,15 @@ export class RunHandlers {
         this.#host.actions.attach(bubble, message);
         this.#host.stream.end();
         this.#host.noteUnread(threadId);
+      },
+      onToolCallStart: (call) => {
+        // A capability load may turn out to be a skill's notice, which only its arguments say.
+        if (call.name === LOAD_CAPABILITY_TOOL) {
+          return;
+        }
+        this.#host.transcript.settleThoughts();
+        // Not in the ledger: a call that only started has not run.
+        this.#host.transcript.startCard(call);
       },
       onToolCall: (call) => {
         // A call ends the reasoning before it, whether or not its end arrived,

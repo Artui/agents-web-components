@@ -273,6 +273,10 @@ export interface UiStrings extends ConnectorsStrings {
   referenceRemove: string;
 
   // ── Tool-call card ──────────────────────────────────────────────────────────
+  /** Status pill, and the note of a row of one step, while the agent writes the call's arguments. */
+  toolPreparing: string;
+  /** What a `render_a2ui` call is called while the agent writes it, unless the host names the tool. */
+  toolPreparingForm: string;
   /** Status pill while the call runs. */
   toolRunning: string;
   /** Status pill on a call waiting on a person: a gated one, or one with a question or a confirmation open. */
@@ -1016,6 +1020,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   referenceData: "Data only",
   referenceRemove: "Stop asking about {title}",
 
+  toolPreparing: "preparing...",
+  toolPreparingForm: "Preparing a form",
   toolRunning: "running...",
   toolDeferred: "waiting for you",
   toolHeld: "waiting for the others",

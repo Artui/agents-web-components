@@ -31,6 +31,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `IntrinsicElements` declarations of these tags, which would be a TS2717 error beside it. Without the import they keep
   working.
 
+### Changed
+
+- **A tool call's card is there from the call's start**, before its arguments are written, in every `data-tool-display`
+  mode. It says *preparing...*, and the same card takes the arguments once they are complete. A `render_a2ui` call reads
+  *Preparing a form* until then, unless `toolSummaries` or the `data-tools-url` catalog names the tool. A run that ends
+  first settles the card as *not finished*, and `ag-ui-run-finished` does not list that call. A skill's load and a
+  sub-agent's call draw no early card, and a page tool still runs only once its call is complete. New: the strings
+  `toolPreparing` and `toolPreparingForm`, the parts `tool-card-preparing`, `tool-card-status-preparing` and
+  `tool-card-icon-preparing`, the optional `AgUiClientHandlers.onToolCallStart` and its type `AgUiToolCallStart`:
+  [While a call is being written](https://artui.github.io/agents-web-components/tool-calls/#while-a-call-is-being-written).
+
+  Nothing to opt into. A page that translates the strings owes the two new ones. The three dots no longer show while a
+  call's arguments stream, since its card does.
+
 ### Fixed
 
 - **A header control hidden with `::part(...) { display: none }` no longer leaves an unseen item in the More menu.** The

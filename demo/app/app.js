@@ -64,6 +64,8 @@ const DE = {
   decisionApproved: "von dir bestätigt",
   decisionDeclined: "von dir abgelehnt",
   resizePanel: "Panelgröße ändern",
+  toolPreparing: "wird vorbereitet...",
+  toolPreparingForm: "Formular wird vorbereitet",
   toolRunning: "läuft...",
   toolDeferred: "wartet auf dich",
   toolHeld: "wartet auf die anderen",

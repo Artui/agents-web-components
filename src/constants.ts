@@ -609,6 +609,9 @@ export const COMPACTION_ACTIVITY_TYPE = "compaction";
  */
 export const LOAD_CAPABILITY_TOOL = "load_capability";
 
+/** The server tool whose arguments are an A2UI surface, which a model takes a while to write. */
+export const A2UI_RENDER_TOOL = "render_a2ui";
+
 /**
  * The chrome's glyphs, as inline SVG markup.
  *

@@ -2,6 +2,7 @@ import { TOOL_CALL_STATUS, type TOOL_DISPLAY } from "../../constants.js";
 import type { ArgumentDisplays } from "../../tools/parse_argument_displays.js";
 import type { ResultDisplay } from "../../tools/parse_result_display.js";
 import { escapeUnseen } from "../interrupts/escape_unseen.js";
+import { nameState } from "../name_state.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { renderConnectorProvenance } from "./connector_provenance.js";
 import { drawHostPayload } from "./draw_host_payload.js";
@@ -193,6 +194,12 @@ export interface ToolCallCardOptions {
   readonly metadata?: unknown;
   /** The `Intl` locale both regions draw dates and non-integers in; the browser's own when absent. */
   readonly locale?: string;
+  /**
+   * Set while the agent still writes the arguments, which {@link ToolCallCard.prepared} brings:
+   * nothing is drawn of them until then, and the host's formatter is not asked. `label` is shown
+   * in place of the name meanwhile, `null` for the name itself.
+   */
+  readonly preparing?: { readonly label: string | null };
 }
 
 /**
@@ -269,14 +276,18 @@ export class ToolCallCard {
   readonly #resultSection: Section;
   readonly #resultLabel: HTMLSpanElement;
   readonly #strings: UiStrings;
+  #args: Record<string, unknown>;
   /**
-   * The arguments this call was made with.
+   * The arguments this call was made with, none while it is {@link preparing}.
    *
    * Retained rather than only rendered, because an approval interrupt names a
    * `toolCallId` and nothing else -- so this card is the only place the args
    * still exist when the user is asked to approve, edit or deny the call.
    */
-  readonly args: Record<string, unknown>;
+  get args(): Record<string, unknown> {
+    return this.#args;
+  }
+
   /** What the person approved in place of {@link args}; only the approval that edits them knows it. */
   approvedArgs: Record<string, unknown> | undefined;
   /** The raw tool name, kept for the payloads handed to {@link ToolPayloadFormatter}. */
@@ -285,6 +296,10 @@ export class ToolCallCard {
   readonly #resultDisplay: () => ResultDisplay | undefined;
   readonly #nestedResult: () => NonNullable<PayloadDisplay["nested"]>;
   readonly #locale: PayloadDisplay;
+  /** The call's name or label, which the one {@link #preparing} has may stand in for. */
+  #label: string;
+  /** Set until the arguments are there. */
+  #preparing: { readonly label: string | null } | null;
   #settled = false;
   #state: ToolCallStatus = TOOL_CALL_STATUS.PENDING;
   /** The argument displays the region was last drawn with, as a key; null once the host's formatter drew it. */
@@ -308,7 +323,10 @@ export class ToolCallCard {
     options: ToolCallCardOptions = {},
   ) {
     this.#strings = strings;
-    this.args = args;
+    this.#args = args;
+    // A server-provided `x-summary` label reads better than the raw tool name.
+    this.#label = summary ?? name;
+    this.#preparing = options.preparing ?? null;
     this.#name = name;
     this.#formatPayload = options.formatPayload ?? null;
     this.#resultDisplay = options.resultDisplay ?? (() => undefined);
@@ -333,9 +351,8 @@ export class ToolCallCard {
     const label = document.createElement("span");
     label.className = "tool-call-name";
     label.setAttribute("part", "tool-card-name");
-    // A server-provided `x-summary` label reads better than the raw tool name.
-    label.textContent = summary ?? name;
     this.#nameLabel = label;
+    this.#drawLabel();
 
     this.#status = document.createElement("span");
     this.#status.className = "tool-call-status";
@@ -351,20 +368,10 @@ export class ToolCallCard {
     const argsSection = this.#section("args", strings.argumentsLabel);
     this.#argsSection = argsSection;
     this.#argumentDisplays = options.display?.arguments;
-    const argsHostDrawn = this.#renderPayload(
-      argsSection,
-      { kind: "arguments", toolName: name, args },
-      args,
-      JSON.stringify(args, null, 2),
-      { ...options.display, ...this.#locale, nested: "expand" },
-    );
-    this.#argumentsKey = argsHostDrawn ? null : displaysKey(this.#argumentDisplays);
-    // Drop the region rather than frame an empty object. The marker is what
-    // the shadow CSS reads to tell whether the toggle has anything to open:
-    // in compact the arguments are behind it too.
-    const hasArgs = Object.keys(args).length > 0;
-    argsSection.root.hidden = !hasArgs;
-    this.element.toggleAttribute("data-has-args", hasArgs);
+    argsSection.root.hidden = true;
+    if (this.#preparing === null) {
+      this.#drawArguments(options.display);
+    }
 
     const resultSection = this.#section("result", strings.resultLabel);
     this.#resultSection = resultSection;
@@ -409,6 +416,63 @@ export class ToolCallCard {
       body,
       this.approvalSlot,
     );
+  }
+
+  /** Whether the agent is still writing this call's arguments. */
+  get preparing(): boolean {
+    return this.#preparing !== null;
+  }
+
+  /** A {@link preparing} call is complete: draw its arguments under ``displays``, and ``label``. */
+  prepared(
+    args: Record<string, unknown>,
+    label: string,
+    displays: ArgumentDisplays | undefined,
+  ): void {
+    this.#args = args;
+    this.#label = label;
+    this.#argumentDisplays = displays;
+    this.#drawArguments(displays === undefined ? undefined : { arguments: displays });
+    this.#endPreparing();
+  }
+
+  /** Draw the arguments for the first time. */
+  #drawArguments(display: PayloadDisplay | undefined): void {
+    const args = this.#args;
+    const hostDrawn = this.#renderPayload(
+      this.#argsSection,
+      { kind: "arguments", toolName: this.#name, args },
+      args,
+      JSON.stringify(args, null, 2),
+      { ...display, ...this.#locale, nested: "expand" },
+    );
+    this.#argumentsKey = hostDrawn ? null : displaysKey(this.#argumentDisplays);
+    // Drop the region rather than frame an empty object. The marker is what
+    // the shadow CSS reads to tell whether the toggle has anything to open:
+    // in compact the arguments are behind it too.
+    const hasArgs = Object.keys(args).length > 0;
+    this.#argsSection.root.hidden = !hasArgs;
+    this.element.toggleAttribute("data-has-args", hasArgs);
+  }
+
+  #endPreparing(): void {
+    this.#preparing = null;
+    this.#drawLabel();
+    this.#drawStatus();
+  }
+
+  /**
+   * Write the head's label and `data-preparing`: absent once the call is complete, `said` while
+   * the label itself says that it is prepared, so a step's row adds no note of it.
+   */
+  #drawLabel(): void {
+    const instead = this.#preparing?.label ?? null;
+    this.#nameLabel.textContent = instead ?? this.#label;
+    if (this.#preparing === null) {
+      this.element.removeAttribute("data-preparing");
+    } else {
+      this.element.setAttribute("data-preparing", instead === null ? "" : "said");
+    }
   }
 
   /**
@@ -526,6 +590,8 @@ export class ToolCallCard {
       return;
     }
     this.#settled = true;
+    // The run ended before the arguments did: the card takes the name a reload shows.
+    this.#endPreparing();
     this.#setStatus(status);
     this.element.querySelector(":scope > .tool-call-stopping")?.remove();
     this.element.removeAttribute("data-stopping");
@@ -567,10 +633,15 @@ export class ToolCallCard {
   /**
    * Put a new label in the card's head, as when the catalog that names the tool
    * landed after the card was drawn. A step group's repeat ordinal sits beside
-   * the label rather than in it, so it stays; the group recounts it.
+   * the label rather than in it, so it stays; the group recounts it. ``preparing`` is what a
+   * card still {@link preparing} shows in place of it.
    */
-  relabel(label: string): void {
-    this.#nameLabel.textContent = label;
+  relabel(label: string, preparing: string | null = null): void {
+    this.#label = label;
+    if (this.#preparing !== null) {
+      this.#preparing = { label: preparing };
+    }
+    this.#drawLabel();
   }
 
   /**
@@ -707,17 +778,23 @@ export class ToolCallCard {
     this.#drawStatus();
   }
 
-  /** Write the pill and the parts from the status and, while it is `pending`, the two flags beside it. */
+  /** Write the pill and the parts from the status and, while it is `pending`, the flags beside it. */
   #drawStatus(): void {
     const pending = this.#state === TOOL_CALL_STATUS.PENDING;
     const held = pending && this.element.hasAttribute("data-held");
     const asking = pending && this.element.hasAttribute("data-asking");
     const status = asking ? TOOL_CALL_STATUS.DEFERRED : this.#state;
+    const preparing = this.#preparing !== null;
     const part = held ? "held" : status;
     this.element.setAttribute("part", `tool-card tool-card-${part}`);
     this.#status.setAttribute("part", `tool-card-status tool-card-status-${part}`);
     this.#icon.setAttribute("part", `tool-card-icon tool-card-icon-${part}`);
-    this.#status.textContent = held ? this.#strings.toolHeld : statusLabels(this.#strings)[status];
+    // Beside `pending` rather than in its place, so a host's rule for a running call still applies.
+    nameState(this.element, "tool-card-preparing", preparing);
+    nameState(this.#status, "tool-card-status-preparing", preparing);
+    nameState(this.#icon, "tool-card-icon-preparing", preparing);
+    const words = preparing ? this.#strings.toolPreparing : statusLabels(this.#strings)[status];
+    this.#status.textContent = held ? this.#strings.toolHeld : words;
   }
 
   /**

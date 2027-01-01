@@ -290,7 +290,7 @@ export const SCENARIOS = [
     title: "Tool cards and step groups",
     since: "0.1.0",
     summary:
-      "The five tool display modes, the step group a run's calls fold into, a failed tool, a call with nothing to open, records drawn as a readable list with View raw, a server tool's list result drawn as rows titled by the catalog's result roles (0.34.0), and the status parts a host styles. Press Stop while the eight-second page tool runs: it cannot be interrupted, so the button says Stopping and the card that it is finishing its last step (0.84.0). A call that hangs says Still working under its card after 30 seconds (0.84.0).",
+      "The five tool display modes, the step group a run's calls fold into, a failed tool, a call with nothing to open, records drawn as a readable list with View raw, a server tool's list result drawn as rows titled by the catalog's result roles (0.34.0), and the status parts a host styles. Press Stop while the eight-second page tool runs: it cannot be interrupted, so the button says Stopping and the card that it is finishing its last step (0.84.0). A call that hangs says Still working under its card after 30 seconds (0.84.0). A call written slowly has its card from the start (0.88.0): preparing for six seconds, then named from its arguments; press Stop before that and it is not finished.",
     prompts: [
       ["A group of approvals", "import three rows"],
       ["An open question", "ask me something"],
@@ -302,6 +302,7 @@ export const SCENARIOS = [
       ["A list result as titled rows", "list invoices"],
       ["Stop a slow step", "sync the library"],
       ["A step that hangs", "hang on a step"],
+      ["A call written slowly", "write a call slowly"],
     ],
     attrs: { "data-tools-url": "/tools/" },
   },
@@ -461,7 +462,7 @@ export const SCENARIOS = [
     title: "A2UI surfaces",
     since: "0.4.0",
     summary:
-      "A form drawn from A2UI 1.0 components by the ./a2ui entry, its action sent back as forwarded props, a component of this page's own beside the basic ones (0.41.0), and a broken surface reported to the host. Under a drawn surface, Save as a widget keeps it outside the chat (0.43.0): pick who sees it and whether it stays live. What you save is then on the Saved widgets page. A title with the word lost in it loses the answer (0.44.0): Save again at once and it is still being saved, after 8 seconds and it is saved, once. Slow to check and to save (0.84.0) holds both answers for 4 seconds: a spinner turns beside the words and inside Save, which takes no second press. The host component's surface has nothing to keep live. Block remote images (0.45.0) keeps a surface from loading an image of another server's. A chart drawn with the package's Chart component (0.48.0) can be saved as a widget too, which the charts of the Charts scenario cannot. A link in a surface, and a button that calls openUrl, fire ag-ui-link first (0.82.0), which the page can cancel for its own pages. A form that takes seconds to write keeps the dots at the foot of the answer until it is drawn, and a server that goes silent adds Still working after 30 seconds (0.84.0). While the chat runs or waits for you a surface takes no press, and your bubble of one says what you did, never the JSON (0.85.0). Pin what is saved (0.86.0) is registerA2ui's pinOnSave: the widget is pinned as it is saved, into the pinned list below the controls, and The server cannot pin shows the line for a pin that failed.",
+      "A form drawn from A2UI 1.0 components by the ./a2ui entry, its action sent back as forwarded props, a component of this page's own beside the basic ones (0.41.0), and a broken surface reported to the host. Under a drawn surface, Save as a widget keeps it outside the chat (0.43.0): pick who sees it and whether it stays live. What you save is then on the Saved widgets page. A title with the word lost in it loses the answer (0.44.0): Save again at once and it is still being saved, after 8 seconds and it is saved, once. Slow to check and to save (0.84.0) holds both answers for 4 seconds: a spinner turns beside the words and inside Save, which takes no second press. The host component's surface has nothing to keep live. Block remote images (0.45.0) keeps a surface from loading an image of another server's. A chart drawn with the package's Chart component (0.48.0) can be saved as a widget too, which the charts of the Charts scenario cannot. A link in a surface, and a button that calls openUrl, fire ag-ui-link first (0.82.0), which the page can cancel for its own pages. A form that takes seconds to write says Preparing a form from the start of its call (0.88.0), and a server that goes silent adds Still working after 30 seconds (0.84.0). While the chat runs or waits for you a surface takes no press, and your bubble of one says what you did, never the JSON (0.85.0). Pin what is saved (0.86.0) is registerA2ui's pinOnSave: the widget is pinned as it is saved, into the pinned list below the controls, and The server cannot pin shows the line for a pin that failed.",
     prompts: [
       ["A2UI form", "a2ui"],
       ["Form in a long answer", "a2ui busy"],

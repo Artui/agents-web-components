@@ -873,7 +873,7 @@ function emitToolCall(res, id, name, args, parentMessageId) {
 }
 
 // A call whose arguments a slow model writes over `ms`, as render_a2ui's are: the
-// chat draws its card only at the end, so until then nothing but the dots moves.
+// chat draws its card at the start, and the arguments in it at the end.
 async function streamSlowCall(res, id, name, args, ms) {
   const json = JSON.stringify(args);
   const steps = 16;
@@ -1078,6 +1078,19 @@ async function handleAgent(res, body, host) {
     }
     emitToolResult(res, call, "3 records");
     await streamText(res, id("msg"), ["The archive ", "answered."]);
+    emit(res, { type: "RUN_FINISHED", threadId, runId });
+    res.end();
+    return;
+  }
+
+  // A server tool whose arguments take six seconds to write, and its result a second more.
+  if (/\bwrite a call slowly\b/i.test(prompt)) {
+    const call = id("call");
+    await streamText(res, id("msg"), ["Looking for ", "late orders. "]);
+    await streamSlowCall(res, call, "search_orders", { query: "Acme", status: "late", since: "2026-12-01" }, 6000);
+    await sleep(1000);
+    emitToolResult(res, call, "2 orders");
+    await streamText(res, id("msg"), ["Two orders ", "are late."]);
     emit(res, { type: "RUN_FINISHED", threadId, runId });
     res.end();
     return;

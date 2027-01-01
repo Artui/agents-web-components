@@ -45,6 +45,7 @@ interface Step {
 
 /**
  * The attributes the row is drawn from: each card's `data-status`, its
+ * `data-preparing` while its arguments are being written, its
  * `data-asking` while a question or a confirmation is open on it, its
  * `data-held` while its approval waits for the run's others, its
  * `data-stopping` while a stopped run waits for it, its
@@ -56,6 +57,7 @@ interface Step {
  */
 const WATCHED_ATTRIBUTES: readonly string[] = [
   "data-status",
+  "data-preparing",
   "data-asking",
   "data-held",
   "data-stopping",
@@ -210,8 +212,9 @@ export class ToolStepGroup {
 
     this.element.append(bar, this.#stopError, this.#list);
 
+    // The labels too: a card's name changes once its arguments are there.
     new MutationObserver(() => {
-      this.refresh();
+      this.relabel();
     }).observe(this.#list, {
       attributes: true,
       attributeFilter: [...WATCHED_ATTRIBUTES],
@@ -500,6 +503,8 @@ export class ToolStepGroup {
       notes.push(this.#delegationNote(delegating));
     } else if (current !== undefined && total > 1) {
       notes.push(current.label);
+    } else if (current?.element.getAttribute("data-preparing") === "") {
+      notes.push(strings.toolPreparing);
     }
     const target = this.#stopTarget();
     if (target !== null && target !== named) {

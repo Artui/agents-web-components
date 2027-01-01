@@ -122,6 +122,29 @@ Parts: `tool-group` (with the state beside it as `tool-group-waiting`, `tool-gro
 <ag-ui-chat endpoint="/agent/" data-tool-display="full"></ag-ui-chat>
 ```
 
+### While a call is being written
+
+A tool call has a name before it has arguments, and a model may take seconds to write them. So the
+card is on screen from the call's start (`TOOL_CALL_START`), with the spinner of a running call and
+*preparing...* as its status, and the same card takes the arguments once they are complete. A row of
+one step says it in its note. In the meantime the card has no arguments to open, `formatToolPayload`
+is not asked about it, and a label filled from the arguments reads as its static one.
+
+A `render_a2ui` call, whose arguments are a whole form, is called *Preparing a form* until it is
+complete. A name you give the tool, with `toolSummaries` or in the `data-tools-url` catalog, is used
+instead.
+
+- A `load_capability` call and a sub-agent's call draw no early card: the first becomes a
+  [notice](skills.md#run-notices-compaction-and-agent-skills), and the second is its panel's to show.
+- A page tool still runs only once its call is complete.
+- A run that stops, fails or ends first settles the card as *not finished*. Such a call has not run,
+  so `ag-ui-run-finished` does not list it.
+
+The card has `data-preparing` and the part `tool-card-preparing` beside `tool-card-pending` (and
+`tool-card-status-preparing`, `tool-card-icon-preparing`). The words are the strings `toolPreparing`
+and `toolPreparingForm`. A client of your own hears the start as the optional
+`AgUiClientHandlers.onToolCallStart`.
+
 ### Where focus goes when a card asks
 
 An approval, a confirmation and an `ask_user` question are drawn by the run, often while someone is
