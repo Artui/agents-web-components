@@ -302,9 +302,10 @@ conversation, with any turn after it that the server never stored, and the next 
 without the document, or without the `threads` surface, leaves the text in the browser whatever `data-threads-cache`
 says**, and one that leaves `threads` out by mistake does too. Where that will not do, assign a [`MemoryStore`](#sensitive-data-keeping-the-conversation-off-the-clients-disk).
 
-A reload before the document is read empties that memory. The server's copy then comes back once a document lists
-`threads`, and without one the conversation opens empty. A conversation that the tab stored earlier is not
-touched while the document is unread: it stays, as it was.
+That memory goes with the element. A reload before the document is read empties it, and so does removing the chat and
+creating a new one, as a single-page app does on a change of route. Moving the same element keeps it. The server's copy
+then comes back once a document lists `threads`, and without one the conversation opens empty. A conversation that the
+tab stored earlier is not touched while the document is unread: it stays, as it was.
 
 Two things are not held back in any of these cases: a title the person gives a conversation in the history drawer, and the
 titles of [open thread tabs](#sensitive-data-keeping-the-conversation-off-the-clients-disk), if your page uses them.

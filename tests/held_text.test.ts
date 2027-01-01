@@ -8,6 +8,7 @@ import {
   RELEASE_TEXT,
   SessionStorageStore,
 } from "../src/core/conversation_store.js";
+import { MemoryStore } from "../src/core/memory_store.js";
 import { RemoteConversationStore } from "../src/core/remote_conversation_store.js";
 import { StorageScope } from "../src/core/storage_scope.js";
 
@@ -175,6 +176,23 @@ describe("RemoteConversationStore with cacheMessages off, over a store that held
     remote.saveContinue(threadId, null);
     expect(await remote.loadMessages(threadId)).toEqual([]);
     expect(remote.loadContinue(threadId)).toBeNull();
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("RemoteConversationStore with cacheMessages off, over a store that holds no text", () => {
+  it("offers no run to go on from, and loads the server's messages", async () => {
+    const messages = said("first words");
+    vi.stubGlobal("fetch", () => Promise.resolve(Response.json({ messages })));
+    const local = new MemoryStore();
+    const threadId = local.threadId();
+    local.saveMessages(threadId, []);
+    local.saveContinue(threadId, LEFT);
+    const remote = new RemoteConversationStore("/threads/", undefined, local, undefined, false);
+
+    expect(remote.loadContinue(threadId)).toBeNull();
+    expect(local.loadContinue(threadId)).toBeNull();
+    expect(await remote.loadMessages(threadId)).toEqual(messages);
     vi.unstubAllGlobals();
   });
 });

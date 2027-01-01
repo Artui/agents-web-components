@@ -64,8 +64,9 @@ asks when it is opened. Until the answer is there, the empty state (greeting, ca
 lasts half a second at most, and a list that answers later, fails or cannot be read gives the card without the facts.
 
 Nothing is drawn again after that, so the page does not move under the person. Your page can still change the card: all
-four attributes, `user-name` and `strings` are live. If your page gets its credentials late, call `reload()`, which
-decides again.
+four attributes and `user-name` are live. A change made while the chat is collapsed or its conversation has
+messages is drawn when an empty conversation is next on view, and `ag-ui-welcome` and `welcomeShown` keep saying what
+the person was told until then. If your page gets its credentials late, call `reload()`, which decides again.
 
 ### In a panel as tall as its content
 
