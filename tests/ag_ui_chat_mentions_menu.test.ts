@@ -371,6 +371,8 @@ describe("the search behind the mentions menu", () => {
     await vi.waitFor(() => expect(labels()).toHaveLength(3));
     server.next.push(() => new Promise(() => {}));
     type("@ana");
+    // For as long as it takes, past the delay after which a first search is said to be out.
+    await new Promise((resolve) => setTimeout(resolve, 550));
     expect(labels()).toHaveLength(3);
     expect(palette.querySelector("[aria-selected=true]")).toBeNull();
     await send();
@@ -449,6 +451,17 @@ describe("the search behind the mentions menu", () => {
     await vi.waitFor(() => expect(labels()).toEqual(["Quarterly plan"]));
     await new Promise((resolve) => setTimeout(resolve, 350));
     expect(shown.filter((text) => text.includes(DEFAULT_UI_STRINGS.mentionsSearching))).toEqual([]);
+  });
+
+  it("leaves the rows of a later search alone once the delay of the first one is over", async () => {
+    const { type, labels } = await mount();
+    server.next.push(() => new Promise(() => {}));
+    type("@a");
+    await searched();
+    type("@an");
+    await vi.waitFor(() => expect(labels()).toHaveLength(3));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    expect(labels()).toHaveLength(3);
   });
 
   it("goes out for no mention the page wrote into the composer", async () => {
