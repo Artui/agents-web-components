@@ -9,6 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`data-welcome="card"`: a person who is new sees what the agent does.** The empty chat shows a card with hello, one
+  sentence on what the agent does, up to three lines on what to know about this chat, and your starters under it. A
+  person who has other conversations sees hello and the sentence only. The words are ready-made: no model is asked, and
+  nothing is stored. The card leaves with the first message:
+  [Welcoming a new person](https://artui.github.io/agents-web-components/welcome/).
+
+  Host opt-in: set `data-welcome="card"`. Without it a chat draws and requests what it did. With it, and all optional:
+
+  - Attributes, all live: `data-welcome-text` is the sentence, which is otherwise the `identity.description` of your
+    capabilities document. `data-welcome-facts` is a JSON list in place of the chat's own lines. `data-newcomer`, `true`
+    or `false`, says who is new. Without it the chat asks the conversation list, and waits half a second at most. Set it
+    on a page without `data-threads-url`, where every new tab looks like a new person.
+  - Slot `welcome` for words of your own. A filled `slot="empty"` replaces the card, as it replaces the starters.
+  - Parts `welcome`, `welcome-newcomer`, `welcome-hello`, `welcome-text`, `welcome-facts` and `welcome-fact`.
+  - Event `ag-ui-welcome` (`WELCOME_EVENT`, `WelcomeDetail`) with `form` and `newcomer`, and the property `welcomeShown`
+    for a page that listens later.
+  - Strings `welcomePlace`, `welcomeApproval` and `welcomeStop`, if you translate the chat.
+
+  An `embedded` chat that nothing limits grows by the card. Put it in a box with a height, or set `--ag-ui-height`, to
+  keep the message box in view.
+
 - **A contract for named agents, for who writes a server.** [The named agents contract](https://artui.github.io/agents-web-components/contract/named-agents/)
   describes a route that lists the agents people create, and lets them create and edit one, turn it on and off and set
   its limits. Its schema is `named-agents.schema.json`, and `agui-conformance --data-named-agents-url` checks a server:

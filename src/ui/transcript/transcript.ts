@@ -71,6 +71,8 @@ export interface TranscriptHost {
   readonly toolGroupDisplay: () => ToolGroupDisplayMode;
   /** Told after every change to what the list holds, which is when the empty state is re-read. */
   readonly changed: () => void;
+  /** Whether an empty conversation shows a welcome, which is read from its first line. */
+  readonly welcomes: () => boolean;
   /** Told whether any approval, question or confirmation is open, whenever that is read again. */
   readonly asking: (asking: boolean) => void;
   /** The note under every finished answer (`data-answer-note`), or `null` for none. */
@@ -192,6 +194,7 @@ export class Transcript {
       onMissedContent: (missed) => {
         jumpButton.dataset["missed"] = String(missed);
       },
+      startsAtTop: () => this.isEmpty() && this.#host.welcomes(),
     });
   }
 

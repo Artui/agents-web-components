@@ -7,8 +7,8 @@ export interface TranscriptOptions {
   readonly emptyWrap: HTMLElement;
   /** The greeting's text node, kept by the element so a new user name updates it. */
   readonly greetingText: HTMLElement;
-  /** The starter chips, or `null` when the host configured none. */
-  readonly starters: HTMLElement | null;
+  /** What an empty conversation offers: the welcome and the starter chips, each where there is one. */
+  readonly offered: readonly HTMLElement[];
   readonly strings: UiStrings;
 }
 
@@ -58,10 +58,8 @@ export function buildTranscript(options: TranscriptOptions): void {
   const emptySlot = document.createElement("slot");
   emptySlot.name = "empty";
   // Fallback content, so a host that slots its own gets exactly that and
-  // nothing of ours: the starters live *inside* the slot rather than beside
+  // nothing of ours: what is offered lives *inside* the slot rather than beside
   // it, which is the difference between an offer and an imposition.
-  if (options.starters !== null) {
-    emptySlot.append(options.starters);
-  }
+  emptySlot.append(...options.offered);
   emptyWrap.replaceChildren(greeting, emptySlot);
 }
