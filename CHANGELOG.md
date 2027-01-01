@@ -79,6 +79,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The page stays where it is scrolled while an open widget is updated.** When a refresh of `<ag-ui-widget>`, or of a
+  card in `<ag-ui-widgets>`, found the widget saved again, the card shrank until the new drawing was in, and a page
+  scrolled near its end jumped, at worst to the top. With the focus in the card the page also scrolled to the card. Now
+  the emptied card keeps its height until the new drawing is in or the card says that the load failed, and it takes the
+  focus without scrolling:
+  [When the widget was updated](https://artui.github.io/agents-web-components/widget/#when-the-widget-was-updated).
+
+  Nothing to opt into. Meanwhile the part `widget` has an inline `min-height`, which wins over one your styles give it.
 - **Opening a conversation shows that it is loading.** A slow load, after a pick, a page load or `reload()`, left the
   transcript blank. After 300 ms it now says "Loading conversation..." at its top, until the messages are drawn or the
   line that it could not be loaded is. The row picked in `<ag-ui-threads>` has a spinner for as long:
