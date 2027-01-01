@@ -214,7 +214,7 @@ as it was.
   is plain text. The link opens in a new tab, and only an absolute `https:` or `http:` address is shown.
 - **Copy as my own** opens the new-skill form with its text, its name included, and nothing is saved before the
   person saves. The copy is theirs, and later changes of the original do not reach it. Where the server takes no second
-  skill of that name, its refusal is under Name. A server that sends `copyable: false` has no such button.
+  skill of that name, the form shows its refusal. A server that sends `copyable: false` has no such button.
 
 To leave these skills out of the list:
 
