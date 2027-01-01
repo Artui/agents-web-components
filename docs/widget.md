@@ -1361,6 +1361,6 @@ list.addEventListener("ag-ui-widgets-loaded", ({ detail }) => {
 ## Installing
 
 `@artooi/agents-web-components/widget` is its own entry, and
-`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 259 KB
-minified (about 86 KB gzipped). The main bundle does not carry it. It brings its own A2UI
+`@artooi/agents-web-components/widget/bundle` is the same as one vendored file, about 264 KB
+minified (about 87 KB gzipped). The main bundle does not carry it. It brings its own A2UI
 renderers, so a page that shows only widgets needs nothing else.
