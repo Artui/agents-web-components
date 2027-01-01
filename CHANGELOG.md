@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `noWidgets`, on an empty widgets list, says how a widget gets there: "No widgets yet. Where an answer in the chat
     has a "Save as a widget" button, use it to make one." A page that renames that button with `saveOpen` should give
     the list its own `noWidgets`.
+  - `noPinnedWidgets`, on an empty list of pinned widgets, says it too: "No pinned widgets yet. Use Pin on a widget to
+    keep it here." A page that renames that button with `pin`, or hides it, should give the list its own.
   - The mark of **Continue a run** is a stop bar and play, where it was an arrow turning back that read as Undo.
 - **A card that asks for a decision shows every level of the arguments.** The approval card, the tool card of a call
   waiting on an approval, the confirmation, and the consent cards of a widget and of an embedded view opened three

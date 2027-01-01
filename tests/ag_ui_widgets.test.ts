@@ -282,7 +282,11 @@ describe("<ag-ui-widgets>", () => {
     routes[ALL] = [list()];
     const element = mount();
     await settle();
-    expect(said(element)).toEqual({ status: "", empty: "No pinned widgets yet.", retry: false });
+    expect(said(element)).toEqual({
+      status: "",
+      empty: DEFAULT_WIDGET_STRINGS.noPinnedWidgets,
+      retry: false,
+    });
     expect(find(element, "widgets-empty").hidden).toBe(false);
     expect(find(element, "widgets").hidden).toBe(true);
     element.removeAttribute("pinned");
@@ -573,7 +577,7 @@ describe("pinning and the list", () => {
     tell(cards(element)[0] as AgUiWidget, "1", true);
     expect(ids(element)).toEqual(["1"]);
     tell(cards(element)[0] as AgUiWidget, "1", false);
-    expect(said(element).empty).toBe("No pinned widgets yet.");
+    expect(said(element).empty).toBe(DEFAULT_WIDGET_STRINGS.noPinnedWidgets);
     expect(heard(element)).toBe("Widget 1 is no longer pinned.");
   });
 

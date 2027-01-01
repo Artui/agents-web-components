@@ -584,7 +584,9 @@ describe("<ag-ui-widgets> in a browser", () => {
     await vi.waitFor(() => expect(ids(element)).toEqual([]));
     const messages = part(element, "widgets-messages");
     expect(focused(element)).toBe(messages);
-    expect(messages.textContent).toBe("No pinned widgets yet.");
+    expect(messages.textContent).toBe(
+      "No pinned widgets yet. Use Pin on a widget to keep it here.",
+    );
     expect(messages.getBoundingClientRect().height).toBeGreaterThan(0);
     const heard = element.shadowRoot?.querySelector(".heard") as HTMLElement;
     expect([heard.getAttribute("role"), heard.textContent]).toEqual([

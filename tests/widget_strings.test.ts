@@ -22,6 +22,12 @@ describe("DEFAULT_WIDGET_STRINGS", () => {
     expect(DEFAULT_WIDGET_STRINGS.noWidgets).toContain(`"${saveLabel()}"`);
   });
 
+  it("says on an empty list of pinned widgets how one gets there, naming the button by its label", () => {
+    expect(DEFAULT_WIDGET_STRINGS.noPinnedWidgets).toBe(
+      `No pinned widgets yet. Use ${DEFAULT_WIDGET_STRINGS.pin} on a widget to keep it here.`,
+    );
+  });
+
   it("promises no save control, which a chat on the page may not offer", () => {
     expect(DEFAULT_WIDGET_STRINGS.noWidgets).toMatch(/^No widgets yet\. Where /);
   });

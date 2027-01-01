@@ -896,7 +896,7 @@ list without `pinned` does neither: there, the Pin button only changes.
 | The list | What the viewer sees |
 | --- | --- |
 | Is on its way for the first time | "Loading the widgets..." |
-| Has nothing on it | "No pinned widgets yet.", or without `pinned` "No widgets yet." and [how one is made](#the-sentence-on-a-list-with-nothing-on-it); [your own content](#your-own-content-on-an-empty-list) where you give some |
+| Has nothing on it | "No pinned widgets yet.", or without `pinned` "No widgets yet.", and [how one gets there](#the-sentence-on-a-list-with-nothing-on-it); [your own content](#your-own-content-on-an-empty-list) where you give some |
 | Is refused, `401` | "Your sign-in has expired. Sign in again to see these widgets." and Try again; the cards go |
 | Is refused, `403` | "You may not see these widgets." and Try again; the cards go |
 | Got no answer, or a `502`, `503` or `504` | "Could not load the widgets. Trying again..." and Try again while the list [tries by itself](#when-the-server-does-not-answer), then as the next row; the cards that were there stay |
@@ -928,6 +928,9 @@ renames the button, or has none, gives the list its own `noWidgets`:
 registerA2ui(chat, { strings: { saveOpen: "Keep this" } });
 list.strings = { noWidgets: 'No widgets yet. Use "Keep this" under an answer to make one.' };
 ```
+
+With `pinned` it reads: No pinned widgets yet. Use Pin on a widget to keep it here. A page that renames that button
+with `pin`, or hides it, gives the list its own `noPinnedWidgets`.
 
 ### Your own content on an empty list
 
