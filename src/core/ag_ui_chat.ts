@@ -2799,12 +2799,21 @@ export class AgUiChat extends HTMLElement {
   /**
    * Retitle a thread, as the drawer's rename does: the header, its tab and the
    * conversation store, which a host calling the store directly would leave stale.
+   * A store that could not keep it has all three go back.
    */
   renameThread(threadId: string, title: string): void {
     this.#retitleTab(threadId, title);
     this.#givenTitles.set(threadId, title);
     this.#retitle();
-    this.#history.renameThread(threadId, title);
+    this.#history.renameThread(threadId, title, (threads) => {
+      this.#titleTabsFrom(threads);
+      // The list just read has given the thread on screen its title back, unless that is the one
+      // its messages derive; and a later rename stands.
+      if (this.#givenTitles.get(threadId) === title) {
+        this.#givenTitles.delete(threadId);
+        this.#retitle();
+      }
+    });
   }
 
   /**

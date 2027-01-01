@@ -357,18 +357,6 @@ ${THEME_HOST.named} .drawer-new {
   color: var(--_muted);
 }
 
-/* Over the rows of the drawer and of the checkpoints. The box stays while it says nothing, as a
-   screen reader hears only what comes into a region that was there. */
-.list-notice {
-  flex: none;
-}
-
-.list-notice > p {
-  margin: 0;
-  color: var(--_muted);
-  font-size: var(--_text-sm);
-}
-
 .drawer-panel > .list-notice:not(:empty) {
   padding: var(--_pad);
 }

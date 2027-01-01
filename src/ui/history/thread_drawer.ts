@@ -266,8 +266,8 @@ export class ThreadDrawer {
     this.#threads = threads;
     this.#activeId = activeId;
     this.#again = again;
-    if (again === null) {
-      this.#notice.clear(this.#newButton);
+    if (again === null && this.#notice.clear()) {
+      this.#newButton.focus();
     }
     this.#drawFailure();
     this.#renderList();
@@ -312,6 +312,10 @@ export class ThreadDrawer {
 
   #renderList(): void {
     this.#times.clear();
+    if (this.#refused?.line.isConnected === true) {
+      // Said already: put back among the new rows, it would be read out again.
+      this.#refused.line.removeAttribute("role");
+    }
     this.#drawList();
     this.#followTimes();
   }

@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ThreadMeta } from "../src/core/conversation_store.js";
+import { ELEMENT_TAG, THREADS_TAG } from "../src/constants.js";
+import type { AgUiChat } from "../src/core/ag_ui_chat.js";
+import { SessionStorageStore, type ThreadMeta } from "../src/core/conversation_store.js";
+import { defineChat } from "../src/core/define_chat.js";
+import type { AgUiThreads } from "../src/threads/ag_ui_threads.js";
+import { defineThreads } from "../src/threads/define_threads.js";
 import { ThreadDrawer } from "../src/ui/history/thread_drawer.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 
@@ -107,6 +112,8 @@ describe("the drawer's three states", () => {
     // The refresh that puts the row back draws the list again.
     drawer.setThreads(ROWS, "");
     expect(find("drawer-row-refused")).toBe(line);
+    // Read out once, not with each list that comes after.
+    expect(line.hasAttribute("role")).toBe(false);
   });
 
   it("says it at the top when the row is not listed", () => {
@@ -133,5 +140,375 @@ describe("the drawer's three states", () => {
     drawer.setRefused("t1", "delete", null);
     drawer.setRefused("t2", "rename", null);
     expect(drawer.element.querySelectorAll(".drawer-row-refused")).toHaveLength(1);
+  });
+});
+
+type Reply = { readonly status: number; readonly body: unknown };
+
+/** What answers the chat's list, run index, renames and deletes. Unless told otherwise it has two of each. */
+class ListServer {
+  rows = [
+    { thread_id: "t1", title: "Flights", updated_at: "2026-12-14T12:00:00Z", preview: "" },
+    { thread_id: "t2", title: "Hotels", updated_at: "2026-12-14T11:00:00Z", preview: "" },
+  ];
+  /** Answers every list in place of the rows, when set. */
+  refuse: Reply | null = null;
+  refuseWrites: Reply | null = null;
+  /** Awaited by each list, to hold it open. */
+  gate: Promise<void> = Promise.resolve();
+
+  readonly fetch = async (url: string, init?: RequestInit): Promise<Response> => {
+    const reply = ({ status, body }: Reply): Response => Response.json(body, { status });
+    if (init?.method === "PATCH" || init?.method === "DELETE") {
+      return reply(this.refuseWrites ?? { status: 200, body: {} });
+    }
+    await this.gate;
+    if (url !== "/threads/" && url !== "/agent/runs/") {
+      return reply({ status: 404, body: {} });
+    }
+    const runs = this.rows.map((row) => ({
+      run_id: `r-${row.thread_id}`,
+      thread_id: row.thread_id,
+      parent_run_id: null,
+      started_at: null,
+      continuable: true,
+      preview: row.title,
+    }));
+    return reply(this.refuse ?? { status: 200, body: { threads: this.rows, runs } });
+  };
+
+  /** Keep the lists from answering until the function returned is called. */
+  hold(): () => void {
+    let release = (): void => {};
+    this.gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    return release;
+  }
+}
+
+const DOWN: Reply = { status: 500, body: { error: "down" } };
+
+/** Each list: how it is read again, where it is, its rows, and the text that says it has none. */
+const LISTS = {
+  "the history drawer": {
+    read: (chat: AgUiChat) => chat.openThreads(),
+    root: (chat: AgUiChat) => chat.shadowRoot?.querySelector(".drawer") as HTMLElement,
+    row: ".drawer-row-title",
+    empty: ".drawer-empty",
+    loading: "Loading conversations...",
+    unavailable: "Conversations could not be loaded.",
+  },
+  "Continue a run": {
+    read: (chat: AgUiChat) => chat.openCheckpoints(),
+    root: (chat: AgUiChat) => chat.shadowRoot?.querySelector(".checkpoints") as HTMLElement,
+    row: ".checkpoint-label",
+    empty: ".checkpoints-empty",
+    loading: "Loading runs...",
+    unavailable: "The runs to continue could not be loaded.",
+  },
+  "<ag-ui-threads>": {
+    read: () => void (document.querySelector(THREADS_TAG) as AgUiThreads).refresh(),
+    root: () => document.querySelector(THREADS_TAG)?.shadowRoot as ShadowRoot,
+    row: ".title",
+    empty: ".empty:not([hidden])",
+    loading: "Loading conversations...",
+    unavailable: "Conversations could not be loaded.",
+  },
+} as const;
+
+const DRAWER = LISTS["the history drawer"];
+const RAIL = LISTS["<ag-ui-threads>"];
+
+describe("the lists of a chat, through their elements", () => {
+  let server: ListServer;
+  const tick = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
+
+  /**
+   * A chat, with an `<ag-ui-threads>` beside it only where `list` is that one: happy-dom throws on
+   * reading the focus of one shadow root while another holds it.
+   */
+  async function mount(
+    list: (typeof LISTS)[keyof typeof LISTS],
+    attributes: Record<string, string> = {},
+  ): Promise<AgUiChat> {
+    const chat = document.createElement(ELEMENT_TAG) as AgUiChat;
+    const given = { endpoint: "/agent/", "data-threads-url": "/threads/", ...attributes };
+    for (const [name, value] of Object.entries({ "data-runs-url": "/agent/runs/", ...given })) {
+      if (value !== "") {
+        chat.setAttribute(name, value);
+      }
+    }
+    document.body.append(chat);
+    if (list === RAIL) {
+      const rail = document.createElement(THREADS_TAG) as AgUiThreads;
+      rail.toggleAttribute("data-rename", true);
+      rail.chat = chat;
+      document.body.append(rail);
+    }
+    await tick();
+    return chat;
+  }
+
+  /** What `list` shows now. */
+  const look = (chat: AgUiChat, list: (typeof LISTS)[keyof typeof LISTS]) => {
+    const root = list.root(chat);
+    const notice = root.querySelector(".list-notice");
+    return {
+      rows: [...root.querySelectorAll(list.row)].map((row) => row.textContent),
+      empty: root.querySelector(list.empty) !== null,
+      says: notice?.querySelector("p, .load-failure-text")?.textContent ?? null,
+      retry: root.querySelector<HTMLButtonElement>(".load-failure-retry"),
+    };
+  };
+
+  beforeEach(() => {
+    defineChat();
+    defineThreads();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    sessionStorage.clear();
+    server = new ListServer();
+    vi.stubGlobal("fetch", server.fetch);
+  });
+
+  afterEach(() => {
+    (document.activeElement?.shadowRoot?.activeElement as HTMLElement | null | undefined)?.blur();
+    document.body.replaceChildren();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  describe.each(Object.entries(LISTS))("%s", (_name, list) => {
+    it("never says that it is empty while it is on its way", async () => {
+      const release = server.hold();
+      const chat = await mount(list);
+      list.read(chat);
+      await tick(299);
+      expect(look(chat, list)).toMatchObject({ empty: false, rows: [], says: null });
+      await tick(1);
+      expect(look(chat, list)).toMatchObject({ empty: false, rows: [], says: list.loading });
+      release();
+      await tick();
+      expect(look(chat, list)).toMatchObject({ rows: ["Flights", "Hotels"], says: null });
+    });
+
+    it("never says that it is empty when it could not be read, and reads it again on a press", async () => {
+      server.refuse = DOWN;
+      const chat = await mount(list);
+      list.read(chat);
+      await tick();
+      expect(look(chat, list)).toMatchObject({ empty: false, rows: [], says: list.unavailable });
+
+      look(chat, list).retry?.click();
+      await tick();
+      expect(look(chat, list)).toMatchObject({ empty: false, says: list.unavailable });
+
+      server.refuse = null;
+      look(chat, list).retry?.click();
+      await tick();
+      expect(look(chat, list)).toMatchObject({ rows: ["Flights", "Hotels"], says: null });
+    });
+
+    it("keeps its rows when a refresh fails, and says that they may be old", async () => {
+      const chat = await mount(list);
+      list.read(chat);
+      await tick();
+      server.refuse = DOWN;
+      list.read(chat);
+      await tick();
+      expect(look(chat, list)).toMatchObject({
+        empty: false,
+        rows: ["Flights", "Hotels"],
+        says: "The list could not be refreshed, so it may be out of date.",
+      });
+    });
+
+    it("says that it is empty when it is", async () => {
+      server.rows = [];
+      const chat = await mount(list);
+      list.read(chat);
+      await tick();
+      expect(look(chat, list)).toMatchObject({ empty: true, rows: [], says: null });
+    });
+
+    it("draws the last list asked for, whichever answers last", async () => {
+      const chat = await mount(list);
+      list.read(chat);
+      await tick();
+      const release = server.hold();
+      server.refuse = null;
+      list.read(chat);
+      await tick();
+      server.gate = Promise.resolve();
+      server.rows = server.rows.slice(0, 1);
+      list.read(chat);
+      await tick();
+      server.refuse = DOWN;
+      release();
+      await tick();
+      expect(look(chat, list)).toMatchObject({ rows: ["Flights"], says: null });
+    });
+  });
+
+  const STORED = [DRAWER, RAIL] as const;
+
+  it.each(STORED)("draws a store of the tab as before: $row", async (list) => {
+    const chat = await mount(list, { "data-threads-url": "", "data-runs-url": "" });
+    list.read(chat);
+    await tick();
+    expect(look(chat, list)).toMatchObject({ empty: true, says: null });
+    chat.conversationStore.saveMessages("t1", [{ id: "u1", role: "user", content: "Flights" }]);
+    list.read(chat);
+    await tick();
+    expect(look(chat, list)).toMatchObject({ rows: ["Flights"], says: null });
+  });
+
+  it.each(STORED)("takes a store that rejects as a failed list: $row", async (list) => {
+    const chat = await mount(list, { "data-threads-url": "" });
+    const store = new SessionStorageStore("own");
+    chat.conversationStore = store;
+    const listThreads = vi.spyOn(store, "listThreads").mockRejectedValue(new Error("offline"));
+    list.read(chat);
+    await tick();
+    expect(look(chat, list)).toMatchObject({ empty: false, says: list.unavailable });
+
+    const row = { threadId: "t1", title: "Flights", updatedAt: 1, preview: "" };
+    listThreads.mockResolvedValueOnce([row]);
+    list.read(chat);
+    await tick();
+    expect(look(chat, list)).toMatchObject({ rows: ["Flights"], says: null });
+    list.read(chat);
+    await tick();
+    expect(look(chat, list)).toMatchObject({
+      rows: ["Flights"],
+      says: "The list could not be refreshed, so it may be out of date.",
+    });
+  });
+
+  it("shows no one the runs of the person before when theirs cannot be read", async () => {
+    const list = LISTS["Continue a run"];
+    const chat = await mount(list, { "user-key": "ann" });
+    list.read(chat);
+    await tick();
+    expect(look(chat, list).rows).toHaveLength(2);
+    server.refuse = DOWN;
+    chat.setAttribute("user-key", "bob");
+    await tick();
+    list.read(chat);
+    await tick();
+    expect(look(chat, list)).toMatchObject({ rows: [], says: list.unavailable });
+  });
+
+  describe("a change the server refuses", () => {
+    const BUSY: Reply = { status: 409, body: { error: "a child still runs" } };
+    const rail = (selector: string) => RAIL.root().querySelector<HTMLElement>(selector);
+    const drawer = (chat: AgUiChat, selector: string) =>
+      DRAWER.root(chat).querySelector<HTMLElement>(selector);
+
+    beforeEach(() => {
+      server.refuseWrites = BUSY;
+    });
+
+    it("puts a deleted row back in the drawer, and says why under it", async () => {
+      const chat = await mount(DRAWER);
+      chat.openThreads();
+      await tick();
+      drawer(chat, ".drawer-row-delete")?.click();
+      drawer(chat, ".drawer-confirm-yes")?.click();
+      await tick();
+      expect(look(chat, DRAWER).rows).toEqual(["Flights", "Hotels"]);
+      const line = drawer(chat, ".drawer-row-refused");
+      expect(line?.textContent).toBe("This conversation could not be deleted: a child still runs");
+      expect(line?.previousElementSibling?.textContent).toContain("Flights");
+    });
+
+    it("puts a title back in the drawer, the header and the tabs", async () => {
+      const chat = await mount(DRAWER, { "data-tabs": "" });
+      await chat.switchThread("t2");
+      await chat.switchThread("t1");
+      await tick();
+      const title = chat.threadTitle;
+      const titles = vi.fn();
+      chat.addEventListener("ag-ui-thread-title", titles);
+      for (const threadId of ["t1", "t2"]) {
+        chat.renameThread(threadId, "Trip");
+        await tick();
+      }
+      expect(chat.threadTitle).toBe(title);
+      expect(look(chat, DRAWER).rows).toEqual(["Flights", "Hotels"]);
+      expect(drawer(chat, ".drawer-row-refused")?.textContent).toBe(
+        "This conversation could not be renamed: a child still runs",
+      );
+      // The new title, then the old one again, and nothing in between.
+      expect(titles).toHaveBeenCalledTimes(2);
+    });
+
+    it("leaves a later rename of the same conversation alone", async () => {
+      const chat = await mount(DRAWER);
+      await chat.switchThread("t1");
+      await tick();
+      chat.renameThread("t1", "Trip");
+      server.refuseWrites = null;
+      chat.renameThread("t1", "Journey");
+      await tick();
+      expect(chat.threadTitle).toBe("Journey");
+    });
+
+    it("puts a deleted row back in <ag-ui-threads>, and says why after it until the next pick", async () => {
+      const chat = await mount(RAIL);
+      rail(".delete")?.click();
+      rail(".yes")?.click();
+      await tick();
+      expect(look(chat, RAIL).rows).toEqual(["Flights", "Hotels"]);
+      const line = rail(".refused") as HTMLElement;
+      expect(line.textContent).toBe("This conversation could not be deleted: a child still runs");
+      expect(line.parentElement?.previousElementSibling).toBe(rail(".row"));
+      expect(line.getAttribute("role")).toBe("alert");
+
+      RAIL.read();
+      await tick();
+      expect(rail(".refused")).toBe(line);
+      expect(line.hasAttribute("role")).toBe(false);
+
+      rail(".row-main")?.click();
+      expect(rail(".refused")).toBeNull();
+    });
+
+    it("puts a title back in <ag-ui-threads>, in its own words without a reason", async () => {
+      server.refuseWrites = { status: 500, body: null };
+      const chat = await mount(RAIL);
+      rail(".rename")?.click();
+      const field = rail(".rename-input") as HTMLInputElement;
+      field.value = "Trip";
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+      expect(look(chat, RAIL).rows).toEqual(["Trip", "Hotels"]);
+      await tick();
+      expect(look(chat, RAIL).rows).toEqual(["Flights", "Hotels"]);
+      expect(rail(".refused")?.textContent).toBe("This conversation could not be renamed.");
+
+      rail(".rename")?.click();
+      expect(rail(".refused")).toBeNull();
+    });
+
+    it("says it first in <ag-ui-threads> when the row is gone meanwhile", async () => {
+      await mount(RAIL);
+      rail(".delete")?.click();
+      rail(".yes")?.click();
+      server.rows = server.rows.slice(1);
+      await tick();
+      expect(rail(".list")?.firstElementChild?.textContent).toContain("could not be deleted");
+      rail(".delete")?.click();
+      expect(rail(".refused")).toBeNull();
+    });
+
+    it("says nothing of it to whoever comes next", async () => {
+      const chat = await mount(RAIL, { "user-key": "ann" });
+      rail(".delete")?.click();
+      rail(".yes")?.click();
+      chat.setAttribute("user-key", "bob");
+      await tick();
+      expect(rail(".refused")).toBeNull();
+      expect(drawer(chat, ".drawer-row-refused")).toBeNull();
+    });
   });
 });

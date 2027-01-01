@@ -46,15 +46,13 @@ export class ListNotice {
     }
   }
 
-  /** The list came: say nothing. Focus that was on the button goes to `next`. */
-  clear(next: HTMLElement): void {
+  /** The list came: say nothing. `true` when that took the focus with the button, for the owner to place. */
+  clear(): boolean {
     this.#endLoading();
     const focused = this.#focused;
     this.#failure = null;
     this.element.replaceChildren();
-    if (focused) {
-      next.focus();
-    }
+    return focused;
   }
 
   get #focused(): boolean {

@@ -3,15 +3,13 @@ import { ListNotice } from "../src/ui/history/list_notice.js";
 
 describe("ListNotice", () => {
   let notice: ListNotice;
-  let next: HTMLButtonElement;
   const retry = (): HTMLButtonElement =>
     notice.element.querySelector("button") as HTMLButtonElement;
 
   beforeEach(() => {
     vi.useFakeTimers();
     notice = new ListNotice();
-    next = document.createElement("button");
-    document.body.append(notice.element, next);
+    document.body.append(notice.element);
   });
 
   afterEach(() => {
@@ -32,7 +30,7 @@ describe("ListNotice", () => {
 
   it("never says it of a load that ends sooner", () => {
     notice.loading("Loading...");
-    notice.clear(next);
+    expect(notice.clear()).toBe(false);
     vi.advanceTimersByTime(1000);
     expect(notice.element.childElementCount).toBe(0);
     expect(notice.pending).toBe(false);
@@ -79,13 +77,12 @@ describe("ListNotice", () => {
     expect(retry().getAttribute("aria-busy")).not.toBe("true");
   });
 
-  it("hands the focus its button had to the control it is given, and takes none otherwise", () => {
+  it("says whether clearing it took the focus with its button", () => {
     notice.failed("Failed.", "Try again", async () => {});
-    notice.clear(next);
-    expect(document.activeElement).toBe(document.body);
+    expect(notice.clear()).toBe(false);
     notice.failed("Failed.", "Try again", async () => {});
     retry().focus();
-    notice.clear(next);
-    expect(document.activeElement).toBe(next);
+    expect(notice.clear()).toBe(true);
+    expect(notice.element.childElementCount).toBe(0);
   });
 });

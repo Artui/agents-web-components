@@ -106,7 +106,9 @@ export class CheckpointMenu {
     this.#runs = runs;
     this.#resumable = resumable;
     this.#again = null;
-    this.#notice.clear(this.element);
+    if (this.#notice.clear()) {
+      this.element.focus();
+    }
     this.#render();
   }
 

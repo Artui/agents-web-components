@@ -74,7 +74,7 @@ on screen as current, and drives the chat through the [thread API](header-and-pa
 - **Styling.** Parts `list`, `row` (plus `row-active` on the thread on screen and
   `row-child` on a row under its parent), `children` (the group under a parent's row), `row-button`,
   `mark` (plus `mark-running`, `mark-waiting`, `mark-failed` or `mark-unread`), `row-time`,
-  `row-preview`, `row-unread`, `row-opening` (and `spinner` in it), `rename`, `rename-input`, `delete`, `confirm`, `empty`; slot
+  `row-preview`, `row-unread`, `row-opening` (and `spinner` in it), `list-notice` (and `load-failure` in it), `row-refused`, `rename`, `rename-input`, `delete`, `confirm`, `empty`; slot
   `empty`. The chat's colour tokens apply, plus `--ag-ui-danger` (the delete
   confirmation, filled with it, and the failed mark), `--ag-ui-on-danger` (the text on it),
   `--ag-ui-waiting` (the waiting mark) and the [control sizes](theming.md#control-sizes): a row's
