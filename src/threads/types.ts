@@ -54,6 +54,8 @@ export interface ThreadsStrings {
   readonly failed: string;
   /** The mark on a row that changed since it was read. */
   readonly unread: string;
+  /** The mark on the row picked, while its conversation loads. */
+  readonly opening: string;
   /** The rename button's accessible name (under `data-rename`); `{title}` is the row's title. */
   readonly rename: string;
   /** The inline rename field's accessible name. */

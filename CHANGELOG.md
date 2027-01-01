@@ -79,6 +79,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `checkpointsUnavailable` and `checkpointsOutdated`. The new parts are `list-notice` and `drawer-row-refused`, and a
   failed list draws the `load-failure` parts:
   [A list that could not be read](https://artui.github.io/agents-web-components/durability/#a-list-that-could-not-be-read).
+- **Opening a conversation shows that it is loading.** A slow load, after a pick, a page load or `reload()`, left the
+  transcript blank. After 300 ms it now says "Loading conversation..." at its top, until the messages are drawn or the
+  line that it could not be loaded is. The row picked in `<ag-ui-threads>` has a spinner for as long:
+  [While a conversation loads](https://artui.github.io/agents-web-components/durability/#while-a-conversation-loads).
+
+  Nothing to opt into. A host that translates the chat adds the string `conversationLoading`, and on the list `opening`;
+  until then they read in English. The new parts are `conversation-loading` and `row-opening`. Starter prompts and your
+  `empty` slot are now hidden while a conversation loads, as the greeting was, and all three stay hidden until the
+  approvals its run waits for are read too, where the greeting used to show for that moment.
 - **Routines, Skills and Connectors open at once.** The chat went blank until the list answered, and the elements took up
   no room until then. Now the title is there from the start, in the chat with Back beside it, and after 300 ms a line
   says "Loading routines..." (or skills, or connectors). Back works meanwhile, and a late answer does not open the panel
@@ -105,8 +114,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `retryUnauthorized`, `rowDetail` and `rename` flipped; a `chat` taken away left `<ag-ui-routines>`, `<ag-ui-skills>`
   and `<ag-ui-connectors>` throwing and `<ag-ui-threads>` deaf to its provider; and `renderRow`, `open` on
   `<ag-ui-inbox>` and the properties of `<ag-ui-widget>` and `<ag-ui-widgets>` kept `undefined`. Each now removes its
-  attribute or restores its default, for `null` too, and `collapsed` reports a boolean in `ag-ui-toggle`. No host
-  change is needed.
+  attribute or restores its default, for `null` too, and `collapsed` reports a boolean in `ag-ui-toggle`. A plain
+  field reads `undefined` as its default as well, where it threw or did something else: `trustedOrigins` on the chat,
+  the answer and the widget, and on the chat `conversationStore`, `uploadHandler`, `autoInjectPageMap`, `getPlace` and
+  the other hooks, providers and maps. No host change is needed.
 - **A header control hidden with `::part(...) { display: none }` no longer leaves an unseen item in the More menu.** The
   menu could hold it, the arrow keys could not move past it, and with nothing else to hold More opened an empty box. A hidden
   control now stays out of the menu, whether the rule is there from the start or arrives later.
@@ -117,9 +128,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the right, whatever the page. This covers the quotes, lists, tables and sources of an answer, *Copy* on a code block,
   a bubble's small corner, the Thoughts, the steps, a delegated task and a child's report, the message box with its
   counter and *Send*, a select's arrow, the starters, the skills, the lists of an A2UI text, the inbox's answers and the
-  history drawer, which now also slides out by the edge it stands at. A left-to-right page is unchanged.
+  history drawer, which now also slides out by the edge it stands at. It covers too the header's padding under the
+  `quiet` theme, the place and saved widget chips with their select's arrow, and the tooltips of an answer's buttons,
+  which grew out of the panel. A closed Details, Thoughts, delegated task or group of steps, and the drawer's link to the
+  parent conversation, have arrows that point the other way. Code in an answer or a child's report is laid out from the
+  left, as code is read, and its block starts below *Copy*. A left-to-right page is unchanged.
 
-  Host opt-in: none. A page that corrected one of these itself under `dir="rtl"` can drop its rule.
+  Host opt-in: none. A page that corrected one of these itself under `dir="rtl"` can drop its rule. A mark you gave with
+  `--ag-ui-disclosure-collapsed` is drawn as you gave it, so give a right-to-left page one that points left.
 - **A code block's *Copy* under the `ledger` theme has 2px corners and 11px semi-bold monospace capitals.** 0.82.0 gave
   them to every text button and left this one out, and *Jump to latest* and the button that quotes a selection too,
   which now have them as well. *Copy* keeps its 44px on a touch screen.

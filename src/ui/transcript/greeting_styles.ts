@@ -153,9 +153,23 @@ export const GREETING_STYLES: string = `
   margin-block: auto;
 }
 
-/* Nor does the greeting paint while a restore is in flight. Hidden rather than
-   removed, so it keeps its place and nothing around it moves when it shows. */
-:host([data-restoring]) .greeting {
+/* Nor does the greeting paint while a restore is in flight, or the prompts under it, which are
+   for a new conversation. Hidden rather than removed, so they keep their place and nothing
+   around them moves when they show. */
+:host([data-restoring]) .empty {
   visibility: hidden;
+}
+
+/* What is said in their place, at the top of the transcript, where a conversation that could not
+   be loaded says so. Out of the flow, so it moves nothing as it comes and goes. */
+.conversation-loading {
+  position: absolute;
+  inset-block-start: var(--_pad);
+  inset-inline: var(--_pad);
+  visibility: visible;
+}
+
+.conversation-loading > p {
+  margin: 0;
 }
 `;
