@@ -453,7 +453,7 @@ from; pass a `MemoryStore` as its third argument to keep those off the client as
 
 When the server persists run checkpoints (a step store), a run
 that stopped part-way can be **continued** rather than restarted. Point the
-component at the run index and a checkpoints button (an arrow turning back) appears in the header:
+component at the run index and a checkpoints button (a stop bar and play) appears in the header:
 
 ```html
 <ag-ui-chat endpoint="/agent/" data-runs-url="/agent/runs/"></ag-ui-chat>

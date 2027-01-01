@@ -82,6 +82,21 @@ afterEach(() => {
   delete (window as { __inboxXss?: boolean }).__inboxXss;
 });
 
+describe("an inbox opened before it is on the page", () => {
+  it("focuses its first row once attached", async () => {
+    const provider = fakeProvider([waiting("t1", "First"), waiting("t2", "Second")]);
+    const inbox = document.createElement(INBOX_TAG) as AgUiInbox;
+    inbox.provider = provider;
+    inbox.open = true;
+
+    document.body.append(provider, inbox);
+
+    const first = shadow(inbox).querySelector(".row-main");
+    expect(first).not.toBeNull();
+    expect(shadow(inbox).activeElement).toBe(first);
+  });
+});
+
 describe("<ag-ui-inbox> in Chromium", () => {
   it("draws markup in a title and a summary as text", async () => {
     const { inbox } = await mount([waiting("a", MARKUP, MARKUP)], "list");

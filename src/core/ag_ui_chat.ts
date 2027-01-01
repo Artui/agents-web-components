@@ -199,6 +199,7 @@ import { readJsonAttribute } from "./read_json_attribute.js";
 import { readMaxToolRounds } from "./read_max_tool_rounds.js";
 import { readPollMs } from "./read_poll_ms.js";
 import { readStallMs } from "./read_stall_ms.js";
+import { readUrl } from "./read_url.js";
 import {
   FORGET_LISTS,
   RemoteConversationStore,
@@ -3179,7 +3180,7 @@ export class AgUiChat extends HTMLElement {
       set: (next: ClientConversationStore) => {
         // Taken away: the store of a chat given none, scoped and wrapped as connecting does.
         if (next == null) {
-          this.#holdStore(this.#storage.scopeStore(new SessionStorageStore(), this.userKey));
+          this.#holdStore(this.#storage.scopeStore(this.#storage.storeGivenNone(), this.userKey));
           this.#wireThreadStore();
           return;
         }
@@ -3804,10 +3805,9 @@ export class AgUiChat extends HTMLElement {
     return (await this.#capabilities?.read)?.document ?? undefined;
   }
 
-  /** `data-capabilities-url`, with an empty value meaning unset. */
+  /** `data-capabilities-url`, with an empty or whitespace value meaning unset. */
   #capabilitiesUrl(): string | null {
-    const url = this.getAttribute("data-capabilities-url");
-    return url === null || url === "" ? null : url;
+    return readUrl(this, "data-capabilities-url");
   }
 
   /** The read of the document the attribute names now, or `null` when it was not asked for yet. */
@@ -3829,19 +3829,19 @@ export class AgUiChat extends HTMLElement {
 
   /** Each optional surface and the route its attribute names; `thread-runs` rides on threads. */
   #surfaceRoutes(): readonly (readonly [SurfaceName, string | null])[] {
-    const threads = this.getAttribute("data-threads-url");
+    const threads = readUrl(this, "data-threads-url");
     return [
       ["threads", threads],
       ["thread-runs", threads],
-      ["runs", this.getAttribute("data-runs-url")],
-      ["tools", this.getAttribute("data-tools-url")],
-      ["skills", this.getAttribute("data-skills-url")],
-      ["skill-editor", this.getAttribute("data-skill-editor-url")],
-      ["routines", this.getAttribute("data-routines-url")],
-      ["attachments", this.getAttribute("data-attachments-url")],
-      ["transcribe", this.getAttribute("data-transcribe-url")],
-      ["connectors", this.getAttribute("data-connectors-url")],
-      ["mentions", this.getAttribute("data-mentions-url")],
+      ["runs", readUrl(this, "data-runs-url")],
+      ["tools", readUrl(this, "data-tools-url")],
+      ["skills", readUrl(this, "data-skills-url")],
+      ["skill-editor", readUrl(this, "data-skill-editor-url")],
+      ["routines", readUrl(this, "data-routines-url")],
+      ["attachments", readUrl(this, "data-attachments-url")],
+      ["transcribe", readUrl(this, "data-transcribe-url")],
+      ["connectors", readUrl(this, "data-connectors-url")],
+      ["mentions", readUrl(this, "data-mentions-url")],
     ];
   }
 
@@ -3927,7 +3927,7 @@ export class AgUiChat extends HTMLElement {
     if (
       this.#capabilitiesUrl() === null ||
       this.#threadStore !== null ||
-      !this.hasAttribute("data-threads-url")
+      readUrl(this, "data-threads-url") === null
     ) {
       return false;
     }
@@ -5522,7 +5522,7 @@ export class AgUiChat extends HTMLElement {
       host: this,
       title: this.#title,
       titleText,
-      iconUrl: this.getAttribute("data-icon-url"),
+      iconUrl: readUrl(this, "data-icon-url"),
       strings: this.#strings,
       // Asks the history's run index rather than re-testing the attribute, so
       // "configured" means one thing everywhere (an empty value is unset, not a

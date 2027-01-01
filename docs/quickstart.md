@@ -73,6 +73,8 @@ another origin, add `credentials="include"` too; see
 
 **Attributes** (set in HTML; the CSS-only ones are styling presets with no JS API):
 
+An address attribute (`data-…-url`) left empty, or holding only whitespace, reads as not set.
+
 | Attribute | Property | Notes |
 | --- | --- | --- |
 | `endpoint` | `endpoint` | The AG-UI endpoint URL. Required to send: without it a send is refused with a `console.error` naming the missing attribute and a `not-connected` run notice in the transcript. Reflecting getter + setter. |

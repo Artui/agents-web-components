@@ -10,6 +10,7 @@ import {
   WIDGETS_LOADED_EVENT,
 } from "../constants.js";
 import { earlyProperties } from "../core/early_properties.js";
+import { readUrl } from "../core/read_url.js";
 import { inTime } from "../core/utils.js";
 import type { MaybeAsync } from "../core/when_ready.js";
 import type { ClientTool } from "../tools/client_tool_registry.js";
@@ -552,7 +553,7 @@ export class AgUiWidgets extends HTMLElement {
   }
 
   get #url(): string {
-    return this.getAttribute("data-widgets-url") ?? "";
+    return readUrl(this, "data-widgets-url") ?? "";
   }
 
   get #pinned(): boolean {

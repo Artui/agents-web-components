@@ -56,6 +56,8 @@ interface Waiting {
   readonly channel: BroadcastChannel | null;
   /** Set while a test that the callback's report asked for is on its way. */
   reported?: boolean;
+  /** How often Open again was pressed: a test left unanswered by an earlier window says nothing. */
+  reopened: number;
 }
 
 /** The two ways an editor's screen ends a connection. */
@@ -971,7 +973,7 @@ export class ConnectorsView {
       // Missing, or refused where storage is blocked: the popup's own message still completes.
     }
     channel?.addEventListener("message", this.#onChannel);
-    this.#waiting = { entry, popup, timer: undefined, channel };
+    this.#waiting = { entry, popup, timer: undefined, channel, reopened: 0 };
     window.addEventListener("message", this.#onMessage);
     this.#watch();
     const wrap = element("div", "connector-wait");
@@ -994,6 +996,7 @@ export class ConnectorsView {
       waiting.popup = window.open(this.#api.authorizeUrl(entry.id), POPUP_NAME, POPUP_FEATURES);
       // What the new window reports is not covered by a test already on its way.
       waiting.reported = false;
+      waiting.reopened += 1;
       line.textContent = strings.connectorBlocked;
       line.hidden = waiting.popup !== null;
       if (waiting.popup === null) {
@@ -1089,10 +1092,14 @@ export class ConnectorsView {
    * browser cut off reads closed too, so the wait goes on. A reported failure's line stays.
    */
   #sayAfterClose(found: "connectorWindowClosed" | "connectorUnchecked"): void {
-    const { entry, popup } = this.#waiting as Waiting;
-    if (popup?.closed !== true) {
-      return;
+    if ((this.#waiting as Waiting).popup?.closed === true) {
+      this.#sayFound(found);
     }
+  }
+
+  /** Say what was found, over anything but a reported failure's line. */
+  #sayFound(found: "connectorWindowClosed" | "connectorUnchecked"): void {
+    const { entry } = this.#waiting as Waiting;
     const line = this.#line as HTMLElement;
     if (line.hidden || line.textContent !== fill(this.#strings.connectorNotConnected, entry)) {
       this.#sayInWait(fill(this.#strings[found], entry));
@@ -1166,6 +1173,7 @@ export class ConnectorsView {
   /**
    * Complete a Sign in again by its test: the list already reads the connector
    * signed in, with the credential the server cannot use. Only its tools show that the new one works.
+   * A test nobody answers is given up in time, and said whether or not the window reads closed.
    */
   #retest(id: string, reported: boolean): void {
     const waiting = this.#waiting as Waiting;
@@ -1175,9 +1183,19 @@ export class ConnectorsView {
     }
     waiting.reported = reported;
     const entry = waiting.entry as ConnectorEntry;
-    this.#then(this.#api.test(id), (test) => {
+    const { reopened } = waiting;
+    const asked = inTime<ConnectorTest | null>(
+      new AbortController().signal,
+      (signal) => this.#api.test(id, signal),
+      null,
+    );
+    this.#then(asked, (test) => {
       waiting.reported = false;
-      if (test.kind === "unavailable") {
+      if (test === null) {
+        if (waiting.reopened === reopened) {
+          this.#sayFound("connectorUnchecked");
+        }
+      } else if (test.kind === "unavailable") {
         this.#sayNotUsable(entry, test.reason);
       } else if (test.kind === "signIn") {
         this.#sayAfterClose("connectorWindowClosed");
@@ -2119,8 +2137,9 @@ class ConnectorsClient {
    * credential the server cannot use (0.96.0) a sign-in, a `409` with only a reason
    * a connector that may not be used (0.140.0), anything else no answer.
    */
-  async test(id: string): Promise<ConnectorTest> {
-    const answer = await this.#write(`${this.item(id)}test/`, "POST", {}, parseTest);
+  async test(id: string, signal?: AbortSignal): Promise<ConnectorTest> {
+    const url = `${this.item(id)}test/`;
+    const answer = await this.#write(url, "POST", {}, parseTest, false, signal);
     if (answer.ok) {
       return answer.value;
     }
@@ -2146,8 +2165,9 @@ class ConnectorsClient {
     body: object,
     parse: (body: unknown) => T | null,
     empty = false,
+    signal: AbortSignal | null = null,
   ): Promise<Answer<T>> {
-    const init = { method, headers: JSON_HEADERS, body: JSON.stringify(body) };
+    const init = { method, headers: JSON_HEADERS, body: JSON.stringify(body), signal };
     return this.#call(url, init, parse, empty);
   }
 

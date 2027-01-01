@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { DEFAULT_WIDGET_STRINGS } from "../../src/widget/widget_strings.js";
 import { type AgUiWidgets, defineWidgets, WIDGETS_TAG } from "../../src/widget.js";
 
 /**
@@ -97,7 +98,7 @@ it("leaves the sentence to be announced, and the page's content out of the statu
   expect(given.assignedSlot).toBe(slot(element));
   expect(given.assignedSlot?.closest('[role="status"]')).toBeNull();
   expect(sentence(element).closest('[role="status"]')).toBe(messages(element));
-  expect(sentence(element).textContent).toBe("No widgets yet.");
+  expect(sentence(element).textContent).toBe(DEFAULT_WIDGET_STRINGS.noWidgets);
   // Still in the accessibility tree: neither display nor visibility takes it out.
   expect(sentence(element).checkVisibility({ visibilityProperty: true })).toBe(true);
 });
@@ -136,7 +137,7 @@ it("shows the sentence as it was where the page gives nothing", async () => {
   await until(drawn(element));
 
   expect(seen(sentence(element))).toBe(true);
-  expect(sentence(element).textContent).toBe("No widgets yet.");
+  expect(sentence(element).textContent).toBe(DEFAULT_WIDGET_STRINGS.noWidgets);
   expect(getComputedStyle(slot(element)).display).toBe("none");
   // Nothing of the slot takes room, not even the list's gap.
   expect(element.offsetHeight).toBe(sentence(element).offsetHeight);

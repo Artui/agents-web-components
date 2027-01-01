@@ -739,6 +739,9 @@ registerA2ui(chat, {
 });
 ```
 
+An empty [`<ag-ui-widgets>`](widget.md#the-sentence-on-a-list-with-nothing-on-it) list quotes `saveOpen`'s
+default in its own `noWidgets`, so a page that renames the button gives the list that string too.
+
 ### The server's context cap
 
 The catalog is posted as client context, and a server may cut that short for the

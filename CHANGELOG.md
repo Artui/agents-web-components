@@ -7,17 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Words and a mark that a new person can read.** No opt-in, and the string keys keep their names, so a page's own
+  words still apply.
+  - `connectorNoneBody`, on an empty connectors list, no longer says "MCP server": "Let the agent use another tool
+    your team has, such as your issue tracker or wiki. You choose what it may do there." The address field still does.
+  - `noWidgets`, on an empty widgets list, says how a widget gets there: "No widgets yet. Where an answer in the chat
+    has a "Save as a widget" button, use it to make one." A page that renames that button with `saveOpen` should give
+    the list its own `noWidgets`.
+  - The mark of **Continue a run** is a stop bar and play, where it was an arrow turning back that read as Undo.
+
 ### Fixed
 
+No host has to opt in.
+
+- **An empty address attribute reads as not set.** `data-threads-url=""` asked the page's own site for conversations,
+  and several other `data-…-url` attributes, empty or holding only whitespace, drew their control or sent requests to
+  the page's own address. Every one of them now behaves as if it were absent, and so does a blank address in an entry of
+  the `<ag-ui-agents>` directory. An empty `data-launcher-icon-url` now falls back to `data-icon-url`.
+- **An inbox opened before it is on the page** listens for nothing on the document until it is attached, and then
+  focuses its first row.
+- **Sign in again no longer spins for good** when the server never answers the test of the tools: after a minute the
+  waiting screen says the sign-in could not be checked, with Open again and Cancel.
+- **A widget's `reload()` called in the same moment as a change of its `widget-id`** tries again once by itself when
+  the server says to wait, as a `reload()` alone does.
+- **Taking `conversationStore` away from a chat under `<ag-ui-agents>`** keeps the agent's conversation. The chat took
+  the store of a chat on its own, which showed none of it until the next switch of agent.
 - **A host's `::part()` rule no longer brings back what an element has hidden.** A rule that set `display` on a part
   showed that node even while it was hidden: a thread row's buttons under the delete question, for one. The chat, the
   thread list, the inbox, the answer and the editor elements now keep their hidden parts hidden. The history drawer, the
   checkpoints panel, the header menu and the sheet's backdrop are hidden as before, by visibility, so they still animate.
-
-  Host opt-in: none. A host that used a part rule to show one of these nodes against the element can no longer do so.
-
+  A page that used a part rule to show one of these nodes against the element can no longer do so.
 - **`registerA2ui` can be called without a DOM**, in server rendering or a test under Node. It threw
-  `ReferenceError: MutationObserver is not defined`. Drawing a surface still takes a page. Host opt-in: none.
+  `ReferenceError: MutationObserver is not defined`. Drawing a surface still takes a page.
 
 ## [0.91.0] — 2027-01-01
 

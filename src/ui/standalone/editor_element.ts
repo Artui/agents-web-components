@@ -9,6 +9,7 @@ import {
 import type { AgUiChat } from "../../core/ag_ui_chat.js";
 import { earlyProperties } from "../../core/early_properties.js";
 import type { OpenEditorDetail } from "../../core/events/open_editor_detail.js";
+import { readUrl } from "../../core/read_url.js";
 import { readCredentials, writeCredentials } from "../../core/utils.js";
 import { PanelView } from "../shell/panel_view.js";
 import { csrfHeaders } from "./csrf_headers.js";
@@ -167,19 +168,19 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
 
   /** The URL the editor reads: its own attribute, else the bound chat's, else the provider's entry. */
   get url(): string | null {
-    const own = this.getAttribute(this.urlAttribute);
-    if (own !== null && own !== "") {
+    const own = readUrl(this, this.urlAttribute);
+    if (own !== null) {
       return own;
     }
     if (this.#direct) {
-      const chats = this.#chat?.getAttribute(this.urlAttribute) ?? null;
-      return chats === "" ? null : chats;
+      return this.#chat === null ? null : readUrl(this.#chat, this.urlAttribute);
     }
     const provider = this.#provider;
     const entry: AgentEntry | undefined = provider?.agents.find(
       (agent) => agent.id === provider.agent,
     );
-    return entry?.[this.entryKey] ?? null;
+    const listed = entry?.[this.entryKey];
+    return listed?.trim() ? listed : null;
   }
 
   /** The cookie policy of a request made alone, as on `<ag-ui-chat>`; `same-origin` when unset. */
@@ -322,8 +323,8 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
   #ask(retry = false): void {
     const url = this.#opened as string;
     const chat = this.#direct ? this.#chat : null;
-    // An empty URL is unset, as the chat reads it.
-    if (chat === null || (chat.getAttribute("data-capabilities-url") ?? "") === "") {
+    // A blank URL is unset, as the chat reads it.
+    if (chat === null || readUrl(chat, "data-capabilities-url") === null) {
       this.#admit(url);
       return;
     }
