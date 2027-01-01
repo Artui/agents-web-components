@@ -100,10 +100,12 @@ export class AgUiThreads extends HTMLElement {
   } | null = null;
   /** Says over the rows that they are being read, or could not be. */
   readonly #notice = new ListNotice();
-  /** Whether the last listing failed, which a redraw says over the rows. */
+  /** Whether the last listing failed, which the notice says over the rows. */
   #failed = false;
   /** The last change asked of each row, whose refusal alone is said. Emptied with the rows. */
   readonly #asked = new Map<string, object>();
+  /** The rows whose change was refused, until the next list, which puts them back. */
+  readonly #undone = new Set<string>();
   /** The chat's `user-key`, whose rows these are. Watched, as the chat reports its own change only once loaded. */
   #owner = "";
   readonly #ownerWatch = new MutationObserver(() => this.#onOwner());
@@ -200,6 +202,9 @@ export class AgUiThreads extends HTMLElement {
   set strings(strings: ThreadsStringsInput) {
     this.#strings = { ...DEFAULT_THREADS_STRINGS, ...strings };
     this.#label();
+    if (this.#failed) {
+      this.#sayFailed();
+    }
     this.#render();
   }
 
@@ -284,13 +289,54 @@ export class AgUiThreads extends HTMLElement {
     rows: readonly ThreadRow[],
     failed: boolean,
   ): void {
+    this.#followChanges(store, rows);
+    this.#undone.clear();
     this.#rows = rows;
     this.#listedOf = store;
     this.#failed = failed;
     const focus = !failed && this.#notice.clear();
+    if (failed) {
+      this.#sayFailed();
+    }
     this.#render();
     if (focus) {
-      this.#list.querySelector<HTMLElement>(".row-main")?.focus();
+      this.#focusFirst();
+    }
+  }
+
+  /** Focus the first row or, with none, what the list has in place of them: a strip draws no empty text. */
+  #focusFirst(): void {
+    const first = this.#list.querySelector<HTMLElement>(".row-main");
+    if (first !== null) {
+      first.focus();
+      return;
+    }
+    const rest = this.#empty.hidden ? this.#notice.element : this.#empty;
+    rest.tabIndex = -1;
+    rest.focus();
+  }
+
+  #sayFailed(): void {
+    const { unavailable, outdated, tryAgain } = this.#strings;
+    const text = this.#rows.length === 0 ? unavailable : outdated;
+    this.#notice.failed(text, tryAgain, () => this.refresh());
+  }
+
+  /**
+   * A row gone or retitled in `rows` may be a change asked for elsewhere, as in the chat's drawer,
+   * which shows before the server answers: list again if it is refused.
+   */
+  #followChanges(store: ThreadsChat["conversationStore"], rows: readonly ThreadRow[]): void {
+    const titles = new Map(rows.map((row) => [row.threadId, row.title]));
+    for (const { threadId, title } of this.#rows) {
+      if (titles.get(threadId) !== title && !this.#undone.has(threadId)) {
+        void store.changeRefused?.(threadId).then((refusal) => {
+          if (refusal !== null && store === this.#listedOf) {
+            this.#undone.add(threadId);
+            void this.refresh();
+          }
+        });
+      }
     }
   }
 
@@ -460,11 +506,6 @@ export class AgUiThreads extends HTMLElement {
     const activeId = this.#chat?.threadId ?? null;
     if (!this.#canRename || !this.#rows.some((row) => row.threadId === this.#renaming)) {
       this.#renaming = null;
-    }
-    if (this.#failed) {
-      const { unavailable, outdated, tryAgain } = this.#strings;
-      const text = this.#rows.length === 0 ? unavailable : outdated;
-      this.#notice.failed(text, tryAgain, () => this.refresh());
     }
     if (this.#refused?.item.isConnected === true) {
       // Said already: put back among the new rows, it would be read out again.
@@ -769,6 +810,7 @@ export class AgUiThreads extends HTMLElement {
     if (refusal === null) {
       return;
     }
+    this.#undone.add(threadId);
     await this.refresh();
     if (this.#asked.get(threadId) !== ask) {
       return;

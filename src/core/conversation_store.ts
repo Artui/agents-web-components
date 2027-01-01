@@ -266,8 +266,9 @@ export interface ClientConversationStore {
    * or why it was not. A store that refuses one lists the thread as it was from then on, and the
    * element lists again and says why.
    *
-   * Optional: asked right after each rename or delete. A store without it is taken to have made it.
-   * It must not reject.
+   * Optional: asked right after each rename or delete, and by `<ag-ui-threads>` of any row that left
+   * its list or got another title, as by a change made in the drawer. A store without it is taken to
+   * have made it. It must not reject.
    */
   changeRefused?(threadId: string): Promise<ThreadRefusal | null>;
 }

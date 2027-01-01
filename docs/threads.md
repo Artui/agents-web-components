@@ -68,7 +68,7 @@ on screen as current, and drives the chat through the [thread API](header-and-pa
   line, with the words cut short where there is no room. A store says that it failed by rejecting `listThreads`, or as in
   [A list that could not be read](durability.md#a-list-that-could-not-be-read).
 - **A refused rename or delete** puts the row back as it was and says why after it, until the next pick, rename or
-  delete.
+  delete. One made in the chat's drawer or through its API puts the row back here too, and the drawer says why.
 - **Another person.** When the chat's [`user-key`](durability.md#who-the-stored-conversation-belongs-to-user-key)
   changes from one person to another, the rows go at once, before the next person's are read. A first key keeps them.
 - **`refresh()`** reads the store again. The list does so after every thread, title and
