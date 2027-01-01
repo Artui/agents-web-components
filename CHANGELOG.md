@@ -32,7 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`data-cancel-on-stop` on `<ag-ui-answer>`: Stop also cancels the run on the server.** Stop only closed the element's
   request, which does not end a run that outlives it, so a stopped answer was still paid for. With the attribute it also
   POSTs the subject to `answers/<skill>/cancel/`. A refused or failed cancel shows nothing, and a run that completes
-  before it acts on the cancel still stores its answer:
+  before it acts on the cancel still stores its answer. Asked again while a cancelled run is ending, the element shows
+  that run's text only where it was stored, and otherwise fails with Try again:
   [Cancelling the run too](https://artui.github.io/agents-web-components/answer/#cancelling-the-run-too).
 
   Host opt-in: set the attribute where the mount serves that route, which django-ag-ui 0.141.0 and later does under
@@ -70,8 +71,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The page stays where it is scrolled while an open widget is updated.** When a refresh of `<ag-ui-widget>`, or of a
   card in `<ag-ui-widgets>`, found the widget saved again, the card shrank until the new drawing was in, and a page
   scrolled near its end jumped, at worst to the top. With the focus in the card the page also scrolled to the card. Now
-  the emptied card keeps its height until the new drawing is in or the card says that the load failed, and it takes the
-  focus without scrolling:
+  the emptied card keeps its height until the new drawing is in or the card says that the load failed, it takes the
+  focus without scrolling, and the browser's scroll anchoring does not follow what moves inside it meanwhile:
   [When the widget was updated](https://artui.github.io/agents-web-components/widget/#when-the-widget-was-updated).
 
   Nothing to opt into. Meanwhile the part `widget` has an inline `min-height`, which wins over one your styles give it.
