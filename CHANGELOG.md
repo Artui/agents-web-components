@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A host's `::part()` rule no longer brings back what an element has hidden.** A rule that set `display` on a part
+  showed that node even while it was hidden: a thread row's buttons under the delete question, for one. The chat, the
+  thread list, the inbox, the answer and the editor elements now keep their hidden parts hidden. The history drawer, the
+  checkpoints panel, the header menu and the sheet's backdrop are hidden as before, by visibility, so they still animate.
+
+  Host opt-in: none. A host that used a part rule to show one of these nodes against the element can no longer do so.
+
+- **`registerA2ui` can be called without a DOM**, in server rendering or a test under Node. It threw
+  `ReferenceError: MutationObserver is not defined`. Drawing a surface still takes a page. Host opt-in: none.
+
 ## [0.91.0] — 2027-01-01
 
 ### Added

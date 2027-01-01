@@ -19,7 +19,7 @@ export const SKILLS_MENU_STYLES: string = `
    the transcript and the composer, under every placement, reading as the gap
    under whatever the transcript ends with. */
 .skill-chips[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .skill-palette {
@@ -41,7 +41,7 @@ export const SKILLS_MENU_STYLES: string = `
    closed palette still painted its margin, border and shadow as a line over
    the composer. */
 .skill-palette[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .skill-item {

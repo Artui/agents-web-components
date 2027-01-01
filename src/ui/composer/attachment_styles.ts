@@ -66,8 +66,9 @@ export const ATTACHMENT_STYLES: string = `
 /* The tray sets the hidden property while empty, and an author display beats
    the UA stylesheet's rule for it, so without this the empty tray keeps
    laying out and its padding is permanent dead space above the composer. */
-.attachment-tray[hidden] {
-  display: none;
+.attachment-tray[hidden],
+.attachment-note[hidden] {
+  display: none !important;
 }
 
 /* Why the files above it are not being sent. Its row and the tray's share a

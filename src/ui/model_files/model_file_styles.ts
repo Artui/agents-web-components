@@ -50,7 +50,7 @@ export const MODEL_FILE_STYLES: string = `
 .model-file-image[hidden],
 .model-file-row[hidden],
 .model-file-icon[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .model-file-name {

@@ -14,7 +14,8 @@ const BUSY_ATTRIBUTES = ["data-running", "data-asking"];
 export class ChatGate extends ActionGate {
   readonly #chat: A2uiHost;
   readonly #element: Element | null;
-  readonly #observer = new MutationObserver(() => this.#read());
+  /** Made at the first subscribe: registering has to work where there is no DOM. */
+  #observer: MutationObserver | null = null;
   #followers = 0;
   /** The press whose send holds the gate. */
   #sending: object | null = null;
@@ -24,13 +25,14 @@ export class ChatGate extends ActionGate {
   constructor(chat: A2uiHost) {
     super();
     this.#chat = chat;
-    this.#element = chat instanceof Element ? chat : null;
+    this.#element = typeof Element !== "undefined" && chat instanceof Element ? chat : null;
   }
 
   override subscribe(listener: () => void): () => void {
     const leave = super.subscribe(listener);
     this.#followers += 1;
     if (this.#followers === 1 && this.#element !== null) {
+      this.#observer ??= new MutationObserver(() => this.#read());
       this.#observer.observe(this.#element, { attributeFilter: BUSY_ATTRIBUTES });
     }
     this.#read();
@@ -38,7 +40,7 @@ export class ChatGate extends ActionGate {
       leave();
       this.#followers -= 1;
       if (this.#followers === 0) {
-        this.#observer.disconnect();
+        this.#observer?.disconnect();
         // What was pressed is gone, and its send may never settle.
         this.#sending = null;
       }

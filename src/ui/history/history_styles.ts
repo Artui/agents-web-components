@@ -287,8 +287,9 @@ ${THEME_HOST.named} .drawer-new {
 /* Empty whenever no run is in flight, and hidden then. Same reason as the
    palette: the display above would otherwise keep the bottom padding as dead
    space over the composer. */
-.queued[hidden] {
-  display: none;
+.queued[hidden],
+.drawer-filter[hidden] {
+  display: none !important;
 }
 
 :host([placement="page"]) .queued {
@@ -415,7 +416,7 @@ ${THEME_HOST.named} .drawer-new {
 }
 
 .parent-breadcrumb[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .parent-breadcrumb-link {

@@ -64,7 +64,7 @@ export const THOUGHTS_STYLES: string = `
 }
 
 .thoughts-body[hidden] {
-  display: none;
+  display: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

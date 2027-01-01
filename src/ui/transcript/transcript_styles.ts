@@ -73,6 +73,9 @@ export const TRANSCRIPT_STYLES: string = `
 /* Flipped under the selection when there was no room above it. Only the
    vertical half of the translate changes: it still hangs from its own centre
    horizontally. */
+.quote-selection[hidden] {
+  display: none !important;
+}
 .quote-selection[data-below="true"] {
   transform: translate(-50%, 0);
 }

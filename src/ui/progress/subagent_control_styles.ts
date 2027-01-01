@@ -18,11 +18,11 @@ export const SUBAGENT_CONTROL_STYLES: string = `
 }
 
 .subagent-controls[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .subagent-actions[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .subagent-question {
@@ -129,8 +129,11 @@ ${THEME_HOST.named} .subagent-steer[aria-expanded="true"] {
 
 .subagent-steer[hidden],
 .subagent-answer[hidden],
-.subagent-cancel[hidden] {
-  display: none;
+.subagent-cancel[hidden],
+.subagent-stop[hidden],
+.subagent-question[hidden],
+.subagent-control-error[hidden] {
+  display: none !important;
 }
 
 /* The run ended under the call, so there is nothing left to stop. */
@@ -146,7 +149,7 @@ ${THEME_HOST.named} .subagent-steer[aria-expanded="true"] {
 }
 
 .subagent-reply[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .subagent-reply-input {

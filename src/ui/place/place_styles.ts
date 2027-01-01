@@ -109,7 +109,7 @@ export const PLACE_STYLES: string = `
 .place-text[hidden],
 .place-detail[hidden],
 .place-toggle[hidden] {
-  display: none;
+  display: none !important;
 }
 
 /* Withheld from the next message: dashed and struck through, so the chip still
@@ -226,6 +226,6 @@ export const PLACE_STYLES: string = `
 }
 
 .reference[hidden] {
-  display: none;
+  display: none !important;
 }
 `;

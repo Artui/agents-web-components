@@ -376,8 +376,11 @@ ${CARDS} .tool-call-repeat {
 :host .tool-group[hidden],
 :host .tool-group-bar[hidden],
 :host .tool-group-head[hidden],
-:host .tool-group-list[hidden] {
-  display: none;
+:host .tool-group-list[hidden],
+:host .tool-group-meta[hidden],
+:host .tool-group-stop[hidden],
+:host .tool-group-stop-error[hidden] {
+  display: none !important;
 }
 /* A masked mark is a fill, which forced colours take; a glyph keeps its ink and takes none. A
    spinner is told from a ring by the gap in it, which they close. */

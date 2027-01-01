@@ -265,7 +265,7 @@ export const COLLAPSE_STYLES: string = `
 
 :host([data-collapsed-to="bar"]) .bar-place[hidden],
 :host([data-collapsed-to="bar"]) .bar-place .place-detail[hidden] {
-  display: none;
+  display: none !important;
 }
 
 :host([data-collapsed-to="bar"]) .bar-place[data-excluded] {

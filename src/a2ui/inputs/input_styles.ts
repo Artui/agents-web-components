@@ -176,7 +176,7 @@ textarea[part~="a2ui-text-field-input"] {
 }
 /* Every part of ours names itself first. */
 [part^="a2ui-"][hidden] {
-  display: none;
+  display: none !important;
 }
 @media (forced-colors: active) {
   [data-variant="primary"] > [part~="a2ui-button-control"]:not(:disabled),
