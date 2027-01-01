@@ -67,6 +67,17 @@ ${THEME_HOST.modern} .tool-call .tool-call-icon::before {
   color: inherit;
 }
 
+/* The step group's row over calls all declined takes the card's mask too. Over one not finished
+   it keeps the glyph, as that card does. */
+${THEME_HOST.modern} .tool-group[data-state="declined"] .tool-group-icon {
+  background: currentColor;
+  mask: var(--_ico-declined) center / contain no-repeat;
+}
+
+${THEME_HOST.modern} .tool-group[data-state="declined"] .tool-group-icon::before {
+  content: none;
+}
+
 /* ── one chip row ────────────────────────────────────────────────
    Follow-up suggestions are the row once a conversation has started; the
    skill chips stay on the empty state only and otherwise live in the slash
@@ -94,7 +105,8 @@ ${THEME_HOST.modern} .input::placeholder {
 }
 /* The settled marks are masks over a fill, which forced colours take. */
 @media (forced-colors: active) {
-  ${SETTLED_MARK} {
+  ${SETTLED_MARK},
+  ${THEME_HOST.modern} .tool-group[data-state="declined"] .tool-group-icon {
     background: CanvasText;
   }
 }

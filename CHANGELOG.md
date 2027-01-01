@@ -110,6 +110,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none. `--ag-ui-control-radius` now sets the corner of the three, and the tokens that sized their text
   still do. The string has not changed: a page that wants normal letters back sets `text-transform: none` on the part
   `code-copy`.
+- **A folded step group in which no step succeeded no longer shows the green check.** A row whose steps had all
+  settled, none of them failed and none successful, now draws the mark the tool card draws, muted: not finished when
+  any step did not finish, else declined. A row with one success or a failure is as it was.
+
+  Host opt-in: none. A host that matched these rows by `data-state="done"` or the parts `tool-group-done` and
+  `tool-group-icon-done` now finds `interrupted` or `declined` in their place.
 
 ## [0.86.0] — 2026-12-31
 
