@@ -2808,7 +2808,7 @@ from; pass a <code>MemoryStore</code> as its third argument to keep those off th
 <h2 id="resuming-a-run">Resuming a run<a class="headerlink" href="#resuming-a-run" title="Permanent link">&para;</a></h2>
 <p>When the server persists run checkpoints (a step store), a run
 that stopped part-way can be <strong>continued</strong> rather than restarted. Point the
-component at the run index and a checkpoints button (an arrow turning back) appears in the header:</p>
+component at the run index and a checkpoints button (a stop bar and play) appears in the header:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-runs-url</span><span class="o">=</span><span class="s">"/agent/runs/"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>The panel lists runs the server marked <strong>continuable</strong> — those with a saved

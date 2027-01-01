@@ -3325,6 +3325,8 @@ second event. There is no event for the failure itself. The next save clears the
 <a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="w">  </span><span class="nx">strings</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">saveOpen</span><span class="o">:</span><span class="w"> </span><span class="s2">"Pin to my board"</span><span class="p">,</span><span class="w"> </span><span class="nx">savePersonal</span><span class="o">:</span><span class="w"> </span><span class="s2">"Just me"</span><span class="w"> </span><span class="p">},</span>
 <a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="p">});</span>
 </code></pre></div>
+<p>An empty <a href="../widget/#the-sentence-on-a-list-with-nothing-on-it"><code>&lt;ag-ui-widgets&gt;</code></a> list quotes <code>saveOpen</code>'s
+default in its own <code>noWidgets</code>, so a page that renames the button gives the list that string too.</p>
 <h3 id="the-servers-context-cap">The server's context cap<a class="headerlink" href="#the-servers-context-cap" title="Permanent link">&para;</a></h3>
 <p>The catalog is posted as client context, and a server may cut that short for the
 agent: django-ag-ui shows it 20,000 characters by default (<code>RUN_CONTEXT</code>'s

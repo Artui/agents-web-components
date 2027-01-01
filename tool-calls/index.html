@@ -2945,7 +2945,8 @@ card used to show, and back. Every key and value is set as text, never as markup
 this list too. Parts: <code>tool-card-section-head</code> (the heading row), <code>tool-card-raw-toggle</code>,
 <code>tool-card-fields</code> (the list), <code>tool-card-field</code> (one row), <code>tool-card-field-label</code>,
 <code>tool-card-field-value</code>; a value the card worded itself is also the part <code>tool-card-field-value-boolean</code>,
-<code>tool-card-field-value-empty</code> or <code>tool-card-field-value-count</code>. For a script or a test, <code>data-kind</code> holds the
+<code>tool-card-field-value-empty</code> or <code>tool-card-field-value-count</code>, and one written out as JSON is
+<code>tool-card-field-value-json</code>. For a script or a test, <code>data-kind</code> holds the
 same word, <code>text</code> for any other value, and <code>group</code> or <code>list</code> for an opened one.</p>
 <h4 id="nested-objects-and-lists">Nested objects and lists<a class="headerlink" href="#nested-objects-and-lists" title="Permanent link">&para;</a></h4>
 <p>The arguments list opens what is nested in it, so a person approves a call they can read:</p>
@@ -2957,8 +2958,19 @@ same word, <code>text</code> for any other value, and <code>group</code> or <cod
 <li>an empty object or list reads as <code>toolPayloadEmpty</code>, except
   <a href="#exact-values-on-the-cards-that-ask">on a card that asks</a>.</li>
 </ul>
-<p>It opens three levels of fields, the arguments being the first, and three lists inside one another.
-Anything deeper is drawn as its count. A nested field marked <a href="#what-the-server-says-about-each-argument"><code>x-hidden</code></a>
+<p>How deep it opens depends on the card:</p>
+<ul>
+<li><strong>A card that asks opens every level</strong>, lists inside lists too, so a person sees all of what they
+  approve. Those are the approval card, the tool card of a call waiting on an approval, the confirmation
+  and both <a href="../widget/#consent">consent</a> cards. A value inside more than twenty objects and lists is
+  written out as JSON in its place, hidden fields included, and is never counted. There is no setting
+  for this: one set low would hide what is approved.</li>
+<li><strong>Any other tool card opens three levels</strong> of fields, the arguments being the first, and three lists
+  inside one another. Anything deeper is drawn as its count, and is in View raw.</li>
+</ul>
+<p>A list too tall for its box scrolls in it, and on a card that asks a shade lies on the lower edge until the
+end is in view.</p>
+<p>A nested field marked <a href="#what-the-server-says-about-each-argument"><code>x-hidden</code></a>
 is left out of the list, as a top-level argument is. A nested value whose every field is hidden (and a
 list whose <code>items</code> are marked hidden) draws as its count, which says that something is there without
 showing it. View raw and Edit as JSON show everything, hidden fields included.</p>
@@ -3760,7 +3772,8 @@ the resume payload <strong>only when something actually changed</strong>, so a s
 already sent. A host's <a href="#on-a-card-that-asks"><code>formatToolPayload</code></a> may draw the call in the list's place,
 with View raw above it; the two ways to edit stay. Unparseable JSON, or JSON that is not an object, keeps the card
 open with the reason on it rather than approving the original behind the user's
-back.</p>
+back. A call nested more than 500 levels deep is listed with Approve and Deny and neither way of editing it (a field
+shown at once is read-only), and an edit typed that deep is refused as unparseable JSON is: it could not be sent.</p>
 <p>Only offered for an interrupt naming a tool call this component holds a card
 for — the card is where the arguments still are.</p>
 <h3 id="editing-in-fields-rather-than-json">Editing in fields rather than JSON<a class="headerlink" href="#editing-in-fields-rather-than-json" title="Permanent link">&para;</a></h3>

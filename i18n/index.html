@@ -2336,17 +2336,22 @@ server's own message.</p>
 <tr>
 <td><code>welcomePlace</code></td>
 <td><code>The agent is told which page you are on. You can turn that off next to the message box.</code></td>
-<td>On the start card (<code>data-welcome</code>), for a new person, where the place chip names the page.</td>
+<td>In the welcome (<code>data-welcome</code>), for a new person, where the place chip names the page.</td>
 </tr>
 <tr>
 <td><code>welcomeApproval</code></td>
 <td><code>When a step needs your OK, a card in the chat asks you for it.</code></td>
-<td>On the start card, for a new person, where the chat asks for an OK in cards of its own.</td>
+<td>In the welcome, for a new person, where the chat asks for an OK in cards of its own.</td>
 </tr>
 <tr>
 <td><code>welcomeStop</code></td>
 <td><code>Stop ends an answer. It does not undo what is already done.</code></td>
-<td>On the start card, for a new person: what Stop does and does not do.</td>
+<td>In the welcome, for a new person: what Stop does and does not do.</td>
+</tr>
+<tr>
+<td><code>welcomeMark</code></td>
+<td><code>Ready-made</code></td>
+<td>On the ready-made message (<code>data-welcome="message"</code>), over its words: that the agent did not write it.</td>
 </tr>
 <tr>
 <td><code>conversation</code></td>
@@ -4185,7 +4190,7 @@ server's own message.</p>
 </tr>
 <tr>
 <td><code>connectorNoneBody</code></td>
-<td><code>Connect a remote MCP server, such as your issue tracker or a team wiki, and choose which of its tools the agent may use.</code></td>
+<td><code>Let the agent use another tool your team has, such as your issue tracker or wiki. You choose what it may do there.</code></td>
 <td>The connectors panel.</td>
 </tr>
 <tr>

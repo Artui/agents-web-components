@@ -63,7 +63,7 @@ export const SCENARIOS = [
     title: "Welcoming a new person",
     since: "0.91.0",
     summary:
-      "The start card of data-welcome: hello, one sentence on what the agent does, what a new person should know, and the starters. The conversation list says who is new, or the host does. Nothing here asks a model, and the card leaves with the first message.",
+      "What data-welcome shows: hello, one sentence on what the agent does, what a new person should know, and the starters. As a card it leaves with the first message. As a ready-made message it stays above the conversation, and each run is told what it says. The conversation list says who is new, or the host does. Nothing here asks a model.",
     prompts: [["Send the first message", "echo hello"]],
     attrs: {
       "data-welcome": "card",
@@ -366,6 +366,9 @@ export const SCENARIOS = [
       "A call whose arguments hold objects and lists reads as labelled groups before it is approved, with the catalog's nested titles, dates and choice labels; a tool's result opens its own the same way where the page sets data-tool-result-nested.",
     prompts: [
       ["Approve a nested call", "register the acme group"],
+      ["Approve a call six levels deep", "reprice the stores"],
+      ["Confirm a call six levels deep", "apply the new prices"],
+      ["Approve one past twenty levels", "file the deep folder"],
       ["A nested result", "fetch the acme group"],
       ["Keys that read alike", "merge the two users"],
     ],

@@ -657,6 +657,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-message" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The message
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The message">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-the-model-is-told" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the model is told
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#your-own-words-and-your-own-look" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2214,6 +2242,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-message" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The message
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The message">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-the-model-is-told" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the model is told
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#your-own-words-and-your-own-look" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2261,8 +2317,31 @@
 
 
 <h1 id="welcoming-a-new-person">Welcoming a new person<a class="headerlink" href="#welcoming-a-new-person" title="Permanent link">&para;</a></h1>
-<p>A person who opens the chat for the first time sees an empty panel. With <code>data-welcome="card"</code> they see a card that
-says what the agent does, in words that are ready before any model is asked. It is off without the attribute.</p>
+<p>A person who opens the chat for the first time sees an empty panel. With <code>data-welcome</code> they see what the agent does,
+in words that are ready before any model is asked. It is off without the attribute, and has two forms:</p>
+<table>
+<thead>
+<tr>
+<th><code>data-welcome</code></th>
+<th>What the person sees</th>
+<th>When it suits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>card</code></td>
+<td>A card in the empty conversation. It leaves with the first message.</td>
+<td>The words are an introduction: read once, then in the way.</td>
+</tr>
+<tr>
+<td><code>message</code></td>
+<td>A message at the top of every conversation, marked Ready-made. It stays.</td>
+<td>The words invite an answer, such as a question or a numbered choice, or should be there to read again.</td>
+</tr>
+</tbody>
+</table>
+<p>Both say the same things to the same people. What only the message does is under <a href="#the-message">The message</a>. Any other
+value draws nothing and logs a console warning.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>  <span class="na">data-threads-url</span><span class="o">=</span><span class="s">"/agent/threads/"</span>
@@ -2272,8 +2351,8 @@ says what the agent does, in words that are ready before any model is asked. It 
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>  <span class="na">data-starters</span><span class="o">=</span><span class="s">'["Which orders are late?", "Summarise today"]'</span>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
-<p><code>card</code> is the only form there is. <code>message</code>, or any other value, draws nothing and logs a console warning.</p>
 <h2 id="what-the-card-says">What the card says<a class="headerlink" href="#what-the-card-says" title="Permanent link">&para;</a></h2>
+<p>The message says the same.</p>
 <table>
 <thead>
 <tr>
@@ -2286,7 +2365,7 @@ says what the agent does, in words that are ready before any model is asked. It 
 <tr>
 <td>Hello</td>
 <td>everyone</td>
-<td><code>user-name</code>, in the strings <code>greeting</code> and <code>greetingNoName</code>. Left out where the <a href="../theming/#the-greeting-on-an-empty-page">greeting</a> already says it.</td>
+<td><code>user-name</code>, in the strings <code>greeting</code> and <code>greetingNoName</code>. Left out of the card where the <a href="../theming/#the-greeting-on-an-empty-page">greeting</a> already says it.</td>
 </tr>
 <tr>
 <td>One sentence on what the agent does</td>
@@ -2321,7 +2400,8 @@ To translate or reword the chat's lines instead, use the strings <code>welcomePl
 <h2 id="who-is-new">Who is new<a class="headerlink" href="#who-is-new" title="Permanent link">&para;</a></h2>
 <p>A person is new while the conversation on screen is the only one they have. Conversations that a routine started, and
 those that another conversation started, do not count. Somebody who deletes all their conversations is new again.</p>
-<p>To decide it yourself, set <code>data-newcomer="true"</code> or <code>data-newcomer="false"</code>. The chat then does not ask for the list.</p>
+<p>To decide it yourself, set <code>data-newcomer="true"</code> or <code>data-newcomer="false"</code>. The chat then does not ask for the list,
+except with <code>data-welcome="message"</code> when a saved conversation opens, to learn who started it.</p>
 <p><strong>Without a list on the server, set <code>data-newcomer</code>.</strong> With no <code>data-threads-url</code> the chat knows only the
 conversations of this browser tab, so everybody is new in every new tab.</p>
 <h2 id="when-it-is-drawn">When it is drawn<a class="headerlink" href="#when-it-is-drawn" title="Permanent link">&para;</a></h2>
@@ -2331,7 +2411,8 @@ lasts half a second at most, and a list that answers later, fails or cannot be r
 <p>Nothing is drawn again after that, so the page does not move under the person. Your page can still change the card: all
 four attributes and <code>user-name</code> are live. A change made while the chat is collapsed or its conversation has
 messages is drawn when an empty conversation is next on view, and <code>ag-ui-welcome</code> and <code>welcomeShown</code> keep saying what
-the person was told until then. If your page gets its credentials late, call <code>reload()</code>, which decides again.</p>
+the person was told until then. The message is always on view in an open chat, so there a change is drawn at once, and
+the next run is told the new words. If your page gets its credentials late, call <code>reload()</code>, which decides again.</p>
 <h3 id="in-a-panel-as-tall-as-its-content">In a panel as tall as its content<a class="headerlink" href="#in-a-panel-as-tall-as-its-content" title="Permanent link">&para;</a></h3>
 <p>An <code>embedded</code> chat that nothing limits is as tall as what it holds. It grows once when the card is drawn, and the full
 card makes it much taller, most of all in a narrow column. In a low window the person then has to scroll your page to
@@ -2345,24 +2426,64 @@ reach the message box. Two things help:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">.</span><span class="nc">assistant-pane</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">height</span><span class="p">:</span><span class="w"> </span><span class="mi">480</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="c">/* the box around the chat */</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">--ag-ui-height</span><span class="p">:</span><span class="w"> </span><span class="mi">480</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="c">/* or this, without a box */</span>
 </code></pre></div>
+<h2 id="the-message">The message<a class="headerlink" href="#the-message" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>  <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>  <span class="na">data-threads-url</span><span class="o">=</span><span class="s">"/agent/threads/"</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>  <span class="na">data-welcome</span><span class="o">=</span><span class="s">"message"</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>  <span class="na">data-welcome-text</span><span class="o">=</span><span class="s">"I can find an order, or draft a reply to a customer. Which one?"</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>It is the first thing in the conversation, above the starters and later above the replies. It is there again after a
+reload, in a second tab and in every conversation the person opens. It looks like an answer, with two differences: the
+mark <code>Ready-made</code> over its words, which a screen reader reads first, and no Copy, Retry or rating.</p>
+<ul>
+<li><strong>It is drawn, not stored.</strong> Your server never receives it as a message, it is in no export, and no conversation is
+  listed before the person writes. An older conversation therefore shows today's words, not the ones it began with.</li>
+<li><strong>Not in a conversation that a routine or another conversation started.</strong> The person did not open that one. The chat
+  learns it from the list, so a list that fails, or takes longer than half a second, gives the short message there too.</li>
+<li><strong>It says hello itself.</strong> The centred <a href="../theming/#the-greeting-on-an-empty-page">greeting</a> of a page is off with this
+  form, and the message box is at the foot from the start.</li>
+<li><strong><code>slot="empty"</code> does not replace it.</strong> That slot takes the place of the starters, under the message.</li>
+</ul>
+<h3 id="what-the-model-is-told">What the model is told<a class="headerlink" href="#what-the-model-is-told" title="Permanent link">&para;</a></h3>
+<p>The person may answer the message, so each run is told of it while it is on view. It goes as an entry of the run's
+<code>context</code>, never as a message:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Ready-made text shown above this chat, written by the site and not by you. The user may be answering it."</span><span class="p">,</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Hello there\nI can find an order, or draft a reply to a customer. Which one?"</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="p">}</span>
+</code></pre></div>
+<p>The <code>value</code> is what the message says on screen at that moment, your own words in <code>slot="welcome"</code> included. One thing
+differs: the hello is the one without a name, since <code>user-name</code> is never sent. A name you write into the slot yourself
+is sent with the rest. Keep the words short, because every turn carries them.</p>
+<p><strong>Your server has to pass the context on.</strong> django-ag-ui does, unless its <code>CLIENT_CONTEXT</code> setting is off. Without it
+the model does not know what "the second one" is.</p>
+<p>To say it in your own way, or not at all, set <code>getWelcomeContext</code>. It is given the entry and returns the one to send, or
+<code>null</code> for none:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">getWelcomeContext</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">value</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"Our opening message to the customer"</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
 <h2 id="your-own-words-and-your-own-look">Your own words, and your own look<a class="headerlink" href="#your-own-words-and-your-own-look" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong><code>slot="welcome"</code></strong> replaces everything inside the card, for every person. The card, the starters under it and the
-  timing stay. <code>slot="empty"</code> replaces the card as it replaces the starters: none is drawn, and nothing is asked for it.</li>
-<li><strong>Parts</strong>: <code>welcome</code> (the card, with <code>welcome-newcomer</code> beside it for a new person), <code>welcome-hello</code>, <code>welcome-text</code>,
-  <code>welcome-facts</code> (the list) and <code>welcome-fact</code> (each line).</li>
+<li><strong><code>slot="welcome"</code></strong> replaces the words, for every person. The card or the message around them, the starters under it
+  and the timing stay, and so does the message's mark. <code>slot="empty"</code> replaces the card as it replaces the starters:
+  none is drawn, and nothing is asked for it.</li>
+<li><strong>Parts</strong>: <code>welcome</code> (the card) or <code>welcome-message</code> (the message, beside the parts every answer has), each with
+  <code>welcome-newcomer</code> beside it for a new person. In both, <code>welcome-hello</code>, <code>welcome-text</code>, <code>welcome-facts</code> (the list) and
+  <code>welcome-fact</code> (each line). <code>welcome-mark</code> is the message's mark, and the string <code>welcomeMark</code> its words.</li>
 </ul>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-welcome</span><span class="o">=</span><span class="s">"card"</span><span class="p">&gt;</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>  <span class="p">&lt;</span><span class="nt">p</span> <span class="na">slot</span><span class="o">=</span><span class="s">"welcome"</span><span class="p">&gt;</span>I am the order desk. <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"/help/"</span><span class="p">&gt;</span>How I work<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-welcome</span><span class="o">=</span><span class="s">"card"</span><span class="p">&gt;</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>  <span class="p">&lt;</span><span class="nt">p</span> <span class="na">slot</span><span class="o">=</span><span class="s">"welcome"</span><span class="p">&gt;</span>I am the order desk. <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"/help/"</span><span class="p">&gt;</span>How I work<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="knowing-what-was-shown">Knowing what was shown<a class="headerlink" href="#knowing-what-was-shown" title="Permanent link">&para;</a></h2>
 <p><code>ag-ui-welcome</code> fires once for each empty conversation, when its welcome is shown, with
-<code>{ form: "card", newcomer: boolean }</code>. It fires again if your page then changes <code>data-newcomer</code>. For a page that listens
-later, <code>chat.welcomeShown</code> holds the same object, or <code>null</code> while there is none.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-welcome"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nx">analytics</span><span class="p">.</span><span class="nx">track</span><span class="p">(</span><span class="s2">"chat welcome"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">newcomer</span><span class="o">:</span><span class="w"> </span><span class="nx">detail</span><span class="p">.</span><span class="nx">newcomer</span><span class="w"> </span><span class="p">});</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="p">});</span>
+<code>{ form: "card" | "message", newcomer: boolean }</code>. It fires again if your page then changes <code>data-newcomer</code>, and not when
+a saved conversation is opened with the message above it. For a page that listens later, <code>chat.welcomeShown</code> holds the
+same object, or <code>null</code> while there is none.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-welcome"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nx">analytics</span><span class="p">.</span><span class="nx">track</span><span class="p">(</span><span class="s2">"chat welcome"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">newcomer</span><span class="o">:</span><span class="w"> </span><span class="nx">detail</span><span class="p">.</span><span class="nx">newcomer</span><span class="w"> </span><span class="p">});</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="p">});</span>
 </code></pre></div>
 <p>The event says what the person was told, and not that a card was drawn. On a page that shows the greeting, a card with
 only hello to say is not drawn, and the event still fires: the greeting said it.</p>

@@ -2338,6 +2338,7 @@ another origin, add <code>credentials="include"</code> too; see
 <a href="../authentication/#authenticating-requests">Authenticating requests</a>.</p>
 <h2 id="attributes-and-properties">Attributes and properties<a class="headerlink" href="#attributes-and-properties" title="Permanent link">&para;</a></h2>
 <p><strong>Attributes</strong> (set in HTML; the CSS-only ones are styling presets with no JS API):</p>
+<p>An address attribute (<code>data-…-url</code>) left empty, or holding only whitespace, reads as not set.</p>
 <table>
 <thead>
 <tr>
@@ -2720,17 +2721,17 @@ another origin, add <code>credentials="include"</code> too; see
 <tr>
 <td><code>data-welcome</code></td>
 <td>—</td>
-<td><code>card</code> shows a card in the empty conversation that says what the agent does. Any other value draws nothing and logs a console warning. Off by default. Live. See <a href="../welcome/">Welcoming a new person</a>.</td>
+<td><code>card</code> shows a card in the empty conversation that says what the agent does. <code>message</code> says it in a message at the top of every conversation, which each run is told of. Any other value draws nothing and logs a console warning. Off by default. Live. See <a href="../welcome/">Welcoming a new person</a>.</td>
 </tr>
 <tr>
 <td><code>data-welcome-text</code></td>
 <td>—</td>
-<td>The card's sentence on what the agent does. Without it, the server's <code>identity.description</code> from the capabilities document. Live.</td>
+<td>The welcome's sentence on what the agent does. Without it, the server's <code>identity.description</code> from the capabilities document. Live.</td>
 </tr>
 <tr>
 <td><code>data-welcome-facts</code></td>
 <td>—</td>
-<td>JSON array of the lines a new person sees on the card, in place of the chat's own; <code>[]</code> for none. Live. See <a href="../welcome/#what-the-card-says">What the card says</a>.</td>
+<td>JSON array of the lines a new person sees in the welcome, in place of the chat's own; <code>[]</code> for none. Live. See <a href="../welcome/#what-the-card-says">What the card says</a>.</td>
 </tr>
 <tr>
 <td><code>data-newcomer</code></td>
@@ -2828,7 +2829,7 @@ element after the fact.</p>
 <p><strong>Properties</strong> (JS only, not attributes): <code>headers</code>, <code>getHeaders</code>, <code>trustedOrigins</code>, <code>allowImages</code>,
 <code>autoConfirm</code>, <code>confirmPredicate</code>, <code>confirmationRenderer</code>, <code>askUser</code>, <code>askUserRenderer</code>, <code>approvalRenderer</code>,
 <code>approveWithEdits</code>, <code>agentFactory</code>, <code>getTools</code>, <code>getContext</code>, <code>routeMap</code>, <code>navigate</code>, <code>getPageMap</code>,
-<code>autoInjectPageMap</code>, <code>getPlace</code>, <code>conversationStore</code>, <code>uploadHandler</code>, <code>transcribeHandler</code>, <code>navigationResult</code>,
+<code>autoInjectPageMap</code>, <code>getPlace</code>, <code>getWelcomeContext</code> (<a href="../welcome/#what-the-model-is-told">what the model is told</a>), <code>conversationStore</code>, <code>uploadHandler</code>, <code>transcribeHandler</code>, <code>navigationResult</code>,
 <code>skillContext</code>, <code>toolSummaries</code>, <code>formatToolPayload</code>, <code>formatRunError</code>, <code>renderMessageFooter</code>, <code>disposeMessageFooter</code>, <code>messageActions</code>,
 <code>formatRelativeTime</code>, <code>formatAgentName</code>, <code>strings</code>, <code>draft</code>, <code>starters</code>, <code>maxLength</code>,
 <code>resolvePageTarget</code>, <code>sharedState</code>, <code>anchor</code> (an element, which wins over the attribute's selector), <code>extraStyles</code> (<a href="../theming/#d-extrastyles-the-last-mile">unstable</a>), plus the read-only <code>unread</code>, <code>unhandledActivityTypes</code>, <code>threadId</code>, <code>threadTitle</code>, <code>tabs</code>, <code>running</code>, <code>asking</code>, <code>barHeight</code>, <code>dockWidth</code>, <code>welcomeShown</code> (<a href="../welcome/#knowing-what-was-shown">what the welcome shows</a>), <code>uiStrings</code>, <code>colorScheme</code> and <code>locale</code>, and

@@ -2359,9 +2359,11 @@ required, and a list spec's entry whose records are titled by <code>number</code
 <p>A node of <code>arguments</code> can hold further nodes: <code>properties</code> for an object, field name to node, and
 <code>items</code> for a list, one node for every element. Each is a node like the outer ones, with the same
 optional keys, and a node may hold nothing else. A malformed nested key costs only itself.</p>
-<p>The component follows three levels of fields, the arguments being the first, and three lists inside
-one another; a list stays at the level of the argument or field it belongs to. It reads no <code>$ref</code>,
-so a server resolves them first. A tool card's arguments are drawn from both
+<p>The component reads every level a server sends. A card that asks a person about the call opens every
+level of its arguments; any other tool card opens three levels of fields, the arguments being the
+first, and three lists inside one another. A value without a node is labelled by its own key, so a
+server may stop at the depth it chooses, but an <code>x-hidden</code> it did not send cannot be followed. It
+reads no <code>$ref</code>, so a server resolves them first. A tool card's arguments are drawn from both
 keys, and so is <a href="../../tool-calls/#nested-objects-and-lists">a result that opens its nested values</a>.</p>
 <p>From <code>tests/fixtures/tool_arguments.json</code>, recorded by <code>scripts/record_tool_arguments_fixture.py</code>
 against django-spec-agents, a list of objects with an object in each:</p>
