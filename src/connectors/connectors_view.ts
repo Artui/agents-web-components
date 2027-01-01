@@ -1173,7 +1173,6 @@ export class ConnectorsView {
   /**
    * Complete a Sign in again by its test: the list already reads the connector
    * signed in, with the credential the server cannot use. Only its tools show that the new one works.
-   * A test nobody answers is given up in time, and said whether or not the window reads closed.
    */
   #retest(id: string, reported: boolean): void {
     const waiting = this.#waiting as Waiting;
@@ -1184,23 +1183,19 @@ export class ConnectorsView {
     waiting.reported = reported;
     const entry = waiting.entry as ConnectorEntry;
     const { reopened } = waiting;
-    const asked = inTime<ConnectorTest | null>(
-      new AbortController().signal,
-      (signal) => this.#api.test(id, signal),
-      null,
-    );
-    this.#then(asked, (test) => {
+    this.#then(this.#api.test(id), (test) => {
       waiting.reported = false;
-      if (test === null) {
-        if (waiting.reopened === reopened) {
-          this.#sayFound("connectorUnchecked");
-        }
-      } else if (test.kind === "unavailable") {
+      if (test.kind === "unavailable") {
         this.#sayNotUsable(entry, test.reason);
       } else if (test.kind === "signIn") {
         this.#sayAfterClose("connectorWindowClosed");
       } else if (test.kind === "unreachable") {
-        this.#sayAfterClose("connectorUnchecked");
+        // A reported sign-in is said at once, unless Open again has since asked for another window.
+        if (reported && waiting.reopened === reopened) {
+          this.#sayFound("connectorUnchecked");
+        } else {
+          this.#sayAfterClose("connectorUnchecked");
+        }
       } else {
         this.#tests.set(id, test);
         if (test.kind === "tools") {
@@ -2137,9 +2132,14 @@ class ConnectorsClient {
    * credential the server cannot use (0.96.0) a sign-in, a `409` with only a reason
    * a connector that may not be used (0.140.0), anything else no answer.
    */
-  async test(id: string, signal?: AbortSignal): Promise<ConnectorTest> {
+  async test(id: string): Promise<ConnectorTest> {
     const url = `${this.item(id)}test/`;
-    const answer = await this.#write(url, "POST", {}, parseTest, false, signal);
+    // It gives up in time: a test nobody answers would leave its screen waiting for good.
+    const answer = await inTime<Answer<ConnectorTest>>(
+      new AbortController().signal,
+      (signal) => this.#write(url, "POST", {}, parseTest, false, signal),
+      NO_ANSWER,
+    );
     if (answer.ok) {
       return answer.value;
     }
