@@ -619,6 +619,7 @@ export class ConversationHistory {
   ): Promise<void> {
     const ask = {};
     this.#asked.set(threadId, ask);
+    const inDrawer = this.#host.drawer.asking;
     const refusal = (await this.#host.conversationStore().changeRefused?.(threadId)) ?? null;
     if (refusal === null || !this.#host.element.isConnected) {
       return;
@@ -630,7 +631,7 @@ export class ConversationHistory {
     }
     refused?.(this.#listed?.threads ?? []);
     if (last === ask) {
-      this.#host.drawer.setRefused(threadId, change, refusal.reason);
+      this.#host.drawer.setRefused(threadId, change, refusal.reason, inDrawer);
     }
   }
 

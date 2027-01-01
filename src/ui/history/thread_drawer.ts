@@ -72,8 +72,11 @@ export class ThreadDrawer {
   #again: (() => Promise<void>) | null = null;
   /** The change last refused, said at its row until the next one or a close. */
   #refused: { readonly threadId: string; readonly line: HTMLElement } | null = null;
-  /** Set while the rows are let go, when a rename field losing its focus is no commit. */
-  #forgetting = false;
+  /** The rename field or the delete question open in a row, which a redraw puts back in it. */
+  readonly #open = new Map<string, HTMLElement>();
+  /** Set while the rows are drawn again: Chromium blurs a removed field, which is no commit. */
+  #redrawing = false;
+  #asking = false;
   #activeId = "";
   /** Dismisses the list without starting a new conversation. */
   #closeButton: HTMLButtonElement;
@@ -211,6 +214,12 @@ export class ThreadDrawer {
     this.#forgetRefused();
     this.#followTimes();
     this.#focusTrap.restore();
+    for (const [threadId, open] of this.#open) {
+      // A rename field is left to its blur, which commits it.
+      if (!(open instanceof HTMLInputElement)) {
+        this.#open.delete(threadId);
+      }
+    }
   }
 
   /** Stop the clock of the rows' times: the chat left the page. Its next draw starts it again. */
@@ -286,13 +295,28 @@ export class ThreadDrawer {
     }
   }
 
-  /** Say under `threadId`'s row that its rename or delete was refused, in the server's words if it gave any. */
-  setRefused(threadId: string, change: "rename" | "delete", reason: string | null): void {
+  /** Whether the change its callback now runs for was asked for here, rather than through the chat. */
+  get asking(): boolean {
+    return this.#asking;
+  }
+
+  /**
+   * Say under `threadId`'s row that its rename or delete was refused, in the server's words if it
+   * gave any. Read out only with `aloud`: who asked elsewhere is told there.
+   */
+  setRefused(
+    threadId: string,
+    change: "rename" | "delete",
+    reason: string | null,
+    aloud = true,
+  ): void {
     const strings = this.#strings;
     const line = document.createElement("div");
     line.className = "drawer-row-refused";
     line.setAttribute("part", "drawer-row-refused");
-    line.setAttribute("role", "alert");
+    if (aloud) {
+      line.setAttribute("role", "alert");
+    }
     if (reason === null) {
       line.textContent =
         change === "rename" ? strings.threadRenameFailed : strings.threadDeleteFailed;
@@ -310,9 +334,16 @@ export class ThreadDrawer {
   /** Let go of the rows, and of what was being done to one: another person is here. */
   forget(): void {
     this.#forgetRefused();
-    this.#forgetting = true;
     this.setThreads([], "");
-    this.#forgetting = false;
+  }
+
+  #ask(change: () => void): void {
+    this.#asking = true;
+    try {
+      change();
+    } finally {
+      this.#asking = false;
+    }
   }
 
   #forgetRefused(): void {
@@ -326,7 +357,19 @@ export class ThreadDrawer {
       // Said already: put back among the new rows, it would be read out again.
       this.#refused.line.removeAttribute("role");
     }
+    const focused = this.#list.querySelector<HTMLElement>(":focus");
+    this.#redrawing = true;
     this.#drawList();
+    this.#redrawing = false;
+    for (const [threadId, open] of this.#open) {
+      if (!this.#list.contains(open)) {
+        this.#open.delete(threadId);
+      }
+    }
+    if (focused?.isConnected === true) {
+      // A field still has its caret or selection.
+      focused.focus({ preventScroll: true });
+    }
     this.#followTimes();
   }
 
@@ -516,7 +559,12 @@ export class ThreadDrawer {
     actions.setAttribute("part", "drawer-row-actions");
     actions.append(rename, remove);
 
-    row.append(select, actions);
+    const open = this.#open.get(meta.threadId);
+    if (open === undefined) {
+      row.append(select, actions);
+    } else {
+      row.append(open);
+    }
     return row;
   }
 
@@ -528,28 +576,25 @@ export class ThreadDrawer {
     input.className = "drawer-rename-input";
     input.setAttribute("part", "drawer-rename-input");
     input.value = meta.title;
-    // One-shot: Enter, Escape, and blur can all fire for a single edit (Enter
-    // commits and re-renders, which blurs the detached input); the flag makes
-    // the later events no-ops so a rename isn't submitted twice.
-    let done = false;
+    // One-shot: Enter, Escape and blur can all fire for a single edit, and the first ends it, so
+    // that a rename isn't submitted twice.
+    const end = (): boolean =>
+      this.#open.get(meta.threadId) === input && this.#open.delete(meta.threadId);
     const commit = (): void => {
-      if (done) {
+      if (!end()) {
         return;
       }
-      done = true;
       const value = input.value.trim();
       if (value === "" || value === meta.title) {
         this.#renderList();
       } else {
-        this.#callbacks.onRename(meta.threadId, value);
+        this.#ask(() => this.#callbacks.onRename(meta.threadId, value));
       }
     };
     const cancel = (): void => {
-      if (done) {
-        return;
+      if (end()) {
+        this.#renderList();
       }
-      done = true;
-      this.#renderList();
     };
     input.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
@@ -563,10 +608,11 @@ export class ThreadDrawer {
       }
     });
     input.addEventListener("blur", () => {
-      if (!this.#forgetting) {
+      if (!this.#redrawing) {
         commit();
       }
     });
+    this.#open.set(meta.threadId, input);
     row.replaceChildren(input);
     input.focus();
     input.select();
@@ -583,10 +629,17 @@ export class ThreadDrawer {
     label.setAttribute("part", "drawer-confirm-label");
     label.textContent = this.#strings.deletePrompt;
     const yes = textButton("drawer-confirm-yes", "drawer-confirm-yes", this.#strings.delete);
-    yes.addEventListener("click", () => this.#callbacks.onDelete(meta.threadId));
+    yes.addEventListener("click", () => {
+      this.#open.delete(meta.threadId);
+      this.#ask(() => this.#callbacks.onDelete(meta.threadId));
+    });
     const no = textButton("drawer-confirm-no", "drawer-confirm-no", this.#strings.cancel);
-    no.addEventListener("click", () => this.#renderList());
+    no.addEventListener("click", () => {
+      this.#open.delete(meta.threadId);
+      this.#renderList();
+    });
     confirm.append(label, yes, no);
+    this.#open.set(meta.threadId, confirm);
     row.replaceChildren(confirm);
   }
 }
