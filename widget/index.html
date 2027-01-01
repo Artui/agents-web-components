@@ -3308,7 +3308,7 @@ action or a pin is on its way, or the card asks for a consent, this waits until 
 line that says what came of it stays.</p>
 <p>If the refresh after that reads another version than the one loaded, as when the widget was saved once more
 meanwhile, or from a server whose copies lag behind, the card keeps what it shows and says "Could not
-refresh. This is the data read before.". It does not load the widget again for that refresh. What comes next
+refresh. This is the data read Nov 30, 2026, 5:30 PM.". It does not load the widget again for that refresh. What comes next
 depends on <a href="#refreshing"><code>refresh-seconds</code></a>:</p>
 <ul>
 <li>With it, the next refresh is made at the interval, no closer together than the server's limit, and may load
@@ -3332,7 +3332,7 @@ after about 2, 4, 8 and 16 seconds, each with up to half as much added at random
 page do not all ask at once. No try is made while the page is hidden; one that came due meanwhile is
 made when it is shown.</p>
 <p>Until the last of them the card says "Could not load the widget. Trying again...", with Try again under
-it, or "Could not refresh, trying again. This is the data read before.". The line is written once, so a
+it, or "Could not refresh, trying again. This is the data read Nov 30, 2026, 5:30 PM.". The line is written once, so a
 screen reader hears it once and not at each try. After the last try the card says that it failed, and
 nothing more is sent until someone presses the button; a widget with <code>refresh-seconds</code> goes on with its
 interval, one request each time, no closer together than the server's limit.</p>
@@ -3389,10 +3389,10 @@ itself.</p>
 </table>
 <p>Data that is refused or could not be read is emptied, so an old value is never taken for a new one.
 When the whole request fails, the card keeps what it showed and says "Could not refresh. This is
-the data read before."; data the page was still to supply is emptied. While the element still
+the data read Nov 30, 2026, 5:30 PM."; data the page was still to supply is emptied. While the element still
 <a href="#when-the-server-does-not-answer">tries again by itself</a>, it says that instead. A <code>401</code>, which is often
 only a sign-in that expired, keeps the data too, and says "Your sign-in has expired. Sign in again to
-refresh. This is the data read before."</p>
+refresh. This is the data read Nov 30, 2026, 5:30 PM."</p>
 <p>A <code>403</code> or a <code>404</code> to the whole request is different: this viewer lost access, or the widget is gone.
 The card empties, title and buttons too (a list's <a href="#deleting">Delete</a> stays), and says "You may not see this widget." or "This widget could
 not be found." with Try again, which fetches it anew. It asks nothing by itself after that. If an
@@ -3502,8 +3502,12 @@ is typed in it and without its buttons. Between them stand:</p>
 <ul>
 <li>when a live widget's data was read ("Data read Nov 30, 2026, 5:30 PM"), or when it is printed if none of
   it was read on this page; for a snapshot, when and by whom it was saved;</li>
-<li>the lines about a refresh that failed, and data that is not shown, was not read or is kept as saved.</li>
+<li>the lines about a refresh that failed, and data that is not shown, was not read or is kept as saved. The
+  first says "This is the data read before." here, since the line above it has the time.</li>
 </ul>
+<p>While it waits for those images the button is busy, and after 300 ms a line under it says "Preparing to
+print...". Both are gone when the dialog opens, and neither is ever on the paper, even if the page itself is
+printed meanwhile.</p>
 <p>To have no line that dates a live widget, set the <a href="#text-and-styling">strings</a> <code>readAt</code> and <code>printedAt</code> to <code>""</code>.
 The second is also the time under the heading of a <a href="#printing-the-list">list's report</a>.</p>
 <p>It is dark on white whatever the page's theme. The font, sizes, accent and chart colours are your
@@ -3889,6 +3893,8 @@ is about. The browser proposes the heading and the day as the file's name, such 
 </tr>
 </tbody>
 </table>
+<p>The button is busy for as long as the list waits for a card or an image, and after 300 ms the line
+"Preparing to print..." stands under it, as on <a href="#printing">one widget</a>.</p>
 <p>The button is there while at least one card shows its widget or is loading it, and the browser can print. To
 have none, write the attribute:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-widgets</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/agent/widgets/"</span> <span class="na">pinned</span> <span class="na">data-print-all-button</span><span class="o">=</span><span class="s">"false"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-widgets</span><span class="p">&gt;</span>
@@ -4339,6 +4345,9 @@ carries the widget's data.</p>
 <a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a><span class="p">});</span>
 </code></pre></div>
 <h2 id="errors">Errors<a class="headerlink" href="#errors" title="Permanent link">&para;</a></h2>
+<p>A card that loads says so after 300 ms, with a <a href="../theming/#the-spinner">spinner</a>, and so does the list: a fast
+answer shows no such line, and its room is there from the start. Refreshing, exporting, sharing, deleting and a
+widget's own actions show the spinner at once.</p>
 <table>
 <thead>
 <tr>
@@ -4373,15 +4382,15 @@ carries the widget's data.</p>
 </tr>
 <tr>
 <td>Refreshing, <code>401</code></td>
-<td>The data read before, and "Your sign-in has expired. Sign in again to refresh. This is the data read before."</td>
+<td>The data read before, and "Your sign-in has expired. Sign in again to refresh. This is the data read Nov 30, 2026, 5:30 PM."</td>
 </tr>
 <tr>
 <td>Refreshing, no answer, <code>502</code>, <code>503</code> or <code>504</code></td>
-<td>The data read before, and "Could not refresh, trying again. This is the data read before." while the element <a href="#when-the-server-does-not-answer">tries by itself</a>, then as the next row</td>
+<td>The data read before, and "Could not refresh, trying again. This is the data read Nov 30, 2026, 5:30 PM." while the element <a href="#when-the-server-does-not-answer">tries by itself</a>, then as the next row</td>
 </tr>
 <tr>
 <td>Refreshing, anything else</td>
-<td>The data read before, and "Could not refresh. This is the data read before."</td>
+<td>The data read before, and "Could not refresh. This is the data read Nov 30, 2026, 5:30 PM."</td>
 </tr>
 <tr>
 <td>An action, no answer, <code>502</code>, <code>504</code> or an unreadable success</td>
@@ -4467,9 +4476,12 @@ in its list.</p>
 <p>Where part of a surface cannot be drawn, the words in its place are <code>noticeCatalog</code>, <code>noticeComponent</code>
 and <code>noticeCycle</code>, under <a href="../i18n/#the-words-of-an-a2ui-surface">the keys a chat's surface has</a>.</p>
 <p>The lines about a request that failed are <code>failed</code>, <code>retrying</code>, <code>signInExpired</code>, <code>forbidden</code> and
-<code>notFound</code> for loading, and <code>refreshFailed</code>, <code>refreshRetrying</code> and <code>refreshSignInExpired</code> for refreshing.</p>
+<code>notFound</code> for loading, and <code>refreshFailed</code>, <code>refreshRetrying</code> and <code>refreshSignInExpired</code> for refreshing.
+Each of these three takes <code>{time}</code>: when the data still on the card was read. Where none of it was read on this
+page, <code>{time}</code> is the word <code>readBefore</code> ("before"), so translate that one too. A text of yours without
+<code>{time}</code> is shown as it is.</p>
 <p>The <a href="#printing">Print</a> button is <code>print</code>, and the line on paper that dates a live widget is <code>readAt</code>, or
-<code>printedAt</code> when its data was not read here, each with <code>{time}</code>. For the <a href="#printing-the-list">report of a list</a>
+<code>printedAt</code> when its data was not read here, each with <code>{time}</code>. <code>printPreparing</code> is said while a print waits. For the <a href="#printing-the-list">report of a list</a>
 they are <code>printAll</code> for its button, <code>report</code> and <code>reportPinned</code> for its heading, <code>printedAt</code> under it, and
 <code>notReady</code> for a widget that was late.</p>
 <p>For the <a href="#exporting">export</a> they are <code>export</code>, <code>exportPrompt</code> (with <code>{title}</code>), <code>exportWhich</code>,
@@ -4515,6 +4527,14 @@ Its parts:</p>
 <td>The lines under the surface</td>
 </tr>
 <tr>
+<td><code>print-status</code></td>
+<td>The line that says a print is being prepared; never on paper</td>
+</tr>
+<tr>
+<td><code>spinner</code></td>
+<td>The ring before a line, or in a button, that is <a href="../theming/#the-spinner">waiting</a></td>
+</tr>
+<tr>
 <td><code>frozen</code></td>
 <td>The line that names what is kept as saved</td>
 </tr>
@@ -4555,6 +4575,10 @@ components themselves in a list with the tokens.</p>
 <tr>
 <td><code>widgets-print</code></td>
 <td>The Print all button above it</td>
+</tr>
+<tr>
+<td><code>widgets-print-status</code></td>
+<td>The line under that button that says a print is being prepared; never on paper</td>
 </tr>
 <tr>
 <td><code>widgets-messages</code>, <code>widgets-status</code> (plus <code>widgets-status-failed</code> while the list could not be read), <code>widgets-empty</code></td>

@@ -3945,7 +3945,15 @@ component sets, so a new one cannot ship undocumented.</p>
 <td><code>queued</code>, <code>queued-label</code> (<em>Waiting to send</em>, ahead of the chips), <code>queued-chip</code></td>
 </tr>
 <tr>
-<td>A conversation that could not be loaded</td>
+<td>A list that is being read, or could not be</td>
+<td><code>list-notice</code>, over the rows of the thread drawer and of the checkpoints panel. It holds the loading line with its <code>spinner</code>, or a <code>load-failure</code> as below.</td>
+</tr>
+<tr>
+<td>A conversation that is loading, after 300 ms</td>
+<td><code>conversation-loading</code>, and <code>spinner</code> in it</td>
+</tr>
+<tr>
+<td>A conversation or a list that could not be loaded</td>
 <td><code>load-failure</code>, <code>load-failure-text</code>, <code>load-failure-retry</code> (its button, which has <code>aria-busy="true"</code> while it loads)</td>
 </tr>
 <tr>
@@ -3978,7 +3986,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>An MCP Apps view</td>
-<td><code>mcp-app-stage</code> (the box around the view's frame; <code>::part(mcp-app-stage):popover-open</code> while it is fullscreen) and <code>mcp-app-exit</code> (the button that leaves fullscreen). What the frame shows is the view's own document, which no part reaches</td>
+<td><code>mcp-app-stage</code> (the box around the view's frame; <code>::part(mcp-app-stage):popover-open</code> while it is fullscreen), <code>mcp-app-loading</code> (the box that says the view is loading, with <code>spinner</code> in it; 320px high, as the frame is at first) and <code>mcp-app-exit</code> (the button that leaves fullscreen). What the frame shows is the view's own document, which no part reaches</td>
 </tr>
 <tr>
 <td>A connector's MCP Apps view</td>
@@ -4010,11 +4018,11 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Mentions</td>
-<td><code>mention</code> (a name in a sent message), and in <a href="../mentions/">the menu</a> over the composer <code>mention-palette</code>, <code>mention-item</code>, <code>mention-item-label</code>, <code>mention-item-desc</code> and <code>mention-note</code> (the line for a search that failed). The first four are also <code>skill-palette</code>, <code>skill-item</code>, <code>skill-item-title</code> and <code>skill-item-desc</code>, so a rule for the <code>/</code> palette styles both; the row the keys are on is also <code>skill-item-active</code>, in this menu alone <code>::part(mention-item skill-item-active)</code></td>
+<td><code>mention</code> (a name in a sent message), and in <a href="../mentions/">the menu</a> over the composer <code>mention-palette</code>, <code>mention-item</code>, <code>mention-item-label</code>, <code>mention-item-desc</code> and <code>mention-note</code> (the line for a search that is out, found nothing or failed). The first four are also <code>skill-palette</code>, <code>skill-item</code>, <code>skill-item-title</code> and <code>skill-item-desc</code>, so a rule for the <code>/</code> palette styles both; the row the keys are on is also <code>skill-item-active</code>, in this menu alone <code>::part(mention-item skill-item-active)</code></td>
 </tr>
 <tr>
 <td>Skills</td>
-<td><code>skill-chips</code>, <code>skill-chip</code>, <code>skill-palette</code>, <code>skill-item</code> (plus <code>skill-item-active</code> on the row the keys are on), <code>skill-item-title</code>, <code>skill-item-desc</code>, <code>skill-item-token</code>, <code>skill-hint</code> (the composer hint: a skill’s missing placeholders, a run continuation picked with nothing typed or while a run is in flight, and the <code>composerTooLong</code> refusal of a message over <code>maxlength</code>), <code>skill-manage</code> (the "Manage skills" row, also a <code>skill-item</code>)</td>
+<td><code>skill-chips</code>, <code>skill-chip</code>, <code>skill-palette</code>, <code>skill-item</code> (plus <code>skill-item-active</code> on the row the keys are on), <code>skill-item-title</code>, <code>skill-item-desc</code>, <code>skill-item-token</code>, <code>skill-hint</code> (the composer hint: a skill’s missing placeholders, a run continuation picked with nothing typed or while a run is in flight, the <code>composerTooLong</code> refusal of a message over <code>maxlength</code>, and a <a href="#voice-input">voice recording</a> that came to nothing), <code>skill-manage</code> (the "Manage skills" row, also a <code>skill-item</code>)</td>
 </tr>
 <tr>
 <td>Full-panel view</td>
@@ -4038,15 +4046,15 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Thread drawer</td>
-<td><code>drawer</code>, <code>drawer-backdrop</code>, <code>drawer-panel</code>, <code>drawer-header</code>, <code>drawer-title</code>, <code>drawer-new</code>, <code>drawer-close</code>, <code>drawer-filter</code>, <code>drawer-list</code>, <code>drawer-empty</code>, <code>drawer-group-label</code>, <code>drawer-row</code> (plus <code>drawer-row-child</code> on a child session's row), <code>drawer-children</code>, <code>drawer-row-select</code>, <code>drawer-row-title</code>, <code>drawer-row-routine</code> (on a routine's run), <code>drawer-row-time</code>, <code>drawer-row-preview</code>, <code>drawer-row-actions</code>, <code>drawer-row-rename</code>, <code>drawer-row-delete</code>, <code>drawer-rename-input</code>, <code>drawer-confirm</code>, <code>drawer-confirm-label</code>, <code>drawer-confirm-yes</code>, <code>drawer-confirm-no</code></td>
+<td><code>drawer</code>, <code>drawer-backdrop</code>, <code>drawer-panel</code>, <code>drawer-header</code>, <code>drawer-title</code>, <code>drawer-new</code>, <code>drawer-close</code>, <code>drawer-filter</code>, <code>drawer-list</code>, <code>drawer-empty</code>, <code>drawer-row-refused</code> (the line under a row whose rename or delete was refused), <code>drawer-group-label</code>, <code>drawer-row</code> (plus <code>drawer-row-child</code> on a child session's row), <code>drawer-children</code>, <code>drawer-row-select</code>, <code>drawer-row-title</code>, <code>drawer-row-routine</code> (on a routine's run), <code>drawer-row-time</code>, <code>drawer-row-preview</code>, <code>drawer-row-actions</code>, <code>drawer-row-rename</code>, <code>drawer-row-delete</code>, <code>drawer-rename-input</code>, <code>drawer-confirm</code>, <code>drawer-confirm-label</code>, <code>drawer-confirm-yes</code>, <code>drawer-confirm-no</code></td>
 </tr>
 <tr>
 <td><code>&lt;ag-ui-widget&gt;</code></td>
-<td><code>widget</code>, <code>header</code>, <code>title</code>, <code>pin</code>, <code>pin-icon</code> (the pin inside it, plus <code>pin-icon-pinned</code> while the widget is pinned), <code>refresh</code>, <code>print</code>, <code>chat-about</code> (with the attribute of that name), <code>saved</code>, <code>surface</code>, <code>footer</code> (the row of buttons under the surface), <code>messages</code>, <code>withheld</code>, <code>unread</code>, <code>status</code> (plus <code>status-failed</code> while it says that something failed), <code>retry</code>, <code>frozen</code>; on the Export button and its question, <code>export</code>, <code>export-question</code>, <code>export-prompt</code>, <code>export-incomplete</code>, <code>export-choice</code>, <code>export-item</code>, <code>export-formats</code>, <code>export-format</code>, <code>export-cancel</code>, <code>export-status</code> (plus <code>export-status-failed</code>); on the card that asks before an action writes, <code>consent</code>, <code>consent-prompt</code>, <code>consent-tool</code>, <code>consent-arguments</code> (plus <code>consent-arguments-formatted</code>, <code>consent-arguments-raw</code>), <code>consent-raw-toggle</code> (its View raw), <code>consent-decline</code>, <code>consent-agree</code>, and in <code>consent-arguments</code> the tool card's list parts, <code>tool-card-raw-toggle</code> and the <code>tool-card-field</code> names, as on the confirmation above</td>
+<td><code>widget</code>, <code>header</code>, <code>title</code>, <code>pin</code>, <code>pin-icon</code> (the pin inside it, plus <code>pin-icon-pinned</code> while the widget is pinned), <code>refresh</code>, <code>print</code>, <code>print-status</code> (the line that says a print is being prepared), <code>chat-about</code> (with the attribute of that name), <code>saved</code>, <code>surface</code>, <code>footer</code> (the row of buttons under the surface), <code>messages</code>, <code>withheld</code>, <code>unread</code>, <code>status</code> (plus <code>status-failed</code> while it says that something failed), <code>retry</code>, <code>frozen</code>; on the Export button and its question, <code>export</code>, <code>export-question</code>, <code>export-prompt</code>, <code>export-incomplete</code>, <code>export-choice</code>, <code>export-item</code>, <code>export-formats</code>, <code>export-format</code>, <code>export-cancel</code>, <code>export-status</code> (plus <code>export-status-failed</code>); on the card that asks before an action writes, <code>consent</code>, <code>consent-prompt</code>, <code>consent-tool</code>, <code>consent-arguments</code> (plus <code>consent-arguments-formatted</code>, <code>consent-arguments-raw</code>), <code>consent-raw-toggle</code> (its View raw), <code>consent-decline</code>, <code>consent-agree</code>, and in <code>consent-arguments</code> the tool card's list parts, <code>tool-card-raw-toggle</code> and the <code>tool-card-field</code> names, as on the confirmation above</td>
 </tr>
 <tr>
 <td><code>&lt;ag-ui-widgets&gt;</code></td>
-<td><code>widgets-print</code> (the Print all button), <code>widgets</code> (the grid of cards), <code>widgets-messages</code>, <code>widgets-status</code> (plus <code>widgets-status-failed</code> while the list could not be read), <code>widgets-empty</code>, <code>widgets-retry</code>, <code>delete</code>, <code>delete-question</code>, <code>delete-prompt</code>, <code>delete-shared</code>, <code>delete-cancel</code>, <code>delete-agree</code>, <code>delete-status</code> (the Delete button on each card, its question and what came of it, plus <code>delete-status-failed</code>), <code>share</code>, <code>share-question</code>, <code>share-prompt</code>, <code>share-who</code>, <code>share-check</code>, <code>share-snapshot</code>, <code>share-cancel</code>, <code>share-agree</code>, <code>share-status</code> (the same for Share and Stop sharing, plus <code>share-status-failed</code>), <code>share-refused</code> (why a card cannot be shared), <code>shared-mark</code> (beside a shared card's title), and each part of <code>&lt;ag-ui-widget&gt;</code> above, on every card, though not the A2UI parts inside its <code>surface</code></td>
+<td><code>widgets-print</code> (the Print all button), <code>widgets-print-status</code> (the line that says a print is being prepared), <code>widgets</code> (the grid of cards), <code>widgets-messages</code>, <code>widgets-status</code> (plus <code>widgets-status-failed</code> while the list could not be read), <code>widgets-empty</code>, <code>widgets-retry</code>, <code>delete</code>, <code>delete-question</code>, <code>delete-prompt</code>, <code>delete-shared</code>, <code>delete-cancel</code>, <code>delete-agree</code>, <code>delete-status</code> (the Delete button on each card, its question and what came of it, plus <code>delete-status-failed</code>), <code>share</code>, <code>share-question</code>, <code>share-prompt</code>, <code>share-who</code>, <code>share-check</code>, <code>share-snapshot</code>, <code>share-cancel</code>, <code>share-agree</code>, <code>share-status</code> (the same for Share and Stop sharing, plus <code>share-status-failed</code>), <code>share-refused</code> (why a card cannot be shared), <code>shared-mark</code> (beside a shared card's title), and each part of <code>&lt;ag-ui-widget&gt;</code> above, on every card, though not the A2UI parts inside its <code>surface</code></td>
 </tr>
 <tr>
 <td>Charts</td>
@@ -4389,10 +4397,12 @@ change, nothing travels. Set <code>--ag-ui-motion: 0s</code> to switch the anima
 being dragged it follows the finger with no transition.</p>
 <h3 id="the-spinner">The spinner<a class="headerlink" href="#the-spinner" title="Permanent link">&para;</a></h3>
 <p>A wait that has no other mark is a line of text with a small ring turning before it: a list of
-routines, skills or connectors that loads, checking what
-can be saved as a widget, saving it, and a connector's sign-in, whose ring is larger. A button that is
-working has the ring before its label. It is one part, <code>spinner</code>, in every element that draws one, and two variables:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="nt">ag-ui-chat</span><span class="o">,</span><span class="w"> </span><span class="nt">ag-ui-connectors</span><span class="w"> </span><span class="p">{</span>
+routines, skills, connectors or widgets that loads, a conversation, a widget or an answer that loads, checking
+what can be saved as a widget, saving it, a widget's refresh, export, share, delete and actions, a print that is
+being prepared, and a connector's sign-in, whose ring is larger. A button that is
+working has the ring before its label, and the mic and Stop have it in place of their glyph. It is one part,
+<code>spinner</code>, in every element that draws one, and two variables:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="nt">ag-ui-chat</span><span class="o">,</span><span class="w"> </span><span class="nt">ag-ui-connectors</span><span class="o">,</span><span class="w"> </span><span class="nt">ag-ui-widget</span><span class="o">,</span><span class="w"> </span><span class="nt">ag-ui-widgets</span><span class="o">,</span><span class="w"> </span><span class="nt">ag-ui-answer</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-43-2" name="__codelineno-43-2" href="#__codelineno-43-2"></a><span class="w">  </span><span class="nv">--ag-ui-spinner-size</span><span class="p">:</span><span class="w"> </span><span class="mi">14</span><span class="kt">px</span><span class="p">;</span><span class="w">          </span><span class="c">/* unset, that of the text beside it, and 24px for a sign-in */</span>
 <a id="__codelineno-43-3" name="__codelineno-43-3" href="#__codelineno-43-3"></a><span class="w">  </span><span class="nv">--ag-ui-tool-spin-duration</span><span class="p">:</span><span class="w"> </span><span class="mf">1.2</span><span class="kt">s</span><span class="p">;</span><span class="w">    </span><span class="c">/* one turn, a tool card's icon included */</span>
 <a id="__codelineno-43-4" name="__codelineno-43-4" href="#__codelineno-43-4"></a><span class="p">}</span>
@@ -4412,6 +4422,13 @@ clip is POSTed to the endpoint and the returned transcript is dropped into the t
 transport with a custom <code>transcribeHandler</code> — <code>(audio: Blob) =&gt; Promise&lt;string&gt;</code> — to use a
 different STT endpoint or a browser Web Speech adapter without touching the button; when set, the
 mic appears even with no <code>data-transcribe-url</code>.</p>
+<p>While the clip is transcribed, the <a href="#the-spinner">spinner</a> turns in the button in place of the glyph. When a recording
+comes to nothing, the line over the composer (part <code>skill-hint</code>) says why and a screen reader hears it, until the person
+types or records again. It also says when a recording stopped at the two-minute limit, until its words are in the field.
+A microphone that was refused, is missing or cannot record has its own words, the string
+<code>microphoneUnavailable</code>. A transcription that fails shows the <code>error</code> of the endpoint's answer, so word that for the
+person, and the string <code>transcriptionFailed</code> for any other failure. What a <code>transcribeHandler</code> of yours throws is never
+shown: it is a warning in the console.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-44-1" name="__codelineno-44-1" href="#__codelineno-44-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-transcribe-url</span><span class="o">=</span><span class="s">"/agent/transcribe/"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="theme-toggle">Theme toggle<a class="headerlink" href="#theme-toggle" title="Permanent link">&para;</a></h2>

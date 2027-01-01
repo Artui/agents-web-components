@@ -2,7 +2,7 @@
 (() => {
   // demo:demo:published
   var BASE = "/agents-web-components/demo";
-  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget-changes/index.html", "/scenarios/widget-changes/", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/unloaded-thread/index.html", "/scenarios/unloaded-thread/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/subagent-stop/index.html", "/scenarios/subagent-stop/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/nested-arguments/index.html", "/scenarios/nested-arguments/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/approval-elsewhere/index.html", "/scenarios/approval-elsewhere/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/page-lang.js", "/app/scenarios.js", "/app/state-styles.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-IUXTTBNP.js", "/agents-web-components.chunks/chunk-2AJGFNET.js", "/agents-web-components.chunks/chunk-2BV7PB3X.js", "/agents-web-components.chunks/chunk-3IHMN6VA.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-7BQBMIDF.js", "/agents-web-components.chunks/chunk-CSQ6YAKU.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-FEQJXQSE.js", "/agents-web-components.chunks/chunk-GCSVKOCS.js", "/agents-web-components.chunks/chunk-GUIRY6TA.js", "/agents-web-components.chunks/chunk-HIGFN6EO.js", "/agents-web-components.chunks/chunk-JS3B2WLE.js", "/agents-web-components.chunks/chunk-JTKD7UXF.js", "/agents-web-components.chunks/chunk-M3PT6CL2.js", "/agents-web-components.chunks/chunk-MYNWMU5Q.js", "/agents-web-components.chunks/chunk-P2SJVYQD.js", "/agents-web-components.chunks/chunk-SZZ5KSIS.js", "/agents-web-components.chunks/chunk-VMGMC3NK.js", "/agents-web-components.chunks/chunk-WTI3HE3K.js", "/agents-web-components.chunks/chunk-YBQYN4LJ.js", "/agents-web-components.chunks/chunk-YMJ2GLUR.js", "/agents-web-components.chunks/chunk-ZFM7RDSA.js", "/agents-web-components.chunks/connectors_panel-3EW5KEHJ.js", "/agents-web-components.chunks/mentions_menu_view-5QCWTAZ5.js", "/agents-web-components.chunks/routines_panel-I4TON6J4.js", "/agents-web-components.chunks/skill_editor_panel-SS2B5SBI.js", "/agents-web-components.chunks/skills_menu_view-6PB2EOWD.js", "/agents-web-components.chunks/subagent_feed-NXA6QMBF.js", "/agents-web-components.chunks/upload_tray-PQ4X3QOE.js", "/agents-web-components.chunks/voice_mic-J3TIQPUM.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
+  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget-changes/index.html", "/scenarios/widget-changes/", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/unloaded-thread/index.html", "/scenarios/unloaded-thread/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/subagent-stop/index.html", "/scenarios/subagent-stop/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/nested-arguments/index.html", "/scenarios/nested-arguments/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/approval-elsewhere/index.html", "/scenarios/approval-elsewhere/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/page-lang.js", "/app/scenarios.js", "/app/state-styles.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-IUXTTBNP.js", "/agents-web-components.chunks/chunk-3IHMN6VA.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-6PEVB4NX.js", "/agents-web-components.chunks/chunk-7BQBMIDF.js", "/agents-web-components.chunks/chunk-BUJKCMGX.js", "/agents-web-components.chunks/chunk-CSQ6YAKU.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-FEQJXQSE.js", "/agents-web-components.chunks/chunk-FOOON6JE.js", "/agents-web-components.chunks/chunk-GOCHKGMI.js", "/agents-web-components.chunks/chunk-HIGFN6EO.js", "/agents-web-components.chunks/chunk-JS3B2WLE.js", "/agents-web-components.chunks/chunk-JTKD7UXF.js", "/agents-web-components.chunks/chunk-M3PT6CL2.js", "/agents-web-components.chunks/chunk-PFIRQPZB.js", "/agents-web-components.chunks/chunk-QN5QQMGQ.js", "/agents-web-components.chunks/chunk-QVIQKKLU.js", "/agents-web-components.chunks/chunk-SKGTQO5V.js", "/agents-web-components.chunks/chunk-VMGMC3NK.js", "/agents-web-components.chunks/chunk-WTI3HE3K.js", "/agents-web-components.chunks/chunk-YBQYN4LJ.js", "/agents-web-components.chunks/chunk-YMJ2GLUR.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/chunk-ZFM7RDSA.js", "/agents-web-components.chunks/connectors_panel-UOEXAQKT.js", "/agents-web-components.chunks/mentions_menu_view-RGLBNJFK.js", "/agents-web-components.chunks/routines_panel-3CUVJAJ2.js", "/agents-web-components.chunks/skill_editor_panel-WPLR5V7E.js", "/agents-web-components.chunks/skills_menu_view-33V4BHAD.js", "/agents-web-components.chunks/subagent_feed-4ACY3U4K.js", "/agents-web-components.chunks/upload_tray-YFNA6L4R.js", "/agents-web-components.chunks/voice_mic-LTRRKDQU.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
 
   // demo/remote-images.mjs
   var REMOTE_ORIGIN = "https://images.example";
@@ -969,7 +969,9 @@ data: ${body3}
   var STEP_MS = 120;
   var HEARTBEAT = ": django-ag-ui heartbeat\n\n";
   var HEARTBEAT_MS = 1e3;
+  var SLOW_MS = 2e3;
   var stored = /* @__PURE__ */ new Map();
+  var refused = false;
   function writtenBy(captured) {
     const events = captured.body.split("\n\n").filter((frame) => frame.startsWith("data: ")).map((frame) => JSON.parse(frame.slice(6)));
     const said = events.filter((event) => event.type === "TEXT_MESSAGE_CONTENT");
@@ -1015,10 +1017,11 @@ data: ${body3}
   function answerRoute(req, res, path) {
     if (path === ANSWER && req.method === "GET") {
       const subject = new URL(req.url, "http://demo").searchParams.get("subject");
-      send(
+      const answer5 = () => send(
         res,
         subject === "running" ? answers_default.sharedGetRunning : stored.has(subject) ? withStored(answers_default.getDone, stored.get(subject)) : answers_default.get404
       );
+      setTimeout(answer5, subject === "48" ? SLOW_MS : 0);
       return true;
     }
     if (path === ANSWER && req.method === "POST") {
@@ -1026,6 +1029,9 @@ data: ${body3}
         const fresh = !stored.has(asked.subject);
         if (asked.subject === "46" || asked.subject === "47" && asked.regenerate === true) {
           stall(res, answers_default.postRegenerate);
+        } else if (asked.subject === "48" && !refused) {
+          refused = true;
+          res.writeHead(500).end();
         } else if (asked.regenerate === true) {
           stored.set(asked.subject, writtenBy(answers_default.postRegenerate));
           void trickle(res, answers_default.postRegenerate);
@@ -1506,6 +1512,8 @@ data: ${body3}
   var CHUNK_MS2 = 110;
   var FAIL_MS = 700;
   var LATE_MS = 6e3;
+  var SLOW_LIST_MS = 3e3;
+  var OWNERS = { passport: "bob", venue: "ann", invites: "ann" };
   var threads4 = /* @__PURE__ */ new Map();
   var runs = [];
   function store(threadId, messages, asked, startedAt = Date.now(), parent = null) {
@@ -1532,6 +1540,48 @@ data: ${body3}
       { id: randomUUID(), role: "assistant", content: answer5 }
     ];
     store("launch", [...before, ...said], asked, Date.now() - (3 - turn) * 20 * 6e4);
+  }
+  for (const [threadId, asked, answer5] of [
+    ["passport", "Renew my passport", "Book a slot at the town hall first."],
+    ["venue", "Find a venue for the launch", "The old cinema is free on the 14th."],
+    ["invites", "Draft the invitations", "Join us on the 14th at the old cinema."]
+  ]) {
+    const said = [
+      { id: randomUUID(), role: "user", content: asked },
+      { id: randomUUID(), role: "assistant", content: answer5 }
+    ];
+    store(threadId, said, asked);
+  }
+  function list(req, res, send2) {
+    const how = req.headers["x-demo-list"];
+    if (how === void 0) {
+      send2();
+    } else if (how === "slow") {
+      setTimeout(send2, SLOW_LIST_MS);
+    } else {
+      failLoad(res, how);
+    }
+  }
+  function change(req, res, threadId) {
+    const refused2 = req.headers["x-demo-change"];
+    if (refused2 !== void 0) {
+      json2(res, Number(refused2), refused2 === "409" ? { error: "a run of it still works" } : {});
+      return;
+    }
+    if (req.method === "DELETE") {
+      threads4.delete(threadId);
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+    let body3 = "";
+    req.on("data", (chunk) => {
+      body3 += chunk;
+    });
+    req.on("end", () => {
+      threads4.get(threadId).title = JSON.parse(body3).title;
+      json2(res, 200, {});
+    });
   }
   function json2(res, status, body3) {
     res.writeHead(status, { "Content-Type": "application/json" });
@@ -1606,6 +1656,8 @@ data: ${body3}
     const continued = CONTINUE.exec(path);
     const threadId = THREAD.exec(path)?.[1];
     const row2 = threadId === void 0 ? void 0 : threads4.get(decodeURIComponent(threadId));
+    const person = req.headers["x-demo-person"];
+    const theirs = (id2) => OWNERS[id2] === person || OWNERS[id2] === void 0 && person !== "bob";
     if (req.method === "POST" && path === `${MOUNT}agent/`) {
       run3(req, res, void 0);
     } else if (req.method === "POST" && continued !== null) {
@@ -1618,17 +1670,16 @@ data: ${body3}
     } else if (path === `${MOUNT}capabilities/`) {
       capabilities(res, req.headers["x-demo-document"]);
     } else if (path === `${MOUNT}agent/runs/`) {
-      json2(res, 200, { runs: runs.map(({ messages: _, ...listed }) => listed) });
+      const listed = runs.filter((each) => theirs(each.thread_id));
+      list(req, res, () => json2(res, 200, { runs: listed.map(({ messages: _, ...each }) => each) }));
     } else if (path === `${MOUNT}threads/`) {
-      const listed = [...threads4.entries()].sort(([, a], [, b]) => b.updatedAt - a.updatedAt);
-      json2(res, 200, {
-        threads: listed.map(([id2, each]) => ({
-          thread_id: id2,
-          title: each.title,
-          updated_at: new Date(each.updatedAt).toISOString(),
-          preview: each.messages.at(-1)?.content ?? ""
-        }))
-      });
+      const listed = [...threads4.entries()].filter(([id2]) => theirs(id2)).sort(([, a], [, b]) => b.updatedAt - a.updatedAt).map(([id2, each]) => ({
+        thread_id: id2,
+        title: each.title,
+        updated_at: new Date(each.updatedAt).toISOString(),
+        preview: each.messages.at(-1)?.content ?? ""
+      }));
+      list(req, res, () => json2(res, 200, { threads: listed }));
     } else if (req.method === "POST" && ELSEWHERE.test(path)) {
       const id2 = decodeURIComponent(ELSEWHERE.exec(path)[1]);
       const asked = "And who books the room?";
@@ -1642,10 +1693,8 @@ data: ${body3}
       failLoad(res, req.headers["x-demo-load"]);
     } else if (row2 === void 0) {
       json2(res, 404, { error: "no such thread" });
-    } else if (req.method === "DELETE") {
-      threads4.delete(decodeURIComponent(threadId));
-      res.writeHead(204);
-      res.end();
+    } else if (req.method === "DELETE" || req.method === "PATCH") {
+      change(req, res, decodeURIComponent(threadId));
     } else {
       json2(res, 200, { messages: row2.messages });
     }
@@ -2710,10 +2759,11 @@ data: ${body3}
   function refusalOf(req, header) {
     return { 401: 401, 403: 403, 404: 404, 503: 503 }[req.headers[header]];
   }
-  var SLOW_MS = 4e3;
+  var SLOW_MS2 = 4e3;
   function widgetsRoute(req, res, path) {
-    if (path === "/widgets/" && req.headers["x-demo-slow"] !== void 0) {
-      setTimeout(() => answerRoute2(req, res, path), SLOW_MS);
+    const slow = path === "/widgets/" && req.headers["x-demo-slow"] !== void 0;
+    if (path.startsWith("/widgets/") && (slow || req.headers["x-demo-wait"] === "1")) {
+      setTimeout(() => answerRoute2(req, res, path), SLOW_MS2);
       return true;
     }
     return answerRoute2(req, res, path);
@@ -3383,11 +3433,11 @@ data: ${body3}
       }
       const listed = connectorTools(connector);
       const offered = [...listed.tools, ...listed.appTools];
-      const refused = tools.find(
+      const refused2 = tools.find(
         (tool) => tool.alwaysAllowed && offered.find((one) => one.name === tool.name)?.canAlwaysAllow === false
       );
-      if (refused !== void 0) {
-        json4(403, { error: `You may not always allow ${refused.name}.`, field: "tools" });
+      if (refused2 !== void 0) {
+        json4(403, { error: `You may not always allow ${refused2.name}.`, field: "tools" });
         return;
       }
       const viewed = tools.filter((tool) => "viewUri" in tool || tool.appOnly === true);
@@ -3807,8 +3857,9 @@ data: ${body3}
     if (/\bmcp app\b/i.test(prompt)) {
       const named = !/\bwithout\b/i.test(prompt);
       const onLoad = /\bon load\b/i.test(prompt);
+      const name = /\bslowly\b/i.test(prompt) ? "slow" : /\bin silence\b/i.test(prompt) ? "silent" : "week";
       const content = {
-        resourceUri: "ui://sales/week.html",
+        resourceUri: `ui://sales/${name}.html`,
         toolInput: { week: "current", ...onLoad ? { refresh: "on load" } : {} },
         result: { content: [{ type: "text", text: "12 orders this week" }] },
         ...named ? { serverId: "sales", serverHash: "sales" } : {}
@@ -4088,7 +4139,7 @@ data: ${body3}
       const context = Array.isArray(input.context) ? input.context : [];
       const entry = context.find((item) => item.description === "page_map");
       const map = entry === void 0 ? {} : JSON.parse(entry.value);
-      const kinds = Object.entries(map).filter(([kind]) => kind !== "truncated").map(([kind, list]) => `${list.length} ${kind}`);
+      const kinds = Object.entries(map).filter(([kind]) => kind !== "truncated").map(([kind, list2]) => `${list2.length} ${kind}`);
       const labels = (map.fields ?? []).map((field) => `${field.label ?? field.name} (${field.type})`);
       await streamText(res, id("msg"), [
         entry === void 0 ? "I was not given the page map. " : `I see ${kinds.join(", ")}. `,
@@ -5033,6 +5084,13 @@ data: ${body3}
       post({ method: "ui/notifications/initialized", params: {} });
     });
 <\/script></body></html>`;
+  var SLOW_MCP_APP_VIEW = MCP_APP_VIEW.replace("<style>", "<style>\n  body:not(.booted) { visibility: hidden; }").replace(
+    '  call("ui/initialize"',
+    '  new Promise((resolve) => setTimeout(resolve, 3000)).then(() => document.body.classList.add("booted"))\n    .then(() => call("ui/initialize"'
+  ).replace(/protocolVersion: "2026-01-26" }\)\.then/, 'protocolVersion: "2026-01-26" })).then');
+  var SILENT_MCP_APP_VIEW = `<!doctype html><body style="margin:0;padding:12px 14px;font:14px system-ui;background:#fff;color:#222">
+<h3 style="margin:0 0 8px">A page that says nothing</h3>
+<button onclick="this.textContent = 'Clicked ' + ++this.value" value="0" style="position:fixed;inset:120px 30% auto;height:80px">Click me, at once</button></body>`;
   var salesCalls = 0;
   function handleMcpApps(res, body3) {
     const { serverId, method, params } = JSON.parse(body3 || "{}");
@@ -5066,7 +5124,12 @@ data: ${body3}
       return;
     }
     if (method === "resources/read") {
-      json4({ result: { contents: [{ uri: params?.uri, mimeType: "text/html;profile=mcp-app", text: MCP_APP_VIEW }] } });
+      const slow = params?.uri === "ui://sales/slow.html";
+      const text4 = slow ? SLOW_MCP_APP_VIEW : params?.uri === "ui://sales/silent.html" ? SILENT_MCP_APP_VIEW : MCP_APP_VIEW;
+      setTimeout(
+        () => json4({ result: { contents: [{ uri: params?.uri, mimeType: "text/html;profile=mcp-app", text: text4 }] } }),
+        slow ? 3e3 : 0
+      );
       return;
     }
     if (method === "tools/call") {
@@ -5210,30 +5273,30 @@ data: ${body3}
   }
   function routineRefusal(draft) {
     const { schedule } = draft;
-    const refused = (error, field, code, params) => [400, { error, field, code, ...params ? { params } : {} }];
+    const refused2 = (error, field, code, params) => [400, { error, field, code, ...params ? { params } : {} }];
     const name = typeof draft.name === "string" ? draft.name.trim() : "";
     if (name === "" || name.length > 120) {
       const code = name === "" ? "name_required" : "name_too_long";
-      return refused("A routine needs a name of at most 120 characters.", "name", code, { limit: 120 });
+      return refused2("A routine needs a name of at most 120 characters.", "name", code, { limit: 120 });
     }
     if (!(draft.prompt ?? "").trim()) {
       const error = "A routine needs a prompt of at most 20000 characters.";
-      return refused(error, "prompt", "prompt_required", { limit: 2e4 });
+      return refused2(error, "prompt", "prompt_required", { limit: 2e4 });
     }
     if (!knownZone(draft.timezone || "UTC")) {
       const { timezone } = draft;
-      return refused(`'${timezone}' is not an IANA timezone.`, "timezone", "timezone_unknown", { timezone });
+      return refused2(`'${timezone}' is not an IANA timezone.`, "timezone", "timezone_unknown", { timezone });
     }
     if (schedule?.kind === "interval") {
       const { every_hours: every } = schedule;
       if (!Number.isInteger(every) || every < 1 || every > 8784) {
         const error = "An interval is a whole number of hours, from 1 to 8784.";
-        return refused(error, "schedule", "interval_out_of_range", { min_hours: 1, max_hours: 8784 });
+        return refused2(error, "schedule", "interval_out_of_range", { min_hours: 1, max_hours: 8784 });
       }
     } else if (schedule?.kind !== "weekly" || !Array.isArray(schedule.weekdays) || !/^\d{1,2}:\d{2}$/.test(schedule.at ?? "")) {
-      return refused("A schedule is weekly with days and a time, or every so many hours.", "schedule", "schedule_malformed");
+      return refused2("A schedule is weekly with days and a time, or every so many hours.", "schedule", "schedule_malformed");
     } else if (schedule.weekdays.length === 0) {
-      return refused("A weekly schedule needs at least one weekday.", "schedule", "weekday_required");
+      return refused2("A weekly schedule needs at least one weekday.", "schedule", "weekday_required");
     }
     const confirmed = draft.confirmDestructive ?? [];
     const unconfirmed = (draft.preapprovedTools ?? []).filter(
@@ -5637,8 +5700,15 @@ data: ${body3}
       req.on("data", () => {
       });
       req.on("end", () => {
-        res.writeHead(200, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ text: "Draft an article about sea otters." }));
+        setTimeout(() => {
+          const fails = req.headers["x-demo-transcribe"] === "fail";
+          res.writeHead(fails ? 503 : 200, { "Content-Type": "application/json" });
+          res.end(
+            JSON.stringify(
+              fails ? { error: "The recording could not be transcribed. Try again." } : { text: "Draft an article about sea otters." }
+            )
+          );
+        }, 2e3);
       });
       return;
     }

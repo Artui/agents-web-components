@@ -656,6 +656,9 @@
               ><span>Fill slot="above-composer"</span> <input type="checkbox" id="cfg-above"
             /></label>
             <div class="ctl"><span>Slot</span><output id="cfg-above-out">empty</output></div>
+            <label class="ctl check"
+              ><span>Transcription fails</span> <input type="checkbox" id="cfg-transcribe-fails"
+            /></label>
             <div class="ctl wide">
               <span>Attach a file that</span>
               <span class="inline">
@@ -684,6 +687,13 @@
             <li>
               <strong>Attachments and voice.</strong> The paperclip uploads to the mock server (or
               paste an image); the microphone records and transcribes to a fixed sentence.
+            </li>
+            <li>
+              <strong>Voice, while it works and when it fails (0.89.0).</strong> Press the microphone
+              twice: a ring turns in the button for two seconds. Tick <em>Transcription fails</em> and
+              do it again: a line over the composer says why. Block the microphone for this page in
+              the browser and press it: the line says that the microphone could not be used. The line
+              goes when you type or record again.
             </li>
             <li>
               <strong>Files that did not upload.</strong> <em>Fails</em> turns red and offers Retry
@@ -778,8 +788,9 @@
             <li>
               <strong>The menu.</strong> Type <code>Ask @an</code> in the composer, or
               <code>#</code>: the arrows move, Enter or Tab chooses, Escape closes.
-              <code>@many</code> lists more than fit, <code>@slow</code> answers after two seconds
-              and <code>@fail</code> fails. <code>a@b.com</code> and <code># Heading</code> open
+              <code>@many</code> lists more than fit, <code>@slow</code> answers after two seconds,
+              <code>@zzz</code> finds nothing and <code>@fail</code> fails. The menu says each, and
+              Enter still sends. <code>a@b.com</code> and <code># Heading</code> open
               nothing, and <code>/</code> opens the skills in its place.
             </li>
             <li>
@@ -788,8 +799,10 @@
               and this server leaves it out.
             </li>
             <li>
-              <strong>A chosen mention.</strong> Backspace after it takes out all of it. The two
-              draft buttons show that new text lets go of it, and appended text does not.
+              <strong>A chosen mention.</strong> A space follows it (0.89.0): type <em>in</em> and it
+              stays apart, type <code>?</code> and it takes the place of the space. Choose one in front
+              of a space and there is still one. Backspace takes out the space, and then all of the
+              mention. The two draft buttons show that new text lets go of it, and appended text does not.
             </li>
             <li>
               <strong>Undo.</strong> Choose a name, then press Cmd+Z or Ctrl+Z: what you typed is back,
@@ -843,6 +856,12 @@
               <strong>Reloads.</strong> Reload the browser tab: the conversation comes back. With
               <em>Slow store</em> ticked, type and send while it loads: the turn queues as
               <em>Waiting to send</em> and goes under the restored conversation.
+            </li>
+            <li>
+              <strong>A conversation that loads.</strong> With <em>Slow store</em> ticked, pick
+              another thread or press <em>reload()</em>: <q>Loading conversation...</q> stands at the
+              top until the messages are there, and a second pick before that shows the last one.
+              The <a href="/agents-web-components/demo/threads/">thread list page</a> marks the row picked as well.
             </li>
           </ul>
         </div>
@@ -1816,6 +1835,12 @@
               returns it to the transcript at the height it had. A stored view stays inline.
             </li>
             <li>
+              <strong>Loading.</strong> "A view that loads slowly" is read for three seconds and boots
+              for three more: "Loading the app view..." is there from 300 ms, in a box as high as
+              the frame, and one line under the frame once that comes. "A view that never says it runs"
+              paints at once: the line under it covers nothing of it, and is gone after five seconds.
+            </li>
+            <li>
               <strong>Without a server.</strong> A view whose toolset has no id draws the notice,
               whatever is registered.
             </li>
@@ -2224,6 +2249,31 @@
                 <button type="button" id="unl-reload">Reload one with that document</button>
               </span>
             </div>
+            <label class="ctl" title="data-threads-url and data-runs-url"
+              ><span>The lists are answered</span>
+              <select id="unl-list">
+                <option value="" selected>at once</option>
+                <option value="slow">after three seconds</option>
+                <option value="503">with a 503</option>
+                <option value="page">with a sign-in page</option>
+              </select></label
+            >
+            <label class="ctl"
+              ><span>A rename or a delete is</span>
+              <select id="unl-change">
+                <option value="" selected>made</option>
+                <option value="409">refused with a reason</option>
+                <option value="503">refused without one</option>
+              </select></label
+            >
+            <div class="ctl wide">
+              <span>The lists</span>
+              <span class="inline">
+                <button type="button" id="unl-threads">chat.openThreads()</button>
+                <button type="button" id="unl-runs">chat.openCheckpoints()</button>
+                <button type="button" id="unl-person">Another person signs in</button>
+              </span>
+            </div>
           </div>
         </div>
         <div class="notes">
@@ -2256,6 +2306,20 @@
               <strong>The document failed.</strong> Do it with a 503, or with no answer, which fails
               after ten seconds: the same line and Try again, and a message that waited stays in its
               row. Press <em>The server recovers</em>, then Try again: it goes out.
+            </li>
+            <li>
+              <strong>The lists.</strong> Have them answered after three seconds or with a 503, and
+              open the history or Continue a run. A list that is late says that it loads, one that
+              failed says so over Try again, and neither says that there is nothing. Open a list
+              that is there, then have it fail: its rows stay under the line.
+            </li>
+            <li>
+              <strong>A refused change.</strong> Have a rename or a delete refused, and make one in
+              the history: the row is back as it was, with a line under it that says why.
+            </li>
+            <li>
+              <strong>Another person.</strong> With the history open and a slow or failing list,
+              press <em>Another person signs in</em>: the rows go at once.
             </li>
             <li>
               <strong>A new conversation.</strong> Press New chat while the server fails: it greets

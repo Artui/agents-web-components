@@ -2181,7 +2181,7 @@ the message holds the trigger as the server offers it.</p>
 </tr>
 <tr>
 <td>Enter, Tab</td>
-<td>Put the row's name in the message</td>
+<td>Put the row's name in the message, and a space after it</td>
 </tr>
 <tr>
 <td>Shift+Enter, Shift+Tab</td>
@@ -2201,23 +2201,38 @@ to a screen reader (<code>aria-activedescendant</code>), and a key an input meth
 <ul>
 <li><strong>While a search is out</strong> the last rows stay, and none is active, so Enter sends the message.</li>
 <li><strong>Before the first answer</strong> there are no rows yet, and Escape already dismisses the mention. It does not
-  stop a run in progress.</li>
+  stop a run in progress. A search that is out for 300 milliseconds with no rows to keep is said in the menu, with the
+  <a href="../theming/#the-spinner">spinner</a> (the string <code>mentionsSearching</code>).</li>
 <li><strong>When focus leaves the field</strong> the menu closes, and an answer that lands afterwards opens nothing.</li>
-<li><strong>With no match</strong> the menu closes, and Enter sends the message.</li>
+<li><strong>With no match</strong> the menu says so (the string <code>mentionsNone</code>), and closes if a host emptied that string.</li>
 <li><strong>When a search fails</strong> the menu says so (the string <code>mentionsFailed</code>), and the next one is asked as the person
-  types on. The composer works as before.</li>
+  types on.</li>
+<li><strong>A line in the menu that says one of these three</strong> is no option: no key chooses it, so Enter sends the message and the
+  arrows move the caret. A screen reader hears it from the chat's status region. Escape or a space closes it.</li>
 <li><strong>The <code>/</code> palette</strong> and this menu look alike and are never open together.</li>
 </ul>
 <h2 id="a-chosen-mention">A chosen mention<a class="headerlink" href="#a-chosen-mention" title="Permanent link">&para;</a></h2>
-<p>What was chosen stands in the message as its trigger and its name, <code>@Ana Silva</code>, and is ordinary text. Backspace
-at its end takes out all of it. Changed in any other way it is no longer a mention, and is sent as the text it is.
+<p>What was chosen stands in the message as its trigger and its name, <code>@Ana Silva</code>, and is ordinary text. A space follows
+it, so the person can type on:</p>
+<ul>
+<li><strong>Closing punctuation</strong> typed right after that space replaces it: <code>@Ana Silva</code> and <code>?</code> give <code>@Ana Silva?</code>. That is a
+  comma, a full stop, a question mark, a closing bracket and the like, in any script, and an apostrophe. A straight
+  double quote is not one, as it may open a quotation, and neither is a character that is one of your triggers.</li>
+<li><strong>A space</strong> typed right after it is that space, and not a second one.</li>
+<li><strong>A space that is there already</strong> is used, with the caret put after it, and none is added. Neither that space nor one the
+  person typed is ever replaced.</li>
+<li><strong>No space is added</strong> in front of closing punctuation, or where a <code>maxlength</code> would leave no room for a mark after it.</li>
+</ul>
+<p>The space is no part of the mention: it is not in the reference, and a message does not end in it. Backspace takes
+out the space first. Backspace at the end of the name takes out all of the mention. Changed in any other way it is no
+longer a mention, and is sent as the text it is.
 On send, the message carries
 <a href="../contract/mentions/#the-reference-on-a-message">a reference</a> for each mention still in the text, and its
 name is marked in the bubble.</p>
 <p>Undo and redo (Cmd+Z, Ctrl+Z) work on both edits, as on typing:</p>
 <ul>
 <li><strong>Undoing a choice</strong> gives back what was typed, <code>@ana</code>, with the caret after it, and the menu offers its rows again.
-  The message carries no reference for it. Redoing the choice makes it a mention again.</li>
+  The message carries no reference for it. Redoing the choice makes it a mention again, with its space.</li>
 <li><strong>Undoing a Backspace</strong> brings the mention back whole: it is sent with its reference, and Backspace takes out all of
   it again. The exception is two people or things of the same name chosen in one message. The text does not say
   which of them came back, so it is plain text, to be chosen again.</li>
@@ -2237,9 +2252,9 @@ search goes through the chat's own <a href="../authentication/"><code>request()<
 own menu, or none.</p>
 <h2 id="styling-and-words">Styling and words<a class="headerlink" href="#styling-and-words" title="Permanent link">&para;</a></h2>
 <p>The menu is drawn with the <code>/</code> palette's parts and adds its own beside them: <code>mention-palette</code>,
-<code>mention-item</code>, <code>mention-item-label</code>, <code>mention-item-desc</code>, and <code>mention-note</code> for the line that says a search failed.
-See <a href="../theming/">the parts table</a>. Its one string of its own is
-<a href="../i18n/"><code>mentionsFailed</code></a>; the menu's name is the trigger's <code>label</code>, which the server sends.</p>
+<code>mention-item</code>, <code>mention-item-label</code>, <code>mention-item-desc</code>, and <code>mention-note</code> for the line that says a search is
+out, found nothing or failed. See <a href="../theming/">the parts table</a>. Its own strings are <a href="../i18n/"><code>mentionsSearching</code>, <code>mentionsNone</code>
+and <code>mentionsFailed</code></a>; the menu's name is the trigger's <code>label</code>, which the server sends.</p>
 
 
 

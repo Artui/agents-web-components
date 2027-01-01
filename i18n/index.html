@@ -2453,6 +2453,16 @@ server's own message.</p>
 <td>Said in the mentions menu when a search for what to mention failed.</td>
 </tr>
 <tr>
+<td><code>mentionsNone</code></td>
+<td><code>No matches</code></td>
+<td>Said in the mentions menu when a search found nothing.</td>
+</tr>
+<tr>
+<td><code>mentionsSearching</code></td>
+<td><code>Searching...</code></td>
+<td>Said in the mentions menu while a search is out and there are no rows to keep.</td>
+</tr>
+<tr>
 <td><code>historyCompacted</code></td>
 <td><code>Earlier turns condensed to fit the context window ({count} removed)</code></td>
 <td>Notice shown when the agent condensed earlier turns. Token: <code>{count}</code>.</td>
@@ -2486,6 +2496,11 @@ server's own message.</p>
 <td><code>mcpAppUnsupported</code></td>
 <td><code>An app view can't be shown here: {uri}</code></td>
 <td>Notice in place of an MCP App's view, which this element cannot show. Token: <code>{uri}</code>.</td>
+</tr>
+<tr>
+<td><code>mcpAppLoading</code></td>
+<td><code>Loading the app view...</code></td>
+<td>Line in place of an MCP App's view, while it is read and until the app runs.</td>
 </tr>
 <tr>
 <td><code>modelFileImage</code></td>
@@ -2578,6 +2593,11 @@ server's own message.</p>
 <td>Said when a turn was not taken because the conversation it continues could not be read from the server: a composer hint for a resume and for a message, and the run's error in a fork.</td>
 </tr>
 <tr>
+<td><code>conversationLoading</code></td>
+<td><code>Loading conversation...</code></td>
+<td>Said in the chat while the conversation loads, once that has taken a moment.</td>
+</tr>
+<tr>
 <td><code>conversationUnavailable</code></td>
 <td><code>This conversation couldn't be loaded. You can send a message once it has loaded.</code></td>
 <td>Said in the chat when the conversation could not be loaded and none of it is on screen.</td>
@@ -2650,7 +2670,12 @@ server's own message.</p>
 <tr>
 <td><code>transcriptionFailed</code></td>
 <td><code>Transcription failed</code></td>
-<td>Mic button fallback message when transcription fails.</td>
+<td>Composer hint when a transcription fails and its error says nothing better.</td>
+</tr>
+<tr>
+<td><code>microphoneUnavailable</code></td>
+<td><code>The microphone could not be used. Allow it for this page, then try again.</code></td>
+<td>Composer hint when the microphone was refused, is missing or cannot record.</td>
 </tr>
 <tr>
 <td><code>recordingLimit</code></td>
@@ -3123,6 +3148,41 @@ server's own message.</p>
 <td>Empty-state line when there are no threads.</td>
 </tr>
 <tr>
+<td><code>threadsLoading</code></td>
+<td><code>Loading conversations...</code></td>
+<td>Line in the drawer while its list is on its way, once that takes a moment.</td>
+</tr>
+<tr>
+<td><code>threadsUnavailable</code></td>
+<td><code>Conversations could not be loaded.</code></td>
+<td>Said in the drawer when the list could not be read and no row is known. Over <code>tryAgain</code>.</td>
+</tr>
+<tr>
+<td><code>threadsOutdated</code></td>
+<td><code>May be out of date. The list could not be refreshed.</code></td>
+<td>The same over the rows that are still known.</td>
+</tr>
+<tr>
+<td><code>threadRenameFailed</code></td>
+<td><code>This conversation could not be renamed.</code></td>
+<td>Said at a row whose rename was not made, when the server gave no reason.</td>
+</tr>
+<tr>
+<td><code>threadRenameRefused</code></td>
+<td><code>This conversation could not be renamed: {reason}</code></td>
+<td>The same with the server's reason. Token: <code>{reason}</code>.</td>
+</tr>
+<tr>
+<td><code>threadDeleteFailed</code></td>
+<td><code>This conversation could not be deleted.</code></td>
+<td>Said at a row whose delete was not made, when the server gave no reason.</td>
+</tr>
+<tr>
+<td><code>threadDeleteRefused</code></td>
+<td><code>This conversation could not be deleted: {reason}</code></td>
+<td>The same with the server's reason. Token: <code>{reason}</code>.</td>
+</tr>
+<tr>
 <td><code>rename</code></td>
 <td><code>Rename</code></td>
 <td>Rename row button (<code>title</code>).</td>
@@ -3165,7 +3225,7 @@ server's own message.</p>
 <tr>
 <td><code>tryAgain</code></td>
 <td><code>Try again</code></td>
-<td>The button under the line that says such a view could not be loaded.</td>
+<td>The button under the line that says such a view, or a list of conversations or runs, could not be loaded.</td>
 </tr>
 <tr>
 <td><code>newSkill</code></td>
@@ -3786,6 +3846,21 @@ server's own message.</p>
 <td><code>noCheckpoints</code></td>
 <td><code>Nothing to continue yet.</code></td>
 <td>Empty state when no run can be continued.</td>
+</tr>
+<tr>
+<td><code>checkpointsLoading</code></td>
+<td><code>Loading runs...</code></td>
+<td>Line in the panel while its runs are on their way, once that takes a moment.</td>
+</tr>
+<tr>
+<td><code>checkpointsUnavailable</code></td>
+<td><code>The runs to continue could not be loaded.</code></td>
+<td>Said in the panel when the runs could not be read and none is known. Over <code>tryAgain</code>.</td>
+</tr>
+<tr>
+<td><code>checkpointsOutdated</code></td>
+<td><code>May be out of date. The list could not be refreshed.</code></td>
+<td>The same over the runs that are still known.</td>
 </tr>
 <tr>
 <td><code>resumeRun</code></td>

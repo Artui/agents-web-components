@@ -2135,7 +2135,10 @@ on screen as current, and drives the chat through the <a href="../header-and-pan
 <li><strong>Picking a row</strong> fires <strong><code>ag-ui-threads-select</code></strong> (<code>THREADS_SELECT_EVENT</code>, detail
   <code>{ threadId }</code>, bubbling, composed and cancelable), then calls <code>chat.switchThread</code>, which
   <strong>cancels a run in flight</strong>, as the built-in list does. Call <code>preventDefault()</code> to route to the
-  conversation yourself; otherwise it is the moment to close a popover the list sits in.</li>
+  conversation yourself; otherwise it is the moment to close a popover the list sits in.
+  While the conversation loads, the row has a <a href="../theming/#the-spinner">spinner</a> at its end: after
+  300 ms, so a fast load flashes nothing, and on the row picked last. It is the part <code>row-opening</code>,
+  drawn beside a <code>renderRow</code>'s content too, and its word for a screen reader is the string <code>opening</code>.</li>
 <li><strong>Arrow keys</strong> on a row's button move focus to the next row as drawn, a child's included: up
   and down in a list, left and right along the pills. At either end, with a modifier held, or on
   a row's other buttons they do what the browser does. Tab still visits every button.</li>
@@ -2161,20 +2164,32 @@ on screen as current, and drives the chat through the <a href="../header-and-pan
   an empty title or an unchanged one leaves it. A redraw while you type keeps the text. A chat
   object without <code>renameThread</code> (it is optional on <code>ThreadsChat</code>) gets no rename button.</li>
 <li><strong>The empty slot.</strong> A child with <code>slot="empty"</code> replaces the list mode's empty text, such as
-  a first-run prompt; the text is the slot's fallback. Pills draw neither.</li>
+  a first-run prompt; the text is the slot's fallback. Pills draw neither. It shows, and the host carries
+  <code>data-empty</code>, only once the store has answered that there is nothing.</li>
+<li><strong>Loading and failed.</strong> With no rows yet, the list says that it loads once that takes 300 ms. When the store could not
+  be read it says so beside a <strong>Try again</strong>, and the rows it had stay. In pills both stand before the strip, on its one
+  line, with the words cut short where there is no room. A store says that it failed by rejecting <code>listThreads</code>, or as in
+  <a href="../durability/#a-list-that-could-not-be-read">A list that could not be read</a>.</li>
+<li><strong>A refused rename or delete</strong> puts the row back as it was and says why after it, until the next pick, rename or
+  delete. One made in the chat's drawer or through its API puts the row back here too, and the drawer says why.</li>
+<li><strong>Another person.</strong> When the chat's <a href="../durability/#who-the-stored-conversation-belongs-to-user-key"><code>user-key</code></a>
+  changes from one person to another, the rows go at once, before the next person's are read. A first key keeps them.</li>
 <li><strong><code>refresh()</code></strong> reads the store again. The list does so after every thread, title and
   run-finished event, and takes the rows of every <code>ag-ui-threads-change</code>; call it when something else
   changed the store, such as another tab. <strong><code>threads</code></strong> <em>(read-only)</em> is the rows on screen, as the
   store last listed them. A redraw keeps keyboard focus on the row, delete or confirm it was on.</li>
 <li><strong><code>strings</code></strong> translates every piece of text (<code>label</code>, <code>untitled</code>, <code>empty</code>, <code>delete</code>,
   <code>deleteConfirm</code>, <code>deleteYes</code>, <code>deleteNo</code>, the marks' <code>running</code>, <code>waiting</code>, <code>failed</code>,
-  <code>unread</code>, the rename's <code>rename</code> and <code>renameInput</code>, and the times' <code>justNow</code>, <code>minutesAgo</code>,
+  <code>unread</code>, the picked row's <code>opening</code>, the rename's <code>rename</code> and <code>renameInput</code>, the list's <code>loading</code>,
+  <code>unavailable</code>, <code>outdated</code> and <code>tryAgain</code>, a refusal's <code>renameFailed</code>, <code>renameRefused</code>, <code>deleteFailed</code> and
+  <code>deleteRefused</code>, where <code>{reason}</code> is the server's, and the times' <code>justNow</code>, <code>minutesAgo</code>,
   <code>hoursAgo</code>, <code>daysAgo</code>, <code>weeksAgo</code>, where <code>{n}</code> is the count), merged over the English, so <code>{ deleteNo: "Abbrechen" }</code>
   changes that one string.</li>
 <li><strong>Styling.</strong> Parts <code>list</code>, <code>row</code> (plus <code>row-active</code> on the thread on screen and
   <code>row-child</code> on a row under its parent), <code>children</code> (the group under a parent's row), <code>row-button</code>,
   <code>mark</code> (plus <code>mark-running</code>, <code>mark-waiting</code>, <code>mark-failed</code> or <code>mark-unread</code>), <code>row-time</code>,
-  <code>row-preview</code>, <code>row-unread</code>, <code>rename</code>, <code>rename-input</code>, <code>delete</code>, <code>confirm</code>, <code>empty</code>; slot
+  <code>row-preview</code>, <code>row-unread</code>, <code>row-opening</code> (and <code>spinner</code> in it), <code>list-notice</code> (and <code>load-failure</code>,
+  <code>load-failure-text</code> and <code>load-failure-retry</code> in it), <code>row-refused</code>, <code>rename</code>, <code>rename-input</code>, <code>delete</code>, <code>confirm</code>, <code>empty</code>; slot
   <code>empty</code>. The chat's colour tokens apply, plus <code>--ag-ui-danger</code> (the delete
   confirmation, filled with it, and the failed mark), <code>--ag-ui-on-danger</code> (the text on it),
   <code>--ag-ui-waiting</code> (the waiting mark) and the <a href="../theming/#control-sizes">control sizes</a>: a row's

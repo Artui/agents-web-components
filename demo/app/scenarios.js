@@ -203,7 +203,7 @@ export const SCENARIOS = [
     title: "One-click answers",
     since: "0.19.0",
     summary:
-      "<ag-ui-answer> beside a subject: a click asks an answers mount for the stored answer, writes one on a miss and draws it as it streams, follows one another tab is writing, and Regenerate asks again. Hovering sends nothing, and a new version discards the answer shown. Stop keeps the text so far, and data-message-actions adds copy and rating (0.38.0).",
+      "<ag-ui-answer> beside a subject: a click asks an answers mount for the stored answer, writes one on a miss and draws it as it streams, follows one another tab is writing, and Regenerate asks again. Hovering sends nothing, and a new version discards the answer shown. Stop keeps the text so far, and data-message-actions adds copy and rating (0.38.0). A failed answer has Try again (0.89.0).",
     prompts: [],
     link: ["Open the answers page", "/agents-web-components/demo/answer/"],
   },
@@ -488,7 +488,7 @@ export const SCENARIOS = [
     title: "Saved widgets",
     since: "0.43.0",
     summary:
-      "<ag-ui-widget> draws one saved surface by its id, with no chat on the page: a live one that refreshes by itself and on its button, asks before an action that writes and says which data it could not read, and a shared snapshot with who saved it and when. Above them, <ag-ui-widgets> lists the ones the viewer pinned, and follows each pin. Each card in the list can be deleted, after a question that says when others see it too (0.46.0), and shared or taken back where the server allows it, after one that says who will see it (0.50.0). A shared card is marked, one the viewer may not delete has no Delete, and one that cannot be shared says why (0.57.0). The page puts its own mark, initials and a link, on one of the shared cards (0.62.0). An empty list shows the page's own words and button (0.65.0). Chat about this hands a widget to the chat on that page (0.44.0), which shows it as a chip and tells the agent which widget, never its data. One of them has an image of another server's, with a box that blocks it (0.45.0), and one is made of charts, read again on its button (0.48.0). Each prints on its own, as a page or a PDF (0.48.0), and Print all prints the whole list as one report (0.51.0). Pin is beside its title and its other buttons under it, or where the page says (0.51.0). A card with a chart or this page's own table exports its rows as CSV, TSV or a format of the page's (0.51.0). A list that got no answer reads itself again, and says when the sign-in expired (0.51.0).",
+      "<ag-ui-widget> draws one saved surface by its id, with no chat on the page: a live one that refreshes by itself and on its button, asks before an action that writes and says which data it could not read, and a shared snapshot with who saved it and when. Above them, <ag-ui-widgets> lists the ones the viewer pinned, and follows each pin. Each card in the list can be deleted, after a question that says when others see it too (0.46.0), and shared or taken back where the server allows it, after one that says who will see it (0.50.0). A shared card is marked, one the viewer may not delete has no Delete, and one that cannot be shared says why (0.57.0). The page puts its own mark, initials and a link, on one of the shared cards (0.62.0). An empty list shows the page's own words and button (0.65.0). Chat about this hands a widget to the chat on that page (0.44.0), which shows it as a chip and tells the agent which widget, never its data. One of them has an image of another server's, with a box that blocks it (0.45.0), and one is made of charts, read again on its button (0.48.0). Each prints on its own, as a page or a PDF (0.48.0), and Print all prints the whole list as one report (0.51.0). Pin is beside its title and its other buttons under it, or where the page says (0.51.0). A card with a chart or this page's own table exports its rows as CSV, TSV or a format of the page's (0.51.0). A list that got no answer reads itself again, and says when the sign-in expired (0.51.0). Whatever is loading or working has a turning ring, a print says it is being prepared, and a failed refresh says when the data shown was read (0.89.0).",
     prompts: [],
     link: ["Open the widgets page", "/agents-web-components/demo/app/widget.html"],
   },
@@ -512,6 +512,8 @@ export const SCENARIOS = [
       ["A view with a server", "mcp app"],
       ["A view that calls on load", "mcp app that calls on load"],
       ["A view without one", "mcp app without a server"],
+      ["A view that loads slowly", "mcp app that loads slowly"],
+      ["A view that never says it runs", "mcp app that runs in silence"],
     ],
   },
   // Host seams
@@ -554,12 +556,13 @@ export const SCENARIOS = [
     title: "A conversation that would not load",
     since: "0.86.0",
     summary:
-      "When data-threads-url cannot give a conversation, because the server fails, the sign-in has expired or a page comes in place of JSON, the chat says so with a Try again button and sends nothing into it: a run posts the whole conversation, so the server would store it without the turns that did not load. Open one with no copy in the tab, or one with an older copy, then let the server recover. The same holds while data-capabilities-url is unread, since the document says whether the server keeps the conversation: a message waits in its row until the document has answered, for ten seconds at most. The answer says how many of your turns were sent.",
+      "When data-threads-url cannot give a conversation, because the server fails, the sign-in has expired or a page comes in place of JSON, the chat says so with a Try again button and sends nothing into it: a run posts the whole conversation, so the server would store it without the turns that did not load. Open one with no copy in the tab, or one with an older copy, then let the server recover. The same holds while data-capabilities-url is unread, since the document says whether the server keeps the conversation: a message waits in its row until the document has answered, for ten seconds at most. The answer says how many of your turns were sent. The history and Continue a run say that they load or could not be read, keep their rows when a refresh fails, and put back a row whose rename or delete was refused (0.89.0).",
     prompts: [["Send a turn in a new conversation", "Plan the summer party"]],
     attrs: {
       endpoint: "/agents-web-components/demo/checkpoints/agent/",
       "data-threads-url": "/agents-web-components/demo/checkpoints/threads/",
       "data-runs-url": "/agents-web-components/demo/checkpoints/agent/runs/",
+      "user-key": "ann",
     },
   },
   {

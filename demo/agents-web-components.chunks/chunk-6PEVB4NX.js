@@ -1,0 +1,2 @@
+import{a as e}from"./chunk-GOCHKGMI.js";var s=class{#t;#s=e();#i=!1;#e=!1;constructor(t){this.#t=t,t.addEventListener("click",i=>{(this.#i||this.#e)&&(i.preventDefault(),i.stopImmediatePropagation())},{capture:!0})}get busy(){return this.#i}set busy(t){this.#i=t,this.#t.setAttribute("aria-busy",String(t)),this.#n(),this.#t.classList.toggle("busy-button",t),t?this.#t.prepend(this.#s):this.#s.remove()}set waiting(t){this.#e=t,this.#n()}#n(){this.#t.setAttribute("aria-disabled",String(this.#i||this.#e))}};export{s as a};
+//# sourceMappingURL=chunk-6PEVB4NX.js.map

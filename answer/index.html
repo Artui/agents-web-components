@@ -962,6 +962,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#trying-a-failed-answer-again" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trying a failed answer again
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-regenerate-that-fails" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2262,6 +2273,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#trying-a-failed-answer-again" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trying a failed answer again
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-regenerate-that-fails" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2535,6 +2557,12 @@ tool call the server runs between two events sends only heartbeats while it work
 shorter than that fails answers that would have finished. The attribute is read when each
 stream opens, so a change applies to the next one. <code>stop()</code> and a reset end the watch with the
 request.</p>
+<h2 id="trying-a-failed-answer-again">Trying a failed answer again<a class="headerlink" href="#trying-a-failed-answer-again" title="Permanent link">&para;</a></h2>
+<p>Under "Could not load the answer." stands <strong>Try again</strong> (the <code>retry</code> part). It repeats the request that failed
+and nothing more: a GET that failed is a GET again, a POST that failed is the same POST. So an answer opened
+from code still starts no run by itself: where the GET then answers <code>404</code>, the element shows its generate
+control. One press sends one request, since the button goes as the request leaves. A regenerate whose stored
+answer is still shown has Regenerate instead.</p>
 <h2 id="a-regenerate-that-fails">A regenerate that fails<a class="headerlink" href="#a-regenerate-that-fails" title="Permanent link">&para;</a></h2>
 <p>When a regenerate fails (a refusal, a cut or quiet stream, or a <code>RUN_ERROR</code>), the element
 GETs the answer again. From django-ag-ui 0.104.0 the server keeps the stored answer until a
@@ -2821,15 +2849,17 @@ every field. So does the kept answer's body after a failed regenerate.</p>
 </code></pre></div>
 <p>See <a href="../authentication/">Authenticating requests</a> for the cross-origin case.</p>
 <h2 id="text-and-styling">Text and styling<a class="headerlink" href="#text-and-styling" title="Permanent link">&para;</a></h2>
-<p><code>strings</code> overrides the English text (<code>open</code>, <code>loading</code>, <code>generating</code>, <code>regenerate</code>, <code>stop</code>,
+<p><code>strings</code> overrides the English text (<code>open</code>, <code>loading</code>, <code>generating</code>, <code>regenerate</code>, <code>retry</code>, <code>stop</code>,
 <code>stopped</code>, <code>failed</code>, <code>regenerateFailed</code>, <code>empty</code>, <code>generate</code>, <code>answerNote</code>, and for the action row
 <code>messageActions</code>, <code>copy</code>, <code>copied</code>, <code>copyFailed</code>, <code>feedbackUp</code>, <code>feedbackDown</code>); anything
 slotted into the element replaces the button's label. It reads the same <code>--ag-ui-*</code> tokens as
 the other elements (the action row's <code>--ag-ui-action-size</code> and <code>--ag-ui-action-icon-size</code>
-included, and <code>--ag-ui-control-size-md</code>, the least height of its buttons), and exposes the parts <code>trigger</code>, <code>panel</code>, <code>body</code>, <code>status</code>, <code>stop</code>, <code>regenerate</code> and
-<code>generate</code>; for the content hooks <code>subtitle</code>, <code>avatar</code>, <code>avatar-assistant</code>, <code>message-footer</code> and
+included, and <code>--ag-ui-control-size-md</code>, the least height of its buttons), and exposes the parts <code>trigger</code>, <code>panel</code>, <code>body</code>, <code>status</code>, <code>stop</code>, <code>regenerate</code>, <code>retry</code>,
+<code>generate</code> and <code>spinner</code>; for the content hooks <code>subtitle</code>, <code>avatar</code>, <code>avatar-assistant</code>, <code>message-footer</code> and
 <code>answer-note</code>; and for the action row the chat's <code>message-actions</code>, <code>message-action</code>,
 <code>message-action-copy</code>, <code>message-action-up</code>, <code>message-action-down</code> and <code>message-action-icon</code>.
+"Loading the answer..." comes after 300 ms, so a stored answer that arrives at once shows no such line, and
+it has the <a href="../theming/#the-spinner">spinner</a>, as "Writing the answer..." does.
 <code>state</code> reads <code>idle</code>, <code>loading</code>, <code>generating</code>, <code>done</code>, <code>failed</code>, <code>empty</code> or <code>stopped</code>, and
 <code>open</code> whether the panel shows.</p>
 <h2 id="copy-and-rating">Copy and rating<a class="headerlink" href="#copy-and-rating" title="Permanent link">&para;</a></h2>

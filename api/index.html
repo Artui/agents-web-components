@@ -2956,6 +2956,11 @@ paths.</p>
 <td>A child thread's parent, as <code>ThreadMeta.parent</code> names it (<code>{ threadId, scope }</code>, <code>scope</code> <code>null</code> in an unscoped store).</td>
 </tr>
 <tr>
+<td><code>ThreadRefusal</code></td>
+<td>type</td>
+<td>Why a store did not keep a rename or a delete, as its <code>changeRefused</code> answers (<code>{ reason }</code>, <code>null</code> without one); see <a href="../durability/#a-list-that-could-not-be-read">A list that could not be read</a>.</td>
+</tr>
+<tr>
 <td><code>ThreadRoutine</code></td>
 <td>type</td>
 <td>The routine that started a thread, as <code>ThreadMeta.routine</code> names it (<code>{ id, name }</code>).</td>
@@ -2988,7 +2993,7 @@ paths.</p>
 <tr>
 <td><code>RunIndex</code></td>
 <td>class</td>
-<td>Reads a <code>data-runs-url</code> run index and derives its resume / fork endpoints.</td>
+<td>Reads a <code>data-runs-url</code> run index and derives its resume / fork endpoints. <code>listFailed()</code> tells a list that could not be read from an empty one.</td>
 </tr>
 <tr>
 <td><code>RunRow</code></td>
