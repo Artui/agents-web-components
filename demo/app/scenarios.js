@@ -203,7 +203,7 @@ export const SCENARIOS = [
     title: "One-click answers",
     since: "0.19.0",
     summary:
-      "<ag-ui-answer> beside a subject: a click asks an answers mount for the stored answer, writes one on a miss and draws it as it streams, follows one another tab is writing, and Regenerate asks again. Hovering sends nothing, and a new version discards the answer shown. Stop keeps the text so far, and data-message-actions adds copy and rating (0.38.0). A failed answer has Try again (0.89.0).",
+      "<ag-ui-answer> beside a subject: a click asks an answers mount for the stored answer, writes one on a miss and draws it as it streams, follows one another tab is writing, and Regenerate asks again. Hovering sends nothing, and a new version discards the answer shown. Stop keeps the text so far, and data-message-actions adds copy and rating (0.38.0). A failed answer has Try again (0.89.0). Where a run outlives its request, data-cancel-on-stop makes Stop cancel it too, and the page asks the server what became of it (0.90.0).",
     prompts: [],
     link: ["Open the answers page", "/answer/"],
   },

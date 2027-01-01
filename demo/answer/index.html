@@ -83,7 +83,12 @@
         comments: 46 shows "Could not load the answer." five seconds after it starts; 47 writes its
         answer, and its Regenerate fails the same way, then shows the answer the server kept under
         "Could not regenerate the answer." with its note, copy and rating, and Regenerate offered again. Event 48 is slow, and refused the
-        first time: it shows the loading line, then Try again, which writes it. The log
+        first time: it shows the loading line, then Try again, which writes it. Event 49 is on a mount
+        whose runs outlive their request, and sets <code>data-cancel-on-stop</code>: Stop draws
+        "Stopped." at once and POSTs <code>answers/explain-event/cancel/</code>, whose status the log
+        shows. The run acts on it within three seconds, and Ask the server then finds no answer. Untick the
+        box and Stop sends nothing, so the run finishes and its answer is stored about ten seconds after it
+        began; so it is when you stop in its last seconds. The log
         lists every <code>ag-ui-answer-*</code> event with its detail and the ids. <a href="/scenarios/answer/">Back to the demo</a>
       </p>
       <section class="event">
@@ -144,6 +149,23 @@
       <section class="event">
         <h2>Event 48: slow, and refused once</h2>
         <ag-ui-answer src="/answers/" skill="explain-event" subject="48" version="1"></ag-ui-answer>
+      </section>
+      <section class="event">
+        <h2>Event 49: a run that outlives its request</h2>
+        <ag-ui-answer
+          id="detached"
+          src="/answers/"
+          skill="explain-event"
+          subject="49"
+          version="1"
+          data-cancel-on-stop
+        >
+        </ag-ui-answer>
+        <div class="controls">
+          <label><input type="checkbox" id="cancel-on-stop" checked /> data-cancel-on-stop</label>
+          <button type="button" id="ask-server">Ask the server</button>
+          <span id="server-says" role="status"></span>
+        </div>
       </section>
       <section class="event">
         <h2>Event log</h2>

@@ -11,8 +11,9 @@ import {
 import { earlyProperties } from "../core/early_properties.js";
 import type { FeedbackDetail } from "../core/events/feedback_detail.js";
 import type { MessageFooterRenderer } from "../core/message_footer_renderer.js";
+import { readFlag } from "../core/read_flag.js";
 import { readStallMs } from "../core/read_stall_ms.js";
-import { warnOnCrossOriginCredentials, withCredentials } from "../core/utils.js";
+import { inTime, warnOnCrossOriginCredentials, withCredentials } from "../core/utils.js";
 import type { MaybeAsync } from "../core/when_ready.js";
 import { StatusLine } from "../ui/busy/status_line.js";
 import { copyPayload } from "../ui/excerpts/copy_payload.js";
@@ -90,6 +91,8 @@ function stringOrNull(value: unknown): string | null {
  *
  * {@link stop} or the Stop control ends an answer while it is written: the
  * partial text stays drawn, the state is `stopped`, and Regenerate is offered.
+ * `data-cancel-on-stop` also asks the server to cancel the run, for a mount
+ * whose runs outlive their request.
  * `data-message-actions="copy,feedback"` gives a finished or stopped answer the
  * chat's copy and rating row; a rating fires `ag-ui-feedback`.
  */
@@ -160,6 +163,8 @@ export class AgUiAnswer extends HTMLElement {
   #again!: () => void;
   #attempt = 0;
   #abort: AbortController | null = null;
+  /** The cancels not yet answered, by {@link #storedUrl}: a POST for the same answer waits for its own. */
+  readonly #cancels = new Map<string, Promise<void>>();
   /** Set between connect and disconnect: before it, the open attribute is only an intent. */
   #ready = false;
 
@@ -306,8 +311,12 @@ export class AgUiAnswer extends HTMLElement {
 
   /**
    * Stop an answer while it is written: abort its request, keep the text drawn
-   * so far, and offer Regenerate. Client-side only: the server's run is not
-   * cancelled and may still finish and store its answer. Nothing in any other state.
+   * so far, and offer Regenerate. Nothing in any other state.
+   *
+   * With `data-cancel-on-stop` it also POSTs to `answers/<skill>/cancel/`, and
+   * shows `stopped` whatever that answers. Without it nothing is sent, and a run
+   * that outlives its request goes on. Either way a run may still finish first
+   * and store its answer.
    */
   stop(): void {
     if (this.#state !== "generating") {
@@ -319,6 +328,10 @@ export class AgUiAnswer extends HTMLElement {
     this.#state = "stopped";
     this.#draw();
     this.#putActions();
+    // Before the event, whose listener may name another subject or ask again.
+    if (readFlag(this, "data-cancel-on-stop")) {
+      this.#cancelRun();
+    }
     this.#emit(ANSWER_STOPPED_EVENT);
   }
 
@@ -469,6 +482,8 @@ export class AgUiAnswer extends HTMLElement {
       };
       this.#state = "generating";
       this.#draw();
+      // The server cancels whichever run it finds, so a newer one starts only after the cancel.
+      await this.#cancels.get(this.#storedUrl());
       const subject = this.#subject();
       const response = await this.#request(this.#answerUrl(), attempt, {
         method: "POST",
@@ -849,11 +864,37 @@ export class AgUiAnswer extends HTMLElement {
 
   /** GET the stored answer as JSON. */
   #get(attempt: Attempt): Promise<Response> {
-    const subject = encodeURIComponent(this.#subject());
-    return this.#request(`${this.#answerUrl()}?subject=${subject}`, attempt, {
+    return this.#request(this.#storedUrl(), attempt, {
       method: "GET",
       headers: { Accept: "application/json" },
     });
+  }
+
+  /**
+   * Ask the server to cancel the answer's run, on a signal of its own, so that
+   * nothing the element does next takes it back. Best-effort: a refusal or a
+   * fault leaves the run to its own end, and neither is reported.
+   */
+  #cancelRun(): void {
+    const answer = this.#storedUrl();
+    if (this.#cancels.has(answer)) {
+      return;
+    }
+    const url = `${this.#answerUrl()}cancel/`;
+    const body = JSON.stringify({ subject: this.#subject() });
+    const ask = async (signal: AbortSignal): Promise<void> => {
+      try {
+        const headers = { Accept: "application/json", "Content-Type": "application/json" };
+        await this.#request(url, { signal }, { method: "POST", headers, body });
+      } catch {
+        // Best-effort; see above.
+      }
+    };
+    const answered = inTime(new AbortController().signal, ask, undefined);
+    this.#cancels.set(
+      answer,
+      answered.then(() => void this.#cancels.delete(answer)),
+    );
   }
 
   #subject(): string {
@@ -869,16 +910,25 @@ export class AgUiAnswer extends HTMLElement {
     return `${this.#base()}answers/${encodeURIComponent(this.getAttribute("skill") ?? "")}/`;
   }
 
-  /** `fetch` with the host's headers laid under the request's own, its cookie policy and the attempt's signal. */
-  async #request(url: string, attempt: Attempt, init: RequestInit): Promise<Response> {
+  /** The stored answer's URL, which also names the answer: its mount, skill and subject. */
+  #storedUrl(): string {
+    return `${this.#answerUrl()}?subject=${encodeURIComponent(this.#subject())}`;
+  }
+
+  /** `fetch` with the host's headers laid under the request's own, its cookie policy and the given signal. */
+  async #request(
+    url: string,
+    { signal }: Pick<Attempt, "signal">,
+    init: RequestInit,
+  ): Promise<Response> {
     const own = { ...this.headers, ...((await this.getHeaders?.()) ?? {}) };
-    attempt.signal.throwIfAborted();
+    signal.throwIfAborted();
     warnOnCrossOriginCredentials(url, Object.keys(own).sort(), this.trustedOrigins, this.#warned);
     const headers = new Headers(own);
     new Headers(init.headers).forEach((value, name) => {
       headers.set(name, value);
     });
-    const request = { ...init, headers, signal: attempt.signal };
+    const request = { ...init, headers, signal };
     return fetch(url, withCredentials(request, this.credentials ?? undefined));
   }
 }

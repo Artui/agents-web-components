@@ -29,6 +29,7 @@ those releases have no `answers/<skill>/events/`.
 | `subject` | The subject's id. The server resolves it, and answers 404 for one the caller may not see. |
 | `version` | Your subject's version. **Never sent**: a change resets the answer shown (see below). |
 | `data-answer-note` | A note drawn under the finished answer, such as where it was answered from. Unset draws none. See [Your own content](#your-own-content). |
+| `data-cancel-on-stop` | Stop also asks the server to cancel the run, for a mount whose runs outlive their request. Unset, or `false`, sends nothing. See [Cancelling the run too](#cancelling-the-run-too). |
 | `data-message-actions` | A comma list of `copy` and `feedback`: the copy and rating row under a finished or stopped answer. Unset draws none. See [Copy and rating](#copy-and-rating). |
 | `data-stall-seconds` | Fail an answer whose stream sends no event for this many seconds; heartbeat comments do not count. Unset, or not a positive number, watches nothing. See [A run that goes quiet](#a-run-that-goes-quiet). |
 
@@ -64,13 +65,43 @@ While an answer is written, a **Stop** control (the `stop` part) shows under it,
 so far, and puts the element in the `stopped` state: the status reads "Stopped.", and
 Regenerate is offered. `stop()` does nothing in any other state, a GET in flight included.
 
-Stopping is the client's alone: nothing is sent to the server, and the answers contract has
-no cancel. The server's run carries on and may finish and store its answer. So Regenerate
-right after a stop may meet that run still going: the server answers `409`, and the element
-follows the run it started and draws its answer, which is the same answer, not a new one.
+By default nothing is sent to the server. A mount that ties the run to its request ends the run
+when the request goes. On one whose runs outlive their request, the run carries on, is paid for,
+and may store its answer. So Regenerate right after a stop may meet that run still going: the
+server answers `409`, and the element follows the run it started and draws its answer, which is
+the same answer, not a new one.
 Regenerate after that run has finished writes a new one. A reader who may not regenerate
 (`can_regenerate: false`) gets the generate control instead, which POSTs `{"subject": "<id>"}`
 and so draws the stopped run's answer once it is stored.
+
+### Cancelling the run too
+
+Set `data-cancel-on-stop` when the mount lets a run outlive its request (django-ag-ui's
+`AnswersServer(detach=True)`, 0.141.0 and later). The element cannot tell by itself, since the mount does
+not say so.
+
+```html
+<ag-ui-answer src="/answers/" skill="explain-event" subject="42" data-cancel-on-stop>
+</ag-ui-answer>
+```
+
+Stop then draws `stopped` as before and sends one `POST answers/<skill>/cancel/` with
+`{"subject": "<id>"}`, under the headers, CSRF token and credentials of the answer's own POST. The
+attribute is read at each stop.
+
+- **Only a stop cancels**: the control or `stop()`, also for a run the element follows, such as one another
+  tab started. Removing the element, closing the panel or changing its subject does not, and none of them
+  takes back a cancel already on its way.
+- **A cancel that is refused or fails shows nothing.** The element stays `stopped`, and the run goes on to
+  its own end. A server refuses a reader who may not cancel a shared answer (`403`), and has nothing to
+  cancel when no run is in progress (`404`), which a stop pressed before the run has started can also meet.
+- **An accepted cancel does not promise that nothing is stored.** On django-ag-ui the run acts on it within
+  about ten seconds, and then a previous answer stays. A run that completes first still stores its answer,
+  and the next open or Regenerate may find it.
+- **Asking again waits for the cancel's answer**, for 60 seconds at most, because the server cancels
+  whichever run it finds for the subject. Regenerate in the seconds after that meets the run being
+  cancelled: the server answers `409`, the element follows that run, and when it ends unfinished the answer
+  fails, with Try again or Regenerate to write a new one.
 
 ## A run that goes quiet
 

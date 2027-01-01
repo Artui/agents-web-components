@@ -30,6 +30,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: add `import type {} from "@artooi/agents-web-components/jsx"` once. Then delete your own
   `IntrinsicElements` declarations of these tags, which would be a TS2717 error beside it. Without the import they keep
   working.
+- **`data-cancel-on-stop` on `<ag-ui-answer>`: Stop also cancels the run on the server.** Stop only closed the element's
+  request, which does not end a run that outlives it, so a stopped answer was still paid for. With the attribute it also
+  POSTs the subject to `answers/<skill>/cancel/`. A refused or failed cancel shows nothing, and a run that completes
+  before it acts on the cancel still stores its answer:
+  [Cancelling the run too](https://artui.github.io/agents-web-components/answer/#cancelling-the-run-too).
+
+  Host opt-in: set the attribute where the mount serves that route, which django-ag-ui 0.141.0 and later does under
+  `AnswersServer(detach=True)`. Without it Stop sends nothing, as before. For a server, the route is an optional part of
+  [the answers contract](https://artui.github.io/agents-web-components/contract/answers/#cancel).
 
 ### Changed
 

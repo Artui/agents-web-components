@@ -32,10 +32,11 @@ import type {
   WidgetSharedDetail,
   WidgetsLoadedDetail,
 } from "../widget/types.js";
-import type { Bare, Numeric, OnByDefault } from "./attribute_values.js";
+import type { Bare, Flag, Numeric, OnByDefault } from "./attribute_values.js";
 
 export interface AnswerAttributes {
   "data-answer-note": string;
+  "data-cancel-on-stop": Flag;
   "data-message-actions": string;
   "data-stall-seconds": Numeric;
   open: boolean;
