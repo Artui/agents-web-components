@@ -570,6 +570,54 @@ describe("<ag-ui-inbox> badge", () => {
   });
 });
 
+describe("<ag-ui-inbox> opened off the page", () => {
+  /** What is listening on the document and the window for an open panel. */
+  function watchListeners(): () => string[] {
+    const held = new Set<string>();
+    for (const [name, target] of [
+      ["document", document],
+      ["window", window],
+    ] as const) {
+      const add = target.addEventListener.bind(target);
+      const remove = target.removeEventListener.bind(target);
+      vi.spyOn(target, "addEventListener").mockImplementation((type, listener, options) => {
+        held.add(`${name} ${type}`);
+        add(type, listener, options);
+      });
+      vi.spyOn(target, "removeEventListener").mockImplementation((type, listener, options) => {
+        held.delete(`${name} ${type}`);
+        remove(type, listener, options);
+      });
+    }
+    return () => [...held].filter((one) => /pointerdown|resize/.test(one)).sort();
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("leaves nothing listening on the document or the window while never attached", () => {
+    const listening = watchListeners();
+    const element = inbox();
+
+    element.open = true;
+
+    expect(element.open).toBe(true);
+    expect(listening()).toEqual([]);
+  });
+
+  it("listens once attached, and no more once taken off", () => {
+    const listening = watchListeners();
+    const element = inbox();
+    element.open = true;
+
+    document.body.append(element);
+    expect(listening()).toEqual(["document pointerdown", "window resize"]);
+
+    element.remove();
+    expect(listening()).toEqual([]);
+    expect(element.open).toBe(false);
+  });
+});
+
 describe("<ag-ui-inbox> picking a row", () => {
   it("opens the conversation through the provider and closes the badge's list", async () => {
     serve();

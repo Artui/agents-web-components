@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+No host has to opt in.
+
+- **An empty address attribute reads as not set.** `data-threads-url=""` asked the page's own site for conversations,
+  and several other `data-…-url` attributes, empty or holding only whitespace, drew their control or sent requests to
+  the page's own address. Every one of them now behaves as if it were absent, and so does a blank address in an entry of
+  the `<ag-ui-agents>` directory. An empty `data-launcher-icon-url` now falls back to `data-icon-url`.
+- **An inbox opened before it is on the page** listens for nothing on the document until it is attached, and then
+  focuses its first row.
+- **Sign in again no longer spins for good** when the server never answers the test of the tools: after a minute the
+  waiting screen says the sign-in could not be checked, with Open again and Cancel.
+- **A widget's `reload()` called in the same moment as a change of its `widget-id`** tries again once by itself when
+  the server says to wait, as a `reload()` alone does.
+- **Taking `conversationStore` away from a chat under `<ag-ui-agents>`** keeps the agent's conversation. The chat took
+  the store of a chat on its own, which showed none of it until the next switch of agent.
+
 ## [0.91.0] — 2027-01-01
 
 ### Added

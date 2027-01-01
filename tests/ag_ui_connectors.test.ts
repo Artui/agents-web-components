@@ -942,6 +942,86 @@ describe("<ag-ui-connectors>", () => {
         expect(title(el)).toBe("Connect Linear");
       });
 
+      describe("whose test is never answered", () => {
+        let limits: AbortSignal[] = [];
+
+        // Time is the test's to pass, and still moves by itself for what only waits a turn.
+        beforeEach(() => {
+          vi.useFakeTimers({
+            shouldAdvanceTime: true,
+            toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout"],
+          });
+        });
+
+        /** Every test from here on is left unanswered. */
+        function neverAnswer(): void {
+          const served = window.fetch;
+          limits = [];
+          vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+            if (url !== "/c/1/test/") {
+              return served(url, init);
+            }
+            limits.push(init?.signal as AbortSignal);
+            return new Promise<Response>(() => undefined);
+          });
+        }
+        const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+
+        it("stops the spinner after a time limit and says to open again or cancel", async () => {
+          const el = await signingInAgain();
+          neverAnswer();
+          closeLast();
+          await pass(500);
+
+          await pass(50_000);
+          expect(ring(el)).toBe(1);
+          expect(line(el).hidden).toBe(true);
+
+          await pass(10_000);
+          expect(ring(el)).toBe(0);
+          expect(line(el).hidden).toBe(false);
+          expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorUnchecked);
+          expect(limits.map((signal) => signal.aborted)).toEqual([true]);
+        });
+
+        it("asks again on the next focus, and completes once answered", async () => {
+          const el = await signingInAgain();
+          const served = window.fetch;
+          neverAnswer();
+          closeLast();
+          await pass(60_500);
+
+          vi.stubGlobal("fetch", served);
+          tests.set("1", VIEWS.viewApproved);
+          await focus();
+
+          expect(title(el)).toBe("Linear");
+        });
+
+        it("says so with the window still open, where the callback reported the sign-in", async () => {
+          const el = await signingInAgain();
+          neverAnswer();
+          post(OK);
+
+          await pass(60_000);
+
+          expect(ring(el)).toBe(0);
+          expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorUnchecked);
+        });
+
+        it("says nothing once Open again has asked for a new window", async () => {
+          const el = await signingInAgain();
+          neverAnswer();
+          post(OK);
+          byText(el, "Open again").click();
+
+          await pass(60_000);
+
+          expect(ring(el)).toBe(1);
+          expect(line(el).hidden).toBe(true);
+        });
+      });
+
       it("keeps a reported failure's line over a read that could not check", async () => {
         const el = await signingInAgain();
         post(FAILED);

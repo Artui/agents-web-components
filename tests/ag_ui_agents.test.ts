@@ -238,6 +238,24 @@ describe("<ag-ui-agents> directory", () => {
     expect(inner.getAttribute("endpoint")).toBe("/own/");
   });
 
+  it("keeps the agent's conversation when the chat's store is taken away", async () => {
+    const home = provider();
+    const inner = chat();
+    home.append(inner);
+    document.body.append(home);
+    await flush();
+    const thread = inner.threadId as string;
+    const said = [{ id: "1", role: "user" as const, content: "hello" }];
+    inner.conversationStore.saveMessages(thread, said);
+
+    // React 19 assigns undefined when the prop goes away.
+    Object.assign(inner, { conversationStore: undefined });
+
+    expect((inner.conversationStore as AgentStore).agentId).toBe("board");
+    expect(inner.threadId).toBe(thread);
+    expect(await inner.conversationStore.loadMessages(thread)).toEqual(said);
+  });
+
   it("keeps a store of the host's own kind", async () => {
     const own: ClientConversationStore = new SessionStorageStore("host");
     const custom: ClientConversationStore = {

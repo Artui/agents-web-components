@@ -1,6 +1,7 @@
 import { CONNECTORS_CHANGED_CUSTOM_NAME, CUSTOM_AGENT_EVENT } from "../constants.js";
 import type { CustomAgentDetail } from "../core/events/custom_agent_detail.js";
 import type { OpenEditorDetail } from "../core/events/open_editor_detail.js";
+import { readUrl } from "../core/read_url.js";
 import { EditorElement } from "../ui/standalone/editor_element.js";
 import { DEFAULT_CONNECTORS_STRINGS } from "./connectors_strings.js";
 import { CONNECTORS_STYLES } from "./connectors_styles.js";
@@ -55,8 +56,7 @@ export class AgUiConnectors extends EditorElement<AgUiConnectorsStrings> {
     if (this.provider === null) {
       return super.url;
     }
-    const own = this.getAttribute(URL_ATTRIBUTE);
-    return own === "" ? null : own;
+    return readUrl(this, URL_ATTRIBUTE);
   }
 
   protected get atRoot(): boolean {

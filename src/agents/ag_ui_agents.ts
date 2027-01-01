@@ -11,6 +11,7 @@ import { type ClientConversationStore, SessionStorageStore } from "../core/conve
 import { earlyProperties } from "../core/early_properties.js";
 import type { OpenThreadDetail } from "../core/events/open_thread_detail.js";
 import { readFlag } from "../core/read_flag.js";
+import { readUrl } from "../core/read_url.js";
 import { RemoteConversationStore } from "../core/remote_conversation_store.js";
 import { ThreadsWatch } from "../core/threads_watch.js";
 import {
@@ -151,7 +152,7 @@ export class AgUiAgents extends HTMLElement {
     if (this.#inboxRead) {
       return "read";
     }
-    return url === null || url === "" ? "off" : "loading";
+    return url?.trim() ? "loading" : "off";
   }
 
   /**
@@ -240,8 +241,8 @@ export class AgUiAgents extends HTMLElement {
   }
 
   async #listDirectory(): Promise<void> {
-    const url = this.getAttribute("data-agents-url");
-    if (url === null || url === "") {
+    const url = readUrl(this, "data-agents-url");
+    if (url === null) {
       return;
     }
     this.#listing += 1;
@@ -385,8 +386,8 @@ export class AgUiAgents extends HTMLElement {
 
   #watchInbox(): void {
     this.#stopInbox();
-    const url = this.getAttribute("data-inbox-url");
-    if (!this.isConnected || url === null || url === "") {
+    const url = readUrl(this, "data-inbox-url");
+    if (!this.isConnected || url === null) {
       return;
     }
     const transport: InboxTransport =
@@ -424,8 +425,8 @@ export class AgUiAgents extends HTMLElement {
 
   /** One inbox read; an answer that a later read, a frame or a stop overtook is dropped. */
   async #readInbox(): Promise<void> {
-    const url = this.getAttribute("data-inbox-url");
-    if (url === null || url === "") {
+    const url = readUrl(this, "data-inbox-url");
+    if (url === null) {
       return;
     }
     this.#reading += 1;
