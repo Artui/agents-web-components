@@ -25,6 +25,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none, and nothing changes on your page. Server opt-in: send the keys, and answer the parameter. A server
   that does neither conforms as before, and the contract version stays 1.
 
+### Fixed
+
+- **`stop()` while a conversation is still loading no longer lets the next message go out early.** A page that called
+  `stop()` to drop a message waiting for the load, then sent another, had that one sent from an older or empty copy, and
+  a server that stores what it is sent lost the turns the copy did not have. `stop()` still drops the waiting message;
+  the load goes on, and what is sent next waits for it, or is refused while the load is resuming a run. The same holds
+  while the chat redraws the conversation after a run the server ran. Nothing to opt into.
+
 ## [0.90.0] — 2027-01-01
 
 ### Added
