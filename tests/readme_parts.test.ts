@@ -53,6 +53,14 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "collapse-button",
     "more-button",
   ],
+  // mcp_apps viewPart(tag, name) — the boxes of an MCP App's stage.
+  view_part: [
+    "mcp-app-stage",
+    "mcp-app-exit",
+    "mcp-app-loading",
+    "mcp-app-provenance",
+    "mcp-app-refused",
+  ],
   // waiting_mark waitingMark(control, name, …) — a collapsed chat that waits for the person.
   waiting_mark: [
     "launcher-waiting",
@@ -324,7 +332,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * which is the point. `helper` counts the templates that reach one through the
  * inbox's `made()` or the thread list's `make()`.
  */
-const RUNTIME_ASSEMBLED = { template: 37, variable: 11, helper: 3 };
+const RUNTIME_ASSEMBLED = { template: 38, variable: 11, helper: 3 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
