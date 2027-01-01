@@ -68,6 +68,7 @@ export {
   TOOL_OUTCOME,
   type ToolGroupDisplayMode,
   UNREAD_EVENT,
+  WELCOME_EVENT,
   X_CONFIRM_KEY,
   X_DESTRUCTIVE_KEY,
   X_NAVIGATES_KEY,
@@ -142,6 +143,7 @@ export type { ThreadsChangeDetail } from "./core/events/threads_change_detail.js
 export type { ToggleDetail } from "./core/events/toggle_detail.js";
 export type { ToolRun } from "./core/events/tool_run.js";
 export type { UnreadDetail } from "./core/events/unread_detail.js";
+export type { WelcomeDetail } from "./core/events/welcome_detail.js";
 export type { FooterMessage } from "./core/footer_message.js";
 export { MemoryStore } from "./core/memory_store.js";
 export { type MentionRef, messageMentions } from "./core/mention.js";

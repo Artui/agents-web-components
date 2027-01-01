@@ -36,7 +36,7 @@ top-level keys of this contract. Every other key is kept as served, `custom` inc
 ## Surface names
 
 `threads`, `thread-runs`, `runs`, `tools`, `skills`, `skill-editor`, `routines`, `attachments`,
-`transcribe`, `connectors`, `mcp-apps`, `widgets`, `mentions`. The run itself is implicit; `agents`, `answers`
+`transcribe`, `connectors`, `mcp-apps`, `widgets`, `mentions`, `named-agents`. The run itself is implicit; `agents`, `answers`
 belong to other elements, and [`widgets`](widgets.md) to a chat only where `registerA2ui` offers to
 save a surface. An unknown name is
 ignored. A name declares that the server serves the surface;

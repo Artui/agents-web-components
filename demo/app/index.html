@@ -368,6 +368,74 @@
         </div>
       </section>
 
+      <section data-scenario="welcome" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <label class="ctl"
+              ><span>The person</span>
+              <select id="wl-newcomer">
+                <option value="true" selected>is new (full card)</option>
+                <option value="false">has been here (short card)</option>
+                <option value="">ask the conversation list</option>
+              </select></label
+            >
+            <label class="ctl"
+              ><span>Lines</span>
+              <select id="wl-facts">
+                <option value="" selected>the chat's own</option>
+                <option value='["I ask before I send anything to a customer.", "I see only your own shop."]'>
+                  the host's two
+                </option>
+                <option value="[]">none</option>
+              </select></label
+            >
+            <label class="ctl"
+              ><span>Placement</span>
+              <select id="wl-placement">
+                <option value="floating" selected>floating</option>
+                <option value="sidebar">sidebar</option>
+                <option value="page">page</option>
+                <option value="embedded">embedded</option>
+              </select></label
+            >
+            <label class="ctl"
+              ><span>Words of your own (slot="welcome")</span> <input type="checkbox" id="wl-slot"
+            /></label>
+          </div>
+          <div class="ctl"><span>ag-ui-welcome</span><output id="wl-out">not yet</output></div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Full and short.</strong> A new person sees hello, the sentence, three lines and
+              the starters. Switch <em>The person</em> and the lines go. The event says each.
+            </li>
+            <li>
+              <strong>The first message.</strong> Press a starter: the card leaves. The header's
+              <em>New chat</em> brings it back.
+            </li>
+            <li>
+              <strong>Who is new.</strong> Set <em>ask the conversation list</em>, send a message and
+              press <em>New chat</em>: there is another conversation now, so the card is the short one.
+            </li>
+            <li>
+              <strong>Only what the chat has.</strong> The line about the page is there because this
+              chat has a place chip next to its message box.
+            </li>
+            <li>
+              <strong>Hello once.</strong> On <em>page</em> the greeting says it, and the card leaves
+              it out.
+            </li>
+            <li>
+              <strong>Narrow.</strong> Drag the panel's edge in, or open this on a phone: the card
+              wraps, and a low panel starts at its first line.
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <!-- Look -->
       <section data-scenario="themes" hidden>
         <div class="panel">

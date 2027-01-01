@@ -3,6 +3,8 @@ import { TOOL_OUTCOME } from "../constants.js";
 import {
   type ClientConversationStore,
   type ContinueRecord,
+  HELD_CONTINUE,
+  HELD_MESSAGES,
   type NavigationCheckpoint,
   SessionStorageStore,
   type ThreadMeta,
@@ -263,10 +265,18 @@ export class RemoteConversationStore implements ClientConversationStore {
     this.#local.saveCheckpoint(threadId, checkpoint);
   }
 
-  /** With `cacheMessages` off nothing is kept, and what was kept before it was is let go of. */
+  /**
+   * With `cacheMessages` off nothing is kept, and what was kept before it was is let go of. One held
+   * in the page's memory since before the chat knew of this server is still good.
+   */
   loadContinue(threadId: string): ContinueRecord | null {
     if (this.#cacheMessages) {
       return this.#local.loadContinue?.(threadId) ?? null;
+    }
+    const held =
+      this.#local instanceof SessionStorageStore ? this.#local[HELD_CONTINUE](threadId) : null;
+    if (held !== null) {
+      return held;
     }
     this.saveContinue(threadId, null);
     return null;
@@ -585,7 +595,19 @@ export class RemoteConversationStore implements ClientConversationStore {
 
   async loadMessages(threadId: string): Promise<readonly Message[] | null> {
     const read = await this[SERVER_MESSAGES](threadId);
-    return read === null ? this.#local.loadMessages(threadId) : read.messages;
+    if (read === null) {
+      return this.#local.loadMessages(threadId);
+    }
+    // Held since before the chat knew of this server, which may not have stored the last of it: a
+    // run that failed. Only where it goes on from the server's, or that one is the newer.
+    const held =
+      this.#local instanceof SessionStorageStore ? this.#local[HELD_MESSAGES](threadId) : null;
+    const stored = read.messages ?? [];
+    const goesOn =
+      held !== null &&
+      held.length > stored.length &&
+      stored.every(({ id }, index) => id === held[index]?.id);
+    return goesOn ? held : read.messages;
   }
 
   /**

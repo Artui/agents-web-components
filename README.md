@@ -99,6 +99,7 @@ The full walkthrough, with headers, attributes and sending from your own UI, is 
 - [Authenticating requests](https://artui.github.io/agents-web-components/authentication/): headers (a sync or async `getHeaders`), cookies, trusted origins.
 - [Core concepts](https://artui.github.io/agents-web-components/concepts/): the run loop, stopping, tools, confirmation, DOM drivers.
 - [Header, collapse and resizing](https://artui.github.io/agents-web-components/header-and-panel/): the header, launcher, bottom bar, resizing.
+- [Welcoming a new person](https://artui.github.io/agents-web-components/welcome/): what the agent does, in the empty chat.
 - [Messages](https://artui.github.io/agents-web-components/messages/): markdown, follow-ups, timestamps, message actions, quoting.
 - [Tool calls and sub-agents](https://artui.github.io/agents-web-components/tool-calls/): display modes, delegation, editing a gated call.
 - [What the server draws](https://artui.github.io/agents-web-components/server-pushed-ui/): charts, custom renderers, A2UI, MCP Apps.

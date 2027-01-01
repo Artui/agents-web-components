@@ -7,6 +7,80 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.91.0] — 2027-01-01
+
+### Added
+
+- **`data-welcome="card"`: a person who is new sees what the agent does.** The empty chat shows a card with hello, one
+  sentence on what the agent does, up to three lines on what to know about this chat, and your starters under it. A
+  person who has other conversations sees hello and the sentence only. The words are ready-made: no model is asked, and
+  nothing is stored. The card leaves with the first message:
+  [Welcoming a new person](https://artui.github.io/agents-web-components/welcome/).
+
+  Host opt-in: set `data-welcome="card"`. Without it a chat draws and requests what it did. With it, and all optional:
+
+  - Attributes, all live: `data-welcome-text` is the sentence, which is otherwise the `identity.description` of your
+    capabilities document. `data-welcome-facts` is a JSON list in place of the chat's own lines. `data-newcomer`, `true`
+    or `false`, says who is new. Without it the chat asks the conversation list, and waits half a second at most. Set it
+    on a page without `data-threads-url`, where every new tab looks like a new person.
+  - Slot `welcome` for words of your own. A filled `slot="empty"` replaces the card, as it replaces the starters.
+  - Parts `welcome`, `welcome-newcomer`, `welcome-hello`, `welcome-text`, `welcome-facts` and `welcome-fact`.
+  - Event `ag-ui-welcome` (`WELCOME_EVENT`, `WelcomeDetail`) with `form` and `newcomer`, and the property `welcomeShown`
+    for a page that listens later.
+  - Strings `welcomePlace`, `welcomeApproval` and `welcomeStop`, if you translate the chat.
+
+  An `embedded` chat that nothing limits grows by the card. Put it in a box with a height, or set `--ag-ui-height`, to
+  keep the message box in view.
+
+- **A contract for named agents, for who writes a server.** [The named agents contract](https://artui.github.io/agents-web-components/contract/named-agents/)
+  describes a route that lists the agents people create, and lets them create and edit one, turn it on and off and set
+  its limits. Its schema is `named-agents.schema.json`, and `agui-conformance --data-named-agents-url` checks a server:
+  the list, and under `--writes` each write, what it leaves as it was, and the requests it has to refuse. An
+  [agents directory](https://artui.github.io/agents-web-components/contract/agents/#the-named-agents-url) entry may carry
+  `named_agents_url`. A server without the surface conforms as before, and `contractVersion` stays 1.
+
+  Nothing to opt into on a page. No element reads the route yet, and `data-named-agents-url` does nothing on a chat.
+
+- **For servers: a skill and a widget can say who manages them, and the skill editor can list skills that the caller may
+  only read.** This is the contract alone. No element asks for these skills, shows any of it or hands it to your page
+  yet.
+
+  - `managed` on a skill, in the editor and in the catalog, and on a widget's row and fetch: `by`, and if you like a
+    `reason`, a `link` of `url` and `label`, and `custom` for your app's own keys. It is a label and locks nothing:
+    [Who manages a row](https://artui.github.io/agents-web-components/contract/skill-editor/#who-manages-a-row).
+  - `GET <data-skill-editor-url>?include=readonly` adds the skills that the caller may read and not write, body included,
+    each with `editable: false`, and with `copyable: false` where no copy should be offered:
+    [Skills the caller may only read](https://artui.github.io/agents-web-components/contract/skill-editor/#skills-the-caller-may-only-read).
+  - `agui-conformance` sends that request too. A `400`, `404` or `405` passes. A plain list that holds a skill with
+    `editable: false` now fails, because a component that does not know the key offers Edit on it.
+
+  Host opt-in: none, and nothing changes on your page. Server opt-in: send the keys, and answer the parameter. A server
+  that does neither conforms as before, and the contract version stays 1.
+
+### Fixed
+
+- **`stop()` while a conversation is still loading no longer lets the next message go out early.** A page that called
+  `stop()` to drop a message waiting for the load, then sent another, had that one sent from an older or empty copy, and
+  a server that stores what it is sent lost the turns the copy did not have. `stop()` still drops the waiting message;
+  the load goes on, and what is sent next waits for it, or is refused while the load is resuming a run. The same holds
+  while the chat redraws the conversation after a run the server ran. Nothing to opt into.
+
+- **`data-threads-cache="false"` now keeps a new conversation out of the browser while the capabilities document is
+  unread or could not be read.** With `data-capabilities-url` set too, the chat wrote the messages, the title, and the
+  tool results behind *Continue* to `sessionStorage` until the document listed `threads`. It now holds them in the
+  page's memory until a read answers. If the document lists `threads`, the chat goes on with the server's conversation, and
+  a turn the server never stored is still there and goes out with the next message.
+
+  If the document answers `404`, or lists no `threads`, the tab has the only copy, so it stores the conversation as before,
+  what was held until then included, and a reload brings it back. Until the document is read the text goes with the
+  element: a reload loses it, and so does removing the chat and creating a new one, as a single-page app does on a change
+  of route. Moving the same element keeps it. A page that must keep the text out of the browser there too assigns a
+  `MemoryStore`:
+  [what the tab stores](https://artui.github.io/agents-web-components/durability/#who-the-stored-conversation-belongs-to-user-key).
+
+  Host opt-in: none for a page that sets `data-threads-cache="false"`. Without it nothing changes. What an earlier version
+  wrote stays until the tab is closed, the conversation is deleted, or its next message is sent with the server's threads in use.
+
 ## [0.90.0] — 2027-01-01
 
 ### Added
@@ -5396,7 +5470,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.90.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.91.0...HEAD
+[0.91.0]: https://github.com/Artui/agents-web-components/compare/v0.90.0...v0.91.0
 [0.90.0]: https://github.com/Artui/agents-web-components/compare/v0.89.0...v0.90.0
 [0.89.0]: https://github.com/Artui/agents-web-components/compare/v0.88.0...v0.89.0
 [0.88.0]: https://github.com/Artui/agents-web-components/compare/v0.87.0...v0.88.0

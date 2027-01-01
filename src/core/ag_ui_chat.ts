@@ -38,6 +38,7 @@ import {
   TOOL_GROUP_DISPLAY,
   type ToolGroupDisplayMode,
   UNREAD_EVENT,
+  WELCOME_EVENT,
 } from "../constants.js";
 import type { Skill } from "../skills/skill.js";
 import { SkillCatalog } from "../skills/skill_catalog.js";
@@ -132,6 +133,9 @@ import { renderSuggestionChips } from "../ui/transcript/suggestion_chips.js";
 import { Transcript } from "../ui/transcript/transcript.js";
 import { existingBar } from "../ui/transcript/utils.js";
 import { DEFAULT_UI_STRINGS, mergeUiStrings, type UiStrings } from "../ui/ui_strings.js";
+import { hello } from "../ui/welcome/hello.js";
+import { Welcome } from "../ui/welcome/welcome.js";
+import { welcomeForm } from "../ui/welcome/welcome_form.js";
 import type { ActivityRegistration } from "./activity_registration.js";
 import { ActivityRegistry } from "./activity_registry.js";
 import type { ActivityRenderContext } from "./activity_render_context.js";
@@ -181,6 +185,7 @@ import type { ThreadsChangeDetail } from "./events/threads_change_detail.js";
 import type { ToggleDetail } from "./events/toggle_detail.js";
 import type { ToolRun } from "./events/tool_run.js";
 import type { UnreadDetail } from "./events/unread_detail.js";
+import type { WelcomeDetail } from "./events/welcome_detail.js";
 import { holdRequests } from "./hold_requests.js";
 import { LazyFeature } from "./lazy_feature.js";
 import type { MentionRef } from "./mention.js";
@@ -1305,6 +1310,37 @@ export class AgUiChat extends HTMLElement {
       this.#transcript.follow();
     },
   });
+  /** The welcome an empty conversation shows with `data-welcome`. */
+  readonly #welcome = new Welcome({
+    element: this,
+    emptyWrap: () => this.#emptyWrap,
+    strings: () => this.#strings,
+    ready: () =>
+      this.#connected &&
+      // A placement with no collapsed state is open whatever the attribute says.
+      (this.#surface().collapseTo === null || !this.collapsed) &&
+      // A load holds it from its start, as a send does, through a Stop too.
+      this.#sending === null &&
+      this.#transcript.isEmpty(),
+    threadId: () => this.#history.threadId,
+    connection: () => this.#connection.signal,
+    store: () => this.conversationStore,
+    threadsUnread: async () => this.#threadsUnsure() && (await this.#readThreads()),
+    description: async () => {
+      const identity: { description?: unknown } | undefined = (await this.getCapabilities())
+        ?.identity;
+      return typeof identity?.description === "string" ? identity.description : null;
+    },
+    hasPlace: () => !this.#place.element.hidden,
+    hasApprovalCards: () => this.approvalRenderer == null && this.confirmationRenderer == null,
+    redraw: () => {
+      this.#redrawOffered();
+      if (this.#welcome.nodes.length > 0) {
+        this.#messages.scrollTop = 0;
+      }
+    },
+    shown: (detail) => this.#emit<WelcomeDetail>(WELCOME_EVENT, detail),
+  });
   /** The assistant answer currently streaming into the transcript. */
   readonly #stream = new AnswerStream({
     openBubble: () => this.appendMessage(MESSAGE_ROLE.ASSISTANT, ""),
@@ -1317,10 +1353,13 @@ export class AgUiChat extends HTMLElement {
    * Which storage keys are this element's: the namespace it claims, the keys
    * its layout preferences live under, and the built-in store scoped to them.
    */
-  readonly #storage = new StorageScope({
-    id: () => this.id,
-    endpoint: () => this.endpoint,
-  });
+  readonly #storage = new StorageScope(
+    {
+      id: () => this.id,
+      endpoint: () => this.endpoint,
+    },
+    () => !this.#cachesThreads() && this.#threadsUnsure(),
+  );
   /** The open threads (tabs), kept per tab under the conversation's namespace. */
   readonly #tabs = new ThreadTabs({
     read: () => this.#readForPrincipal(TABS_KEY),
@@ -1394,11 +1433,17 @@ export class AgUiChat extends HTMLElement {
     this.#launcher = document.createElement("button");
     this.#badge = document.createElement("span");
     this.#emptyWrap = document.createElement("div");
+    // A child the host slots in, or takes away, in place of the welcome or its words.
+    this.#emptyWrap.addEventListener("slotchange", () => this.#welcome.sync());
     this.#transcript = new Transcript({
       element: this,
       messages: this.#messages,
       emptyWrap: this.#emptyWrap,
-      changed: () => this.#syncMakeRoutine(),
+      changed: () => {
+        this.#syncMakeRoutine();
+        this.#welcome.sync();
+      },
+      welcomes: () => this.#welcome.on,
       asking: (asking) => {
         this.#asking = asking;
         this.toggleAttribute("data-asking", asking);
@@ -1882,6 +1927,11 @@ export class AgUiChat extends HTMLElement {
       "data-hidden-controls",
       "theme",
       "data-starters",
+      "data-welcome",
+      "data-welcome-text",
+      "data-welcome-facts",
+      "data-newcomer",
+      "collapsed",
       "maxlength",
       ...CONNECT_TIME_ATTRIBUTES,
     ];
@@ -1911,7 +1961,26 @@ export class AgUiChat extends HTMLElement {
       return;
     }
     if (name === "data-starters") {
-      this.#redrawStarters();
+      this.#redrawOffered();
+      return;
+    }
+    // Whether an empty conversation is on view: no welcome is decided before it is.
+    if (name === "collapsed") {
+      this.#welcome.sync();
+      return;
+    }
+    if (name === "data-welcome") {
+      if (value !== null && welcomeForm(value) === null) {
+        console.warn(
+          `<ag-ui-chat>: data-welcome="${value}" names no form of the welcome, so none is drawn. ` +
+            'The one there is is "card".',
+        );
+      }
+      this.#welcome.sync(true);
+      return;
+    }
+    if (name === "data-welcome-text" || name === "data-welcome-facts" || name === "data-newcomer") {
+      this.#welcome.sync(true);
       return;
     }
     if (name === "data-thread-status" || name === "data-poll-runs") {
@@ -2042,6 +2111,7 @@ export class AgUiChat extends HTMLElement {
       // table is still the defaults, and rendering fills it again from the
       // resolved one.
       this.#syncGreeting();
+      this.#welcome.sync(true);
       return;
     }
     if (name === "user-key") {
@@ -2247,9 +2317,7 @@ export class AgUiChat extends HTMLElement {
 
   /** Fill the greeting from the resolved string table and the current name. */
   #syncGreeting(): void {
-    const name = this.userName.trim();
-    this.#greetingText.textContent =
-      name === "" ? this.#strings.greetingNoName : fillUiString(this.#strings.greeting, { name });
+    this.#greetingText.textContent = hello(this, this.#strings);
   }
 
   /**
@@ -2696,6 +2764,7 @@ export class AgUiChat extends HTMLElement {
   async reload(): Promise<void> {
     this.#rereadCapabilities();
     this.#cancelRun();
+    this.#welcome.forget();
     this.#resetState();
     this.#setRunning(false);
     await Promise.all([
@@ -2788,6 +2857,7 @@ export class AgUiChat extends HTMLElement {
    * Stop the run in flight, as the Stop button does. The Promise resolves once
    * the run has settled, after `ag-ui-run-finished`, and at once when idle. A chat
    * that lets go of the run first, as a new conversation or a move does, resolves it then.
+   * A conversation still loading goes on loading, and what is sent next still waits for it.
    */
   stop(): Promise<void> {
     // As the Stop button; a send held before its run starts, or a checkpoint
@@ -2996,17 +3066,31 @@ export class AgUiChat extends HTMLElement {
     this.#transcript.jump();
   }
 
-  /** Replace the starter chips in the empty state, once it has been drawn. */
-  #redrawStarters(): void {
+  /** What an empty conversation offers: the welcome, then the starter chips. */
+  #offered(): readonly HTMLElement[] {
+    const chips = renderStarterChips(this, this.#strings, (prompt) => {
+      void this.sendMessage(prompt);
+    });
+    return [...this.#welcome.nodes, ...(chips === null ? [] : [chips])];
+  }
+
+  /** Draw {@link #offered} in the empty state again, once that has been drawn. */
+  #redrawOffered(): void {
     const slot = this.#emptyWrap.querySelector<HTMLSlotElement>('slot[name="empty"]');
     if (slot === null) {
       return;
     }
-    const chips = renderStarterChips(this, this.#strings, (prompt) => {
-      void this.sendMessage(prompt);
-    });
-    slot.replaceChildren(...(chips === null ? [] : [chips]));
+    slot.replaceChildren(...this.#offered());
     this.#transcript.updateEmptyState();
+  }
+
+  /**
+   * What the welcome of `data-welcome` shows in the conversation on screen: its form, and whether
+   * the person is new. `null` without the attribute, in a conversation that was not opened empty,
+   * and until it is drawn, which {@link WELCOME_EVENT} says.
+   */
+  get welcomeShown(): WelcomeDetail | null {
+    return this.#welcome.shown;
   }
 
   /**
@@ -3043,6 +3127,8 @@ export class AgUiChat extends HTMLElement {
    * for the deployment that pointed history at a server precisely so that
    * transcripts do not sit in the browser. The client-only concerns (the active
    * thread id, the navigation checkpoint) keep their local store either way.
+   * Until the capabilities document says whether there is such a server, that
+   * store holds the text in the page's memory: {@link #settleText} writes it.
    */
   #wireThreadStore(): void {
     this.#threadStore = null;
@@ -3054,14 +3140,27 @@ export class AgUiChat extends HTMLElement {
         () => this.#headersFor(url),
         inner,
         () => this.#requestCredentials(),
-        this.getAttribute("data-threads-cache") !== "false",
+        this.#cachesThreads(),
         () => this.retryUnauthorized,
         this.#pollClock.wait,
       );
       this.#threadStore = { remote, inner };
       this.#holdStore(remote);
     }
+    this.#settleText();
     this.#watchThreads();
+  }
+
+  /** `data-threads-cache`, on by default: whether the tab keeps a copy of what the server keeps. */
+  #cachesThreads(): boolean {
+    return this.getAttribute("data-threads-cache") !== "false";
+  }
+
+  /** Write what was held out of the tab once no server keeps it, so that the tab has the only copy. */
+  #settleText(): void {
+    if (this.#threadStore === null && !this.#threadsUnsure()) {
+      this.#storage.releaseText();
+    }
   }
 
   /**
@@ -3313,8 +3412,8 @@ export class AgUiChat extends HTMLElement {
     const started = this.#runsStarted;
     void this.#history.rehydrate(null, {
       clear: () => {
-        // A run sent once a Stop let go of the restore's hold is not to be dropped under it, nor
-        // one the person's own answer is resuming.
+        // A run started under the restore's hold, as the person's own answer resumes one, is not
+        // to be dropped under it.
         if (this.#runsStarted !== started) {
           return null;
         }
@@ -3787,6 +3886,7 @@ export class AgUiChat extends HTMLElement {
         return;
       }
       held.result = result;
+      this.#settleText();
       if (result.problem !== null) {
         console.warn(`<ag-ui-chat>: the capabilities document at ${url} ${result.problem}.`);
       }
@@ -4754,7 +4854,7 @@ export class AgUiChat extends HTMLElement {
       // belongs to this principal and moves with them. Moving rather than
       // copying also matters: a copy left behind under the unscoped namespace
       // is a transcript the next key-less mount would happily adopt.
-      SessionStorageStore.adopt(previous, next);
+      this.#storage.adopt(previous, next);
       this.#moveTabs(previousKey, nextKey);
       const told = this.#principalKeyFor(TOLD_CALLS_KEY, previousKey);
       this.#toldCalls.adopt(sessionStorage.getItem(told));
@@ -4776,7 +4876,7 @@ export class AgUiChat extends HTMLElement {
       store[FORGET_LISTS]();
     }
     this.#history.forgetLists();
-    SessionStorageStore.purge(previous);
+    this.#storage.purge(previous);
     this.#toldCalls.close();
     this.#toldCalls = this.#newToldCalls();
     sessionStorage.removeItem(this.#principalKeyFor(TOLD_CALLS_KEY, previousKey));
@@ -4799,6 +4899,8 @@ export class AgUiChat extends HTMLElement {
     // belong to the principal who just left. Purging storage without clearing
     // these would leave the previous user's conversation visible to the new one.
     this.#cancelRun();
+    // The welcome was theirs too: the next person's is decided and told, though the thread stays.
+    this.#welcome.handOver();
     this.#resetState();
     // Shared state too, and only here (New chat keeps it): it seeds the next
     // client, so it would go out as the new principal's first run state.
@@ -5477,12 +5579,11 @@ export class AgUiChat extends HTMLElement {
       jumpButton: this.#jumpButton,
       emptyWrap: this.#emptyWrap,
       greetingText: this.#greetingText,
-      starters: renderStarterChips(this, this.#strings, (prompt) => {
-        void this.sendMessage(prompt);
-      }),
+      offered: this.#offered(),
       strings: this.#strings,
     });
     this.#syncGreeting();
+    this.#welcome.sync(true);
 
     // The quote offer, and the transcript's settled selections it listens for.
     this.#excerpts.mount(signal);
@@ -6345,6 +6446,7 @@ export class AgUiChat extends HTMLElement {
       this.#sending = null;
       this.#flushQueued();
     }
+    this.#welcome.sync();
   }
 
   /**

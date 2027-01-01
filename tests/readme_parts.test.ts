@@ -61,6 +61,8 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "mcp-app-provenance",
     "mcp-app-refused",
   ],
+  // welcome_card line(tag, name, …) — the lines of the start card.
+  welcome_card: ["welcome-hello", "welcome-text", "welcome-facts", "welcome-fact"],
   // panel_view fail({ part }) — each view and element names the line that says what did not come.
   panel_view: [
     "skill-unavailable",
@@ -339,7 +341,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * which is the point. `helper` counts the templates that reach one through the
  * inbox's `made()` or the thread list's `make()`.
  */
-const RUNTIME_ASSEMBLED = { template: 38, variable: 12, helper: 3 };
+const RUNTIME_ASSEMBLED = { template: 38, variable: 13, helper: 3 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

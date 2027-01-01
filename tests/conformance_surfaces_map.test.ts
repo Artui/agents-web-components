@@ -26,7 +26,14 @@ const MAP = routeMap();
 // contract_widgets_schema.test.ts fails the day another source file names their gate.
 // The skill's move shares its method and path with the toggle, so its key names its body too.
 const MOVE = "skill-editor PATCH {skill}/ scope";
-const AHEAD: ReadonlySet<string> = new Set(["widgets GET ?scope=personal"]);
+const AHEAD: ReadonlySet<string> = new Set([
+  "widgets GET ?scope=personal",
+  "skill-editor GET ?include=readonly",
+]);
+
+// Surfaces defined ahead of any element that reads them: nothing in src names their gate, so there
+// is nothing to pin. contract_named_agents_schema.test.ts fails the day a source file does.
+const SURFACES_AHEAD: ReadonlySet<string> = new Set(["named-agents"]);
 
 function keyOf(name: string, route: Route): string {
   const key = `${name} ${route.method} ${route.path}`;
@@ -381,8 +388,9 @@ const DRAFTS: Record<string, string> = {
 
 describe("the route map", () => {
   const surfaces = Object.entries(MAP.surfaces);
+  const read = surfaces.filter(([name]) => !SURFACES_AHEAD.has(name));
   const routes = new Map<string, Route>(
-    surfaces
+    read
       .flatMap(([name, surface]) =>
         surface.routes.map((route) => [keyOf(name, route), route] as const),
       )
@@ -410,11 +418,12 @@ describe("the route map", () => {
       answers: null,
       widgets: null,
       mentions: null,
+      "named-agents": null,
     });
   });
 
   it("pins every gate to where the component reads it", () => {
-    const gates = new Set(surfaces.map(([, surface]) => surface.gate));
+    const gates = new Set(read.map(([, surface]) => surface.gate));
     expect(Object.keys(GATES).sort()).toEqual([...gates].sort());
     for (const [gate, [file, text]] of Object.entries(GATES)) {
       expect(readFileSync(file, "utf8"), gate).toContain(text);

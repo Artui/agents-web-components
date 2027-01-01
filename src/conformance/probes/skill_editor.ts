@@ -38,6 +38,32 @@ async function moved(ctx: ProbeContext, route: Route, answer: Answer): Promise<R
     : checked;
 }
 
+/** The list nobody asked for read-only skills: a client that does not know them offers Edit on each. */
+async function listed(ctx: ProbeContext, route: Route, answer: Answer): Promise<RouteResult> {
+  const checked = await ctx.check(route, answer);
+  if (checked.state !== "pass") {
+    return checked;
+  }
+  const { skills } = answer.body as { skills: readonly { id: string; editable?: boolean }[] };
+  const unasked = skills.filter((skill) => skill.editable === false).map((skill) => skill.id);
+  return unasked.length === 0
+    ? checked
+    : {
+        ...checked,
+        state: "fail",
+        reason: `listed skills with editable false, which the request did not ask for: ${unasked.join(", ")}`,
+      };
+}
+
+/** A server that refuses a parameter it does not know answers `400`: it does not offer the list. */
+async function readOnly(ctx: ProbeContext, route: Route, answer: Answer): Promise<RouteResult> {
+  if (answer.status !== 400) {
+    return ctx.check(route, answer);
+  }
+  const taken = await ctx.check({ ...route, def: null, status: [400] }, answer);
+  return { ...taken, state: "absent" };
+}
+
 export const skillEditorProbe: Probe = async (ctx) => {
   // Writes touch only the skill this run creates, never one the config's `params` name.
   if (ctx.writes) {
@@ -48,6 +74,14 @@ export const skillEditorProbe: Probe = async (ctx) => {
   const name = `agui-conformance-${crypto.randomUUID().slice(0, 8)}`;
   const results: RouteResult[] = [];
   for (const route of ctx.surface.routes) {
+    if (route.method === "GET" && route.path === "") {
+      results.push(await ctx.route(route, (sent, answer) => listed(ctx, sent, answer)));
+      continue;
+    }
+    if (route.path === "?include=readonly") {
+      results.push(await ctx.route(route, (sent, answer) => readOnly(ctx, sent, answer)));
+      continue;
+    }
     if (sends(route, "scope")) {
       // Unfilled, `{scope}` skips the move: a server older than it answers this PATCH 400, not 404.
       results.push(await ctx.route(route, (sent, answer) => moved(ctx, sent, answer)));

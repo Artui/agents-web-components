@@ -316,6 +316,14 @@
           "rows": "/skills"
         },
         {
+          "method": "GET",
+          "path": "?include=readonly",
+          "def": "list",
+          "writes": false,
+          "optional": true,
+          "rows": "/skills"
+        },
+        {
           "method": "POST",
           "path": "",
           "def": "skill",
@@ -716,6 +724,106 @@
           "def": "matches",
           "writes": false,
           "rows": ""
+        }
+      ]
+    },
+    "named-agents": {
+      "level": null,
+      "gate": "data-named-agents-url",
+      "schema": "named-agents.schema.json",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "",
+          "def": "list",
+          "writes": false,
+          "rows": "/agents"
+        },
+        {
+          "method": "POST",
+          "path": "",
+          "def": "agent",
+          "writes": true,
+          "optional": true,
+          "status": [
+            201
+          ],
+          "capture": {
+            "agent": "/id"
+          },
+          "request": {
+            "json": {
+              "name": "agui-conformance",
+              "description": "Written by agui-conformance.",
+              "instructions": "agui-conformance"
+            }
+          }
+        },
+        {
+          "method": "PATCH",
+          "path": "{agent}/",
+          "def": "agent",
+          "writes": true,
+          "optional": true,
+          "status": [
+            200
+          ],
+          "request": {
+            "json": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "method": "PUT",
+          "path": "{agent}/",
+          "def": "agent",
+          "writes": true,
+          "optional": true,
+          "status": [
+            200
+          ],
+          "request": {
+            "json": {
+              "name": "agui-conformance",
+              "description": "Written by agui-conformance.",
+              "instructions": "agui-conformance, replaced"
+            }
+          }
+        },
+        {
+          "method": "PATCH",
+          "path": "{agent}/",
+          "def": "agent",
+          "writes": true,
+          "optional": true,
+          "status": [
+            200
+          ],
+          "request": {
+            "json": {
+              "limits": {
+                "runUsd": null,
+                "dayUsd": null,
+                "ownTools": []
+              }
+            }
+          }
+        },
+        {
+          "method": "PATCH",
+          "path": "{agent}/",
+          "def": "agent",
+          "writes": true,
+          "optional": true,
+          "status": [
+            200
+          ],
+          "request": {
+            "json": {
+              "enabled": true
+            }
+          }
         }
       ]
     }

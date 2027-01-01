@@ -918,6 +918,7 @@ component sets, so a new one cannot ship undocumented.
 | Spinner | `spinner`, [beside a line that says what is under way and in a button that is working](#the-spinner), in the chat and in the elements beside it |
 | Answers | `answer` (the per-turn group), `message` (plus `message-user`, `message-assistant`, and `message-failed` on the bubble of a failed run, whose icon is `message-failed-icon`), `code-copy` (the Copy button on a code block, plus `code-copy-copied` or `code-copy-failed` for a moment after a press), `enqueued-messages` and `enqueued-messages-note` (what a run took in mid-turn, and the caption of the user's lines in it), `mention` (each mention in a sent message, semibold), `model-file` (a [file the model made](server-pushed-ui.md#files-the-model-makes)) with `model-file-image`, `model-file-row`, `model-file-name`, `model-file-size` and `model-file-download`, `citations` (the collapsed sources list under an answer that cites them) and in it `citations-summary` (the line that opens it), `citations-list`, `citation` (one numbered entry), `citation-quote` (the cited words of the answer, plus `citation-quote-content` or, for a citation marker, `citation-quote-marker`), `citation-source`, `citation-title` (a link when the source has one, so `:any-link` matches it) and `citation-excerpt`, `answered-by-model` (the line naming the model a fallback answer came from), `avatar` (plus `avatar-user`, `avatar-assistant`; the copy of a slotted avatar before each message), `message-footer` (under a finished answer, after its action row, holding the two below), `answer-note` (the `data-answer-note` line) |
 | Reasoning | `thoughts`, `thoughts-toggle`, `thoughts-body`, `thoughts-label` |
+| [The welcome](welcome.md) | `welcome` (plus `welcome-newcomer` for a new person), `welcome-hello`, `welcome-text`, `welcome-facts`, `welcome-fact` |
 | Follow-up suggestions | `suggestions`, `suggestion-chip` |
 | Message actions | `run-error-offer` (the new-conversation offer under a failed run), `run-error-continue` (**Continue** under a failed run that [Continue started](concepts.md#a-run-that-meets-the-round-limit)), `message-actions`, `message-action` (plus `message-action-retry`, `message-action-copy`, `message-action-up`, `message-action-down`, and `message-action-<id>` for each of the host's own `messageActions`), and the icon holder inside each: `message-action-icon` (plus `message-action-icon-retry`, `message-action-icon-copy`, `message-action-icon-up`, `message-action-icon-down`, `message-action-icon-<id>`); a host action without an icon holds `message-action-label` (plus `message-action-label-<id>`) instead |
 | Queued messages | `queued`, `queued-label` (*Waiting to send*, ahead of the chips), `queued-chip` |
@@ -1006,7 +1007,8 @@ chat creates, so a new one cannot ship undocumented.
 | `subtitle` | A line under the title, clipped with an ellipsis rather than widening the header. Takes no space when empty. |
 | `header-actions` | Extra controls between the title and the built-in buttons. |
 | `greeting` | The greeting's text, above the empty state, where the [greeting layout](#the-greeting-on-an-empty-page) is on. Replaces the text only; `empty` and the starters still render beneath it. |
-| `empty` | The empty-state shown before any message. |
+| `welcome` | The words on the [start card](welcome.md#your-own-words-and-your-own-look), with `data-welcome`. The card and the starters under it stay. |
+| `empty` | The empty-state shown before any message. Replaces the starters and the [welcome](welcome.md). |
 | `pending` | The indicator at the foot of the answer, shown while a run goes on with nothing else moving there: before the first token, between a tool result and the next round, while a call's arguments stream, and under a call or reasoning still moving once the run has sent nothing for 30 seconds. Replaces the whole built-in indicator, bubble included, so `::part(pending)` no longer shows, and nor does the "Still working" line it gains after 30 quiet seconds. The screen-reader announcement is unchanged, but the built-in indicator's own label goes with it, so give a loader that is only a graphic an `aria-label` or text of its own. |
 | `above-composer` | Directly above the composer, below the skill chips, hint, queued turns and attachment tray. Takes no space when empty, and moves with the composer in the [greeting layout](#the-greeting-on-an-empty-page). |
 | `footer` | Below the composer. |
@@ -1134,7 +1136,8 @@ phone it starts at the foot, for the reason below.
 - **Which placements**: on by default for `page`, which is a route of its own. `data-greeting="off"`
   restores the plain layout there. `embedded` opts in with `data-greeting` (any value but `off`),
   for an app shell that gives the panel a page-sized box. The corner placements and the sidebar
-  never show it: a panel opened from a launcher is already mid-task.
+  never show it: a panel opened from a launcher is already mid-task. To say more than hello, in any
+  placement, see [Welcoming a new person](welcome.md).
 - **On a phone** the composer stays at the foot, the starters (or your own `empty` content) sit
   against it, and the greeting takes the middle of what they leave — the middle of the
   transcript when there are none. Centring is a shape for a screen with room to spare; at

@@ -65,6 +65,13 @@ export const UNREAD_EVENT = "ag-ui-unread";
 export const THEME_EVENT = "ag-ui-theme";
 
 /**
+ * The welcome that `data-welcome` turns on is on view in an empty conversation: once for each, and
+ * again when the page then changes `data-newcomer`. `detail` is {@link WelcomeDetail}, which
+ * `chat.welcomeShown` holds for a page that listens later.
+ */
+export const WELCOME_EVENT = "ag-ui-welcome";
+
+/**
  * AG-UI shared state changed — a streamed `STATE_SNAPSHOT` / `STATE_DELTA`, or
  * a host assignment to `sharedState`. `detail` is {@link StateDetail}.
  *
