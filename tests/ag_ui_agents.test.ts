@@ -645,4 +645,25 @@ describe("<ag-ui-agents> directory requests", () => {
 
     expect(home.agents).toEqual([]);
   });
+
+  it("writes the attribute for the credentials property, and removes it for none", () => {
+    const home = document.createElement(AGENTS_TAG) as AgUiAgents;
+    // React 19 assigns the property, and `undefined` when the prop goes away.
+    const assign = (credentials: unknown): void => {
+      Object.assign(home, { credentials });
+    };
+
+    for (const taken of [undefined, null]) {
+      assign("include");
+      expect(home.getAttribute("credentials")).toBe("include");
+      expect(home.credentials).toBe("include");
+
+      assign(taken);
+      expect(home.hasAttribute("credentials")).toBe(false);
+      expect(home.credentials).toBeNull();
+    }
+
+    expect(() => assign("always")).toThrow("<ag-ui-agents>: credentials must be one of");
+    expect(home.hasAttribute("credentials")).toBe(false);
+  });
 });

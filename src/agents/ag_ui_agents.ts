@@ -13,7 +13,13 @@ import type { OpenThreadDetail } from "../core/events/open_thread_detail.js";
 import { readFlag } from "../core/read_flag.js";
 import { RemoteConversationStore } from "../core/remote_conversation_store.js";
 import { ThreadsWatch } from "../core/threads_watch.js";
-import { isSafeMethod, retryUnauthorized, withCredentials } from "../core/utils.js";
+import {
+  isSafeMethod,
+  readCredentials,
+  retryUnauthorized,
+  withCredentials,
+  writeCredentials,
+} from "../core/utils.js";
 import { type MaybeAsync, whenReady } from "../core/when_ready.js";
 import { AgentStore } from "./agent_store.js";
 import type {
@@ -55,8 +61,6 @@ const KEPT_WHEN_ABSENT: readonly (keyof AgentEntry)[] = [
   "widgets_url",
   "mentions_url",
 ];
-
-const CREDENTIALS_MODES: readonly string[] = ["omit", "same-origin", "include"];
 
 /**
  * `<ag-ui-agents>`: a headless provider for an agents home. It reads the
@@ -187,8 +191,11 @@ export class AgUiAgents extends HTMLElement {
 
   /** The cookie policy of the directory and inbox requests, as on `<ag-ui-chat>`. */
   get credentials(): RequestCredentials | null {
-    const mode = this.getAttribute("credentials");
-    return mode !== null && CREDENTIALS_MODES.includes(mode) ? (mode as RequestCredentials) : null;
+    return readCredentials(this);
+  }
+
+  set credentials(value: RequestCredentials | null) {
+    writeCredentials(this, value);
   }
 
   connectedCallback(): void {

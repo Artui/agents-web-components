@@ -33,6 +33,7 @@ export const elements: readonly ReactElement[] = [
   <ag-ui-agents
     key="agents"
     data-agents-url="/agents/"
+    credentials="include"
     data-inbox-transport="stream"
     onag-ui-agent-change={(event) => event.detail.agent}
   >
@@ -53,16 +54,19 @@ export const elements: readonly ReactElement[] = [
   <ag-ui-routines
     key="routines"
     data-routines-url="/routines/"
+    credentials="include"
     onag-ui-routines-change={(event) => event.detail.change}
   />,
   <ag-ui-skills
     key="skills"
     data-skill-editor-url="/skills/editor/"
+    credentials="include"
     onag-ui-skill-draft={(event) => event.preventDefault()}
   />,
   <ag-ui-connectors
     key="connectors"
     data-connectors-url="/connectors/"
+    credentials="include"
     onClick={() => undefined}
   />,
   <ag-ui-answer
@@ -105,8 +109,8 @@ export const refused: readonly ReactElement[] = [
   <ag-ui-chat key="7" routeMap={[]} />,
   // @ts-expect-error not a transport
   <ag-ui-agents key="8" data-inbox-transport="push" />,
-  // @ts-expect-error the property of that name has no setter, so React 19 would throw
-  <ag-ui-agents key="9" credentials="include" />,
+  // @ts-expect-error not a credentials mode
+  <ag-ui-agents key="9" credentials="always" />,
   // @ts-expect-error not a variant of the list
   <ag-ui-threads key="10" variant="badge" />,
   // @ts-expect-error not a variant of the inbox
