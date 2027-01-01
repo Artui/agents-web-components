@@ -22,6 +22,8 @@ export interface StickToBottomOptions {
    * nag.
    */
   readonly onMissedContent: (missed: boolean) => void;
+  /** Whether the list holds what is read from its top, which is then left where it is. */
+  readonly startsAtTop?: () => boolean;
 }
 
 /**
@@ -65,6 +67,7 @@ const BOTTOM_SLACK_PX = 4;
 export function createStickToBottom({
   viewport,
   onMissedContent,
+  startsAtTop = () => false,
 }: StickToBottomOptions): StickToBottom {
   let isFollowing = true;
   let missed = false;
@@ -81,7 +84,9 @@ export function createStickToBottom({
   };
 
   const toBottom = (): void => {
-    viewport.scrollTop = viewport.scrollHeight;
+    if (!startsAtTop()) {
+      viewport.scrollTop = viewport.scrollHeight;
+    }
   };
 
   const onScroll = (): void => {

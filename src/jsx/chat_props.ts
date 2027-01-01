@@ -28,6 +28,7 @@ import type {
   TOGGLE_EVENT,
   ToolGroupDisplayMode,
   UNREAD_EVENT,
+  WELCOME_EVENT,
   WIDGET_PINNED_EVENT,
   WIDGET_SAVED_EVENT,
 } from "../constants.js";
@@ -58,7 +59,9 @@ import type { ThreadTitleDetail } from "../core/events/thread_title_detail.js";
 import type { ThreadsChangeDetail } from "../core/events/threads_change_detail.js";
 import type { ToggleDetail } from "../core/events/toggle_detail.js";
 import type { UnreadDetail } from "../core/events/unread_detail.js";
+import type { WelcomeDetail } from "../core/events/welcome_detail.js";
 import type { ToolDisplayMode } from "../ui/progress/tool_call_card.js";
+import type { WelcomeForm } from "../ui/welcome/welcome_form.js";
 import type { WidgetPinnedDetail } from "../widget/types.js";
 import type { Flag, Numeric, OnByDefault, Present } from "./attribute_values.js";
 
@@ -94,6 +97,7 @@ export interface ChatAttributes {
   "data-max-tool-rounds": Numeric;
   "data-mentions-url": string;
   "data-message-actions": string;
+  "data-newcomer": "true" | "false";
   "data-page-actions": string;
   "data-paste-attach": "off" | Numeric;
   "data-poll-interval": Numeric;
@@ -132,6 +136,9 @@ export interface ChatAttributes {
   "data-tools-url": string;
   "data-transcribe-url": string;
   "data-unread-badge": OnByDefault;
+  "data-welcome": WelcomeForm;
+  "data-welcome-facts": string;
+  "data-welcome-text": string;
   "data-widgets-url": string;
   density: "comfortable" | "compact";
   endpoint: string;
@@ -174,6 +181,7 @@ export interface ChatEvents {
   [THREADS_CHANGE_EVENT]: ThreadsChangeDetail;
   [TOGGLE_EVENT]: ToggleDetail;
   [UNREAD_EVENT]: UnreadDetail;
+  [WELCOME_EVENT]: WelcomeDetail;
   [WIDGET_PINNED_EVENT]: WidgetPinnedDetail;
   [WIDGET_SAVED_EVENT]: WidgetSavedDetail;
 }

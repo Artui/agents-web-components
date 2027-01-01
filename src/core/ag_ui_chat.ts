@@ -38,6 +38,7 @@ import {
   TOOL_GROUP_DISPLAY,
   type ToolGroupDisplayMode,
   UNREAD_EVENT,
+  WELCOME_EVENT,
 } from "../constants.js";
 import type { Skill } from "../skills/skill.js";
 import { SkillCatalog } from "../skills/skill_catalog.js";
@@ -132,6 +133,9 @@ import { renderSuggestionChips } from "../ui/transcript/suggestion_chips.js";
 import { Transcript } from "../ui/transcript/transcript.js";
 import { existingBar } from "../ui/transcript/utils.js";
 import { DEFAULT_UI_STRINGS, mergeUiStrings, type UiStrings } from "../ui/ui_strings.js";
+import { hello } from "../ui/welcome/hello.js";
+import { Welcome } from "../ui/welcome/welcome.js";
+import { welcomeForm } from "../ui/welcome/welcome_form.js";
 import type { ActivityRegistration } from "./activity_registration.js";
 import { ActivityRegistry } from "./activity_registry.js";
 import type { ActivityRenderContext } from "./activity_render_context.js";
@@ -181,6 +185,7 @@ import type { ThreadsChangeDetail } from "./events/threads_change_detail.js";
 import type { ToggleDetail } from "./events/toggle_detail.js";
 import type { ToolRun } from "./events/tool_run.js";
 import type { UnreadDetail } from "./events/unread_detail.js";
+import type { WelcomeDetail } from "./events/welcome_detail.js";
 import { holdRequests } from "./hold_requests.js";
 import { LazyFeature } from "./lazy_feature.js";
 import type { MentionRef } from "./mention.js";
@@ -1305,6 +1310,36 @@ export class AgUiChat extends HTMLElement {
       this.#transcript.follow();
     },
   });
+  /** The welcome an empty conversation shows with `data-welcome`. */
+  readonly #welcome = new Welcome({
+    element: this,
+    emptyWrap: () => this.#emptyWrap,
+    strings: () => this.#strings,
+    ready: () =>
+      this.#connected &&
+      // A placement with no collapsed state is open whatever the attribute says.
+      (this.#surface().collapseTo === null || !this.collapsed) &&
+      !this.hasAttribute("data-restoring") &&
+      this.#sending === null &&
+      this.#transcript.isEmpty(),
+    threadId: () => this.#history.threadId,
+    connection: () => this.#connection.signal,
+    store: () => this.conversationStore,
+    threadsUnread: async () => this.#threadsUnsure() && (await this.#readThreads()),
+    description: async () => {
+      const identity: { description?: unknown } | undefined = (await this.getCapabilities())
+        ?.identity;
+      return typeof identity?.description === "string" ? identity.description : null;
+    },
+    hasPlace: () => !this.#place.element.hidden,
+    redraw: () => {
+      this.#redrawOffered();
+      if (this.#welcome.nodes.length > 0) {
+        this.#messages.scrollTop = 0;
+      }
+    },
+    shown: (detail) => this.#emit<WelcomeDetail>(WELCOME_EVENT, detail),
+  });
   /** The assistant answer currently streaming into the transcript. */
   readonly #stream = new AnswerStream({
     openBubble: () => this.appendMessage(MESSAGE_ROLE.ASSISTANT, ""),
@@ -1394,11 +1429,17 @@ export class AgUiChat extends HTMLElement {
     this.#launcher = document.createElement("button");
     this.#badge = document.createElement("span");
     this.#emptyWrap = document.createElement("div");
+    // A child the host slots in, or takes away, in place of the welcome or its words.
+    this.#emptyWrap.addEventListener("slotchange", () => this.#welcome.sync());
     this.#transcript = new Transcript({
       element: this,
       messages: this.#messages,
       emptyWrap: this.#emptyWrap,
-      changed: () => this.#syncMakeRoutine(),
+      changed: () => {
+        this.#syncMakeRoutine();
+        this.#welcome.sync();
+      },
+      welcomes: () => this.#welcome.on,
       asking: (asking) => {
         this.#asking = asking;
         this.toggleAttribute("data-asking", asking);
@@ -1882,6 +1923,12 @@ export class AgUiChat extends HTMLElement {
       "data-hidden-controls",
       "theme",
       "data-starters",
+      "data-welcome",
+      "data-welcome-text",
+      "data-welcome-facts",
+      "data-newcomer",
+      "collapsed",
+      "data-restoring",
       "maxlength",
       ...CONNECT_TIME_ATTRIBUTES,
     ];
@@ -1911,7 +1958,26 @@ export class AgUiChat extends HTMLElement {
       return;
     }
     if (name === "data-starters") {
-      this.#redrawStarters();
+      this.#redrawOffered();
+      return;
+    }
+    // Whether an empty conversation is on view: no welcome is decided before it is.
+    if (name === "collapsed" || name === "data-restoring") {
+      this.#welcome.sync();
+      return;
+    }
+    if (name === "data-welcome") {
+      if (value !== null && welcomeForm(value) === null) {
+        console.warn(
+          `<ag-ui-chat>: data-welcome="${value}" names no form of the welcome, so none is drawn. ` +
+            'The one there is is "card".',
+        );
+      }
+      this.#welcome.sync(true);
+      return;
+    }
+    if (name === "data-welcome-text" || name === "data-welcome-facts" || name === "data-newcomer") {
+      this.#welcome.sync(true);
       return;
     }
     if (name === "data-thread-status" || name === "data-poll-runs") {
@@ -2042,6 +2108,7 @@ export class AgUiChat extends HTMLElement {
       // table is still the defaults, and rendering fills it again from the
       // resolved one.
       this.#syncGreeting();
+      this.#welcome.sync(true);
       return;
     }
     if (name === "user-key") {
@@ -2247,9 +2314,7 @@ export class AgUiChat extends HTMLElement {
 
   /** Fill the greeting from the resolved string table and the current name. */
   #syncGreeting(): void {
-    const name = this.userName.trim();
-    this.#greetingText.textContent =
-      name === "" ? this.#strings.greetingNoName : fillUiString(this.#strings.greeting, { name });
+    this.#greetingText.textContent = hello(this, this.#strings);
   }
 
   /**
@@ -2696,6 +2761,7 @@ export class AgUiChat extends HTMLElement {
   async reload(): Promise<void> {
     this.#rereadCapabilities();
     this.#cancelRun();
+    this.#welcome.forget();
     this.#resetState();
     this.#setRunning(false);
     await Promise.all([
@@ -2996,17 +3062,31 @@ export class AgUiChat extends HTMLElement {
     this.#transcript.jump();
   }
 
-  /** Replace the starter chips in the empty state, once it has been drawn. */
-  #redrawStarters(): void {
+  /** What an empty conversation offers: the welcome, then the starter chips. */
+  #offered(): readonly HTMLElement[] {
+    const chips = renderStarterChips(this, this.#strings, (prompt) => {
+      void this.sendMessage(prompt);
+    });
+    return [...this.#welcome.nodes, ...(chips === null ? [] : [chips])];
+  }
+
+  /** Draw {@link #offered} in the empty state again, once that has been drawn. */
+  #redrawOffered(): void {
     const slot = this.#emptyWrap.querySelector<HTMLSlotElement>('slot[name="empty"]');
     if (slot === null) {
       return;
     }
-    const chips = renderStarterChips(this, this.#strings, (prompt) => {
-      void this.sendMessage(prompt);
-    });
-    slot.replaceChildren(...(chips === null ? [] : [chips]));
+    slot.replaceChildren(...this.#offered());
     this.#transcript.updateEmptyState();
+  }
+
+  /**
+   * What the welcome of `data-welcome` shows in the conversation on screen: its form, and whether
+   * the person is new. `null` without the attribute, in a conversation that was not opened empty,
+   * and until it is drawn, which {@link WELCOME_EVENT} says.
+   */
+  get welcomeShown(): WelcomeDetail | null {
+    return this.#welcome.shown;
   }
 
   /**
@@ -5477,12 +5557,11 @@ export class AgUiChat extends HTMLElement {
       jumpButton: this.#jumpButton,
       emptyWrap: this.#emptyWrap,
       greetingText: this.#greetingText,
-      starters: renderStarterChips(this, this.#strings, (prompt) => {
-        void this.sendMessage(prompt);
-      }),
+      offered: this.#offered(),
       strings: this.#strings,
     });
     this.#syncGreeting();
+    this.#welcome.sync(true);
 
     // The quote offer, and the transcript's settled selections it listens for.
     this.#excerpts.mount(signal);
@@ -6345,6 +6424,7 @@ export class AgUiChat extends HTMLElement {
       this.#sending = null;
       this.#flushQueued();
     }
+    this.#welcome.sync();
   }
 
   /**

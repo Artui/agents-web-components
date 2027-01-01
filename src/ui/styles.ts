@@ -75,6 +75,7 @@ import { GREETING_STYLES } from "./transcript/greeting_styles.js";
 import { MESSAGE_ACTION_STYLES } from "./transcript/message_action_styles.js";
 import { MESSAGE_STYLES } from "./transcript/message_styles.js";
 import { TRANSCRIPT_STYLES } from "./transcript/transcript_styles.js";
+import { WELCOME_STYLES } from "./welcome/welcome_styles.js";
 
 /** The rules of the features loaded on first use, each once its chunk has arrived. */
 export interface LazyStyles {
@@ -118,6 +119,7 @@ export function composeStyles(lazy: LazyStyles = {}): string {
     BUSY_STYLES,
     TRANSCRIPT_STYLES,
     GREETING_STYLES,
+    WELCOME_STYLES,
     MESSAGE_STYLES,
     THOUGHTS_STYLES,
     TOOL_STEP_STYLES,

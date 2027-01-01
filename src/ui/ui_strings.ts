@@ -72,6 +72,12 @@ export interface UiStrings extends ConnectorsStrings {
   greeting: string;
   /** The same greeting when the host named nobody: no `user-name`, or a blank one. */
   greetingNoName: string;
+  /** On the start card (`data-welcome`), for a new person, where the place chip names the page. */
+  welcomePlace: string;
+  /** On the start card, for a new person: what happens when a step needs an OK. */
+  welcomeApproval: string;
+  /** On the start card, for a new person: what Stop does and does not do. */
+  welcomeStop: string;
   /** `aria-label` of the scrolling message log. */
   conversation: string;
   /** The button offering to return to the foot of the transcript. */
@@ -964,6 +970,10 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
 
   greeting: "Hello, {name}",
   greetingNoName: "Hello there",
+  welcomePlace:
+    "The agent is told which page you are on. You can turn that off next to the message box.",
+  welcomeApproval: "When a step needs your OK, a card in the chat asks you for it.",
+  welcomeStop: "Stop ends an answer. It does not undo what is already done.",
   conversation: "Conversation",
   jumpToLatest: "Jump to latest",
   announceResponding: "Assistant is responding",
