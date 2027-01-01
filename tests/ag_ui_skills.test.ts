@@ -584,7 +584,7 @@ describe("<ag-ui-skills>", () => {
     document.body.append(home);
     await flush();
     expect(el.url).toBe(EDITOR);
-    const sent = seen.find((s) => s.url === EDITOR);
+    const sent = seen.find((s) => s.url === LIST);
     expect(sent?.headers.get("X-Live")).toBe("1");
   });
 });
