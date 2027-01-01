@@ -279,6 +279,25 @@ describe("what opens from it", () => {
     expect(heard).toEqual([{ href: link.href, messageId: null }]);
     expect(click.defaultPrevented).toBe(true);
   });
+
+  it.each(["javascript:alert(1)", " JavaScript:alert(1)", "data:text/html,hi", "http://["])(
+    "has no button for the widgets page %j, which is no web address",
+    async (page) => {
+      const el = await opened({ ...WIDGETS, "data-widgets-page": page });
+
+      expect(rows(el)).toContain("Widgets");
+      expect(opener(el, "widgets")).toBeNull();
+    },
+  );
+
+  it.each(["saved?all=1", "https://example.com/saved/"])(
+    "links the widgets page %j as the host wrote it",
+    async (page) => {
+      const el = await opened({ ...WIDGETS, "data-widgets-page": page });
+
+      expect(opener(el, "widgets")?.getAttribute("href")).toBe(page);
+    },
+  );
 });
 
 describe("the way out", () => {
@@ -292,5 +311,15 @@ describe("the way out", () => {
     await settleChunks();
     el.removeAttribute("data-welcome");
     expect(title(el)).toBeNull();
+  });
+
+  it("is not taken by the welcome going once another panel has its place", async () => {
+    const el = await opened(EDITORS);
+    el.openRoutines();
+    await settleChunks();
+
+    el.removeAttribute("data-welcome");
+
+    expect(title(el)).toBe(DEFAULT_UI_STRINGS.routines);
   });
 });

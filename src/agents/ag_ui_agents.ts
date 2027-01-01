@@ -68,7 +68,10 @@ const KEPT_WHEN_ABSENT: readonly (keyof AgentEntry)[] = [
 /** Where a mounted chat keeps its {@link Mount}. */
 const MOUNT: unique symbol = Symbol("mount");
 
-/** What a chat was last mounted on, and the providers that mounted it and still had it then, the last first. */
+/**
+ * What a chat was last mounted on, and the providers that mounted it and were on the page with it
+ * then, the last first; one back on the page since is at the end.
+ */
 interface Mount {
   readonly entry: AgentEntry;
   readonly holders: readonly AgUiAgents[];
@@ -226,6 +229,7 @@ export class AgUiAgents extends HTMLElement {
     this.#early.handOver();
     this.#started = true;
     this.#listen();
+    this.#rejoin();
     void this.#listDirectory();
     this.#watchInbox();
   }
@@ -383,6 +387,19 @@ export class AgUiAgents extends HTMLElement {
   }
 
   /**
+   * Back on the page with a chat a mount by another meanwhile dropped it from: held again, behind
+   * those that have the chat.
+   */
+  #rejoin(): void {
+    const chat: HeldChat | null = this.chat;
+    const mount = chat?.[MOUNT];
+    if (chat !== null && mount?.holders.includes(this) === false) {
+      chat[MOUNT] = { entry: mount.entry, holders: [...mount.holders, this] };
+      AgUiAgents.#settle(chat);
+    }
+  }
+
+  /**
    * Put `chat` on the agent of the provider that has it now, if another mounted it since. A chat no
    * provider ever mounted waits for its provider's next listing or switch.
    */
@@ -419,7 +436,9 @@ export class AgUiAgents extends HTMLElement {
   #remount(chat: HeldChat, entry: AgentEntry): void {
     const parent = chat.parentNode;
     const next = chat.nextSibling;
-    const others = (chat[MOUNT]?.holders ?? []).filter((one) => one !== this && one.chat === chat);
+    const others = (chat[MOUNT]?.holders ?? []).filter(
+      (one) => one !== this && one.isConnected && one.chat === chat,
+    );
     chat[MOUNT] = { entry, holders: [this, ...others] };
     // Left on the chat whatever store it holds, so that taking a host's store away finds the entry.
     chat[MOUNTED_AGENT] = () => (holderOf(chat) === null ? null : entry.id);
@@ -572,10 +591,13 @@ export class AgUiAgents extends HTMLElement {
   }
 }
 
-/** The provider that has `chat`: the last that mounted it and has it still, else the one it is inside. */
+/**
+ * The provider that has `chat`: the last that mounted it, is on the page and has it still, else the
+ * one it is inside.
+ */
 function holderOf(chat: HeldChat): AgUiAgents | null {
   const around = chat.closest<AgUiAgents>(AGENTS_TAG);
-  const held = chat[MOUNT]?.holders.find((one) => one.chat === chat);
+  const held = chat[MOUNT]?.holders.find((one) => one.isConnected && one.chat === chat);
   return held ?? (around?.chat === chat ? around : null);
 }
 

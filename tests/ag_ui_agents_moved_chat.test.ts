@@ -357,6 +357,146 @@ describe("a chat a second <ag-ui-agents> borrows by its `chat` property", () => 
   });
 });
 
+/** Two listed providers on the page, `board` and `support`, and a chat outside both. */
+async function apart(): Promise<{ board: AgUiAgents; support: AgUiAgents; outside: AgUiChat }> {
+  const board = provider("board");
+  const support = provider("support");
+  const outside = makeChat();
+  document.body.append(board, support, outside);
+  await flush();
+  return { board, support, outside };
+}
+
+/** The providers `chat` still refers to, which no public member tells. */
+function kept(chat: AgUiChat): readonly AgUiAgents[] {
+  const key = Object.getOwnPropertySymbols(chat).find((symbol) => symbol.description === "mount");
+  return (chat as unknown as Record<symbol, { holders: AgUiAgents[] }>)[key as symbol]
+    ?.holders as AgUiAgents[];
+}
+
+describe("an <ag-ui-agents> that has left the page", () => {
+  it.each(["before", "after"])(
+    "does not have its chat back, having left %s the other took it",
+    async (when) => {
+      const { board, support, outside } = await apart();
+      board.chat = outside;
+      if (when === "before") {
+        board.remove();
+      }
+      support.chat = outside;
+      board.remove();
+      const heard = switches(board);
+
+      support.chat = null;
+
+      expect(agentOf(outside)).toEqual(ON_SUPPORT);
+      expect(heard).toEqual([]);
+    },
+  );
+
+  it("is not kept by the chat once another mounts it", async () => {
+    const { support, outside } = await apart();
+    support.chat = outside;
+    for (let turn = 0; turn < 20; turn += 1) {
+      const passing = provider("board");
+      passing.chat = outside;
+      document.body.append(passing);
+      await flush();
+      passing.remove();
+    }
+    const last = provider("sales");
+    document.body.append(last);
+    await flush();
+
+    last.chat = outside;
+
+    expect(kept(outside)).toEqual([last, support]);
+  });
+
+  it("takes a chat set before it was ever on the page", async () => {
+    const outside = makeChat();
+    document.body.append(outside);
+    const early = provider("support");
+    early.chat = outside;
+
+    document.body.append(early);
+    await flush();
+
+    expect(agentOf(outside)).toEqual(ON_SUPPORT);
+  });
+
+  it("takes its chat when it is added back", async () => {
+    const { board, outside } = await apart();
+    board.chat = outside;
+    board.remove();
+
+    document.body.append(board);
+    await flush();
+    Object.assign(outside, { conversationStore: undefined });
+
+    expect(agentOf(outside)).toEqual(ON_BOARD);
+  });
+
+  it.each([
+    ["a listing", () => Promise.resolve(Response.json({ agents: [entry("board")] }))],
+    ["a 304", () => Promise.resolve(new Response(null, { status: 304 }))],
+  ])(
+    "takes its chat back when it is added back and reads %s, once no other has it",
+    async (_, answer) => {
+      const { board, support, outside } = await apart();
+      board.chat = outside;
+      board.remove();
+      support.chat = outside;
+      support.chat = null;
+      expect(agentOf(outside)).toEqual(ON_SUPPORT);
+
+      fetchMock.mockImplementation(answer);
+      document.body.append(board);
+      await flush();
+
+      expect(agentOf(outside)).toEqual(ON_BOARD);
+    },
+  );
+
+  it("does not take its chat from the one that borrowed it meanwhile, until that lets go", async () => {
+    const { board, support, outside } = await apart();
+    board.chat = outside;
+    board.remove();
+    support.chat = outside;
+
+    document.body.append(board);
+    await flush();
+    expect(agentOf(outside)).toEqual(ON_SUPPORT);
+
+    support.chat = null;
+
+    expect(agentOf(outside)).toEqual(ON_BOARD);
+  });
+});
+
+describe("a chat an <ag-ui-agents> has let go of", () => {
+  it("does not keep that provider once another mounts it", async () => {
+    const { board, support, outside } = await apart();
+    board.chat = outside;
+    board.chat = null;
+
+    support.chat = outside;
+
+    expect(kept(outside)).toEqual([support]);
+  });
+
+  it("is held once by a provider that mounts it again or is moved on the page", async () => {
+    const { board, outside } = await apart();
+    board.chat = outside;
+
+    board.agent = "sales";
+    document.body.append(board);
+    await flush();
+
+    expect(kept(outside)).toEqual([board]);
+  });
+});
+
 describe("a chat no <ag-ui-agents> ever had", () => {
   it("is left as it is when it is added after the listing, until the provider is asked", async () => {
     const home = provider("board");

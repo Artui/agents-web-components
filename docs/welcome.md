@@ -165,7 +165,8 @@ With `data-capabilities-url`, a line is there only for what the server's documen
 `data-editors="external"`, Open asks your page for the editor, as the header's buttons do.
 
 **`data-widgets-page`** is the address of your page with the [saved widgets](widget.md), because the chat has no list of
-them itself. The button is a link that opens in the same tab. A plain click on it fires
+them itself. It is an `http:` or `https:` address, which may be relative; with any other the line has no button.
+The button is a link that opens in the same tab. A plain click on it fires
 [`ag-ui-link`](messages.md#links-in-an-answer) first, with a `messageId` of `null`, so a single-page app can route it.
 
 **A line of your own** goes in `slot="how-it-works"`, at the foot of the panel:
