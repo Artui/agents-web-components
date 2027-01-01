@@ -13,8 +13,8 @@
 // - POST   /widgets/<id>/actions/  ok, consent, failed or unavailable; 409 for the snapshot
 // - PUT    /widgets/<id>/pin/      and DELETE, each a 204; a 404 under an x-demo-no-pin header
 // - DELETE /widgets/<id>/          a 204, and it is gone; a 403 for "november", which this
-//                                  server lets only Ana Sousa delete, as its row says with
-//                                  "deletable", and for "reminders", whose row still says it
+//                                  server lets only Ana Sousa delete, and "renewals", as their
+//                                  rows say with "deletable", and for "reminders", whose row still says it
 //                                  may be deleted, as after a rule changed. A list asked for with
 //                                  X-Demo-Restore has every first one again. A list asked for
 //                                  with X-Demo-Refuse-List is refused with the status it names
@@ -34,12 +34,15 @@
 // "reminders" is live, its two paths bound: the invoices of "invoices" still waiting, a button, and
 // the page's own Table of who owes what, with text that a file for a spreadsheet has to be careful of.
 //
+// "renewals" is live and another company manages it, as its row and its fetch say with "managed" (managed.mjs).
+//
 // "invoices" is live. Its /invoices and /collected are read again and change each time,
 // /delivery fails on every third read, /budget is refused, /note is held by the page, and
 // /currency and /message are frozen. "november" is a shared snapshot, and so is "images",
 // with an image of another server's. "october" is a personal snapshot. A write needs the X-CSRFToken header, as under
 // Django's middleware.
 import { HOST_CATALOG } from "./app/host-catalog.js";
+import { managedBy } from "./managed.mjs";
 import { monthsAt, WIDGET_COMPONENTS, widgetOutcomes } from "./months-chart.mjs";
 import { imageComponents } from "./remote-images.mjs";
 
@@ -163,6 +166,7 @@ const CREATED = {
   images: "2026-11-12T10:15:00+00:00",
   months: "2026-11-05T08:30:00+00:00",
   october: "2026-10-31T17:00:00+00:00",
+  renewals: "2026-10-20T09:00:00+00:00",
 };
 /** The snapshots of the same surface as "invoices", and who saved each. */
 const SNAPSHOTS = {
@@ -197,14 +201,25 @@ function json(res, status, body, headers = {}) {
   res.end(JSON.stringify(body));
 }
 
-function row(id) {
+/** The renewals of "renewals", the first one's amount going up at each read. */
+const renewalsAt = (read) => [
+  { customer: "Almada Books", renews: "14 January", amount: 4200 + read * 50 },
+  { customer: "Corvo Travel", renews: "2 February", amount: 1850 },
+  { customer: "Delgado Foods", renews: "19 March", amount: 7300 },
+];
+let renewalReads = 0;
+/** Which of them nobody here may delete or move. */
+const FIXED = new Set(["november", "renewals"]);
+
+function row(id, req) {
   const { title, scope, mode, savedAt, savedBy } = widget(id);
   const created = saves.get(id)?.createdAt ?? CREATED[id];
   const at = { createdAt: created, updatedAt: created };
   const scopes = movable(id) ? [scope === "shared" ? "personal" : "shared"] : [];
-  const deletable = id !== "november";
+  const deletable = !FIXED.has(id);
+  const who = id === "renewals" ? { managed: managedBy(req) } : {};
   const why = scope === "personal" && frozen(id) ? { shareRefused: "frozen_path" } : {};
-  return { id, title, scope, mode, savedAt, savedBy, pinned: pinned.has(id), ...at, scopes, deletable, ...why };
+  return { id, title, scope, mode, savedAt, savedBy, pinned: pinned.has(id), ...at, scopes, deletable, ...why, ...who };
 }
 
 /** Whether the widget is live with a path that stays as it was saved, which keeps it from being shared. */
@@ -363,6 +378,40 @@ function remindersWidget() {
   };
 }
 
+/** A live widget that another company made for this one to use. */
+function renewalsWidget() {
+  const { catalogId } = HOST_CATALOG;
+  const components = [
+    { id: "root", component: "Column", children: ["lead", "table"] },
+    text("lead", "What is up for renewal in the next three months."),
+    {
+      id: "table",
+      component: "Table",
+      title: "Renewals",
+      rows: { "@path": "/renewals" },
+      columns: [
+        { key: "customer", label: "Customer" },
+        { key: "renews", label: "Renews" },
+        { key: "amount", label: "Amount" },
+      ],
+    },
+  ];
+  const dataModel = { renewals: renewalsAt(renewalReads) };
+  const createSurface = { surfaceId: "widget-renewals", catalogId, components, dataModel };
+  return {
+    id: "renewals",
+    title: "Renewals this quarter",
+    scope: "shared",
+    mode: "live",
+    pinned: pinned.has("renewals"),
+    catalogId,
+    operations: [{ version: "1.0", createSurface }],
+    paths: [{ path: "/renewals", binding: "bound" }],
+    actions: [],
+    minRefreshSeconds: 0,
+  };
+}
+
 function widget(id, host) {
   if (saves.has(id)) {
     return savedWidget(id);
@@ -375,6 +424,9 @@ function widget(id, host) {
   }
   if (id === "reminders") {
     return remindersWidget();
+  }
+  if (id === "renewals") {
+    return renewalsWidget();
   }
   const snapshot = SNAPSHOTS[id];
   const edition = editions.get(id) ?? 1;
@@ -629,8 +681,8 @@ function answerSaved(res, id, route) {
 }
 
 function remove(res, id) {
-  if (id === "november" || id === "reminders") {
-    json(res, 403, { error: "only Ana Sousa may delete this widget" });
+  if (FIXED.has(id) || id === "reminders") {
+    json(res, 403, { error: "only who manages this widget may delete it" });
     return;
   }
   if (!saves.delete(id)) {
@@ -689,7 +741,7 @@ function answerRoute(req, res, path) {
     json(res, 200, {
       widgets: [...[...saves.keys()].reverse(), ...Object.keys(CREATED)]
         .filter((id) => !none && visible(id) && (!only || pinned.has(id)))
-        .map(row),
+        .map((id) => row(id, req)),
       modes: { personal: ["live", "snapshot"], shared: ["live", "snapshot"] },
     });
     return true;
@@ -717,7 +769,8 @@ function answerRoute(req, res, path) {
       editions.set(id, (editions.get(id) ?? 1) + 1);
       refreshedAt = 0;
     }
-    json(res, 200, widget(id, req.headers.host));
+    const who = id === "renewals" ? { managed: managedBy(req) } : {};
+    json(res, 200, { ...widget(id, req.headers.host), ...who });
   } else if (req.method === "DELETE" && route === undefined) {
     remove(res, id);
   } else if (req.method === "PATCH" && route === undefined) {
@@ -739,6 +792,9 @@ function answerRoute(req, res, path) {
         json(res, 200, { paths: widgetOutcomes(monthReads), version: monthsVersion });
       } else if (id === "reminders" && route === "refresh") {
         json(res, 200, { paths: waitingOutcomes() });
+      } else if (id === "renewals" && route === "refresh") {
+        renewalReads += 1;
+        json(res, 200, { paths: [{ path: "/renewals", status: "ok", value: renewalsAt(renewalReads) }] });
       } else {
         post(res, snapshot, route, body);
       }

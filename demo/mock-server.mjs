@@ -26,6 +26,7 @@ import { detachedRoute } from "./detached-runs.mjs";
 import { imagesRoute, imageComponents } from "./remote-images.mjs";
 import { mentionsRoute } from "./mentions.mjs";
 import { MODEL_FILES, MODEL_PICTURE } from "./model-files.mjs";
+import { readOnlySkills, refusesInclude } from "./managed.mjs";
 import { LIMIT_AGENT, roundLimitRoute, storingRun } from "./round-limit.mjs";
 import { runCheckpointsRoute } from "./run-checkpoints.mjs";
 import { subagentStopRoute } from "./subagent-stop.mjs";
@@ -212,21 +213,31 @@ function editorRoute(req, res, path) {
     res.end(JSON.stringify(body));
   };
   const moves = editorMoves(req);
+  const readOnly = readOnlySkills(req);
   if (req.method === "GET" && path === "/skills/") {
     json(
       200,
-      editorVisible().filter((skill) => skill.enabled && skill.userInvocable).map((skill) => ({
+      [...editorVisible(), ...readOnly].filter((skill) => skill.enabled && skill.userInvocable).map((skill) => ({
         name: skill.name,
         title: skill.name,
         description: skill.description,
+        ...(skill.managed === undefined ? {} : { managed: skill.managed }),
       })),
     );
     return;
   }
   if (req.method === "GET") {
+    const include = new URL(req.url, "http://demo").searchParams.get("include");
+    if (include !== null && refusesInclude(req)) {
+      json(400, { error: "Unknown parameter 'include'." });
+      return;
+    }
     const createScopes = moves === "may-not-share" ? ["personal"] : ["personal", "shared"];
     json(200, {
-      skills: editorVisible().map((skill) => skillEntry(skill, moves)),
+      skills: [
+        ...editorVisible().map((skill) => skillEntry(skill, moves)),
+        ...(include === "readonly" ? readOnly : []),
+      ],
       ...(moves === "older" ? {} : { createScopes }),
     });
     return;
@@ -255,6 +266,10 @@ function editorRoute(req, res, path) {
         return;
       }
       json(201, skillEntry(editorSkill(fields, scope), moves));
+      return;
+    }
+    if (readOnly.some((skill) => skill.id === id)) {
+      json(403, { error: "This skill may not be written by this caller." });
       return;
     }
     const index = EDITOR_SKILLS.findIndex((skill) => skill.id === id);

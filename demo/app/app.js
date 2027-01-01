@@ -45,6 +45,11 @@ $("chat").remove();
 defineChat();
 defineRoutines();
 
+// A made-up company's logo, for the managed scenario: an image, so its alt text says what the words did.
+const NORTHWIND_LOGO = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 126 24"><rect width="126" height="24" rx="5" fill="#0f5e63"/><path d="M14 4l3 8-3 8-3-8z" fill="#ffd166"/><text x="25" y="16.5" font-family="system-ui,sans-serif" font-size="13" font-weight="600" letter-spacing=".4" fill="#fff">Northwind</text></svg>',
+)}`;
+
 // The notices of a surface, for registerA2ui.
 const A2UI_NOTICES_DE = {
   noticeCatalog: "Diese Oberfläche nutzt den Katalog {catalog}, der hier nicht gezeichnet werden kann.",
@@ -1761,6 +1766,77 @@ function mount(pathname, restart) {
         chat.removeAttribute("theme");
       }
     }, { signal });
+  }
+  if (on("managed")) {
+    const headers = () => ({ "X-CSRFToken": "demo-token", "X-Demo-Managed": $("mg-server").value });
+    chat.getHeaders = headers;
+    // The company's logo in place of the words, on each managed row of `element`: a child of it, so this
+    // page's styles reach it and a read of the list leaves it alone.
+    const brand = (element, rows) => {
+      for (const { id, managed } of rows) {
+        const slot = `managed-mark-${id}`;
+        element.querySelector(`:scope > [slot="${slot}"]`)?.remove();
+        if (managed !== undefined && $("mg-logo").checked) {
+          const logo = el("img", { src: NORTHWIND_LOGO, alt: `Managed by ${managed.by}`, slot });
+          logo.style.cssText = "display: block; height: 20px";
+          element.append(logo);
+        }
+      }
+    };
+    const skills = { rows: [] };
+    chat.addEventListener("ag-ui-skills-loaded", ({ type, detail }) => {
+      skills.rows = detail.skills;
+      $("mg-log").prepend(el("li", {}, `${type} ${JSON.stringify(detail)}`));
+      brand(chat, skills.rows);
+    }, { signal });
+    chat.addEventListener("ag-ui-skill-copy", ({ type, detail }) => {
+      if ($("mg-name").checked) {
+        detail.draft.name = `my-${detail.draft.name}`;
+      }
+      $("mg-log").prepend(el("li", {}, `${type} ${JSON.stringify({ id: detail.id, name: detail.draft.name })}`));
+    }, { signal });
+    const hide = el("style", {}, "ag-ui-chat::part(skill-row-read-only) { display: none }");
+    onTeardown(() => hide.remove());
+    $("mg-open").addEventListener("click", () => chat.openSkillEditor(), { signal });
+    $("mg-hide").addEventListener("change", ({ target }) => {
+      if (target.checked) {
+        document.head.append(hide);
+      } else {
+        hide.remove();
+      }
+    }, { signal });
+    void (async () => {
+      const { chartComponent: widgetChart, defineWidgets } = await import("/widget.bundle.js");
+      // What was deleted or shared elsewhere in the demo is back here.
+      await fetch("/widgets/", { headers: { "X-Demo-Restore": "1" } });
+      if (signal.aborted) {
+        return;
+      }
+      defineWidgets();
+      const list = document.createElement("ag-ui-widgets");
+      list.setAttribute("data-widgets-url", "/widgets/");
+      list.catalog = withChart(widgetChart());
+      list.getHeaders = headers;
+      list.addEventListener("ag-ui-widgets-loaded", () => brand(list, list.widgets), { signal });
+      $("mg-list").append(list);
+      $("mg-logo").addEventListener("change", () => {
+        brand(chat, skills.rows);
+        brand(list, list.widgets);
+      }, { signal });
+      $("mg-server").addEventListener("change", () => {
+        chat.openSkillEditor();
+        list.reload({ widgets: "all" });
+      }, { signal });
+      $("mg-dark").addEventListener("change", ({ target }) => {
+        if (target.checked) {
+          chat.setAttribute("theme", "dark");
+        } else {
+          chat.removeAttribute("theme");
+        }
+        // A widget has no theme of its own: it takes the color-scheme of the page around it.
+        $("mg-list").parentElement.style.colorScheme = target.checked ? "dark" : "";
+      }, { signal });
+    })();
   }
   if (on("skill-editor")) {
     chat.getHeaders = () => ({
