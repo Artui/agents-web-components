@@ -5,6 +5,7 @@ import { drawHostPayload } from "../progress/draw_host_payload.js";
 import { rawPayloadToggle } from "../progress/raw_payload_toggle.js";
 import { type PayloadDisplay, renderReadablePayload } from "../progress/readable_payload.js";
 import type { ToolPayloadFormatter } from "../progress/tool_call_card.js";
+import { writeJson } from "../progress/write_json.js";
 import { textButton } from "../shell/text_button.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { type ApprovalFields, buildApprovalFields } from "./approval_fields.js";
@@ -443,7 +444,7 @@ function buildEditor(
   if (onEdit === undefined || args === undefined) {
     return null;
   }
-  const original = JSON.stringify(args, null, 2);
+  const original = writeJson(args, 2);
   const root = document.createElement("div");
   root.className = "approval-edit";
   root.setAttribute("part", "approval-edit");
@@ -542,7 +543,7 @@ function buildEditor(
       );
     }
     error.hidden = true;
-    if (JSON.stringify(read.args) !== JSON.stringify(args)) {
+    if (writeJson(read.args) !== writeJson(args)) {
       onEdit(read.args);
     }
     return true;

@@ -56,6 +56,11 @@ export const APPROVAL_STYLES: string = `
   text-align: end;
 }
 
+/* Many levels in a narrow card scroll sideways inside it, rather than run past its edge. */
+.approval-edit > .tool-call-fields {
+  overflow-x: auto;
+}
+
 /* The approval form, under approveWithEdits with an argument projection: the
    call read as a labelled list, the two ways to edit it, and a field per
    argument. A field stacks its label over its control, which the column

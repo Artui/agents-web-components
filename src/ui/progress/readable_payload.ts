@@ -3,15 +3,30 @@ import { fillUiString } from "../fill_ui_string.js";
 import { argumentChoiceTitle } from "./argument_choice_title.js";
 import { labelKeys } from "./label_keys.js";
 import type { PayloadStrings } from "./payload_strings.js";
+import { writeJson } from "./write_json.js";
 
 /** What a value drew as, stamped on its cell so the shadow CSS can mute the words it chose. */
-type ValueKind = "text" | "boolean" | "empty" | "count" | "group" | "list";
+type ValueKind = "text" | "boolean" | "empty" | "count" | "group" | "list" | "json";
 
-/** How deep fields are opened, the payload's own being the first level; displays are read as deep. */
+/** How deep fields are opened where nobody is asked, the payload's own being the first level. */
 const MAX_LEVELS = 3;
 
-/** How many lists inside lists are opened; a list stays at its own level. */
+/** How many lists inside lists are opened there; a list stays at its own level. */
 const MAX_LISTS = 3;
+
+/**
+ * How many objects and lists inside one another a card that asks opens. A value deeper than that
+ * is written out as JSON in its place, hidden fields too, so that nothing a person approves
+ * is left out.
+ */
+const MAX_ASKED = 20;
+
+/**
+ * From how many rows or elements a list is laid out without a shared grid or the browser's own
+ * markers. Safari's time for either grows with the square of their number: fifty thousand held
+ * the page for twenty seconds.
+ */
+const MANY_ROWS = 1000;
 
 /** A non-integer in `locale` with at most two fraction digits and no grouping; any other number as sent. */
 function formatNumber(value: number, locale: string | undefined): string {
@@ -110,7 +125,8 @@ export interface PayloadDisplay {
   /**
    * For a card that asks about a call: a number is not rounded, a `date-time` argument has its
    * seconds, an empty string, list and object each read as their own words, not as null does,
-   * and a string of only white space reads as its JSON text, quotes included.
+   * and a string of only white space reads as its JSON text, quotes included. Under `expand`,
+   * every level is opened, and what is nested past twenty is written as JSON, never counted.
    */
   readonly exact?: boolean;
 }
@@ -125,10 +141,14 @@ interface Drawing {
   readonly written: (text: string) => string;
 }
 
-/** Where a value sits: the level of the row it belongs to, and the lists around it in that row. */
+/** Where a value sits. */
 interface Place {
+  /** The level of the row it belongs to. */
   readonly level: number;
+  /** The lists around it in that row. */
   readonly lists: number;
+  /** The objects and lists opened around it, the payload's own aside. */
+  readonly opened: number;
 }
 
 type Fields = Record<string, unknown>;
@@ -212,8 +232,8 @@ function describeArgument(
 }
 
 /**
- * A list's elements, or null for one drawn as a count: past the depth limits,
- * or with every element hidden. Plain values are a bulleted list; once any
+ * A list's elements, or null for one drawn as a count: past the limits of a card
+ * that does not ask, or with every element hidden. Plain values are a bulleted list; once any
  * element is nested, each is numbered under a heading ("1 of 3").
  */
 function drawItems(
@@ -223,14 +243,16 @@ function drawItems(
   drawing: Drawing,
 ): HTMLElement | null {
   const tooDeep =
-    place.level >= MAX_LEVELS && values.every((v) => isNested(v) && !Array.isArray(v));
-  if (tooDeep || place.lists >= MAX_LISTS || display.hidden === true) {
+    place.lists >= MAX_LISTS ||
+    (place.level >= MAX_LEVELS && values.every((v) => isNested(v) && !Array.isArray(v)));
+  if ((tooDeep && !drawing.exact) || display.hidden === true) {
     return null;
   }
-  const inside = { level: place.level, lists: place.lists + 1 };
+  const inside = { level: place.level, lists: place.lists + 1, opened: place.opened + 1 };
   const numbered = values.some(isNested);
   const list = piece(numbered ? "ol" : "ul", "tool-call-field-items");
   list.setAttribute("part", "tool-card-field-items");
+  list.toggleAttribute("data-many", values.length >= MANY_ROWS);
   for (const [index, value] of values.entries()) {
     const item = piece("li", "tool-call-field-item");
     item.setAttribute("part", "tool-card-field-item");
@@ -254,6 +276,14 @@ function drawItems(
   return list;
 }
 
+/** Put `rows` in `list`, one at a time: a browser refuses a call with a hundred thousand of them. */
+function fillRows(list: HTMLElement, rows: readonly HTMLElement[]): void {
+  list.toggleAttribute("data-many", rows.length >= MANY_ROWS);
+  for (const row of rows) {
+    list.append(row);
+  }
+}
+
 /** An object's fields as a group, or null for one drawn as a count: too deep, or every field hidden. */
 function drawGroup(
   value: object,
@@ -261,16 +291,17 @@ function drawGroup(
   place: Place,
   drawing: Drawing,
 ): HTMLElement | null {
-  if (place.level >= MAX_LEVELS) {
+  if (place.level >= MAX_LEVELS && !drawing.exact) {
     return null;
   }
-  const rows = drawRows(value as Fields, displays, place.level + 1, drawing);
+  const inside = { level: place.level + 1, lists: 0, opened: place.opened + 1 };
+  const rows = drawRows(value as Fields, displays, inside, drawing);
   if (rows.length === 0) {
     return null;
   }
   const group = piece("dl", "tool-call-fields tool-call-field-group");
   group.setAttribute("part", "tool-card-field-group");
-  group.append(...rows);
+  fillRows(group, rows);
   return group;
 }
 
@@ -282,7 +313,9 @@ function fillCell(
   place: Place,
   drawing: Drawing,
 ): boolean {
-  if (drawing.expand && isNested(value) && Object.keys(value).length > 0) {
+  const opens = drawing.expand && isNested(value) && Object.keys(value).length > 0;
+  const past = opens && drawing.exact && place.opened >= MAX_ASKED;
+  if (opens && !past) {
     const isList = Array.isArray(value);
     const block = isList
       ? drawItems(value, display.items ?? {}, place, drawing)
@@ -293,9 +326,12 @@ function fillCell(
       return !(block instanceof HTMLUListElement);
     }
   }
-  const drawn = describeArgument(value, display, drawing);
-  const { text, kind } =
-    drawn === null ? describeValue(value, drawing) : { text: drawn, kind: "text" as const };
+  const drawn = past ? null : describeArgument(value, display, drawing);
+  const { text, kind } = past
+    ? { text: drawing.written(writeJson(value)), kind: "json" as const }
+    : drawn === null
+      ? describeValue(value, drawing)
+      : { text: drawn, kind: "text" as const };
   cell.setAttribute("data-kind", kind);
   if (kind !== "text") {
     // The kind as a part too: `::part()` takes no attribute selector.
@@ -303,14 +339,14 @@ function fillCell(
     cell.setAttribute("part", `${own} ${own}-${kind}`);
   }
   cell.textContent = text;
-  return false;
+  return past;
 }
 
-/** One row per shown key of a record, at ``level``. */
+/** One row per shown key of a record, each value sitting at `place`. */
 function drawRows(
   value: Fields,
   displays: ArgumentDisplays | undefined,
-  level: number,
+  place: Place,
   drawing: Drawing,
 ): HTMLElement[] {
   const rows: HTMLElement[] = [];
@@ -328,7 +364,7 @@ function drawRows(
 
     const cell = piece("dd", "tool-call-field-value");
     cell.setAttribute("part", "tool-card-field-value");
-    if (fillCell(cell, entry, argument, { level, lists: 0 }, drawing)) {
+    if (fillCell(cell, entry, argument, place, drawing)) {
       row.classList.add("tool-call-field--nested");
     }
 
@@ -352,8 +388,8 @@ function drawRows(
  * A nested object or array draws as a count, unless `display.nested` is
  * `expand`: then an object is a labelled group, a list of plain values a list,
  * a list of anything else numbered, and an empty one the empty marker (under
- * `display.exact`, its own words), to three levels of fields and three lists
- * deep, with the count below them.
+ * `display.exact`, its own words). That goes to three levels of fields and three
+ * lists deep, with the count below them; under `display.exact`, to every level.
  *
  * With `display.arguments`, a key's title replaces its prettified label, an
  * enum constant draws as its label, a string that is wholly a real `date` or
@@ -375,14 +411,14 @@ export function renderReadablePayload(
   }
   const list = piece("dl", "tool-call-fields");
   list.setAttribute("part", "tool-card-fields");
-  list.append(
-    ...drawRows(value as Fields, display.arguments, 1, {
-      strings,
-      locale: display.locale,
-      expand: display.nested === "expand",
-      exact: display.exact === true,
-      written,
-    }),
-  );
+  const drawing: Drawing = {
+    strings,
+    locale: display.locale,
+    expand: display.nested === "expand",
+    exact: display.exact === true,
+    written,
+  };
+  const place = { level: 1, lists: 0, opened: 0 };
+  fillRows(list, drawRows(value as Fields, display.arguments, place, drawing));
   return list;
 }

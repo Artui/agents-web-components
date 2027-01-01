@@ -366,6 +366,9 @@ export const SCENARIOS = [
       "A call whose arguments hold objects and lists reads as labelled groups before it is approved, with the catalog's nested titles, dates and choice labels; a tool's result opens its own the same way where the page sets data-tool-result-nested.",
     prompts: [
       ["Approve a nested call", "register the acme group"],
+      ["Approve a call six levels deep", "reprice the stores"],
+      ["Confirm a call six levels deep", "apply the new prices"],
+      ["Approve one past twenty levels", "file the deep folder"],
       ["A nested result", "fetch the acme group"],
       ["Keys that read alike", "merge the two users"],
     ],

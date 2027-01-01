@@ -122,9 +122,10 @@ describe("the arguments a card asks about", () => {
       ${ELEMENT_TAG}::part(confirm-args-formatted) { border-top-color: rgb(1, 2, 3); }
       ${ELEMENT_TAG}::part(confirm-args-raw) { border-top-color: rgb(4, 5, 6); }
       ${ELEMENT_TAG}::part(confirm-raw-toggle) { color: rgb(7, 8, 9); }
-      ${ELEMENT_TAG}::part(tool-card-field-value-count) { color: rgb(10, 11, 12); }`;
+      ${ELEMENT_TAG}::part(tool-card-field-value-json) { color: rgb(10, 11, 12); }`;
     document.body.append(sheet);
-    const el = mount("full", "480px", { deep: { a: { b: { c: 1 } } }, n: 1 });
+    const deep = Array.from({ length: 21 }).reduce((inside) => ({ next: inside }), { c: 1 });
+    const el = mount("full", "480px", { deep, n: 1 });
     const root = el.shadowRoot as ShadowRoot;
     (root.querySelector(".input") as HTMLTextAreaElement).value = "go";
     root.querySelector<HTMLButtonElement>(".send")?.click();
@@ -135,7 +136,7 @@ describe("the arguments a card asks about", () => {
     });
     const style = (selector: string) =>
       getComputedStyle(card.querySelector(selector) as HTMLElement);
-    expect(style('[data-kind="count"]').color).toBe("rgb(10, 11, 12)");
+    expect(style('[data-kind="json"]').color).toBe("rgb(10, 11, 12)");
     expect(style('.confirm-args > dl > div > [data-kind="text"]').color).not.toBe(
       "rgb(10, 11, 12)",
     );

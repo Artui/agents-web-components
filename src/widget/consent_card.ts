@@ -11,8 +11,8 @@ import { asQuestion, button, part } from "./utils.js";
  *
  * The prompt and the arguments may hold a value the person who saved the widget
  * chose, so each control, invisible or direction-changing character is spelled
- * out in them. The arguments are a labelled list, which counts what is nested
- * past its depth limits, unless the host's formatter draws them; only the exact JSON under View raw is never cut short.
+ * out in them. The arguments are a labelled list with every level opened, unless the
+ * host's formatter draws them; the exact JSON is under View raw.
  * The card takes focus itself, not its Agree button: a key still held down from
  * the click must not answer it.
  */

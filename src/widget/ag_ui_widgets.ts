@@ -129,6 +129,7 @@ const CARD_PARTS = [
   "tool-card-field-value",
   "tool-card-field-value-empty",
   "tool-card-field-value-count",
+  "tool-card-field-value-json",
   "tool-card-field-value-boolean",
   "tool-card-field-group",
   "tool-card-field-items",
