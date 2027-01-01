@@ -1531,6 +1531,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#cancel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cancel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-answer-body" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2113,6 +2124,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#cancel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cancel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-answer-body" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2181,7 +2203,7 @@ component <strong>requires</strong> and what that server <strong>adds</strong>. 
 <code>scripts/record_answer_fixtures.py</code> against django-ag-ui from PyPI.
 <code>tests/contract_answers_schema.test.ts</code> validates each JSON body against the schema and shows the
 element draws each stored answer. The consumer is <code>AgUiAnswer</code> in
-<code>src/answer/ag_ui_answer.ts</code> (its <code>#load</code>, <code>#post</code>, <code>#settle</code> and <code>#follow</code>).</p>
+<code>src/answer/ag_ui_answer.ts</code> (its <code>#load</code>, <code>#post</code>, <code>#settle</code>, <code>#follow</code> and <code>#cancelRun</code>).</p>
 <h2 id="routes">Routes<a class="headerlink" href="#routes" title="Permanent link">&para;</a></h2>
 <p><code>&lt;base&gt;</code> is <code>src</code> with a trailing slash, <code>&lt;skill&gt;</code> the <code>skill</code> attribute and <code>&lt;subject&gt;</code> the
 <code>subject</code> attribute, each URL-encoded. Every request carries the host's
@@ -2215,6 +2237,11 @@ element draws each stored answer. The consumer is <code>AgUiAnswer</code> in
 <td><code>200</code> the AG-UI event stream of the run writing the answer, replayed from the start</td>
 <td>AG-UI's own</td>
 </tr>
+<tr>
+<td><code>POST &lt;base&gt;answers/&lt;skill&gt;/cancel/</code> with <code>{"subject"}</code>, optional</td>
+<td><code>202</code> once the cancel is recorded; <code>403</code> when the caller may not; <code>404</code> with no run in progress</td>
+<td><a href="#cancel">Cancel</a>; <code>$defs/error</code></td>
+</tr>
 </tbody>
 </table>
 <p>A <code>400</code> (no <code>subject</code>) and a <code>404</code> (unknown skill or subject, or a subject the caller may not
@@ -2236,6 +2263,48 @@ cut short fails it.</p>
    whose <code>run_id</code> is not the streamed run's, changes nothing, and the element does not ask again.</li>
 </ol>
 <p>Regenerate is step 2 with <code>"regenerate": true</code>. Any other status fails the element.</p>
+<h2 id="cancel">Cancel<a class="headerlink" href="#cancel" title="Permanent link">&para;</a></h2>
+<p><code>POST &lt;base&gt;answers/&lt;skill&gt;/cancel/</code> with <code>{"subject": "&lt;subject&gt;"}</code> asks the server to stop the run
+that is writing the answer. <strong>The route is optional.</strong> A server needs it only if its runs outlive their request;
+one that ends the run when the request closes does not serve it, and still conforms. Nothing announces it: a
+host that knows its server has it sets <code>data-cancel-on-stop</code> on the element, and without that the element never asks.</p>
+<p>With it, the element sends one such <code>POST</code> when the reader stops an answer (the Stop control or <code>stop()</code>),
+after closing its own request, with the headers, CSRF token and credentials of the answer's <code>POST</code>. It reads no answer:</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>202</code></td>
+<td>The cancel is recorded. django-ag-ui's body is <code>{"thread_id": "...", "cancel_requested": true}</code>.</td>
+</tr>
+<tr>
+<td><code>400</code></td>
+<td>The body names no <code>subject</code>.</td>
+</tr>
+<tr>
+<td><code>403</code></td>
+<td>The answer is shared and this caller may not cancel it.</td>
+</tr>
+<tr>
+<td><code>404</code></td>
+<td>An unknown skill, a subject the caller may not read, no run in progress, or a server without the route.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>A <code>202</code> does not promise that nothing is stored.</strong> The run acts on the cancel when it next checks
+(django-ag-ui: within about ten seconds) and then stores nothing, so a previous answer stays. A run that
+completes before that still stores its answer. <code>GET</code> the answer to learn how it ended.</p>
+<p>A server may end a cancelled run's stream with a plain <code>RUN_FINISHED</code>, as django-ag-ui 0.150.0 does. So when the element
+follows a run after asking for a cancel, it shows the text as the answer only if the <code>GET</code> sent once the stream has
+closed gives that run's <code>run_id</code>, and fails otherwise.</p>
+<p>The request names an answer and not a run, so it stops whichever run is writing that answer when it arrives. Record the
+cancel before answering: the element holds its next <code>POST</code> for the same answer until this one is answered, or has gone
+60 seconds without an answer, so that a late cancel does not end the newer run.</p>
 <h2 id="the-answer-body">The answer body<a class="headerlink" href="#the-answer-body" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2340,6 +2409,10 @@ regenerate answers <code>403</code>.</p>
 <tr>
 <td><code>run_id</code>, <code>message_id</code></td>
 <td>the element's host API (<code>runId</code>, <code>messageId</code>); django-ag-ui sends them from 0.102.0; an older server leaves them out</td>
+</tr>
+<tr>
+<td><code>answers/&lt;skill&gt;/cancel/</code></td>
+<td>the element under <code>data-cancel-on-stop</code>; django-ag-ui serves it from 0.141.0 on a mount with <code>detach=True</code></td>
 </tr>
 <tr>
 <td>a live <code>events/</code> stream that holds the connection while the run writes</td>

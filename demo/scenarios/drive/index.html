@@ -1036,6 +1036,15 @@
               does not keep its values over a reload, so the other three are empty.
             </li>
             <li>
+              <strong>The step limit in another tab.</strong> <em>Meet the step limit</em> again and
+              leave it at the notice. Open this page in a new tab, open the chat's history and
+              choose <em>fill the form one field at a time</em>. The three calls say done, and the
+              same notice offers <em>Continue</em>. Press it: only <em>Featured</em> is filled
+              there, and the answer comes. A continued run that failed is offered in its own tab
+              alone, so after <em>Fail after the limit</em> and <em>Continue</em> the new tab has no
+              button.
+            </li>
+            <li>
               <strong>Spotlight.</strong> <code>showHighlightOverlay</code> dims the page around the
               form for four seconds; the form stays usable underneath.
             </li>
@@ -1293,6 +1302,12 @@
             <label class="ctl check" title="The consent page sends Cross-Origin-Opener-Policy: same-origin"
               ><span>The provider page sends COOP</span> <input type="checkbox" id="cn-coop"
             /></label>
+            <label class="ctl check" title="window.open answers null, as in a browser that blocks the popup"
+              ><span>The sign-in window is blocked</span> <input type="checkbox" id="cn-blocked"
+            /></label>
+            <label class="ctl check" title="Every test of a connector answers 502 unreachable, from the next one on"
+              ><span>The connector's server is down</span> <input type="checkbox" id="cn-down"
+            /></label>
           </div>
         </div>
         <div class="notes">
@@ -1360,7 +1375,22 @@
               <strong>A provider page that sends COOP.</strong> Tick it and connect: the popup is cut
               off, so its callback cannot post to it. Put the popup beside this window and press Allow
               in it: the panel lands on the tools screen without a click back into the page. Deny shows
-              the line that it was not connected.
+              the line that it was not connected. The popup reads closed at once, so the spinner is
+              gone and a line says that the window seems to be closed while you are still in it.
+            </li>
+            <li>
+              <strong>Closing the sign-in window.</strong> With COOP unticked, press Connect and close
+              the popup without answering: the spinner goes, a line says the window seems to be
+              closed, and Open again brings both back. Deny also ends the spinner.
+            </li>
+            <li>
+              <strong>A Sign in again that cannot be checked.</strong> Open <em>Notion</em> once its
+              row reads <em>Sign in again</em>, tick <em>The connector's server is down</em>, press
+              Connect and close the popup: a line says the sign-in could not be checked.
+            </li>
+            <li>
+              <strong>A blocked popup.</strong> Tick <em>The sign-in window is blocked</em> and press
+              Connect: a line asks to allow pop-ups, with no spinner.
             </li>
           </ul>
         </div>

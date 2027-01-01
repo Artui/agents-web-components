@@ -2,7 +2,7 @@
 (() => {
   // demo:demo:published
   var BASE = "/agents-web-components/demo";
-  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget-changes/index.html", "/scenarios/widget-changes/", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/unloaded-thread/index.html", "/scenarios/unloaded-thread/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/subagent-stop/index.html", "/scenarios/subagent-stop/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/nested-arguments/index.html", "/scenarios/nested-arguments/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/approval-elsewhere/index.html", "/scenarios/approval-elsewhere/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/page-lang.js", "/app/scenarios.js", "/app/state-styles.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-IUXTTBNP.js", "/agents-web-components.chunks/chunk-3IHMN6VA.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-6PEVB4NX.js", "/agents-web-components.chunks/chunk-7BQBMIDF.js", "/agents-web-components.chunks/chunk-BUJKCMGX.js", "/agents-web-components.chunks/chunk-CSQ6YAKU.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-FEQJXQSE.js", "/agents-web-components.chunks/chunk-FOOON6JE.js", "/agents-web-components.chunks/chunk-GOCHKGMI.js", "/agents-web-components.chunks/chunk-HIGFN6EO.js", "/agents-web-components.chunks/chunk-JS3B2WLE.js", "/agents-web-components.chunks/chunk-JTKD7UXF.js", "/agents-web-components.chunks/chunk-M3PT6CL2.js", "/agents-web-components.chunks/chunk-PFIRQPZB.js", "/agents-web-components.chunks/chunk-QN5QQMGQ.js", "/agents-web-components.chunks/chunk-QVIQKKLU.js", "/agents-web-components.chunks/chunk-SKGTQO5V.js", "/agents-web-components.chunks/chunk-VMGMC3NK.js", "/agents-web-components.chunks/chunk-WTI3HE3K.js", "/agents-web-components.chunks/chunk-YBQYN4LJ.js", "/agents-web-components.chunks/chunk-YMJ2GLUR.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/chunk-ZFM7RDSA.js", "/agents-web-components.chunks/connectors_panel-UOEXAQKT.js", "/agents-web-components.chunks/mentions_menu_view-RGLBNJFK.js", "/agents-web-components.chunks/routines_panel-3CUVJAJ2.js", "/agents-web-components.chunks/skill_editor_panel-WPLR5V7E.js", "/agents-web-components.chunks/skills_menu_view-33V4BHAD.js", "/agents-web-components.chunks/subagent_feed-4ACY3U4K.js", "/agents-web-components.chunks/upload_tray-YFNA6L4R.js", "/agents-web-components.chunks/voice_mic-LTRRKDQU.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
+  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget-changes/index.html", "/scenarios/widget-changes/", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/unloaded-thread/index.html", "/scenarios/unloaded-thread/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/subagent-stop/index.html", "/scenarios/subagent-stop/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/nested-arguments/index.html", "/scenarios/nested-arguments/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/approval-elsewhere/index.html", "/scenarios/approval-elsewhere/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/page-lang.js", "/app/scenarios.js", "/app/state-styles.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-IUXTTBNP.js", "/agents-web-components.chunks/chunk-3IHMN6VA.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-6PEVB4NX.js", "/agents-web-components.chunks/chunk-7BQBMIDF.js", "/agents-web-components.chunks/chunk-BUJKCMGX.js", "/agents-web-components.chunks/chunk-CSQ6YAKU.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-FEQJXQSE.js", "/agents-web-components.chunks/chunk-GOCHKGMI.js", "/agents-web-components.chunks/chunk-HIGFN6EO.js", "/agents-web-components.chunks/chunk-JS3B2WLE.js", "/agents-web-components.chunks/chunk-JTKD7UXF.js", "/agents-web-components.chunks/chunk-KYFZKW2K.js", "/agents-web-components.chunks/chunk-M3PT6CL2.js", "/agents-web-components.chunks/chunk-PFIRQPZB.js", "/agents-web-components.chunks/chunk-QN5QQMGQ.js", "/agents-web-components.chunks/chunk-QVIQKKLU.js", "/agents-web-components.chunks/chunk-SBN7PVE5.js", "/agents-web-components.chunks/chunk-VMGMC3NK.js", "/agents-web-components.chunks/chunk-WTI3HE3K.js", "/agents-web-components.chunks/chunk-YBQYN4LJ.js", "/agents-web-components.chunks/chunk-YMJ2GLUR.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/chunk-ZFM7RDSA.js", "/agents-web-components.chunks/connectors_panel-WYJQXFAI.js", "/agents-web-components.chunks/mentions_menu_view-RGLBNJFK.js", "/agents-web-components.chunks/routines_panel-3CUVJAJ2.js", "/agents-web-components.chunks/skill_editor_panel-WPLR5V7E.js", "/agents-web-components.chunks/skills_menu_view-33V4BHAD.js", "/agents-web-components.chunks/subagent_feed-ZAIUOVNY.js", "/agents-web-components.chunks/upload_tray-DY77JDT4.js", "/agents-web-components.chunks/voice_mic-WC2EL4OQ.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
 
   // demo/remote-images.mjs
   var REMOTE_ORIGIN = "https://images.example";
@@ -10,7 +10,7 @@
     const [, name, port = ""] = /^(localhost|127\.0\.0\.1)(:\d+)?$/.exec(host) ?? [];
     return name === void 0 ? REMOTE_ORIGIN : `http://${name === "localhost" ? "127.0.0.1" : "localhost"}${port}`;
   }
-  var escaped = (text4) => text4.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+  var escaped = (text5) => text5.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
   function imagesRoute(req, res, path) {
     if (req.method !== "GET" || !/^\/images\/(own|remote)\.svg$/.test(path)) {
       return false;
@@ -27,15 +27,15 @@
   }
   function imageComponents(host, base) {
     const note = new URLSearchParams({ note: "Almada Books owes 310" });
-    const text4 = (id2, value, variant) => ({ id: id2, component: "Text", text: value, variant });
+    const text5 = (id2, value, variant) => ({ id: id2, component: "Text", text: value, variant });
     const image = (id2, url, description) => ({ id: id2, component: "Image", url, description });
     return [
       { id: "root", component: "Card", child: "body" },
       { id: "body", component: "Column", children: ["title", "own-label", "own", "remote-label", "remote"] },
-      text4("title", "**Two images**", "body"),
-      text4("own-label", "From this site:", "caption"),
+      text5("title", "**Two images**", "body"),
+      text5("own-label", "From this site:", "caption"),
       image("own", `${base}/images/own.svg`, "An image of this site's"),
-      text4("remote-label", "From another server, with a customer's balance in its address:", "caption"),
+      text5("remote-label", "From another server, with a customer's balance in its address:", "caption"),
       image("remote", `${remoteOrigin(host)}/images/remote.svg?${note}`, "An image of another server's")
     ];
   }
@@ -154,10 +154,10 @@
   function createHash() {
     const seeds = [2166136261, 16777619];
     const hash = {
-      update(text4) {
-        for (let i = 0; i < text4.length; i += 1) {
-          seeds[0] = Math.imul(seeds[0] ^ text4.charCodeAt(i), 16777619);
-          seeds[1] = Math.imul(seeds[1] ^ text4.charCodeAt(i), 1540483477);
+      update(text5) {
+        for (let i = 0; i < text5.length; i += 1) {
+          seeds[0] = Math.imul(seeds[0] ^ text5.charCodeAt(i), 16777619);
+          seeds[1] = Math.imul(seeds[1] ^ text5.charCodeAt(i), 1540483477);
         }
         return hash;
       },
@@ -708,19 +708,19 @@ data: ${body3}
       const input = JSON.parse(raw);
       const row2 = threads2.get(input.threadId);
       const approved = input.resume?.[0]?.payload?.approved === true;
-      const calls = row2?.interrupts?.map((interrupt) => interrupt.toolCallId) ?? ["call-1"];
-      const results = calls.map((call) => ({
+      const calls2 = row2?.interrupts?.map((interrupt) => interrupt.toolCallId) ?? ["call-1"];
+      const results = calls2.map((call) => ({
         id: `status-result-${call}`,
         role: "tool",
         toolCallId: call,
         content: approved ? "done" : "declined"
       }));
-      const text4 = input.resume === void 0 ? "Nothing to do here." : approved ? "Done." : "Left as it was.";
+      const text5 = input.resume === void 0 ? "Nothing to do here." : approved ? "Done." : "Left as it was.";
       const events = [
         { type: "RUN_STARTED", threadId: input.threadId, runId: input.runId },
         ...input.resume === void 0 ? [] : results.map(({ id: id2, ...result2 }) => ({ type: "TOOL_CALL_RESULT", messageId: id2, ...result2 })),
         { type: "TEXT_MESSAGE_START", messageId: "status-answer", role: "assistant" },
-        { type: "TEXT_MESSAGE_CONTENT", messageId: "status-answer", delta: text4 },
+        { type: "TEXT_MESSAGE_CONTENT", messageId: "status-answer", delta: text5 },
         { type: "TEXT_MESSAGE_END", messageId: "status-answer" },
         { type: "RUN_FINISHED", threadId: input.threadId, runId: input.runId }
       ];
@@ -730,7 +730,7 @@ data: ${body3}
         row2.read = row2.updated;
         row2.answer = [
           ...results,
-          { id: "status-answer", role: "assistant", content: text4 }
+          { id: "status-answer", role: "assistant", content: text5 }
         ];
       }
       res.writeHead(200, { "content-type": "text/event-stream" });
@@ -838,8 +838,8 @@ data: ${body3}
     return { body: body3, etag: `"${createHash("sha1").update(body3).digest("hex").slice(0, 16)}"` };
   }
   function inbox() {
-    const { threads: threads5 } = JSON.parse(listing2().body);
-    return tagged(JSON.stringify({ threads: threads5.map((row2) => ({ ...row2, agent_id: "status" })) }));
+    const { threads: threads6 } = JSON.parse(listing2().body);
+    return tagged(JSON.stringify({ threads: threads6.map((row2) => ({ ...row2, agent_id: "status" })) }));
   }
   function answer(req, res, { body: body3, etag }) {
     if (req.headers["if-none-match"] === etag) {
@@ -963,10 +963,103 @@ data: ${body3}
     }
   };
 
+  // tests/fixtures/cancelled_answer.json
+  var cancelled_answer_default = {
+    generator: "scripts/record_answer_fixtures.py",
+    djangoAgUi: "0.150.0",
+    post409: {
+      status: 409,
+      content_type: "application/json",
+      body: '{"error": "the answer is being generated", "thread_id": "ans-14efa02016ce5f337beec54e618f820f140d6cc4"}'
+    },
+    cancel202: {
+      status: 202,
+      content_type: "application/json",
+      body: '{"thread_id": "ans-14efa02016ce5f337beec54e618f820f140d6cc4", "cancel_requested": true}'
+    },
+    cancelledStream: {
+      status: 200,
+      content_type: "text/event-stream",
+      body: 'data: {"type":"RUN_STARTED","timestamp":1798820415763,"threadId":"ans-14efa02016ce5f337beec54e618f820f140d6cc4","runId":"d27ae248fbf34c0ebcba3271835907d3","protocolVersion":"1.0"}\n\ndata: {"type":"TEXT_MESSAGE_START","timestamp":1798820415768,"messageId":"ce23548b-98db-4560-a483-ffd74d1d4b74","role":"assistant"}\n\ndata: {"type":"TEXT_MESSAGE_CONTENT","timestamp":1798820415770,"messageId":"ce23548b-98db-4560-a483-ffd74d1d4b74","delta":"**Event "}\n\ndata: {"type":"TEXT_MESSAGE_CONTENT","timestamp":1798820415770,"messageId":"ce23548b-98db-4560-a483-ffd74d1d4b74","delta":"42** "}\n\ndata: {"type":"TEXT_MESSAGE_CONTENT","timestamp":1798820415770,"messageId":"ce23548b-98db-4560-a483-ffd74d1d4b74","delta":"was "}\n\ndata: {"type":"TEXT_MESSAGE_CONTENT","timestamp":1798820415770,"messageId":"ce23548b-98db-4560-a483-ffd74d1d4b74","delta":"*cut "}\n\ndata: {"type":"TEXT_MESSAGE_CONTENT","timestamp":1798820415771,"messageId":"ce23548b-98db-4560-a483-ffd74d1d4b74","delta":"short*."}\n\ndata: {"type":"TEXT_MESSAGE_END","metadata":{"model_id":"function:function::stream_fn"},"messageId":"ce23548b-98db-4560-a483-ffd74d1d4b74"}\n\ndata: {"type":"RUN_FINISHED","timestamp":1798820425777,"threadId":"ans-14efa02016ce5f337beec54e618f820f140d6cc4","runId":"d27ae248fbf34c0ebcba3271835907d3"}\n\n'
+    },
+    get404: {
+      status: 404,
+      content_type: "application/json",
+      body: '{"error": "no such answer"}'
+    }
+  };
+
+  // demo/detached-answers.mjs
+  var DETACHED_SUBJECT = "49";
+  var STEP_MS = 900;
+  var LEASE_MS = 3e3;
+  var wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  var run3 = null;
+  var idOf = (body3) => /"runId": ?"([^"]+)"/.exec(body3)[1];
+  function end(own) {
+    own.ended = true;
+    if (run3 === own) run3 = null;
+  }
+  async function write(captured, store2) {
+    const own = { id: randomUUID(), log: [], cancelled: false, ended: false };
+    run3 = own;
+    const lease = setInterval(() => {
+      if (own.cancelled) end(own);
+    }, LEASE_MS);
+    const written = { ...captured, body: captured.body.replaceAll(idOf(captured.body), own.id) };
+    for (const frame of written.body.split(/(?<=\n\n)/)) {
+      if (own.log.length > 0) await wait(STEP_MS);
+      if (own.ended) break;
+      own.log.push(frame);
+    }
+    clearInterval(lease);
+    if (own.ended) return;
+    store2(written);
+    end(own);
+  }
+  var CUT_END = cancelled_answer_default.cancelledStream.body.split(/(?<=\n\n)/).findLast((frame) => frame !== "");
+  async function follow3(res, own) {
+    res.writeHead(200, { "Content-Type": answers_default.postStream.content_type });
+    let sent = 0;
+    while (!own.ended || sent < own.log.length) {
+      if (sent < own.log.length) res.write(own.log[sent++]);
+      else await wait(50);
+    }
+    if (!own.log.at(-1).includes("RUN_FINISHED")) res.write(CUT_END.replaceAll(idOf(CUT_END), own.id));
+    res.end();
+  }
+  var detachedRunning = () => run3 === null ? null : answers_default.getRunning;
+  function startDetached(res, captured, store2) {
+    if (run3 !== null) {
+      res.writeHead(409, { "Content-Type": "application/json" });
+      res.end(answers_default.post409.body);
+      return;
+    }
+    void write(captured, store2);
+    void follow3(res, run3);
+  }
+  function followDetached(res) {
+    if (run3 === null) {
+      res.writeHead(404, { "Content-Type": "application/json" });
+      res.end(answers_default.get404.body);
+      return;
+    }
+    void follow3(res, run3);
+  }
+  function cancelDetached(res, subject) {
+    const found = subject === DETACHED_SUBJECT && run3 !== null;
+    const threadId = JSON.parse(answers_default.getRunning.body).thread_id;
+    if (found) run3.cancelled = true;
+    const answer5 = found ? { thread_id: threadId, cancel_requested: true } : { error: "the answer has no run in progress", thread_id: threadId };
+    res.writeHead(found ? 202 : 404, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(answer5));
+  }
+
   // demo/answer.mjs
   var ANSWER = "/answers/answers/explain-event/";
   var EVENTS = `${ANSWER}events/`;
-  var STEP_MS = 120;
+  var CANCEL = `${ANSWER}cancel/`;
+  var STEP_MS2 = 120;
   var HEARTBEAT = ": django-ag-ui heartbeat\n\n";
   var HEARTBEAT_MS = 1e3;
   var SLOW_MS = 2e3;
@@ -995,7 +1088,7 @@ data: ${body3}
     res.writeHead(captured.status, { "Content-Type": captured.content_type });
     for (const frame of captured.body.split(/(?<=\n\n)/)) {
       res.write(frame);
-      await new Promise((resolve) => setTimeout(resolve, STEP_MS));
+      await new Promise((resolve) => setTimeout(resolve, STEP_MS2));
     }
     res.end();
   }
@@ -1015,11 +1108,15 @@ data: ${body3}
     });
   }
   function answerRoute(req, res, path) {
+    if (path === CANCEL && req.method === "POST") {
+      void body(req).then((asked) => cancelDetached(res, asked.subject));
+      return true;
+    }
     if (path === ANSWER && req.method === "GET") {
       const subject = new URL(req.url, "http://demo").searchParams.get("subject");
       const answer5 = () => send(
         res,
-        subject === "running" ? answers_default.sharedGetRunning : stored.has(subject) ? withStored(answers_default.getDone, stored.get(subject)) : answers_default.get404
+        subject === "running" ? answers_default.sharedGetRunning : subject === DETACHED_SUBJECT && detachedRunning() !== null ? detachedRunning() : stored.has(subject) ? withStored(answers_default.getDone, stored.get(subject)) : answers_default.get404
       );
       setTimeout(answer5, subject === "48" ? SLOW_MS : 0);
       return true;
@@ -1029,6 +1126,9 @@ data: ${body3}
         const fresh = !stored.has(asked.subject);
         if (asked.subject === "46" || asked.subject === "47" && asked.regenerate === true) {
           stall(res, answers_default.postRegenerate);
+        } else if (asked.subject === DETACHED_SUBJECT && (fresh || asked.regenerate === true)) {
+          const captured = asked.regenerate === true ? answers_default.postRegenerate : answers_default.postStream;
+          startDetached(res, captured, (run7) => stored.set(asked.subject, writtenBy(run7)));
         } else if (asked.subject === "48" && !refused) {
           refused = true;
           res.writeHead(500).end();
@@ -1046,6 +1146,10 @@ data: ${body3}
     }
     if (path === EVENTS && req.method === "GET") {
       const subject = new URL(req.url, "http://demo").searchParams.get("subject");
+      if (subject === DETACHED_SUBJECT) {
+        followDetached(res);
+        return true;
+      }
       void trickle(res, subject === "running" ? answers_default.sharedEventsReplay : answers_default.eventsReplay);
       return true;
     }
@@ -1143,44 +1247,44 @@ data: ${body3}
       Connection: "keep-alive"
     });
   }
-  function write(res, event) {
+  function write2(res, event) {
     res.write(`data: ${JSON.stringify(event)}
 
 `);
   }
-  function append(run6, event) {
-    run6.log.push(event);
-    for (const res of run6.tails) {
-      write(res, event);
+  function append(run7, event) {
+    run7.log.push(event);
+    for (const res of run7.tails) {
+      write2(res, event);
     }
   }
-  function end(run6, row2) {
-    run6.done = true;
-    clearInterval(run6.timer);
+  function end2(run7, row2) {
+    run7.done = true;
+    clearInterval(run7.timer);
     row2.messages = [
-      ...run6.input,
-      ...run6.added,
-      ...run6.text === "" ? [] : [{ id: run6.messageId, role: "assistant", content: run6.text }]
+      ...run7.input,
+      ...run7.added,
+      ...run7.text === "" ? [] : [{ id: run7.messageId, role: "assistant", content: run7.text }]
     ];
     row2.updatedAt = Date.now();
-    for (const res of run6.tails) {
+    for (const res of run7.tails) {
       res.end();
     }
-    run6.tails.clear();
+    run7.tails.clear();
   }
-  function tail(run6, res, from) {
-    for (const event of run6.log.slice(from)) {
-      write(res, event);
+  function tail(run7, res, from) {
+    for (const event of run7.log.slice(from)) {
+      write2(res, event);
     }
-    if (run6.done) {
+    if (run7.done) {
       res.end();
       return;
     }
-    run6.tails.add(res);
+    run7.tails.add(res);
     res.on("close", () => {
-      run6.tails.delete(res);
-      if (!run6.detach && !run6.done && res === run6.origin) {
-        run6.cancelAt = Date.now();
+      run7.tails.delete(res);
+      if (!run7.detach && !run7.done && res === run7.origin) {
+        run7.cancelAt = Date.now();
       }
     });
   }
@@ -1210,7 +1314,7 @@ data: ${body3}
       row2.title = asked.content.slice(0, 60);
     }
     const steps = given !== void 0 ? answered(waiting2.toolCallId, given.payload?.approved === true) : /delete invoice 7/i.test(asked?.content ?? "") && res !== null ? deletion() : script;
-    const run6 = {
+    const run7 = {
       runId: randomUUID(),
       messageId: randomUUID(),
       input,
@@ -1228,21 +1332,21 @@ data: ${body3}
       origin: queued2 ? null : res,
       timer: null
     };
-    row2.run = run6;
+    row2.run = run7;
     row2.messages = input;
     row2.updatedAt = Date.now();
-    append(run6, { type: "RUN_STARTED", threadId, runId: run6.runId });
+    append(run7, { type: "RUN_STARTED", threadId, runId: run7.runId });
     let next = 0;
     let speaking = false;
     const speak = () => {
       speaking = true;
-      append(run6, { type: "TEXT_MESSAGE_START", messageId: run6.messageId, role: "assistant" });
+      append(run7, { type: "TEXT_MESSAGE_START", messageId: run7.messageId, role: "assistant" });
     };
     if (typeof steps[0] === "string") {
       speak();
     }
-    run6.timer = setInterval(() => {
-      const cancelled = run6.cancelAt !== null && Date.now() >= run6.cancelAt;
+    run7.timer = setInterval(() => {
+      const cancelled = run7.cancelAt !== null && Date.now() >= run7.cancelAt;
       if (!cancelled && next < steps.length) {
         const step3 = steps[next];
         next += 1;
@@ -1250,16 +1354,16 @@ data: ${body3}
           if (!speaking) {
             speak();
           }
-          run6.text += step3;
-          append(run6, { type: "TEXT_MESSAGE_CONTENT", messageId: run6.messageId, delta: step3 });
+          run7.text += step3;
+          append(run7, { type: "TEXT_MESSAGE_CONTENT", messageId: run7.messageId, delta: step3 });
           return;
         }
         for (const event of step3.events) {
-          append(run6, event);
+          append(run7, event);
         }
-        run6.added.push(...step3.messages);
+        run7.added.push(...step3.messages);
         if (step3.asks === true) {
-          run6.asked = {
+          run7.asked = {
             id: `int-${step3.id}`,
             reason: "tool_call",
             message: step3.name,
@@ -1270,17 +1374,17 @@ data: ${body3}
         return;
       }
       if (speaking) {
-        append(run6, { type: "TEXT_MESSAGE_END", messageId: run6.messageId });
+        append(run7, { type: "TEXT_MESSAGE_END", messageId: run7.messageId });
       }
-      append(run6, {
+      append(run7, {
         type: "RUN_FINISHED",
         threadId,
-        runId: run6.runId,
+        runId: run7.runId,
         ...cancelled ? {} : {
-          outcome: run6.asked === null ? { type: "success" } : { type: "interrupt", interrupts: [run6.asked] }
+          outcome: run7.asked === null ? { type: "success" } : { type: "interrupt", interrupts: [run7.asked] }
         }
       });
-      end(run6, row2);
+      end2(run7, row2);
       const report = script === ANSWER2 ? reportFor(asked?.content ?? "") : null;
       if (!cancelled && report !== null) {
         setTimeout(() => {
@@ -1291,18 +1395,18 @@ data: ${body3}
     }, CHUNK_MS);
     if (queued2) {
       if (res !== null) {
-        json(res, 200, { thread_id: threadId, run_id: run6.runId });
+        json(res, 200, { thread_id: threadId, run_id: run7.runId });
       }
       return;
     }
     openStream(res);
-    tail(run6, res, 0);
+    tail(run7, res, 0);
   }
-  function statusOf({ run: run6 }) {
-    if (run6 === null || run6.done && run6.asked === null) {
+  function statusOf({ run: run7 }) {
+    if (run7 === null || run7.done && run7.asked === null) {
       return "idle";
     }
-    return run6.done ? "waiting" : "running";
+    return run7.done ? "waiting" : "running";
   }
   function answer2(res, threadId, row2) {
     const asked = row2 === void 0 || statusOf(row2) !== "waiting" ? null : row2.run.asked;
@@ -1319,43 +1423,43 @@ data: ${body3}
       json(res, 404, { error: "the thread has no run", thread_id: threadId });
       return;
     }
-    const { run: run6 } = row2;
+    const { run: run7 } = row2;
     json(res, 200, {
       thread_id: threadId,
-      run_id: run6.runId,
+      run_id: run7.runId,
       status: statusOf(row2),
-      events: [{ seq: 1, event: run6.log[0] }],
+      events: [{ seq: 1, event: run7.log[0] }],
       after: 1,
       done: false
     });
   }
   function replay(res, row2) {
-    const { run: run6 } = row2;
-    const asked = run6.input.filter((message) => message.role === "user").at(-1)?.content ?? "";
-    if (/rejoin fails/i.test(asked) && !run6.refused) {
-      run6.refused = true;
+    const { run: run7 } = row2;
+    const asked = run7.input.filter((message) => message.role === "user").at(-1)?.content ?? "";
+    if (/rejoin fails/i.test(asked) && !run7.refused) {
+      run7.refused = true;
       setTimeout(() => json(res, 503, { error: "the run log is out of reach" }), LATE_REPLAY_MS);
       return;
     }
     if (/rejoin slowly/i.test(asked)) {
-      setTimeout(() => sendReplay(res, run6), LATE_REPLAY_MS);
+      setTimeout(() => sendReplay(res, run7), LATE_REPLAY_MS);
       return;
     }
-    sendReplay(res, run6);
+    sendReplay(res, run7);
   }
-  function sendReplay(res, run6) {
+  function sendReplay(res, run7) {
     openStream(res);
-    write(res, run6.log[0]);
-    write(res, { type: "MESSAGES_SNAPSHOT", messages: run6.input });
-    tail(run6, res, 1);
+    write2(res, run7.log[0]);
+    write2(res, { type: "MESSAGES_SNAPSHOT", messages: run7.input });
+    tail(run7, res, 1);
   }
   function cancel(res, threadId, row2) {
-    const run6 = row2?.run;
-    if (run6 == null || run6.done) {
+    const run7 = row2?.run;
+    if (run7 == null || run7.done) {
       json(res, 404, { error: "the thread has no run in progress", thread_id: threadId });
       return;
     }
-    run6.cancelAt ??= Date.now() + CANCEL_LANDS_MS;
+    run7.cancelAt ??= Date.now() + CANCEL_LANDS_MS;
     json(res, 202, { thread_id: threadId, cancel_requested: true });
   }
   function readBody(req) {
@@ -1504,6 +1608,135 @@ data: ${body3}
     { activityType: "django_spec_agents_stripped_file", content: { media_type: "image/png" } }
   ];
 
+  // demo/round-limit.mjs
+  var LIMIT_AGENT = "/limit/agent/";
+  var THREADS4 = /^\/limit\/threads\/(?:([^/]+)\/)?$/;
+  var threads4 = /* @__PURE__ */ new Map();
+  var text = ({ content }) => typeof content === "string" ? content : "";
+  var KEEP = {
+    TEXT_MESSAGE_START: ({ messages }, { messageId }) => {
+      messages.push({ id: messageId, role: "assistant", content: "" });
+    },
+    TEXT_MESSAGE_CONTENT: ({ messages }, { messageId, delta }) => {
+      messages.find(({ id: id2 }) => id2 === messageId).content += delta;
+    },
+    TOOL_CALL_START: ({ messages }, { toolCallId, toolCallName, parentMessageId }) => {
+      const call = { id: toolCallId, type: "function", function: { name: toolCallName, arguments: "" } };
+      const parent = messages.find(({ id: id2 }) => id2 === parentMessageId);
+      if (parent === void 0) {
+        messages.push({ id: parentMessageId ?? toolCallId, role: "assistant", toolCalls: [call] });
+      } else {
+        parent.toolCalls = [...parent.toolCalls ?? [], call];
+      }
+    },
+    TOOL_CALL_ARGS: (thread2, { toolCallId, delta }) => {
+      calls(thread2).find(({ id: id2 }) => id2 === toolCallId).function.arguments += delta;
+    },
+    TOOL_CALL_RESULT: ({ messages }, { messageId, toolCallId, content }) => {
+      messages.push({ id: messageId, role: "tool", toolCallId, content });
+    },
+    RUN_FINISHED: (thread2) => {
+      thread2.finished = true;
+    }
+  };
+  function calls({ messages }) {
+    return messages.flatMap(({ toolCalls }) => toolCalls ?? []);
+  }
+  function storingRun(res, { threadId, runId, messages }) {
+    const write3 = res.write.bind(res);
+    let thread2 = null;
+    res.write = (chunk) => {
+      if (!chunk.startsWith("data: ")) {
+        return write3(chunk);
+      }
+      const event = JSON.parse(chunk.slice("data: ".length));
+      if (event.type === "RUN_STARTED") {
+        const title = threads4.get(threadId)?.title ?? text(messages.find(({ role }) => role === "user") ?? {});
+        thread2 = { title, messages: [...messages], runId, finished: false, stopped: null };
+        threads4.set(threadId, thread2);
+      }
+      if (thread2 !== null) {
+        thread2.updatedAt = Date.now();
+        KEEP[event.type]?.(thread2, event);
+      }
+      return write3(chunk);
+    };
+    return res;
+  }
+  function stop(threadId, thread2, { stopped, results = [] }) {
+    const answer5 = (status, body3) => [status, { ...body3, thread_id: threadId }];
+    if (stopped.run_id !== thread2.runId || !thread2.finished) {
+      return answer5(409, { error: "the thread does not end on that run" });
+    }
+    const answered2 = new Set(thread2.messages.map(({ toolCallId }) => toolCallId));
+    const open2 = new Set(calls(thread2).flatMap(({ id: id2 }) => answered2.has(id2) ? [] : [id2]));
+    if (thread2.stopped === null) {
+      const unknown = results.map(({ toolCallId }) => toolCallId).filter((id2) => !open2.has(id2));
+      if (unknown.length > 0) {
+        return answer5(400, { error: "that run left no such call open", calls: unknown });
+      }
+      thread2.messages.push(...results.map(({ metadata: _, ...result2 }) => result2));
+      thread2.stopped = stopped;
+    }
+    return answer5(200, { stopped: thread2.stopped });
+  }
+  function change(threadId, thread2, body3) {
+    if (body3.stopped !== void 0) {
+      return stop(threadId, thread2, body3);
+    }
+    if (!body3.title?.trim()) {
+      return [400, { error: "a non-empty 'title' is required" }];
+    }
+    thread2.title = body3.title;
+    return [200, { thread_id: threadId, title: thread2.title }];
+  }
+  function roundLimitRoute(req, res, path) {
+    const route = THREADS4.exec(path);
+    if (route === null) {
+      return false;
+    }
+    const json4 = (status, body3) => {
+      res.writeHead(status, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(body3));
+    };
+    if (route[1] === void 0) {
+      const rows3 = [...threads4].sort(([, a], [, b]) => b.updatedAt - a.updatedAt);
+      json4(200, {
+        threads: rows3.map(([id2, { title, updatedAt, messages }]) => ({
+          thread_id: id2,
+          title,
+          updated_at: new Date(updatedAt).toISOString(),
+          preview: text(messages.findLast((each) => each.role !== "tool" && text(each) !== "") ?? {})
+        }))
+      });
+      return true;
+    }
+    const threadId = decodeURIComponent(route[1]);
+    const thread2 = threads4.get(threadId);
+    if (req.method === "DELETE") {
+      threads4.delete(threadId);
+      res.writeHead(204);
+      res.end();
+    } else if (thread2 === void 0) {
+      json4(404, { error: "not found" });
+    } else if (req.method === "PATCH") {
+      let body3 = "";
+      req.on("data", (chunk) => {
+        body3 += chunk;
+      });
+      req.on("end", () => json4(...change(threadId, thread2, JSON.parse(body3))));
+    } else {
+      const { messages, stopped } = thread2;
+      json4(200, {
+        thread_id: threadId,
+        messages,
+        guides_offered: [],
+        ...stopped === null ? {} : { stopped }
+      });
+    }
+    return true;
+  }
+
   // demo/run-checkpoints.mjs
   var MOUNT = "/checkpoints/";
   var CONTINUE = /^\/checkpoints\/agent\/(?:resume|fork)\/([^/]+)\/$/;
@@ -1514,11 +1747,11 @@ data: ${body3}
   var LATE_MS = 6e3;
   var SLOW_LIST_MS = 3e3;
   var OWNERS = { passport: "bob", venue: "ann", invites: "ann" };
-  var threads4 = /* @__PURE__ */ new Map();
+  var threads5 = /* @__PURE__ */ new Map();
   var runs = [];
   function store(threadId, messages, asked, startedAt = Date.now(), parent = null) {
-    const title = threads4.get(threadId)?.title ?? messages[0]?.content ?? "New conversation";
-    threads4.set(threadId, { title, messages, updatedAt: startedAt });
+    const title = threads5.get(threadId)?.title ?? messages[0]?.content ?? "New conversation";
+    threads5.set(threadId, { title, messages, updatedAt: startedAt });
     runs.unshift({
       run_id: randomUUID(),
       thread_id: threadId,
@@ -1534,7 +1767,7 @@ data: ${body3}
     ["Who should present the demo?", "The team that built it, in ten minutes."],
     ["Write the announcement", "Spring launch: see it live, then try it yourself."]
   ].entries()) {
-    const before = threads4.get("launch")?.messages ?? [];
+    const before = threads5.get("launch")?.messages ?? [];
     const said = [
       { id: randomUUID(), role: "user", content: asked },
       { id: randomUUID(), role: "assistant", content: answer5 }
@@ -1562,14 +1795,14 @@ data: ${body3}
       failLoad(res, how);
     }
   }
-  function change(req, res, threadId) {
+  function change2(req, res, threadId) {
     const refused2 = req.headers["x-demo-change"];
     if (refused2 !== void 0) {
       json2(res, Number(refused2), refused2 === "409" ? { error: "a run of it still works" } : {});
       return;
     }
     if (req.method === "DELETE") {
-      threads4.delete(threadId);
+      threads5.delete(threadId);
       res.writeHead(204);
       res.end();
       return;
@@ -1579,7 +1812,7 @@ data: ${body3}
       body3 += chunk;
     });
     req.on("end", () => {
-      threads4.get(threadId).title = JSON.parse(body3).title;
+      threads5.get(threadId).title = JSON.parse(body3).title;
       json2(res, 200, {});
     });
   }
@@ -1611,28 +1844,28 @@ data: ${body3}
       "Cache-Control": "no-cache",
       Connection: "keep-alive"
     });
-    const write2 = (event) => res.write(`data: ${JSON.stringify(event)}
+    const write3 = (event) => res.write(`data: ${JSON.stringify(event)}
 
 `);
-    write2({ type: "RUN_STARTED", threadId, runId });
-    write2({ type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
+    write3({ type: "RUN_STARTED", threadId, runId });
+    write3({ type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
     for (const delta of chunks) {
-      write2({ type: "TEXT_MESSAGE_CONTENT", messageId, delta });
+      write3({ type: "TEXT_MESSAGE_CONTENT", messageId, delta });
       await new Promise((resolve) => setTimeout(resolve, CHUNK_MS2));
     }
-    write2({ type: "TEXT_MESSAGE_END", messageId });
+    write3({ type: "TEXT_MESSAGE_END", messageId });
     store(threadId, [...history, said], asked, Date.now(), source?.run_id ?? null);
-    write2({ type: "RUN_FINISHED", threadId, runId, outcome: { type: "success" } });
+    write3({ type: "RUN_FINISHED", threadId, runId, outcome: { type: "success" } });
     res.end();
   }
-  function run3(req, res, source) {
+  function run4(req, res, source) {
     let body3 = "";
     req.on("data", (chunk) => {
       body3 += chunk;
     });
     req.on("end", () => {
       const input = JSON.parse(body3);
-      if (source !== void 0 && source.thread_id !== input.threadId && threads4.has(input.threadId)) {
+      if (source !== void 0 && source.thread_id !== input.threadId && threads5.has(input.threadId)) {
         json2(res, 409, { error: "this thread is another conversation", run_id: source.run_id });
         return;
       }
@@ -1655,17 +1888,17 @@ data: ${body3}
     }
     const continued = CONTINUE.exec(path);
     const threadId = THREAD.exec(path)?.[1];
-    const row2 = threadId === void 0 ? void 0 : threads4.get(decodeURIComponent(threadId));
+    const row2 = threadId === void 0 ? void 0 : threads5.get(decodeURIComponent(threadId));
     const person = req.headers["x-demo-person"];
     const theirs = (id2) => OWNERS[id2] === person || OWNERS[id2] === void 0 && person !== "bob";
     if (req.method === "POST" && path === `${MOUNT}agent/`) {
-      run3(req, res, void 0);
+      run4(req, res, void 0);
     } else if (req.method === "POST" && continued !== null) {
       const source = runs.find((each) => each.run_id === continued[1]);
       if (source === void 0) {
         json2(res, 404, { error: "no resumable run", run_id: continued[1] });
       } else {
-        run3(req, res, source);
+        run4(req, res, source);
       }
     } else if (path === `${MOUNT}capabilities/`) {
       capabilities(res, req.headers["x-demo-document"]);
@@ -1673,7 +1906,7 @@ data: ${body3}
       const listed = runs.filter((each) => theirs(each.thread_id));
       list(req, res, () => json2(res, 200, { runs: listed.map(({ messages: _, ...each }) => each) }));
     } else if (path === `${MOUNT}threads/`) {
-      const listed = [...threads4.entries()].filter(([id2]) => theirs(id2)).sort(([, a], [, b]) => b.updatedAt - a.updatedAt).map(([id2, each]) => ({
+      const listed = [...threads5.entries()].filter(([id2]) => theirs(id2)).sort(([, a], [, b]) => b.updatedAt - a.updatedAt).map(([id2, each]) => ({
         thread_id: id2,
         title: each.title,
         updated_at: new Date(each.updatedAt).toISOString(),
@@ -1687,14 +1920,14 @@ data: ${body3}
         { id: randomUUID(), role: "user", content: asked },
         { id: randomUUID(), role: "assistant", content: "Dana does, by Thursday." }
       ];
-      store(id2, [...threads4.get(id2)?.messages ?? [], ...said], asked);
+      store(id2, [...threads5.get(id2)?.messages ?? [], ...said], asked);
       json2(res, 200, {});
     } else if (req.method === "GET" && threadId !== void 0 && req.headers["x-demo-load"]) {
       failLoad(res, req.headers["x-demo-load"]);
     } else if (row2 === void 0) {
       json2(res, 404, { error: "no such thread" });
     } else if (req.method === "DELETE" || req.method === "PATCH") {
-      change(req, res, decodeURIComponent(threadId));
+      change2(req, res, decodeURIComponent(threadId));
     } else {
       json2(res, 200, { messages: row2.messages });
     }
@@ -1703,7 +1936,7 @@ data: ${body3}
 
   // demo/subagent-stop.mjs
   var AGENT4 = "/stop/agent/";
-  var THREADS4 = /^\/stop\/threads\/(?:([^/]+)\/(?:(delegations|tasks)\/([^/]+)\/(stop|cancel)\/)?)?$/;
+  var THREADS5 = /^\/stop\/threads\/(?:([^/]+)\/(?:(delegations|tasks)\/([^/]+)\/(stop|cancel)\/)?)?$/;
   var STEP_EVERY = 3e3;
   var STEPS = 20;
   var live = /* @__PURE__ */ new Map();
@@ -1711,7 +1944,7 @@ data: ${body3}
   var emit = (res, event) => res.write(`data: ${JSON.stringify(event)}
 
 `);
-  function text(res, messageId, delta) {
+  function text2(res, messageId, delta) {
     emit(res, { type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
     emit(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta });
     emit(res, { type: "TEXT_MESSAGE_END", messageId });
@@ -1823,7 +2056,7 @@ data: ${body3}
     });
     req.on("end", () => then(JSON.parse(raw || "{}")));
   }
-  function run4(req, res) {
+  function run5(req, res) {
     body2(req, async ({ threadId, runId, messages }) => {
       const prompt = String(messages?.at(-1)?.content ?? "");
       res.writeHead(200, { "content-type": "text/event-stream" });
@@ -1837,7 +2070,7 @@ data: ${body3}
       } else {
         await Promise.all([delegate2(res, "researcher"), delegate2(res, "auditor")]);
       }
-      text(res, `${runId}-done`, "That is every sub-agent accounted for.");
+      text2(res, `${runId}-done`, "That is every sub-agent accounted for.");
       emit(res, { type: "RUN_FINISHED", threadId, runId });
       res.end();
     });
@@ -1881,10 +2114,10 @@ data: ${body3}
     if (req.method === "POST" && path === AGENT4) {
       process.stdout.write(`subagent-stop ${req.method} ${req.url}
 `);
-      run4(req, res);
+      run5(req, res);
       return true;
     }
-    const match = THREADS4.exec(path);
+    const match = THREADS5.exec(path);
     if (match === null) {
       return false;
     }
@@ -1905,14 +2138,14 @@ data: ${body3}
 
   // demo/task-controls.mjs
   var AGENT5 = "/tasks/agent/";
-  var THREADS5 = /^\/tasks\/threads\/(?:([^/]+)\/(?:tasks\/([^/]+)\/(steer|answer|cancel)\/)?)?$/;
+  var THREADS6 = /^\/tasks\/threads\/(?:([^/]+)\/(?:tasks\/([^/]+)\/(steer|answer|cancel)\/)?)?$/;
   var OPEN_FOR = 12e4;
   var live2 = /* @__PURE__ */ new Map();
   var sleep2 = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   var emit2 = (res, event) => res.write(`data: ${JSON.stringify(event)}
 
 `);
-  function text2(res, messageId, delta) {
+  function text3(res, messageId, delta) {
     emit2(res, { type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
     emit2(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta });
     emit2(res, { type: "TEXT_MESSAGE_END", messageId });
@@ -1937,11 +2170,11 @@ data: ${body3}
     }
     live2.delete(task.taskId);
     emit2(task.res, { subagentRunId: `subagent-${task.call}`, ...event });
-    text2(task.res, `${task.call}-done`, "The researcher's task is over.");
+    text3(task.res, `${task.call}-done`, "The researcher's task is over.");
     emit2(task.res, { type: "RUN_FINISHED", threadId: task.threadId, runId: task.runId });
     task.res.end();
   }
-  function run5(req, res) {
+  function run6(req, res) {
     let raw = "";
     req.on("data", (chunk) => {
       raw += chunk;
@@ -2025,10 +2258,10 @@ data: ${body3}
     if (req.method === "POST" && path === AGENT5) {
       process.stdout.write(`task-controls ${req.method} ${req.url}
 `);
-      run5(req, res);
+      run6(req, res);
       return true;
     }
-    const match = THREADS5.exec(path);
+    const match = THREADS6.exec(path);
     if (match === null) {
       return false;
     }
@@ -2203,9 +2436,9 @@ data: ${body3}
     box.append(table);
     const line = (tag, texts) => {
       const row2 = document.createElement("tr");
-      for (const text4 of texts) {
+      for (const text5 of texts) {
         const cell = document.createElement(tag);
-        cell.textContent = String(text4 ?? "");
+        cell.textContent = String(text5 ?? "");
         cell.style.cssText = "padding: 4px 8px; border: 1px solid #8884; text-align: start; white-space: pre-line;";
         row2.append(cell);
       }
@@ -2234,7 +2467,7 @@ data: ${body3}
   var ROUTE = /^\/widgets\/([^/]+)\/(?:(refresh|actions|pin)\/)?$/;
   var FLOOR_SECONDS = 5;
   var CUSTOMERS = ["Almada Books", "Brook & Sons", "Corvo Travel", "Delgado Foods"];
-  var text3 = (id2, value, variant = "body") => ({ id: id2, component: "Text", text: value, variant });
+  var text4 = (id2, value, variant = "body") => ({ id: id2, component: "Text", text: value, variant });
   var format = (value) => ({ "@call": "formatString", args: { value } });
   var button = (id2, label, name, context) => [
     { id: id2, component: "Button", child: `${id2}-label`, action: { event: { name, context } } },
@@ -2246,12 +2479,12 @@ data: ${body3}
       component: "Column",
       children: ["read", "rows", "collected", "budget", "delivery", "note", "message", "buttons", "transfers"]
     },
-    text3("read", format("Read by the server at ${/invoices/readAt}"), "caption"),
+    text4("read", format("Read by the server at ${/invoices/readAt}"), "caption"),
     { id: "rows", component: "List", children: { componentId: "row", path: "/invoices/open" } },
     { id: "row", component: "Row", align: "center", justify: "spaceBetween", children: ["line", "pay"] },
     { id: "line", component: "Column", children: ["who", "total"] },
-    text3("who", format("**${number}** ${customer}")),
-    text3("total", format("${total} ${/currency}"), "caption"),
+    text4("who", format("**${number}** ${customer}")),
+    text4("total", format("${total} ${/currency}"), "caption"),
     ...button("pay", "Mark paid", "mark_paid", { invoice: { "@path": "number" } }),
     {
       id: "collected",
@@ -2260,9 +2493,9 @@ data: ${body3}
       value: { "@path": "/collected" },
       max: 500
     },
-    text3("budget", format("Budget left: ${/budget}")),
-    text3("delivery", format("Next delivery: ${/delivery}")),
-    text3("note", format("Note on this page: ${/note}")),
+    text4("budget", format("Budget left: ${/budget}")),
+    text4("delivery", format("Next delivery: ${/delivery}")),
+    text4("note", format("Note on this page: ${/note}")),
     { id: "message", component: "TextField", label: "Reminder text", value: { "@path": "/message" } },
     { id: "buttons", component: "Row", children: ["remind", "archive"] },
     ...button("remind", "Send reminders", "send_reminders", { message: { "@path": "/message" } }),
@@ -2284,7 +2517,7 @@ data: ${body3}
   var REMINDER_COMPONENTS = [
     { id: "root", component: "Column", children: ["waiting", "owing", "buttons", "ledger"] },
     { id: "buttons", component: "Row", children: ["remind", "open"] },
-    text3("waiting", format("Invoices waiting to be paid: ${/waiting}")),
+    text4("waiting", format("Invoices waiting to be paid: ${/waiting}")),
     {
       id: "owing",
       component: "Table",
@@ -2300,7 +2533,7 @@ data: ${body3}
     ...button("remind", "Send reminders", "send_reminders", { message: "Your invoice is due." }),
     { id: "open", component: "Button", child: "open-label", action: { functionCall: { "@call": "openUrl", args: { url: LEDGER } } } },
     { id: "open-label", component: "Text", text: "Open the ledger" },
-    text3("ledger", `Each is in [the ledger](${LEDGER}).`, "caption")
+    text4("ledger", `Each is in [the ledger](${LEDGER}).`, "caption")
   ];
   var OWING = [
     { id: "c-101", customer: "Almada, Livros e Pap\xE9is", balance: 120.5, credit: "-12.50", note: "S\xE3o Jo\xE3o closes early" },
@@ -2352,6 +2585,7 @@ data: ${body3}
   var savedCount = 0;
   var monthReads = 0;
   var monthsVersion = 1;
+  var editions = /* @__PURE__ */ new Map();
   var saveKeys = /* @__PURE__ */ new Map();
   var LOST_SAVE_MS = 8e3;
   var kept = {};
@@ -2519,11 +2753,12 @@ data: ${body3}
       return remindersWidget();
     }
     const snapshot = SNAPSHOTS[id2];
+    const edition = editions.get(id2) ?? 1;
     const surfaceId = `widget-${id2}`;
     const { catalogId } = HOST_CATALOG;
     return {
       id: id2,
-      title: snapshot ? snapshot.title : "Open invoices",
+      title: `${snapshot?.title ?? "Open invoices"}${edition > 1 ? `, edition ${edition}` : ""}`,
       scope: moved.get(id2) ?? snapshot?.scope ?? "personal",
       mode: snapshot ? "snapshot" : "live",
       ...snapshot ? { savedAt: CREATED[id2], savedBy: snapshot.savedBy } : {},
@@ -2555,10 +2790,10 @@ data: ${body3}
     json3(res, 200, { paths: outcomes, ...extra });
   }
   function firstLeg(res) {
-    const wait = Math.ceil(FLOOR_SECONDS - (Date.now() - refreshedAt) / 1e3);
-    if (wait > 0 && !early) {
+    const wait2 = Math.ceil(FLOOR_SECONDS - (Date.now() - refreshedAt) / 1e3);
+    if (wait2 > 0 && !early) {
       const error = "this widget was refreshed moments ago";
-      json3(res, 429, { error }, { "Retry-After": String(wait) });
+      json3(res, 429, { error }, { "Retry-After": String(wait2) });
       return;
     }
     reads += 1;
@@ -2783,6 +3018,7 @@ data: ${body3}
         deleted.clear();
         moved.clear();
         monthsVersion = 1;
+        editions.clear();
       }
       const only = new URLSearchParams(req.url.split("?")[1]).get("pinned") === "1";
       json3(res, 200, {
@@ -2810,6 +3046,9 @@ data: ${body3}
     } else if (req.method === "GET" && route === void 0) {
       if (id2 === "months" && req.headers["x-demo-update"] !== void 0) {
         monthsVersion += 1;
+      } else if (req.headers["x-demo-update"] !== void 0) {
+        editions.set(id2, (editions.get(id2) ?? 1) + 1);
+        refreshedAt = 0;
       }
       json3(res, 200, widget(id2, req.headers.host));
     } else if (req.method === "DELETE" && route === void 0) {
@@ -3403,6 +3642,10 @@ data: ${body3}
         json4(409, { error: connector.unavailableReason });
         return;
       }
+      if (action === "test" && req.headers["x-demo-connector-down"] !== void 0) {
+        json4(502, { error: "The server did not list its tools.", status: "unreachable" });
+        return;
+      }
       if ((action === "test" || req.method === "PUT") && connector.signInGone) {
         json4(409, { error: "Sign in to this connector again.", status: "needs_sign_in" });
         return;
@@ -3841,7 +4084,7 @@ data: ${body3}
       emit3(res, { type: "TOOL_CALL_END", toolCallId: call });
       await sleep3(400);
       emitToolResult(res, call, "2 open pull requests");
-      const result2 = (text4) => ({ content: [{ type: "text", text: text4 }] });
+      const result2 = (text5) => ({ content: [{ type: "text", text: text5 }] });
       if (/\bapp view\b/i.test(prompt)) {
         emit3(res, { type: "ACTIVITY_SNAPSHOT", messageId: id("m"), activityType: "mcp-apps", content: { resourceUri: "ui://github/pulls.html", toolInput: { state: "open" }, result: result2("2 open pull requests"), serverId: "connector-1", serverHash: "connector-1" } });
         const sales = id("call");
@@ -4165,7 +4408,7 @@ data: ${body3}
       ]);
     } else if (/\bshow context\b/i.test(prompt)) {
       const context = Array.isArray(input.context) ? input.context : [];
-      const clip = (text4) => text4.length > 48 ? `${text4.slice(0, 48)}\u2026` : text4;
+      const clip = (text5) => text5.length > 48 ? `${text5.slice(0, 48)}\u2026` : text5;
       const lines = context.map((item) => `- **${clip(item.description)}**: \`${clip(String(item.value))}\``);
       await streamText(res, id("msg"), [
         `This run carried ${context.length} context entries:
@@ -4491,9 +4734,9 @@ data: ${body3}
       ]);
     } else if (/\bcite\b/i.test(prompt)) {
       const messageId = id("msg");
-      const text4 = "The sky is blue [1], and grass is green.";
+      const text5 = "The sky is blue [1], and grass is green.";
       emit3(res, { type: "TEXT_MESSAGE_START", messageId, role: "assistant" });
-      emit3(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta: text4 });
+      emit3(res, { type: "TEXT_MESSAGE_CONTENT", messageId, delta: text5 });
       const sky = { kind: "web", url: "https://example.com/sky", title: "Why the sky is blue", excerpts: ["Shorter wavelengths scatter more."] };
       const notes = { kind: "document", document_id: "field-notes", title: "Field notes", excerpts: [] };
       const citations = [
@@ -4595,12 +4838,12 @@ data: ${body3}
     } else if (/\bsearch orders\b/i.test(prompt)) {
       const parent = id("msg");
       await streamText(res, parent, ["Looking those up\u2026"]);
-      const calls = [
+      const calls2 = [
         ["search_orders", { query: "acme", status: "late", since: "2026-11-01", trace_id: "req-81f2" }],
         ["search_orders", { query: "globex" }],
         ["tag_record", { record: "order-17", tags: ["urgent", "vip"] }]
       ];
-      for (const [name, args] of calls) {
+      for (const [name, args] of calls2) {
         const call = id("call");
         emitToolCall(res, call, name, args, parent);
         await sleep3(400);
@@ -4780,7 +5023,7 @@ data: ${body3}
     const components = [
       { id: "root", component: "Card", child: "body" },
       { id: "body", component: "Column", children: lines.map(([line]) => line) },
-      ...lines.map(([line, text4]) => ({ id: line, component: "Text", text: text4 }))
+      ...lines.map(([line, text5]) => ({ id: line, component: "Text", text: text5 }))
     ];
     return [{ version: "1.0", createSurface: { surfaceId, catalogId, components } }];
   }
@@ -5125,9 +5368,9 @@ data: ${body3}
     }
     if (method === "resources/read") {
       const slow = params?.uri === "ui://sales/slow.html";
-      const text4 = slow ? SLOW_MCP_APP_VIEW : params?.uri === "ui://sales/silent.html" ? SILENT_MCP_APP_VIEW : MCP_APP_VIEW;
+      const text5 = slow ? SLOW_MCP_APP_VIEW : params?.uri === "ui://sales/silent.html" ? SILENT_MCP_APP_VIEW : MCP_APP_VIEW;
       setTimeout(
-        () => json4({ result: { contents: [{ uri: params?.uri, mimeType: "text/html;profile=mcp-app", text: text4 }] } }),
+        () => json4({ result: { contents: [{ uri: params?.uri, mimeType: "text/html;profile=mcp-app", text: text5 }] } }),
         slow ? 3e3 : 0
       );
       return;
@@ -5504,9 +5747,9 @@ data: ${body3}
       res.writeHead(status, { "Content-Type": "application/json" });
       res.end(JSON.stringify(body3));
     };
-    const threads5 = ROUTINE_THREADS.exec(path);
-    if (threads5 !== null) {
-      const [, threadId] = threads5;
+    const threads6 = ROUTINE_THREADS.exec(path);
+    if (threads6 !== null) {
+      const [, threadId] = threads6;
       if (threadId === void 0) {
         const rows3 = [...routineThreads.values()].reverse();
         json4(200, { threads: rows3 });
@@ -5625,7 +5868,7 @@ data: ${body3}
       res.end(JSON.stringify({ error: "down" }));
       return;
     }
-    if (detachedRoute(req, res, path) || runCheckpointsRoute(req, res, path) || statusRoute(req, res, path) || childSessionsRoute(req, res, path) || taskControlsRoute(req, res, path) || subagentStopRoute(req, res, path) || agentsHomeRoute(req, res, path) || routinesRoute(req, res, path) || answerRoute(req, res, path) || widgetsRoute(req, res, path) || imagesRoute(req, res, path)) {
+    if (detachedRoute(req, res, path) || runCheckpointsRoute(req, res, path) || roundLimitRoute(req, res, path) || statusRoute(req, res, path) || childSessionsRoute(req, res, path) || taskControlsRoute(req, res, path) || subagentStopRoute(req, res, path) || agentsHomeRoute(req, res, path) || routinesRoute(req, res, path) || answerRoute(req, res, path) || widgetsRoute(req, res, path) || imagesRoute(req, res, path)) {
       return;
     }
     if (req.method === "POST" && req.url === "/viewport-readout/") {
@@ -5641,13 +5884,14 @@ data: ${body3}
       });
       return;
     }
-    if (req.method === "POST" && req.url === "/agent/") {
+    if (req.method === "POST" && (req.url === "/agent/" || req.url === LIMIT_AGENT)) {
       let body3 = "";
       req.on("data", (chunk2) => {
         body3 += chunk2;
       });
       req.on("end", () => {
-        handleAgent(res, body3, req.headers.host).catch((error) => {
+        const answer5 = req.url === LIMIT_AGENT ? storingRun(res, JSON.parse(body3)) : res;
+        handleAgent(answer5, body3, req.headers.host).catch((error) => {
           res.writeHead(500);
           res.end(String(error));
         });

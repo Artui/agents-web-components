@@ -2439,7 +2439,7 @@ another origin, add <code>credentials="include"</code> too; see
 <tr>
 <td><code>data-retry-unauthorized</code></td>
 <td><code>retryUnauthorized</code></td>
-<td>Opt-in, read at each request. A request safe to repeat (the catalogs, the thread list, watch, rename, delete and read mark, the run index and run log, a <code>GET</code> through <code>request()</code>) that the server refuses with <code>401</code> goes once more after awaiting <code>getHeaders</code> again. The agent run (unless <code>data-retry-unauthorized-run</code> is set), uploads, transcription and task controls are sent once. See <a href="../authentication/#retrying-a-401-once">Retrying a 401 once</a>.</td>
+<td>Opt-in, read at each request. A request safe to repeat (the catalogs, the thread list, watch, rename, delete and read mark, the stop at the round limit, the run index and run log, a <code>GET</code> through <code>request()</code>) that the server refuses with <code>401</code> goes once more after awaiting <code>getHeaders</code> again. The agent run (unless <code>data-retry-unauthorized-run</code> is set), uploads, transcription and task controls are sent once. See <a href="../authentication/#retrying-a-401-once">Retrying a 401 once</a>.</td>
 </tr>
 <tr>
 <td><code>data-retry-unauthorized-run</code></td>

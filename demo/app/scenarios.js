@@ -203,7 +203,7 @@ export const SCENARIOS = [
     title: "One-click answers",
     since: "0.19.0",
     summary:
-      "<ag-ui-answer> beside a subject: a click asks an answers mount for the stored answer, writes one on a miss and draws it as it streams, follows one another tab is writing, and Regenerate asks again. Hovering sends nothing, and a new version discards the answer shown. Stop keeps the text so far, and data-message-actions adds copy and rating (0.38.0). A failed answer has Try again (0.89.0).",
+      "<ag-ui-answer> beside a subject: a click asks an answers mount for the stored answer, writes one on a miss and draws it as it streams, follows one another tab is writing, and Regenerate asks again. Hovering sends nothing, and a new version discards the answer shown. Stop keeps the text so far, and data-message-actions adds copy and rating (0.38.0). A failed answer has Try again (0.89.0). Where a run outlives its request, data-cancel-on-stop makes Stop cancel it too, and the page asks the server what became of it (0.90.0).",
     prompts: [],
     link: ["Open the answers page", "/agents-web-components/demo/answer/"],
   },
@@ -275,13 +275,17 @@ export const SCENARIOS = [
     title: "Driving the page",
     since: "0.1.0",
     summary:
-      "Frontend tools fill a host form with the animated DOM primitives, and a destructive save stops for an inline confirmation. This page allows a send three rounds of tools (data-max-tool-rounds), so a form filled one field at a time stops before its last field, says so and offers to continue, and offers it again when the continued run fails, or the page is loaded again (0.84.0).",
+      "Frontend tools fill a host form with the animated DOM primitives, and a destructive save stops for an inline confirmation. This page allows a send three rounds of tools (data-max-tool-rounds), so a form filled one field at a time stops before its last field, says so and offers to continue, and offers it again when the continued run fails, or the page is loaded again (0.84.0). This server keeps the conversation and that it stopped there, so a new tab offers to continue too (0.90.0).",
     prompts: [
       ["Fill and save", "Create an article titled \"Hello, AG-UI\", slug hello-ag-ui, status published and featured, then save."],
       ["Meet the step limit", "fill the form one field at a time"],
       ["Fail after the limit", "fill the form one field at a time, and fail once"],
     ],
-    attrs: { "data-max-tool-rounds": "3" },
+    attrs: {
+      endpoint: "/agents-web-components/demo/limit/agent/",
+      "data-threads-url": "/agents-web-components/demo/limit/threads/",
+      "data-max-tool-rounds": "3",
+    },
     skills: true,
   },
   {
@@ -488,7 +492,7 @@ export const SCENARIOS = [
     title: "Saved widgets",
     since: "0.43.0",
     summary:
-      "<ag-ui-widget> draws one saved surface by its id, with no chat on the page: a live one that refreshes by itself and on its button, asks before an action that writes and says which data it could not read, and a shared snapshot with who saved it and when. Above them, <ag-ui-widgets> lists the ones the viewer pinned, and follows each pin. Each card in the list can be deleted, after a question that says when others see it too (0.46.0), and shared or taken back where the server allows it, after one that says who will see it (0.50.0). A shared card is marked, one the viewer may not delete has no Delete, and one that cannot be shared says why (0.57.0). The page puts its own mark, initials and a link, on one of the shared cards (0.62.0). An empty list shows the page's own words and button (0.65.0). Chat about this hands a widget to the chat on that page (0.44.0), which shows it as a chip and tells the agent which widget, never its data. One of them has an image of another server's, with a box that blocks it (0.45.0), and one is made of charts, read again on its button (0.48.0). Each prints on its own, as a page or a PDF (0.48.0), and Print all prints the whole list as one report (0.51.0). Pin is beside its title and its other buttons under it, or where the page says (0.51.0). A card with a chart or this page's own table exports its rows as CSV, TSV or a format of the page's (0.51.0). A list that got no answer reads itself again, and says when the sign-in expired (0.51.0). Whatever is loading or working has a turning ring, a print says it is being prepared, and a failed refresh says when the data shown was read (0.89.0).",
+      "<ag-ui-widget> draws one saved surface by its id, with no chat on the page: a live one that refreshes by itself and on its button, asks before an action that writes and says which data it could not read, and a shared snapshot with who saved it and when. Above them, <ag-ui-widgets> lists the ones the viewer pinned, and follows each pin. Each card in the list can be deleted, after a question that says when others see it too (0.46.0), and shared or taken back where the server allows it, after one that says who will see it (0.50.0). A shared card is marked, one the viewer may not delete has no Delete, and one that cannot be shared says why (0.57.0). The page puts its own mark, initials and a link, on one of the shared cards (0.62.0). An empty list shows the page's own words and button (0.65.0). A widget that was saved again is loaded again at once, a snapshot too (0.90.0). Chat about this hands a widget to the chat on that page (0.44.0), which shows it as a chip and tells the agent which widget, never its data. One of them has an image of another server's, with a box that blocks it (0.45.0), and one is made of charts, read again on its button (0.48.0). Each prints on its own, as a page or a PDF (0.48.0), and Print all prints the whole list as one report (0.51.0). Pin is beside its title and its other buttons under it, or where the page says (0.51.0). A card with a chart or this page's own table exports its rows as CSV, TSV or a format of the page's (0.51.0). A list that got no answer reads itself again, and says when the sign-in expired (0.51.0). Whatever is loading or working has a turning ring, a print says it is being prepared, and a failed refresh says when the data shown was read (0.89.0).",
     prompts: [],
     link: ["Open the widgets page", "/agents-web-components/demo/app/widget.html"],
   },

@@ -1,7 +1,7 @@
 // The answer demo: two subjects, one with no answer yet and one being written
 // elsewhere, a version bump that resets what is shown, one opened from code,
-// one with a host's own content and the copy and rating row, and a log of every
-// lifecycle event and rating.
+// one with a host's own content and the copy and rating row, one whose Stop cancels
+// its run, and a log of every lifecycle event, rating and cancel.
 import { defineAnswer } from "/agents-web-components/demo/answer.bundle.js";
 
 defineAnswer();
@@ -38,7 +38,26 @@ hooked.disposeMessageFooter = (node) => {
   log.textContent = `footer disposed: ${node.textContent}\n${log.textContent}`;
 };
 
+const detached = document.getElementById("detached");
+document.getElementById("cancel-on-stop").addEventListener("change", (event) => {
+  detached.toggleAttribute("data-cancel-on-stop", event.target.checked);
+});
+const says = document.getElementById("server-says");
+document.getElementById("ask-server").addEventListener("click", async () => {
+  const response = await fetch("/agents-web-components/demo/answers/answers/explain-event/?subject=49");
+  const { status } = await response.json();
+  says.textContent = { running: "The run is going.", done: "An answer is stored." }[status] ?? "No run, and no answer stored.";
+});
+
 const log = document.getElementById("log");
+const send = window.fetch;
+window.fetch = async (url, init) => {
+  const response = await send(url, init);
+  if (String(url).endsWith("/agents-web-components/demo/cancel/")) {
+    log.textContent = `POST ${url} ${init.body}: ${response.status}\n${log.textContent}`;
+  }
+  return response;
+};
 document.addEventListener("ag-ui-feedback", (event) => {
   log.textContent = `ag-ui-feedback ${JSON.stringify(event.detail)}\n${log.textContent}`;
 });

@@ -2266,7 +2266,7 @@ its own profile in its own docs and links back.</p>
 </tr>
 <tr>
 <td>an answers mount</td>
-<td><code>src</code> of <a href="../../answer/"><code>&lt;ag-ui-answer&gt;</code></a></td>
+<td><code>src</code> of <a href="../../answer/"><code>&lt;ag-ui-answer&gt;</code></a>; <a href="../answers/">the answers contract</a></td>
 </tr>
 </tbody>
 </table>
@@ -2275,7 +2275,7 @@ when it serves no threads view; <code>read/</code> comes only with both the thre
 store. <code>runs/</code>, <code>resume/</code> and <code>fork/</code> come only with a step store.</p>
 <h2 id="extras-it-sends">Extras it sends<a class="headerlink" href="#extras-it-sends" title="Permanent link">&para;</a></h2>
 <p>What a conforming server may ignore and django-ag-ui sends: <code>run_id</code> on a waiting thread row (so
-an inbox row can be answered in place), <code>guides_offered</code> on a thread, the <code>ag_ui.*</code> custom events
+an inbox row can be answered in place), <code>guides_offered</code> and <code>stopped</code> on a thread, the <code>ag_ui.*</code> custom events
 listed in <a href="../../extensions/">Wire extensions</a>, <code>metadata.citations</code>, <code>metadata.connector</code>,
 <code>metadata.answered_by</code>, and an agent entry's <code>capabilities</code>. Its tool catalog and activity stamps
 carry the <code>x-*</code> keys the WC defines.</p>
@@ -2377,6 +2377,14 @@ says what a server must serve; this is where the release lives.</p>
 <tr>
 <td>The whole run on every event stream of <code>threads/&lt;id&gt;/events/</code>, whatever <code>after</code> says; an older release starts after <code>after</code></td>
 <td>0.131.0</td>
+</tr>
+<tr>
+<td><code>answers/&lt;skill&gt;/cancel/</code> (<a href="../answers/#cancel">Cancel</a>), on an answers mount with <code>detach=True</code></td>
+<td>0.141.0</td>
+</tr>
+<tr>
+<td><code>stopped</code> and <code>results</code> in a thread's <code>PATCH</code>, and <code>stopped</code> on the thread (<a href="../threads/#a-run-that-met-the-round-limit">a run that met the round limit</a>); an older release answers <code>400</code></td>
+<td>0.145.0</td>
 </tr>
 </tbody>
 </table>

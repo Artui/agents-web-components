@@ -1278,6 +1278,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-run-that-met-the-round-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A run that met the round limit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reading-a-thread" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2313,6 +2324,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-run-that-met-the-round-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A run that met the round limit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reading-a-thread" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2355,7 +2377,9 @@ asks for, and what it reads from the answers. It is written from one conforming 
 that server <strong>adds</strong>. Any server that keeps to the first part works.</p>
 <p>Every example below is quoted from <code>tests/fixtures/thread_status.json</code>, recorded by
 <code>scripts/record_thread_status_fixture.py</code> against django-ag-ui installed from PyPI, with
-timestamps, ids and ETags replaced by stable stand-ins (<code>etag-1</code>, <code>id-2</code>, times in order).</p>
+timestamps, ids and ETags replaced by stable stand-ins (<code>etag-1</code>, <code>id-2</code>, times in order). Those of
+<a href="#a-run-that-met-the-round-limit">a run that met the round limit</a> are from
+<code>tests/fixtures/round_limit.json</code>, which <code>scripts/record_round_limit_fixture.py</code> records the same way.</p>
 <h2 id="routes">Routes<a class="headerlink" href="#routes" title="Permanent link">&para;</a></h2>
 <p><code>&lt;url&gt;</code> is the attribute's value, ending in a slash (<code>/agent/threads/</code>); <code>&lt;id&gt;</code> is the thread id,
 URL-encoded. Every request carries the host's <a href="../../authentication/">headers and credentials</a>.</p>
@@ -2375,13 +2399,18 @@ URL-encoded. Every request carries the host's <a href="../../authentication/">he
 </tr>
 <tr>
 <td><code>GET &lt;url&gt;&lt;id&gt;/</code></td>
-<td><code>200 {"thread_id", "messages": [...], "guides_offered"?: [...]}</code>; <code>404 {"error": "not found"}</code></td>
+<td><code>200 {"thread_id", "messages": [...], "guides_offered"?: [...], "stopped"?: {...}}</code>; <code>404 {"error": "not found"}</code></td>
 <td>yes: opening a thread</td>
 </tr>
 <tr>
 <td><code>PATCH &lt;url&gt;&lt;id&gt;/</code> with <code>{"title"}</code></td>
 <td><code>200 {"thread_id", "title"}</code>; <code>400</code> on an empty title; <code>404</code></td>
 <td>rename</td>
+</tr>
+<tr>
+<td><code>PATCH &lt;url&gt;&lt;id&gt;/</code> with <code>{"stopped", "results"}</code></td>
+<td><code>200 {"thread_id", "stopped"}</code>; <code>400</code>, <code>404</code> or <code>409</code> when it is not taken</td>
+<td>optional: <a href="#a-run-that-met-the-round-limit">a run that met the round limit</a></td>
 </tr>
 <tr>
 <td><code>DELETE &lt;url&gt;&lt;id&gt;/</code></td>
@@ -2590,7 +2619,8 @@ with content type <code>application/json</code>.</p>
 camelCase, in order. A server may also carry <code>"guides_offered": [...]</code>, the
 names of the guides the thread's runs offered, first seen first; the component reads them before
 drawing the messages, so a <code>load_capability</code> call for one reads as reading that guide. The key
-is optional: without it every load reads as a skill. A missing thread, and another user's
+is optional: without it every load reads as a skill. So is <code>"stopped": {...}</code>, which says that the thread
+stands at <a href="#a-run-that-met-the-round-limit">the page's round limit</a>. A missing thread, and another user's
 thread, are the same answer:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="mi">404</span><span class="p">,</span>
@@ -2731,15 +2761,140 @@ a thread activity source (django-ag-ui's is on its <a href="../django-ag-ui-prof
 <a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="p">}</span>
 </code></pre></div>
 <p><code>DELETE</code> answers <code>204</code> with no body.</p>
+<h2 id="a-run-that-met-the-round-limit">A run that met the round limit<a class="headerlink" href="#a-run-that-met-the-round-limit" title="Permanent link">&para;</a></h2>
+<p>A page answers its own tools' calls with the next run, and stops after a number of such rounds
+(<code>data-max-tool-rounds</code>). No run carries the results of the last round, so the page sends them on their
+own, with why it stopped. <strong>Taking them is optional.</strong> A server that does lets <strong>Continue</strong> be offered
+<a href="../../concepts/#continue-after-a-reload">in any tab and on any device</a>; with one that does not, it is
+offered after a reload of the same tab only.</p>
+<p><code>PATCH &lt;url&gt;&lt;id&gt;/</code>, with the host's headers and credentials:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="p">{</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="nt">"stopped"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">    </span><span class="nt">"run_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"r3"</span><span class="p">,</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">    </span><span class="nt">"reason"</span><span class="p">:</span><span class="w"> </span><span class="s2">"round-limit"</span><span class="p">,</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">    </span><span class="nt">"limit"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">  </span><span class="p">},</span>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="w">  </span><span class="nt">"results"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="w">    </span><span class="p">{</span>
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="w">      </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"page-status"</span><span class="p">,</span>
+<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="w">      </span><span class="nt">"role"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tool"</span><span class="p">,</span>
+<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a><span class="w">      </span><span class="nt">"toolCallId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"status"</span><span class="p">,</span>
+<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a><span class="w">      </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="s2">"\"filled\""</span>
+<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a><span class="w">    </span><span class="p">},</span>
+<a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a><span class="w">    </span><span class="p">{</span>
+<a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a><span class="w">      </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"page-featured"</span><span class="p">,</span>
+<a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a><span class="w">      </span><span class="nt">"role"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tool"</span><span class="p">,</span>
+<a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a><span class="w">      </span><span class="nt">"toolCallId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"featured"</span><span class="p">,</span>
+<a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a><span class="w">      </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="s2">"User declined the action."</span><span class="p">,</span>
+<a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a><span class="w">      </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="s2">"denied"</span>
+<a id="__codelineno-12-20" name="__codelineno-12-20" href="#__codelineno-12-20"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-12-21" name="__codelineno-12-21" href="#__codelineno-12-21"></a><span class="w">  </span><span class="p">]</span>
+<a id="__codelineno-12-22" name="__codelineno-12-22" href="#__codelineno-12-22"></a><span class="p">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>What the chat sends</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stopped.run_id</code></td>
+<td>The <code>runId</code> of the last run's <code>RUN_STARTED</code>: the run that left the calls open.</td>
+</tr>
+<tr>
+<td><code>stopped.reason</code></td>
+<td><code>round-limit</code>, the only one there is.</td>
+</tr>
+<tr>
+<td><code>stopped.limit</code></td>
+<td>The page's limit, a whole number above 0.</td>
+</tr>
+<tr>
+<td><code>results</code></td>
+<td>The AG-UI tool messages of the calls that run left to the page. <code>error</code> is how a call ended if it did not succeed: <code>failed</code>, <code>denied</code> or <code>interrupted</code>. There is no <code>metadata</code>.</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="p">{</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="mi">200</span><span class="p">,</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">  </span><span class="nt">"body"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">    </span><span class="nt">"thread_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"t4"</span><span class="p">,</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="w">    </span><span class="nt">"stopped"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="w">      </span><span class="nt">"run_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"r3"</span><span class="p">,</span>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="w">      </span><span class="nt">"reason"</span><span class="p">:</span><span class="w"> </span><span class="s2">"round-limit"</span><span class="p">,</span>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="w">      </span><span class="nt">"limit"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span>
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="w">    </span><span class="p">}</span>
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="p">}</span>
+</code></pre></div>
+<p>From then on <code>GET &lt;url&gt;&lt;id&gt;/</code> has the results among its <code>messages</code>, each with its <code>error</code>, and the same
+<code>stopped</code> beside them. Leave <code>stopped</code> out again once the thread's next run starts, however that run
+ends. The chat offers <strong>Continue</strong> on a thread with a <code>stopped</code> whose <code>reason</code> is <code>round-limit</code>, unless a
+run of it goes on or waits on an approval. It ignores any other reason. Without a <code>limit</code> it names its own. On any tool
+message it reads an <code>error</code> as how the call ended, if its <code>metadata</code> has no <code>outcome</code>: one of the three
+words above, and any other text as <code>failed</code>.</p>
+<p>What the chat does with each answer:</p>
+<table>
+<thead>
+<tr>
+<th>Answer</th>
+<th>Meaning</th>
+<th>The chat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200</code> with <code>stopped</code></td>
+<td>Stored. The same request sent again answers the same.</td>
+<td>Drops its own record.</td>
+</tr>
+<tr>
+<td><code>400</code></td>
+<td>The server does not take a stop, or a result is for a call that run did not leave open (django-ag-ui then names them in <code>calls</code>).</td>
+<td>Keeps the results in the tab, and does not send them again.</td>
+</tr>
+<tr>
+<td><code>404</code></td>
+<td>The caller has no such thread.</td>
+<td>The same.</td>
+</tr>
+<tr>
+<td><code>409</code></td>
+<td><code>run_id</code> is not the thread's last run, or that run goes on, failed, or waits on a person.</td>
+<td>The same.</td>
+</tr>
+<tr>
+<td>anything else, or nothing within ten seconds</td>
+<td>It may pass.</td>
+<td>Keeps the results in the tab. Sends them again if <strong>Continue</strong> fails before its run starts.</td>
+</tr>
+</tbody>
+</table>
+<p>The refusal of an earlier run, as recorded:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="p">{</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="mi">409</span><span class="p">,</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="w">  </span><span class="nt">"body"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="w">    </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="s2">"the thread does not end on that run"</span><span class="p">,</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="w">    </span><span class="nt">"thread_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"t4"</span>
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="p">}</span>
+</code></pre></div>
+<p>The chat holds the next run of the thread until the answer, for ten seconds at most (not that of an
+<code>agentFactory</code> agent without <code>fetch</code>), since a run that starts first could be stored without the
+results. Store nothing of a request you refuse.</p>
+<p>Beside a run store such a thread can still be listed as <code>waiting</code>, with an entry in <code>interrupts</code> for each
+call left to the page, as django-ag-ui does. The chat goes by the thread's own <code>stopped</code>.</p>
 <h2 id="reading-a-thread">Reading a thread<a class="headerlink" href="#reading-a-thread" title="Permanent link">&para;</a></h2>
 <p><code>POST &lt;url&gt;&lt;id&gt;/read/</code> marks the thread read and answers <code>204</code>; an unknown thread answers <code>404</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="p">{</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="mi">404</span><span class="p">,</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">  </span><span class="nt">"etag"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">  </span><span class="nt">"body"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">    </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="s2">"not found"</span>
-<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">  </span><span class="p">}</span>
-<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="p">{</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="mi">404</span><span class="p">,</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">  </span><span class="nt">"etag"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w">  </span><span class="nt">"body"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="w">    </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="s2">"not found"</span>
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="p">}</span>
 </code></pre></div>
 
 
