@@ -26,7 +26,10 @@ const MAP = routeMap();
 // contract_widgets_schema.test.ts fails the day another source file names their gate.
 // The skill's move shares its method and path with the toggle, so its key names its body too.
 const MOVE = "skill-editor PATCH {skill}/ scope";
-const AHEAD: ReadonlySet<string> = new Set(["widgets GET ?scope=personal"]);
+const AHEAD: ReadonlySet<string> = new Set([
+  "widgets GET ?scope=personal",
+  "skill-editor GET ?include=readonly",
+]);
 
 // Surfaces defined ahead of any element that reads them: nothing in src names their gate, so there
 // is nothing to pin. contract_named_agents_schema.test.ts fails the day a source file does.

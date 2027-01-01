@@ -54,6 +54,8 @@ const GOOD: Record<string, unknown[]> = {
     { ...AGENT, canWrite: true, limits: LIMITS },
     { ...AGENT, canSetLimits: false },
     { ...AGENT, acme_team: { id: 7 } },
+    { ...AGENT, shownName: "Weekly report (Acme)" },
+    { ...AGENT, shownName: "" },
   ],
   list: [
     { agents: [] },
@@ -78,6 +80,7 @@ const BAD: Record<string, [string, unknown][]> = {
     ["a numeric id", { ...AGENT, id: 12 }],
     ["an empty handle", { ...AGENT, handle: "" }],
     ["a null name", { ...AGENT, name: null }],
+    ["a shown name that is null", { ...AGENT, shownName: null }],
     ["a state of its own", { ...AGENT, state: "enabled" }],
     ["paused with no reason", { ...AGENT, state: "paused" }],
     ["paused with an empty reason", { ...AGENT, state: "paused", pausedReason: "" }],

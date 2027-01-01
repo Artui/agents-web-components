@@ -3,6 +3,7 @@ import type { AgUiAnswer } from "../src/answer/ag_ui_answer.js";
 import { defineAnswer } from "../src/answer/define_answer.js";
 import { ANSWER_ERROR_EVENT, ANSWER_STOPPED_EVENT, ANSWER_TAG } from "../src/constants.js";
 import recorded from "./fixtures/answers.json";
+import cut from "./fixtures/cancelled_answer.json";
 
 interface Recorded {
   readonly status: number;
@@ -284,5 +285,69 @@ describe("<ag-ui-answer data-cancel-on-stop>", () => {
     await vi.advanceTimersByTimeAsync(1_000);
     expect(cancels()[0]?.init.signal?.aborted).toBe(true);
     expect(runs()).toHaveLength(2);
+  });
+
+  describe("the run it cancelled, followed when the answer is asked for again", () => {
+    /** A mount whose run goes on after Stop: it ends as `stream`, and then `stored` answers a GET. */
+    function serveCancelled(stream: Recorded, stored: Recorded): void {
+      let started = false;
+      vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+        calls.push({ url, init });
+        if (url.endsWith("/cancel/")) {
+          return reply(cut.cancel202);
+        }
+        if (url.includes("/events/")) {
+          return reply(stream);
+        }
+        if (init.method === "POST" && !started) {
+          started = true;
+          return openStream(init.signal as AbortSignal);
+        }
+        return reply(init.method === "POST" ? cut.post409 : stored);
+      });
+    }
+
+    async function stopAndAskAgain(element: AgUiAnswer): Promise<string[]> {
+      const heard: string[] = [];
+      for (const type of ["done", "regenerated", "stored", "error"]) {
+        element.addEventListener(`ag-ui-answer-${type}`, () => heard.push(type));
+      }
+      await writing(element);
+      element.stop();
+      element.generate();
+      await vi.waitFor(() => expect(element.state).not.toBe("generating"));
+      await settled();
+      return heard;
+    }
+
+    it("fails where the run stored nothing, though the server ended it as a whole one", async () => {
+      expect(cut.cancelledStream.body).toContain('"type":"RUN_FINISHED"');
+      serveCancelled(cut.cancelledStream, cut.get404);
+      const element = mount();
+      expect(await stopAndAskAgain(element)).toEqual(["error"]);
+      expect(element.state).toBe("failed");
+      expect(part(element, "body")?.textContent).toBe("");
+      expect(part(element, "retry")?.hidden).toBe(false);
+    });
+
+    it("keeps the answer that was stored before it", async () => {
+      serveCancelled(cut.cancelledStream, recorded.getDone);
+      const element = mount();
+      expect(await stopAndAskAgain(element)).toEqual(["error"]);
+      expect(part(element, "body")?.textContent).toContain("created by the importer");
+      expect(part(element, "regenerate")?.hidden).toBe(false);
+    });
+
+    it("is the answer where it was stored before the cancel was acted on, and is read once", async () => {
+      serveCancelled(recorded.postStream, recorded.getDone);
+      const element = mount();
+      expect(await stopAndAskAgain(element)).toEqual(["regenerated", "stored"]);
+      expect(element.state).toBe("done");
+      expect(part(element, "body")?.textContent).toContain("created by the importer");
+      const reads = calls.filter(
+        ({ url, init }) => init.method === "GET" && !url.includes("/events/"),
+      );
+      expect(reads).toHaveLength(1);
+    });
   });
 });

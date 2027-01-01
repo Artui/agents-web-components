@@ -114,7 +114,8 @@ A new agent may be the first whose limits the caller may set, so a client reads 
 | --- | --- | --- |
 | `id` | string | What the item route takes. |
 | `handle` | string | Its fixed, unique name for the server. A [mention](#mentioning-one) names it, and a [routine's `actor`](routines.md#a-routine) holds it. |
-| `name` | string | What people call it, as it is stored. `""` when it has none: the client then shows `handle`. Two agents may share one. |
+| `name` | string | What people call it, as it is stored. `""` when it has none. Two agents may share one. |
+| `shownName` | string, optional | What to call it on screen, where the server words that itself, such as `Weekly report (Acme)`. Absent or `""`: the client shows `name`, and `handle` where that is empty too. Never sent back: an editor edits `name`. |
 | `description` | string | What it is for. May be `""`. |
 | `instructions` | string | How it should work, added to its configuration's own. May be `""`. |
 | `state` | `on`, `paused` or `off` | `paused` is off with a reason, `off` is off without one. |

@@ -240,6 +240,39 @@ describe.each([
       ? (placed as AgUiWidget).reload()
       : (placed as AgUiWidgets).reload({ widgets: ["1"] });
 
+  it.each([
+    ["at the top of the view", 0],
+    ["a little above the view", 4],
+    ["partly above the view", 60],
+  ])("stays on a card %s, drawn some frames before its data is in", async (_where, above) => {
+    // A card that is all in the view is what the browser keeps in place. One that is not leaves it to choose
+    // within: while the card is empty, the line that says it loads, which the drawing then moves down.
+    lines = 6;
+    const page = await open(600, 1200, tag);
+    const { scroller, widget } = page;
+    scroller.scrollTop = 600;
+    scroller.scrollTop += topOf(widget, scroller) + above;
+    await frames();
+    const at = scroller.scrollTop;
+    version = 2;
+    const arrive = holdFetch();
+    let read = (): void => {};
+    heldRead = new Promise((resolve) => (read = resolve));
+    const done = reload(page);
+    await until(() => fetched === 2);
+    await frames();
+    const emptied = scroller.scrollTop;
+    arrive();
+    await until(() => title(widget) === "Version 2");
+    await frames();
+    const drawn = scroller.scrollTop;
+    read();
+    await done;
+    await frames();
+    expect([emptied, drawn, scroller.scrollTop]).toEqual([at, at, at]);
+    expect(leastHeight(widget)).toBe(NONE);
+  });
+
   it("stays at the end of the page until the data is in, where the fetch has none", async () => {
     [floor, blank] = [60, true];
     lines = 1;

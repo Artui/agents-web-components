@@ -101,7 +101,7 @@ attribute is read at each stop.
 - **Asking again waits for the cancel's answer**, for 60 seconds at most, because the server cancels
   whichever run it finds for the subject. Regenerate in the seconds after that meets the run being
   cancelled: the server answers `409`, the element follows that run, and when it ends unfinished the answer
-  fails, with Try again or Regenerate to write a new one.
+  fails, with Try again or Regenerate to write a new one. Where that run stored its answer first, it is shown.
 
 ## A run that goes quiet
 

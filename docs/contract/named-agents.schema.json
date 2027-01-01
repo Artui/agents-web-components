@@ -12,7 +12,11 @@
         "id": { "type": "string", "minLength": 1 },
         "handle": { "type": "string", "minLength": 1 },
         "name": {
-          "description": "As it is stored; empty when it has none, and the handle is shown.",
+          "description": "As it is stored; empty when it has none.",
+          "type": "string"
+        },
+        "shownName": {
+          "description": "What to show instead of name. Absent or empty: name, then handle.",
           "type": "string"
         },
         "description": { "type": "string" },

@@ -162,8 +162,9 @@ attribute, schema and routes, each with its `method`, `path` (relative to the ga
 whether it `writes`, and the body it sends (`{uuid}` in it is a fresh UUID). The fork's body names
 `{thread}`, the held thread it is sent to second; the kit's first fork replaces that `threadId`
 with a fresh UUID of its own. Its test pins each
-route and body to the request the component sends (the routes of `widgets` no element
-sends yet, its delete and the list of one scope, and all of `named-agents`, are held to their schema instead), and `scripts/check-contract` hashes it with
+route and body to the request the component sends (the routes no element
+sends yet, the list of one scope of `widgets`, the list of `skill-editor` with
+[read-only skills](skill-editor.md#skills-the-caller-may-only-read) and all of `named-agents`, are held to their schema instead), and `scripts/check-contract` hashes it with
 the schemas, so a newly required route raises the [contract version](index.md#version) as a
 schema change does.
 

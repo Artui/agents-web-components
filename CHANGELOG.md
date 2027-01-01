@@ -18,6 +18,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Nothing to opt into on a page. No element reads the route yet, and `data-named-agents-url` does nothing on a chat.
 
+- **For servers: a skill and a widget can say who manages them, and the skill editor can list skills that the caller may
+  only read.** This is the contract alone. No element asks for these skills, shows any of it or hands it to your page
+  yet.
+
+  - `managed` on a skill, in the editor and in the catalog, and on a widget's row and fetch: `by`, and if you like a
+    `reason`, a `link` of `url` and `label`, and `custom` for your app's own keys. It is a label and locks nothing:
+    [Who manages a row](https://artui.github.io/agents-web-components/contract/skill-editor/#who-manages-a-row).
+  - `GET <data-skill-editor-url>?include=readonly` adds the skills that the caller may read and not write, body included,
+    each with `editable: false`, and with `copyable: false` where no copy should be offered:
+    [Skills the caller may only read](https://artui.github.io/agents-web-components/contract/skill-editor/#skills-the-caller-may-only-read).
+  - `agui-conformance` sends that request too. A `404` or `405` passes. A plain list that holds a skill with
+    `editable: false` now fails, because a component that does not know the key offers Edit on it.
+
+  Host opt-in: none, and nothing changes on your page. Server opt-in: send the keys, and answer the parameter. A server
+  that does neither conforms as before, and the contract version stays 1.
+
+### Fixed
+
+- **`stop()` while a conversation is still loading no longer lets the next message go out early.** A page that called
+  `stop()` to drop a message waiting for the load, then sent another, had that one sent from an older or empty copy, and
+  a server that stores what it is sent lost the turns the copy did not have. `stop()` still drops the waiting message;
+  the load goes on, and what is sent next waits for it, or is refused while the load is resuming a run. The same holds
+  while the chat redraws the conversation after a run the server ran. Nothing to opt into.
+
 ## [0.90.0] — 2027-01-01
 
 ### Added
@@ -25,7 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`data-cancel-on-stop` on `<ag-ui-answer>`: Stop also cancels the run on the server.** Stop only closed the element's
   request, which does not end a run that outlives it, so a stopped answer was still paid for. With the attribute it also
   POSTs the subject to `answers/<skill>/cancel/`. A refused or failed cancel shows nothing, and a run that completes
-  before it acts on the cancel still stores its answer:
+  before it acts on the cancel still stores its answer. Asked again while a cancelled run is ending, the element shows
+  that run's text only where it was stored, and otherwise fails with Try again:
   [Cancelling the run too](https://artui.github.io/agents-web-components/answer/#cancelling-the-run-too).
 
   Host opt-in: set the attribute where the mount serves that route, which django-ag-ui 0.141.0 and later does under
@@ -63,8 +88,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The page stays where it is scrolled while an open widget is updated.** When a refresh of `<ag-ui-widget>`, or of a
   card in `<ag-ui-widgets>`, found the widget saved again, the card shrank until the new drawing was in, and a page
   scrolled near its end jumped, at worst to the top. With the focus in the card the page also scrolled to the card. Now
-  the emptied card keeps its height until the new drawing is in or the card says that the load failed, and it takes the
-  focus without scrolling:
+  the emptied card keeps its height until the new drawing is in or the card says that the load failed, it takes the
+  focus without scrolling, and the browser's scroll anchoring does not follow what moves inside it meanwhile:
   [When the widget was updated](https://artui.github.io/agents-web-components/widget/#when-the-widget-was-updated).
 
   Nothing to opt into. Meanwhile the part `widget` has an inline `min-height`, which wins over one your styles give it.

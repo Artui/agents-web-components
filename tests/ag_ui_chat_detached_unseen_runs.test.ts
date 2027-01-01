@@ -534,7 +534,7 @@ describe.each(FOLLOWING)(
       expect(loads(server)).toBe(3);
     });
 
-    it("neither joins nor draws again the chat's own run, sent once a Stop let go of the load", async () => {
+    it("neither joins nor draws again the chat's own run, sent after a Stop dropped one", async () => {
       const { el, server } = await opened();
       endServerRun(server);
       const release = server.holdLoad("t4");
@@ -542,10 +542,12 @@ describe.each(FOLLOWING)(
       const waiting = el.sendMessage("Never mind");
       await el.stop();
       server.starts.push(() => sse(finishedRun("r9", "the reply", "t4")));
-      await el.sendMessage("Instead");
+      const sent = el.sendMessage("Instead");
       release();
       await settle();
       expect(await waiting).toBe(false);
+      expect(await sent).toBe(true);
+      await settle();
 
       // The server lets go of a run a moment after its stream ends, and lists it running until then.
       const page = { thread_id: "t4", run_id: "r9" };
@@ -659,7 +661,7 @@ describe.each(FOLLOWING)(
       expect(count(el, "The report is in")).toBe(1);
     });
 
-    it("leaves a run sent once a Stop let go of the load, and draws the server's later", async () => {
+    it("holds a run sent after that Stop until the load, and posts it with the server's turns", async () => {
       const { el, server } = await opened();
       endServerRun(server);
       const release = server.holdLoad("t4");
@@ -667,17 +669,18 @@ describe.each(FOLLOWING)(
       const waiting = el.sendMessage("Never mind");
       await el.stop();
       server.starts.push(() => sse(finishedRun("r9", "the reply", "t4")));
-      await el.sendMessage("Instead");
+      const sent = el.sendMessage("Instead");
       await settle();
+      expect(server.starts_()).toEqual([]);
+
       release();
+      expect(await sent).toBe(true);
       await settle();
 
       expect(await waiting).toBe(false);
+      expect(JSON.stringify(server.starts_()[0]?.["messages"])).toContain("The report is in");
       expect(transcriptText(el)).toContain("the reply");
       expect(el.running).toBe(false);
-
-      await way.look(server, 2);
-      expect(transcriptText(el)).toContain("The report is in");
     });
 
     it("settles a fork this tab kept against what it loads", async () => {
