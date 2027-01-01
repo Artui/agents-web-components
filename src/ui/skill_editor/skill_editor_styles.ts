@@ -97,11 +97,6 @@ export const SKILL_EDITOR_STYLES: string = `
   white-space: nowrap;
 }
 
-.skill-editor-unavailable {
-  margin: 0;
-  color: var(--_muted);
-}
-
 .skill-form {
   display: flex;
   flex-direction: column;

@@ -59,7 +59,7 @@ const READERS: readonly {
   {
     tags: ["ag-ui-routines"],
     paths: ["src/routines/", "src/ui/routines/", "src/ui/standalone/", "src/core/utils.ts"],
-    elsewhere: ["aria-disabled", "data-capabilities-url"],
+    elsewhere: ["data-capabilities-url"],
   },
   {
     tags: ["ag-ui-skills"],
@@ -69,12 +69,12 @@ const READERS: readonly {
       "src/ui/standalone/",
       "src/core/utils.ts",
     ],
-    elsewhere: ["aria-disabled", "data-capabilities-url"],
+    elsewhere: ["data-capabilities-url"],
   },
   {
     tags: ["ag-ui-connectors"],
     paths: ["src/connectors/", "src/ui/standalone/", "src/core/utils.ts"],
-    elsewhere: ["aria-disabled", "data-capabilities-url"],
+    elsewhere: ["data-capabilities-url"],
   },
 ];
 

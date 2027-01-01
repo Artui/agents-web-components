@@ -543,7 +543,7 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
       "fetch",
       vi.fn(async () => json({}, 500)),
     );
-    const el = await mount("connectors", where, ".skill-editor-unavailable");
+    const el = await mount("connectors", where, ".panel-view-unavailable");
     expect(reached(el, "connector-unavailable")).toHaveLength(1);
   });
 

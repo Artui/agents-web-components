@@ -11,7 +11,6 @@ import { earlyProperties } from "../../core/early_properties.js";
 import type { OpenEditorDetail } from "../../core/events/open_editor_detail.js";
 import { readCredentials, writeCredentials } from "../../core/utils.js";
 import { PanelView } from "../shell/panel_view.js";
-import { textButton } from "../shell/text_button.js";
 import { csrfHeaders } from "./csrf_headers.js";
 import { EDITOR_STYLES } from "./editor_styles.js";
 
@@ -27,7 +26,7 @@ export type EditorProvider = HTMLElement &
 export interface EditorStrings {
   /** The bar's back arrow, from a form to the list. */
   readonly back: string;
-  /** The button under the line that says the view could not be loaded, for a capabilities document that could not be read. */
+  /** The button under the line that says the view could not be loaded. */
   readonly tryAgain: string;
 }
 
@@ -81,8 +80,6 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
   #gated = false;
   /** The last time the chat was asked for its document, so an earlier answer is dropped. */
   #asking: symbol | null = null;
-  /** The failed read on screen: its line, and the button that reads again. */
-  #failure: { readonly line: HTMLElement; readonly retry: HTMLButtonElement } | null = null;
   /** The refresh asked for and not begun yet, which the calls of one task share. */
   #refreshing: Promise<void> | null = null;
   /** Elements found before their class was defined, each waited on once. */
@@ -95,8 +92,9 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
   /** The surface name a chat's capabilities document declares this editor's route under. */
   protected abstract readonly surface: string;
   /**
-   * The name a chat's {@link OPEN_EDITOR_EVENT} asks for this editor by. Its view's title and
-   * could-not-be-loaded line are the {@link strings} keys `<name>` and `<name>Unavailable`.
+   * The name a chat's {@link OPEN_EDITOR_EVENT} asks for this editor by. Its view's title, loading
+   * line and could-not-be-loaded line are the {@link strings} keys `<name>`, `<name>Loading` and
+   * `<name>Unavailable`.
    */
   protected abstract readonly editorName: string;
 
@@ -111,7 +109,7 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
     this.view = new PanelView(
       () => this.#strings.back,
       () => {
-        // The failed read is the base's own screen, with nothing to step back to.
+        // Until the document is read the screen is the base's own, with nothing to step back to.
         if (!this.#gated) {
           this.back();
         }
@@ -310,6 +308,8 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
     if (url === null) {
       return;
     }
+    // Before the document is read, or the element would take up no room until then.
+    this.view.load(this.#words(""), this.#words("Loading"));
     this.#ask();
   }
 
@@ -342,46 +342,34 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
         this.#admit(url);
         return;
       }
-      this.#failure = null;
       this.view.close();
     });
   }
 
-  /** Open `url`. A failure stays on screen, and keeps focus, until the view draws over it. */
+  /** Open `url`. A pressed Try again stays on screen, and keeps focus, until the view draws over it. */
   #admit(url: string): void {
     this.#gated = false;
     this.#asking = null;
-    this.#failure = null;
     this.open(url);
   }
 
   /** Say that the document could not be read, with a button that reads it again. */
   #showFailure(): void {
+    this.view.fail(
+      {
+        title: this.#words(""),
+        text: this.#words("Unavailable"),
+        part: "editor-unavailable",
+        tryAgain: this.#strings.tryAgain,
+      },
+      () => this.#ask(true),
+    );
+  }
+
+  /** The string this editor's view has under its name and `suffix`. */
+  #words(suffix: "" | "Loading" | "Unavailable"): string {
     const strings = this.#strings as unknown as Readonly<Record<string, string>>;
-    const line = document.createElement("p");
-    line.className = "skill-editor-unavailable";
-    line.setAttribute("part", "editor-unavailable");
-    line.setAttribute("role", "alert");
-    line.textContent = strings[`${this.editorName}Unavailable`] as string;
-    const shown = this.#failure;
-    if (shown !== null) {
-      // Failed again: a new line is read out again, and the button keeps focus.
-      if (shown.retry.hasAttribute("aria-disabled")) {
-        shown.line.replaceWith(line);
-        shown.retry.removeAttribute("aria-disabled");
-        this.#failure = { line, retry: shown.retry };
-      }
-      return;
-    }
-    const retry = textButton("editor-retry", "editor-retry", this.#strings.tryAgain);
-    retry.addEventListener("click", () => {
-      if (!retry.hasAttribute("aria-disabled")) {
-        retry.setAttribute("aria-disabled", "true");
-        this.#ask(true);
-      }
-    });
-    this.#failure = { line, retry };
-    this.view.show({ title: strings[this.editorName] as string, body: [line, retry] });
+    return strings[`${this.editorName}${suffix}`] as string;
   }
 
   #close(): void {
@@ -391,7 +379,6 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
     this.#through = null;
     this.#gated = false;
     this.#asking = null;
-    this.#failure = null;
   }
 
   /** `found` once defined; before that, nothing, and a bind when it is (never, for a plain tag). */

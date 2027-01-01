@@ -551,7 +551,7 @@ describe("the skill editor in <ag-ui-chat>", () => {
     el.openSkillEditor();
     await flush();
 
-    expect(q<HTMLElement>(el, ".skill-editor-unavailable").textContent).toBe(
+    expect(q<HTMLElement>(el, ".panel-view-unavailable").textContent).toBe(
       "Skills could not be loaded.",
     );
   });

@@ -469,7 +469,7 @@ describe.each(SPECS)("a bound <$tag> and the chat's capabilities document", (spe
     expect(panel(el).querySelector('[role="alert"]')).not.toBe(line);
     expect(panel(el).querySelectorAll('[role="alert"]')).toHaveLength(1);
     expect(retryButton(el)).toBe(button);
-    expect(button.hasAttribute("aria-disabled")).toBe(false);
+    expect(button.getAttribute("aria-disabled")).toBe("false");
     button.click();
     await flush();
     expect(readsOf(DOC)).toBe(3);

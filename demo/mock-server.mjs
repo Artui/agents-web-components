@@ -150,8 +150,10 @@ function skillEntry({ by: _by, ...skill }, moves) {
 
 /** Whether /editors/?down holds its capabilities document back, for the elements to say so. */
 let editorsCapabilitiesDown = false;
-/** Whether the three editors' lists cannot be read, as /editors/ asks to show a refresh() that fails. */
-let editorListsDown = false;
+/** How the three editors' lists answer, as /editors/ asks: "up", "slow" (after 4 seconds) or "down". */
+let editorLists = "up";
+/** Whether the code of the chat's panels cannot be read, as /editors/?panel asks. */
+let panelCodeDown = false;
 const EDITOR_LISTS = ["/routines/routines/", "/skills/editor/", "/connectors/available/"];
 
 // Two shared skills of other people: one of a name the user may want too, and one whose
@@ -3217,17 +3219,34 @@ function routinesRoute(req, res, path) {
   return true;
 }
 
-const server = createServer((req, res) => {
+/** Answer one request; `waited` is set on the second pass of a list that was held back. */
+function answerRequest(req, res, waited = false) {
   // The pages are matched on their path alone, so `/page/?readout` is the same
   // page as `/page/`. The API routes below still match the whole URL.
   const path = req.url.split("?")[0];
-  if (req.method === "POST" && (path === "/editor-lists/down/" || path === "/editor-lists/up/")) {
-    editorListsDown = path === "/editor-lists/down/";
+  const lists = req.method === "POST" && /^\/editor-lists\/(up|slow|down)\/$/.exec(path);
+  if (lists) {
+    editorLists = lists[1];
     res.writeHead(204);
     res.end();
     return;
   }
-  if (editorListsDown && req.method === "GET" && EDITOR_LISTS.includes(path)) {
+  if (req.method === "POST" && (path === "/panel-code/down/" || path === "/panel-code/up/")) {
+    panelCodeDown = path === "/panel-code/down/";
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  if (panelCodeDown && /^\/agents-web-components\.chunks\/\w+_panel-/.test(path)) {
+    res.writeHead(503);
+    res.end();
+    return;
+  }
+  if (editorLists === "slow" && !waited && req.method === "GET" && EDITOR_LISTS.includes(path)) {
+    setTimeout(() => answerRequest(req, res, true), 4000);
+    return;
+  }
+  if (editorLists === "down" && req.method === "GET" && EDITOR_LISTS.includes(path)) {
     res.writeHead(503, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ error: "down" }));
     return;
@@ -3464,7 +3483,9 @@ const server = createServer((req, res) => {
   }
   res.writeHead(404);
   res.end("not found");
-});
+}
+
+const server = createServer((req, res) => answerRequest(req, res));
 
 /**
  * The addresses this machine can be reached on, for typing into a phone.

@@ -63,6 +63,7 @@ export type RoutinesStrings = Pick<
   | "routineWeekdays"
   | "routineWeekly"
   | "routines"
+  | "routinesLoading"
   | "routinesUnavailable"
   | "runNow"
   | "save"
@@ -136,6 +137,7 @@ export const DEFAULT_ROUTINES_STRINGS: RoutinesStrings = {
   routineWeekdays: "Weekdays at {time}",
   routineWeekly: "On days of the week",
   routines: "Routines",
+  routinesLoading: "Loading routines...",
   routinesUnavailable: "Routines could not be loaded.",
   runNow: "Run now",
   save: "Save",

@@ -5,6 +5,10 @@
 // /editors/?down binds them to a chat whose capabilities document cannot be read until
 // Let the server answer is pressed. The page hears it as ag-ui-capabilities-error, and
 // Read what the server offers again calls the chat's retryCapabilities().
+// /editors/?panel leaves the chat's own panels on, beside the same three elements. Their lists can be
+// made slow or unreadable there and here, and there the code of the panels too: the chat asks for it
+// when a panel first opens, so that box works before then (and not in the hosted demo, whose files
+// no server answers for).
 // Add one of each elsewhere writes to the server as another tab would: the lists show it on the next
 // refresh(), and a form that is open then keeps what was typed. The page writes out each
 // ag-ui-routines-change and ag-ui-skills-change it hears.
@@ -17,8 +21,9 @@ const params = new URLSearchParams(location.search);
 const alone = params.has("alone");
 const narrow = params.has("narrow");
 const down = params.has("down");
+const panel = params.has("panel");
 const main = document.getElementById("main");
-document.getElementById(narrow ? "nav-narrow" : alone ? "nav-alone" : down ? "nav-down" : "nav-bound").setAttribute("aria-current", "page");
+document.getElementById(narrow ? "nav-narrow" : alone ? "nav-alone" : down ? "nav-down" : panel ? "nav-panel" : "nav-bound").setAttribute("aria-current", "page");
 
 const routines = document.createElement("ag-ui-routines");
 const skills = document.createElement("ag-ui-skills");
@@ -51,7 +56,7 @@ if (alone) {
     "data-skill-editor-button": "",
     "data-slash-commands": "true",
     "data-connectors-url": "/connectors/",
-    "data-editors": "external",
+    ...(panel ? {} : { "data-editors": "external" }),
   })) {
     chat.setAttribute(name, value);
   }
@@ -75,6 +80,7 @@ if (alone) {
       }
     });
   }
+  document.getElementById("code").hidden = !panel;
   // Set before the class is there, and kept.
   chat.getHeaders = () => ({ "X-CSRFToken": "demo-token" });
   main.append(chat);
@@ -87,7 +93,12 @@ if (alone) {
       "Try again fails until Let the server answer is pressed, then one press opens all three, " +
       "here or in an element. " +
       "Write a draft, scroll up or start a run first: all are kept."
-    : "All three are bound by for=\"chat\", and the chat carries data-editors=\"external\": its " +
+    : panel
+      ? "The chat opens its own panels here. Set their lists to take 4 seconds or to be unreadable, or " +
+        "stop the code of the panels, then press Skills or Routines in the chat's header, or Connectors " +
+        "in its More menu: the title and Back are there at once, and a failure has Try again. " +
+        "Open all three again does the same for the elements."
+      : "All three are bound by for=\"chat\", and the chat carries data-editors=\"external\": its " +
     "Routines and Skills buttons, More's Connectors row, Make this a routine and the palette's " +
     "Manage skills land here " +
     "instead of in its panel. Send a turn, and Make this a routine appears at the foot of the list.";
@@ -142,8 +153,16 @@ document.getElementById("elsewhere").addEventListener("click", async () => {
   });
   await send("/connectors/", { name: `Added elsewhere ${added}`, url: "https://mcp.example.com/mcp" });
 });
-document.getElementById("lists-down").addEventListener("change", ({ target }) =>
-  fetch(target.checked ? "/editor-lists/down/" : "/editor-lists/up/", { method: "POST" }),
+document.getElementById("lists").addEventListener("change", ({ target }) =>
+  fetch(`/editor-lists/${target.value}/`, { method: "POST" }),
+);
+document.getElementById("reopen").addEventListener("click", () => {
+  for (const one of [routines, skills, connectors]) {
+    one.reload();
+  }
+});
+document.getElementById("code-down").addEventListener("change", ({ target }) =>
+  fetch(target.checked ? "/panel-code/down/" : "/panel-code/up/", { method: "POST" }),
 );
 let heard = 0;
 for (const type of ["ag-ui-routines-change", "ag-ui-skills-change"]) {
@@ -156,8 +175,9 @@ for (const type of ["ag-ui-routines-change", "ag-ui-skills-change"]) {
   });
 }
 // A box checked before a reload left the server that way.
-document.getElementById("lists-down").checked = false;
-await fetch("/editor-lists/up/", { method: "POST" });
+document.getElementById("lists").value = "up";
+document.getElementById("code-down").checked = false;
+await Promise.all(["/editor-lists/up/", "/panel-code/up/"].map((url) => fetch(url, { method: "POST" })));
 defineRoutines();
 defineSkills();
 defineConnectors();

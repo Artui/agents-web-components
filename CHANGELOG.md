@@ -50,6 +50,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Routines, Skills and Connectors open at once.** The chat went blank until the list answered, and the elements took up
+  no room until then. Now the title is there from the start, in the chat with Back beside it, and after 300 ms a line
+  says "Loading routines..." (or skills, or connectors). Back works meanwhile, and a late answer does not open the panel
+  again. An element bound to a chat shows its title while the capabilities document is read too, and closes if that leaves
+  its surface out: [While a list loads](https://artui.github.io/agents-web-components/editors/#while-a-list-loads-and-when-it-does-not).
+- **A list that fails has Try again**, and so has a chat panel whose own code could not be fetched, which only logged a
+  warning. A list with no answer in 60 seconds counts as failed. The button keeps the focus, and while it reads it has the
+  spinner in place of being dimmed, the one for an unread capabilities document included.
+
+  Nothing to opt into. A host that translates the chat or an editor element adds `routinesLoading`, `skillsLoading` and
+  `connectorsLoading`, and on the chat `tryAgain`; until then they read in English. The new line is the part
+  `editor-loading`, and `editor-unavailable` and `editor-retry` are now drawn by the chat too. `closeRoutines()`,
+  `closeSkillEditor()` and `closeConnectors()` no longer cancel the opening of one of the other two panels.
 - **Setting `credentials` on `<ag-ui-agents>`, `<ag-ui-routines>`, `<ag-ui-skills>` and `<ag-ui-connectors>`**
   writes the attribute, as on `<ag-ui-chat>`, where it threw: the property had no setter, so
   `<ag-ui-agents credentials="include">` in React 19 failed. `null` or `undefined` removes the attribute, and another
