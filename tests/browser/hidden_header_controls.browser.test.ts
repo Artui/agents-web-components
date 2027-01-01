@@ -18,6 +18,7 @@ const EVERY_CONTROL: Record<string, string> = {
   "data-skill-editor-button": "",
   "data-routines-url": "/routines/",
   "data-connectors-url": "/connectors/",
+  "data-welcome": "card",
 };
 
 const PARTS: Record<string, string> = { theme: "theme-toggle" };
@@ -300,6 +301,25 @@ describe("header controls a host leaves out (real browser)", () => {
       expect(root(el).activeElement).not.toBe(item);
     });
 
+    it.each(["", " !important"])(
+      "keeps the closed menu's items from a screen reader under a host's visibility: visible%s",
+      async (weight) => {
+        const el = mount(EVERY_CONTROL);
+        const sheet = document.createElement("style");
+        sheet.textContent = `ag-ui-chat::part(header-button) { visibility: visible${weight} }`;
+        document.head.append(sheet);
+        sheets.push(sheet);
+        await settle();
+        const items = [...menu(el).children] as HTMLButtonElement[];
+        const seen = () => items.map((b) => b.checkVisibility({ visibilityProperty: true }));
+
+        expect(items.length).toBeGreaterThan(1);
+        expect(seen()).toEqual(items.map(() => false));
+        control(el, "more")?.click();
+        expect(seen()).toEqual(items.map(() => true));
+      },
+    );
+
     it.each([
       ["the buttons", "ag-ui-chat::part(header-button) { transition: 0.15s ease }"],
       ["the menu", "ag-ui-chat::part(header-menu) { transition: all 0.2s }"],
@@ -416,11 +436,11 @@ describe("header controls a host leaves out (real browser)", () => {
     it("rearranges at once as embedded becomes page, whose rules hide Collapse", async () => {
       const el = mount({ ...EVERY_CONTROL, placement: "embedded" });
       await settle();
-      expect(inMenu(el)).toEqual(["skills", "routines", "theme", "connectors"]);
+      expect(inMenu(el)).toEqual(["skills", "routines", "theme", "connectors", "how-it-works"]);
 
       el.setAttribute("placement", "page");
 
-      expect(inMenu(el)).toEqual(["skills", "theme", "connectors"]);
+      expect(inMenu(el)).toEqual(["skills", "theme", "connectors", "how-it-works"]);
     });
 
     it("keeps Maximize out through a placement that has none and back", async () => {

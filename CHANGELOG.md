@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **How this works: what the welcome says, there again at any time.** A chat with `data-welcome` has an item of that name
+  in the header's More menu, and a link to it on the start card and on the message a new person sees. Its panel shows the
+  lines a new person is told, then a line with an Open button for each of skills, routines, widgets and connectors that
+  the chat has: [How this works](https://artui.github.io/agents-web-components/welcome/#how-this-works).
+
+  No opt-in beyond `data-welcome`, so a page that has it shows the item and the link after the upgrade, and a More button
+  where its header had none. A chat without `data-welcome` is as it was. What a host may want to do:
+
+  - **Name the page of saved widgets** in the new attribute `data-widgets-page`. Without it the widgets line, there with
+    `data-widgets-url`, has no Open button, because the chat has no list of widgets to open.
+  - **Open help of its own**: cancel the new event `ag-ui-how-it-works`, and the chat opens nothing. Or add a line to the
+    panel in `slot="how-it-works"`.
+  - **Leave it out**: `data-hidden-controls="how-it-works"` for the item, and `::part(welcome-how)` for the link.
+  - **Translate it**: the new strings are `howItWorks`, `howItWorksLoading`, `howItWorksUnavailable`, `howItWorksSkills`,
+    `howItWorksRoutines`, `howItWorksWidgets`, `howItWorksConnectors`, `howItWorksOpen` and `widgets`.
+
+  New too are the method `openHowItWorks()`, the slot `icon-how-it-works`, and the parts `how-it-works-button`,
+  `welcome-how`, `how-rows`, `how-row`, `how-words`, `how-name`, `how-text` and `how-open`.
+
 ### Changed
 
 - **Named agents contract: a `sponsor` is now a `steward`.** The row's key `sponsor` is `steward`, the code
@@ -33,6 +54,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [Several agents under one provider](https://artui.github.io/agents-web-components/agents/#several-agents-under-one-provider).
 
   No host opt-in. A page that set `agent` or `chat` again after such a move to correct it can stop.
+- **Picking the theme from the More menu keeps the keyboard's place.** With a long label on the item the focus was lost;
+  it now goes back to More, as it did with a short one. No opt-in.
+- **The closed More menu is out of a screen reader's reach under any style of the page.** A rule such as
+  `ag-ui-chat::part(header-button) { visibility: visible }` put its items back. No opt-in.
 
 ## [0.92.0] — 2027-01-01
 

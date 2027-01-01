@@ -72,6 +72,12 @@ export const THEME_EVENT = "ag-ui-theme";
 export const WELCOME_EVENT = "ag-ui-welcome";
 
 /**
+ * How this works was asked for, from the More menu or the welcome. Cancelable: cancelled, the chat
+ * opens nothing, and the page shows help of its own. `detail` is `null`.
+ */
+export const HOW_IT_WORKS_EVENT = "ag-ui-how-it-works";
+
+/**
  * AG-UI shared state changed — a streamed `STATE_SNAPSHOT` / `STATE_DELTA`, or
  * a host assignment to `sharedState`. `detail` is {@link StateDetail}.
  *
@@ -482,6 +488,7 @@ export const HEADER_CONTROLS = [
   "maximize",
   "collapse",
   "make-routine",
+  "how-it-works",
 ] as const;
 
 /** One of {@link HEADER_CONTROLS}. */
@@ -727,6 +734,9 @@ export const ICON_SKILLS = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="
 
 /** The connectors panel's header control and More row (a plug). */
 export const ICON_CONNECTORS = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg>`;
+
+/** The mark of How this works (a question mark), in the More menu. */
+export const ICON_HOW_IT_WORKS = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1 1-1.1 1.8"/><path d="M12 16.8v.1"/></svg>`;
 
 /** The routines view's header control (a clock). */
 export const ICON_ROUTINES = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2.5M9 3h6"/></svg>`;

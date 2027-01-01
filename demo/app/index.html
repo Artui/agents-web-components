@@ -407,10 +407,25 @@
               </select></label
             >
             <label class="ctl"
+              ><span>This chat has</span>
+              <select id="wl-has">
+                <option value="every" selected>skills, routines, widgets, connectors</option>
+                <option value="one">routines</option>
+                <option value="none">only the conversation</option>
+              </select></label
+            >
+            <label class="ctl"
+              ><span>A line of your own (slot="how-it-works")</span> <input type="checkbox" id="wl-how-slot"
+            /></label>
+            <label class="ctl"
+              ><span>Open your own help instead</span> <input type="checkbox" id="wl-how-own"
+            /></label>
+            <label class="ctl"
               ><span>Words of your own (slot="welcome")</span> <input type="checkbox" id="wl-slot"
             /></label>
           </div>
           <div class="ctl"><span>ag-ui-welcome</span><output id="wl-out">not yet</output></div>
+          <div class="ctl"><span>ag-ui-how-it-works</span><output id="wl-how">not yet</output></div>
           <div class="ctl"><span>What the last run was told of it</span><output id="wl-told">nothing</output></div>
         </div>
         <div class="notes">
@@ -431,6 +446,12 @@
             <li>
               <strong>Only what the chat has.</strong> The line about the page is there because this
               chat has a place chip next to its message box.
+            </li>
+            <li>
+              <strong>How this works.</strong> Press the link on the card, or the item in the header's
+              More menu, which stays once the card is gone. The panel has the lines again, then a line
+              with an Open button for each thing this chat has. Change <em>This chat has</em> and the
+              lines follow. With <em>Open your own help instead</em> the chat opens nothing.
             </li>
             <li>
               <strong>Hello once.</strong> On <em>page</em> the greeting says it, and the card leaves

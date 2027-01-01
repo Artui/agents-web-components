@@ -115,6 +115,7 @@ mark `Ready-made` over its words, which a screen reader reads first, and no Copy
   learns it from the list, so a list that fails, or takes longer than half a second, gives the short message there too.
 - **It says hello itself.** The centred [greeting](theming.md#the-greeting-on-an-empty-page) of a page is off with this
   form, and the message box is at the foot from the start.
+- **Its link to [How this works](#how-this-works)** is on the full message only, the one a new person sees.
 - **`slot="empty"` does not replace it.** That slot takes the place of the starters, under the message.
 
 ### What the model is told
@@ -143,14 +144,66 @@ To say it in your own way, or not at all, set `getWelcomeContext`. It is given t
 chat.getWelcomeContext = ({ value }) => ({ description: "Our opening message to the customer", value });
 ```
 
+## How this works
+
+Nobody has to remember the first screen. While `data-welcome` is set, the header's
+[More menu](header-and-panel.md#the-header-row-and-its-more-menu) has an item **How this works**, and the card and the
+full message end with a link of the same name. Both open a panel in place of the conversation, for every person:
+
+1. What a new person is told, by the same rules: your `data-welcome-facts`, else the lines about this chat's controls.
+   An empty list leaves them out here too, unless the panel would then have nothing to say.
+2. A line for each of these that the chat has, with an **Open** button. What it does not have gets no line.
+
+| Line | When the chat has it | What Open does |
+| --- | --- | --- |
+| Skills | `data-skill-editor-url`, or a skill to pick under `data-slash-commands` | Opens the [skill editor](skills.md#the-skill-editor), else the `/` palette |
+| Routines | `data-routines-url` | Opens the [routines](skills.md#routines) |
+| Widgets | `data-widgets-url` | Goes to the page `data-widgets-page` names. Without that attribute the line has no button |
+| Connectors | `data-connectors-url` | Opens the [connectors](connectors.md) |
+
+With `data-capabilities-url`, a line is there only for what the server's document declares. Under
+`data-editors="external"`, Open asks your page for the editor, as the header's buttons do.
+
+**`data-widgets-page`** is the address of your page with the [saved widgets](widget.md), because the chat has no list of
+them itself. The button is a link that opens in the same tab. A plain click on it fires
+[`ag-ui-link`](messages.md#links-in-an-answer) first, with a `messageId` of `null`, so a single-page app can route it.
+
+**A line of your own** goes in `slot="how-it-works"`, at the foot of the panel:
+
+```html
+<ag-ui-chat endpoint="/agent/" data-welcome="card" data-widgets-url="/agent/widgets/" data-widgets-page="/dashboard/">
+  <p slot="how-it-works">Questions about an order? <a href="/help/">Ask the order desk</a>.</p>
+</ag-ui-chat>
+```
+
+**Help of your own instead.** The item and the link first fire `ag-ui-how-it-works`. Cancel it and the chat opens
+nothing:
+
+```js
+chat.addEventListener("ag-ui-how-it-works", (event) => {
+  event.preventDefault();
+  window.open("/help/agent/");
+});
+```
+
+`chat.openHowItWorks()` opens the panel from your own button, and does not fire the event.
+
+**Leaving it out.** `data-hidden-controls="how-it-works"` takes the item out of the menu. The link is a part, so
+`ag-ui-chat::part(welcome-how) { display: none }` takes it off the card and the message.
+
+The words are strings: `howItWorks` is the item, the link and the title, and the lines are `howItWorksSkills`,
+`howItWorksRoutines`, `howItWorksWidgets` and `howItWorksConnectors`. The parts are `how-rows`, `how-row`, `how-words`,
+`how-name`, `how-text` and `how-open`, and the facts have the parts they have in the welcome.
+
 ## Your own words, and your own look
 
 - **`slot="welcome"`** replaces the words, for every person. The card or the message around them, the starters under it
-  and the timing stay, and so does the message's mark. `slot="empty"` replaces the card as it replaces the starters:
+  and the timing stay, and so do the message's mark and the link to How this works. `slot="empty"` replaces the card as it replaces the starters:
   none is drawn, and nothing is asked for it.
 - **Parts**: `welcome` (the card) or `welcome-message` (the message, beside the parts every answer has), each with
   `welcome-newcomer` beside it for a new person. In both, `welcome-hello`, `welcome-text`, `welcome-facts` (the list) and
-  `welcome-fact` (each line). `welcome-mark` is the message's mark, and the string `welcomeMark` its words.
+  `welcome-fact` (each line). `welcome-mark` is the message's mark, and the string `welcomeMark` its words. `welcome-how` is the link to
+  [How this works](#how-this-works).
 
 ```html
 <ag-ui-chat endpoint="/agent/" data-welcome="card">

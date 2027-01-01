@@ -80,6 +80,24 @@ export interface UiStrings extends ConnectorsStrings {
   welcomeStop: string;
   /** On the ready-made message (`data-welcome="message"`), over its words: that the agent did not write it. */
   welcomeMark: string;
+  /** How this works (`data-welcome`): the item in the header's More menu, the link in the welcome and the panel's title. */
+  howItWorks: string;
+  /** In place of the panel while it loads, once that takes a moment. */
+  howItWorksLoading: string;
+  /** Shown when the panel will not load. */
+  howItWorksUnavailable: string;
+  /** In How this works, the line about skills, which its button opens. */
+  howItWorksSkills: string;
+  /** In How this works, the line about routines, which its button opens. */
+  howItWorksRoutines: string;
+  /** In How this works, the name of the line about saved widgets (`data-widgets-url`). */
+  widgets: string;
+  /** In How this works, the line about saved widgets. It names the button that `registerA2ui` draws. */
+  howItWorksWidgets: string;
+  /** In How this works, the line about connectors, which its button opens. */
+  howItWorksConnectors: string;
+  /** In How this works, the button beside a feature. A screen reader hears the feature's name after it. */
+  howItWorksOpen: string;
   /** `aria-label` of the scrolling message log. */
   conversation: string;
   /** The button offering to return to the foot of the transcript. */
@@ -977,6 +995,17 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   welcomeApproval: "When a step needs your OK, a card in the chat asks you for it.",
   welcomeStop: "Stop ends an answer. It does not undo what is already done.",
   welcomeMark: "Ready-made",
+  howItWorks: "How this works",
+  howItWorksLoading: "Loading...",
+  howItWorksUnavailable: "How this works could not be loaded.",
+  howItWorksSkills: "Ready-made instructions for tasks you do often.",
+  howItWorksRoutines: "Questions the agent answers by itself, at the times you choose.",
+  widgets: "Widgets",
+  howItWorksWidgets:
+    'Charts and tables you keep outside the chat. Where an answer has a "Save as a widget" button, use it to make one.',
+  howItWorksConnectors:
+    "Other tools the agent may use, such as your issue tracker or wiki. You choose what it may do there.",
+  howItWorksOpen: "Open",
   conversation: "Conversation",
   jumpToLatest: "Jump to latest",
   announceResponding: "Assistant is responding",

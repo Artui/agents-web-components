@@ -57,8 +57,9 @@ controls beside More, so a header with every opt-in on still fits a 240px panel 
 readable. With `data-routines-url` set, More also holds Make this a routine (in the menu only)
 while the conversation on screen has a prompt, and it counts toward that cap, so the first prompt
 may move a control into the menu. With `data-connectors-url` set, More always holds a Connectors
-row, its last item, which opens the [connectors panel](connectors.md); with
-`data-connectors-button` it is a header button instead, which moves into More like the others.
+row, which opens the [connectors panel](connectors.md); with
+`data-connectors-button` it is a header button instead, which moves into More like the others. With `data-welcome` set, the last item of More is always
+[How this works](welcome.md#how-this-works).
 
 Nothing to opt into, and nothing a host drives changes: a control in the menu is the same
 `<button>`, with the same class (`header-btn--history`), `part` and `icon-*` slot, so
@@ -92,6 +93,7 @@ it did stays one call away, for your own chrome to make:
 | `maximize` | Maximize, or Restore | `setMaximized(bool)` / `toggleMaximized()` |
 | `collapse` | Collapse | `setCollapsed(bool)` / `toggleCollapsed()` |
 | `make-routine` | Make this a routine, in the More menu (with `data-routines-url`) | `makeRoutine()` |
+| `how-it-works` | How this works, in the More menu (with `data-welcome`) | `openHowItWorks()` |
 
 These are all the names, and `HEADER_CONTROLS` exports them (`HeaderControl` is their type). Any other
 word is ignored with a console warning. More is not one of them: it is there only while its menu holds

@@ -40,6 +40,18 @@ const el = (tag, props = {}, ...children) => {
 const PRISTINE_SECTIONS = [...document.querySelectorAll("section[data-scenario]")].map((s) => s.cloneNode(true));
 const PRISTINE_HOST_BAR = $("host-bar").cloneNode(true);
 const CHAT_SLOT = $("chat").parentElement;
+/** What the chat of the welcome has beside the conversation, for its How this works. */
+const WELCOME_HAS = {
+  every: {
+    "data-skill-editor-url": "/skills/editor/",
+    "data-routines-url": "/routines/routines/",
+    "data-widgets-url": "/widgets/",
+    "data-widgets-page": "/app/widget.html",
+    "data-connectors-url": "/connectors/",
+  },
+  one: { "data-routines-url": "/routines/routines/" },
+  none: {},
+};
 const CHAT_ATTRS = [...$("chat").attributes].filter((a) => a.name !== "id").map((a) => [a.name, a.value]);
 $("chat").remove();
 defineChat();
@@ -204,6 +216,16 @@ function mount(pathname, restart) {
       { signal },
     );
   }
+  // What the chat has is read once while connecting, so the select of the welcome remounts.
+  const has = on("welcome") ? (sessionStorage.getItem("demo:welcome-has") ?? "every") : "none";
+  for (const [name, value] of Object.entries(WELCOME_HAS[has])) {
+    chat.setAttribute(name, value);
+  }
+  $("wl-has").value = has;
+  $("wl-has").addEventListener("change", (event) => {
+    sessionStorage.setItem("demo:welcome-has", event.target.value);
+    show(pathname);
+  }, { signal });
   // Each run the page hears start and end, with the id the two share.
   const logRun = (log, type, detail) => {
     const ended = detail.outcome === undefined ? "" : ` (${detail.outcome})`;
@@ -1021,6 +1043,18 @@ function mount(pathname, restart) {
     if (event.target.checked) {
       chat.append(el("p", { slot: "welcome", textContent: "I am the order desk. Ask me where a parcel is." }));
     }
+  }, { signal });
+  $("wl-how-slot").addEventListener("change", (event) => {
+    chat.querySelector(':scope > [slot="how-it-works"]')?.remove();
+    if (event.target.checked) {
+      chat.append(el("p", { slot: "how-it-works", textContent: "Questions about an order? Call the desk on 555 0100." }));
+    }
+  }, { signal });
+  chat.addEventListener("ag-ui-how-it-works", (event) => {
+    if ($("wl-how-own").checked) {
+      event.preventDefault();
+    }
+    $("wl-how").textContent = $("wl-how-own").checked ? "the page opens its own help" : "the chat opened its panel";
   }, { signal });
   chat.addEventListener("ag-ui-welcome", ({ detail }) => {
     $("wl-out").textContent = JSON.stringify(detail);

@@ -272,6 +272,7 @@ paths.
 | `DOCK_WIDTH_EVENT` | The docked panel's width CustomEvent name (`ag-ui-dock-width`). |
 | `UNREAD_EVENT` | The unread-count CustomEvent name (`ag-ui-unread`). |
 | `THEME_EVENT` | The theme-change CustomEvent name (`ag-ui-theme`), `detail` `{ scheme }`. |
+| `HOW_IT_WORKS_EVENT` | The CustomEvent the item and the link [How this works](welcome.md#how-this-works) fire before the panel opens, cancelable (`ag-ui-how-it-works`). |
 | `WELCOME_EVENT` | The welcome-shown CustomEvent name (`ag-ui-welcome`); see [Knowing what was shown](welcome.md#knowing-what-was-shown). |
 | `RUN_STARTED_EVENT` | The interaction-started CustomEvent name (`ag-ui-run-started`), with `RunStartedDetail`; see [Host seams](host-seams.md#host-seams-the-spa-story). |
 | `RUN_FINISHED_EVENT` | The interaction-finished CustomEvent name (`ag-ui-run-finished`). |

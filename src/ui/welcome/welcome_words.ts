@@ -1,6 +1,6 @@
-import { readJsonAttribute } from "../../core/read_json_attribute.js";
 import type { UiStrings } from "../ui_strings.js";
 import { hello } from "./hello.js";
+import { type ToldControls, welcomeFacts } from "./welcome_facts.js";
 
 /** What a welcome says, in any form. All of it is text. */
 export interface WelcomeWords {
@@ -14,14 +14,10 @@ export interface WelcomeWords {
 }
 
 /** What the words depend on beside the host's attributes. */
-export interface WelcomeReader {
+export interface WelcomeReader extends ToldControls {
   readonly newcomer: boolean;
   /** The server's own description of the agent. */
   readonly description: string | null;
-  /** Whether the chat has the chip that names the page and stops sharing it. */
-  readonly place: boolean;
-  /** Whether the chat asks for an OK in cards of its own. */
-  readonly approvals: boolean;
 }
 
 /**
@@ -31,7 +27,7 @@ export interface WelcomeReader {
 export function welcomeWords(
   element: Element,
   strings: UiStrings,
-  { newcomer, description, place, approvals }: WelcomeReader,
+  { newcomer, description, ...controls }: WelcomeReader,
 ): WelcomeWords {
   const text = element.getAttribute("data-welcome-text")?.trim() || description?.trim();
   const greeting = hello(element, strings);
@@ -42,22 +38,6 @@ export function welcomeWords(
     hello: greeting,
     unnamedHello: named ? strings.greetingNoName : greeting,
     text: text || null,
-    facts: newcomer ? (hostFacts(element) ?? ownFacts(strings, { place, approvals })) : [],
+    facts: newcomer ? welcomeFacts(element, strings, controls) : [],
   };
-}
-
-/** The list in `data-welcome-facts`, or `null` for none and for anything but a JSON list. */
-function hostFacts(element: Element): readonly string[] | null {
-  const facts = readJsonAttribute(element, "data-welcome-facts");
-  return Array.isArray(facts)
-    ? facts.filter((fact): fact is string => typeof fact === "string" && fact.trim() !== "")
-    : null;
-}
-
-/** A line for each control this chat has. Every chat has Stop, which is its Send button. */
-function ownFacts(
-  { welcomePlace, welcomeApproval, welcomeStop }: UiStrings,
-  { place, approvals }: Pick<WelcomeReader, "place" | "approvals">,
-): readonly string[] {
-  return [...(place ? [welcomePlace] : []), ...(approvals ? [welcomeApproval] : []), welcomeStop];
 }

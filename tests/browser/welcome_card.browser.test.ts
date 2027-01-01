@@ -393,7 +393,7 @@ describe("the card's ink", () => {
       const { find, shown } = await mount({ attributes: { theme } });
       await shown;
 
-      for (const line of [".welcome-hello", ".welcome-text", ".welcome-fact"]) {
+      for (const line of [".welcome-hello", ".welcome-text", ".welcome-fact", ".welcome-how"]) {
         expect(inkContrast(find(line))).toBeGreaterThanOrEqual(4.5);
       }
     },

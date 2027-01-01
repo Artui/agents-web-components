@@ -63,7 +63,7 @@ export const SCENARIOS = [
     title: "Welcoming a new person",
     since: "0.91.0",
     summary:
-      "What data-welcome shows: hello, one sentence on what the agent does, what a new person should know, and the starters. As a card it leaves with the first message. As a ready-made message it stays above the conversation, and each run is told what it says. The conversation list says who is new, or the host does. Nothing here asks a model.",
+      "What data-welcome shows: hello, one sentence on what the agent does, what a new person should know, and the starters. As a card it leaves with the first message. As a ready-made message it stays above the conversation, and each run is told what it says. The conversation list says who is new, or the host does. How this works, in the More menu and on the welcome, tells it again beside what else the chat has. Nothing here asks a model.",
     prompts: [["Send the first message", "echo hello"]],
     attrs: {
       "data-welcome": "card",

@@ -15,6 +15,7 @@ import {
   CUSTOM_AGENT_EVENT,
   DOCK_WIDTH_EVENT,
   HEADER_CONTROLS,
+  HOW_IT_WORKS_EVENT,
   ICON_MAXIMIZE,
   ICON_RESTORE,
   MAXIMIZE_EVENT,
@@ -78,6 +79,8 @@ import { CheckpointMenu } from "../ui/history/checkpoint_menu.js";
 import { ConversationHistory } from "../ui/history/conversation_history.js";
 import type { RelativeTimeFormatter } from "../ui/history/relative_time.js";
 import { ThreadDrawer } from "../ui/history/thread_drawer.js";
+import type { HowItWorksPanel } from "../ui/how_it_works/how_it_works_panel.js";
+import type { HowFeature, HowItWorksHost, HowOpens } from "../ui/how_it_works/how_it_works_view.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
 import { type ApprovalRenderer } from "../ui/interrupts/approval_card.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
@@ -1347,6 +1350,7 @@ export class AgUiChat extends HTMLElement {
     },
     lead: (row, draw) => this.#transcript.lead(row, draw),
     shown: (detail) => this.#emit<WelcomeDetail>(WELCOME_EVENT, detail),
+    how: () => this.#askHowItWorks(),
   });
   /** The assistant answer currently streaming into the transcript. */
   readonly #stream = new AnswerStream({
@@ -1406,6 +1410,11 @@ export class AgUiChat extends HTMLElement {
   readonly #connectors = new LazyFeature<ConnectorsPanel>(async () => {
     const { connectorsPanel } = await import("../connectors/connectors_panel.js");
     return this.#loaded(connectorsPanel(this.#connectorsHost()));
+  });
+  /** How this works, offered while `data-welcome` is set. */
+  readonly #howItWorks = new LazyFeature<HowItWorksPanel>(async () => {
+    const { howItWorksPanel } = await import("../ui/how_it_works/how_it_works_panel.js");
+    return this.#loaded(howItWorksPanel(this.#howItWorksHost()));
   });
   /** The chart renderer, loaded once charts are enabled; the tool and its schema stay here. */
   readonly #charts = new LazyFeature<ChartDrawer>(async () => {
@@ -1698,6 +1707,8 @@ export class AgUiChat extends HTMLElement {
           routines.back();
         } else if (connectors?.isOpen === true) {
           connectors.back();
+        } else if (this.#howItWorks.current?.view.isOpen === true) {
+          this.#closePanel(this.#howItWorks);
         } else {
           this.#skillEditor.current?.view.back();
         }
@@ -1984,6 +1995,7 @@ export class AgUiChat extends HTMLElement {
         );
       }
       this.#welcome.sync(true);
+      this.#syncHowItWorks();
       return;
     }
     if (name === "data-welcome-text" || name === "data-welcome-facts" || name === "data-newcomer") {
@@ -3586,6 +3598,7 @@ export class AgUiChat extends HTMLElement {
     this.#skillEditor.current?.view.reset(another);
     this.#routines.current?.view.reset(another);
     this.#connectors.current?.view.reset(another);
+    this.#howItWorks.current?.view.reset();
     this.#panelView.close();
     this.#chat.toggleAttribute("data-panel-view", false);
   }
@@ -3598,7 +3611,7 @@ export class AgUiChat extends HTMLElement {
    */
   #openPanel<P extends OpenablePanel>(
     feature: LazyFeature<P>,
-    name: "routines" | "skills" | "connectors",
+    name: "routines" | "skills" | "connectors" | "howItWorks",
     url: () => string | null,
     open: (panel: P, url: string) => void,
   ): void {
@@ -3694,6 +3707,109 @@ export class AgUiChat extends HTMLElement {
       onClose: () => this.closeConnectors(),
       onSignedIn: (id) => this.#connectRow.clear(id),
     };
+  }
+
+  #howItWorksHost(): HowItWorksHost {
+    return {
+      view: this.#panelView,
+      element: this,
+      strings: () => this.#strings,
+      facts: (needed) => this.#welcome.facts(needed),
+      features: () => this.#features(),
+    };
+  }
+
+  /** What this chat has beside the conversation, and what How this works opens each with. */
+  #features(): ReadonlyMap<HowFeature, HowOpens> {
+    const features = new Map<HowFeature, HowOpens>();
+    // The conversation is back first: a page that takes the editors opens its own beside it.
+    const editor = (name: "routines" | "skills" | "connectors", open: () => void) => () => {
+      this.#closePanel(this.#howItWorks);
+      this.#openEditor(name, false, open);
+    };
+    if (this.#skillEditorUrl() !== null) {
+      features.set(
+        "skills",
+        editor("skills", () => this.openSkillEditor()),
+      );
+    } else if (this.#skillsMenu.offers) {
+      features.set("skills", () => this.#listSkills());
+    }
+    if (this.#routinesUrl() !== null) {
+      features.set(
+        "routines",
+        editor("routines", () => this.openRoutines()),
+      );
+    }
+    if (readUrl(this, "data-widgets-url") !== null && this.#declares("widgets")) {
+      features.set("widgets", readUrl(this, "data-widgets-page"));
+    }
+    if (this.#connectorsUrl() !== null) {
+      features.set(
+        "connectors",
+        editor("connectors", () => this.openConnectors()),
+      );
+    }
+    return features;
+  }
+
+  /** Back to the conversation, with the `/` palette open over the composer, whose draft stays. */
+  #listSkills(): void {
+    this.#closePanel(this.#howItWorks);
+    if (this.#input.value === "") {
+      this.#input.value = "/";
+      this.#onInput();
+    } else {
+      this.#skillsMenu.onInput("/");
+    }
+  }
+
+  /** The chat's own way in, which the page may take over with {@link HOW_IT_WORKS_EVENT}. */
+  #askHowItWorks(): void {
+    const asked = new CustomEvent(HOW_IT_WORKS_EVENT, {
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+    });
+    if (this.dispatchEvent(asked)) {
+      this.openHowItWorks();
+    }
+  }
+
+  /**
+   * Open How this works in place of the conversation: what `data-welcome` tells a new person, and a
+   * line for each of skills, routines, widgets and connectors that this chat has, with a button that
+   * opens it. Without `data-welcome` it does nothing. The header's item and the welcome's link call
+   * this unless the page cancels {@link HOW_IT_WORKS_EVENT}, which a call from the page does not fire.
+   */
+  openHowItWorks(): void {
+    if (!this.#hasHowItWorks()) {
+      return;
+    }
+    this.#closeMenus();
+    this.#openPanel(
+      this.#howItWorks,
+      "howItWorks",
+      () => "",
+      ({ view }) => view.open(),
+    );
+  }
+
+  #hasHowItWorks(): boolean {
+    return welcomeForm(this.getAttribute("data-welcome")) !== null;
+  }
+
+  /** Keep How this works in the More menu, and on view, only while the chat has a welcome. */
+  #syncHowItWorks(): void {
+    const has = this.#hasHowItWorks();
+    const header = this.#header;
+    const item = header?.named["how-it-works"] ?? null;
+    if (header !== null && item !== null) {
+      header.overflow.offer(item, has);
+    }
+    if (!has) {
+      this.#closePanel(this.#howItWorks);
+    }
   }
 
   /**
@@ -3830,7 +3946,7 @@ export class AgUiChat extends HTMLElement {
    * Whether `surface` may be used: always without a capabilities URL, and with
    * one only once its document has answered and names it (level 0 otherwise).
    */
-  #declares(surface: SurfaceName): boolean {
+  #declares(surface: SurfaceName | "widgets"): boolean {
     if (this.#capabilitiesUrl() === null) {
       return true;
     }
@@ -5562,6 +5678,7 @@ export class AgUiChat extends HTMLElement {
           ? null
           : () => this.#openEditor("connectors", false, () => this.openConnectors()),
       connectorsButton: this.hasAttribute("data-connectors-button"),
+      onHowItWorks: () => this.#askHowItWorks(),
       onHistory: () => this.openThreads(),
       onCheckpoints: () => this.toggleCheckpoints(),
       onNewChat: () => this.newChat(),
@@ -5585,6 +5702,7 @@ export class AgUiChat extends HTMLElement {
     this.#header = built;
     this.#leaveOutControls();
     this.#syncMakeRoutine();
+    this.#syncHowItWorks();
     this.#paintCollapseControl();
     this.#syncMaximizeControl();
     this.#paintMaximizeControl();
