@@ -6,7 +6,7 @@ export const DEFAULT_CONNECTORS_STRINGS: ConnectorsStrings = {
   connectorAdd: "Add a connector",
   connectorNone: "No connectors yet",
   connectorNoneBody:
-    "Connect a remote MCP server, such as your issue tracker or a team wiki, and choose which of its tools the agent may use.",
+    "Let the agent use another tool your team has, such as your issue tracker or wiki. You choose what it may do there.",
   connectorsLoading: "Loading connectors...",
   connectorsUnavailable: "Connectors could not be loaded.",
   connectorConnected: "Connected · {on} of {count} tools on",

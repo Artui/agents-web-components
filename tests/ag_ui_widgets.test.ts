@@ -5,6 +5,7 @@ import type { AgUiWidget } from "../src/widget/ag_ui_widget.js";
 import type { AgUiWidgets } from "../src/widget/ag_ui_widgets.js";
 import { defineWidget } from "../src/widget/define_widget.js";
 import { defineWidgets } from "../src/widget/define_widgets.js";
+import { DEFAULT_WIDGET_STRINGS } from "../src/widget/widget_strings.js";
 import type { ListedWidget, WidgetsLoadedDetail } from "../src/widget.js";
 import recorded from "./fixtures/widgets.json";
 
@@ -286,7 +287,7 @@ describe("<ag-ui-widgets>", () => {
     expect(find(element, "widgets").hidden).toBe(true);
     element.removeAttribute("pinned");
     await settle();
-    expect(said(element).empty).toBe("No widgets yet.");
+    expect(said(element).empty).toBe(DEFAULT_WIDGET_STRINGS.noWidgets);
   });
 
   it("gives up on a list that is never answered after a minute, and offers it again", async () => {
@@ -735,7 +736,11 @@ describe("deleting a widget", () => {
     await settle();
     press(card(element, "1"), "delete", "delete-agree");
     await settle();
-    expect(said(element)).toEqual({ status: "", empty: "No widgets yet.", retry: false });
+    expect(said(element)).toEqual({
+      status: "",
+      empty: DEFAULT_WIDGET_STRINGS.noWidgets,
+      retry: false,
+    });
   });
 
   it.each([

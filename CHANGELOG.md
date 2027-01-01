@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Words and a mark that a new person can read.** No opt-in, and the string keys keep their names, so a page's own
+  words still apply.
+  - `connectorNoneBody`, on an empty connectors list, no longer says "MCP server": "Let the agent use another tool
+    your team has, such as your issue tracker or wiki. You choose what it may do there." The address field still does.
+  - `noWidgets`, on an empty widgets list, says how a widget gets there: "No widgets yet. Where an answer in the chat
+    has a "Save as a widget" button, use it to make one." A page that renames that button with `saveOpen` should give
+    the list its own `noWidgets`.
+  - The mark of **Continue a run** is a stop bar and play, where it was an arrow turning back that read as Undo.
+
 ## [0.91.0] — 2027-01-01
 
 ### Added
