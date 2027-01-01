@@ -51,6 +51,19 @@ export function writeCredentials(element: Element, value: RequestCredentials | n
   element.setAttribute("credentials", value);
 }
 
+/** Write a property's attribute; `undefined` (React's for a prop that went) or `null` removes it. */
+export function reflectAttribute(
+  element: Element,
+  name: string,
+  value: string | null | undefined,
+): void {
+  if (value === null || value === undefined) {
+    element.removeAttribute(name);
+    return;
+  }
+  element.setAttribute(name, value);
+}
+
 /**
  * Send the request `send` builds from `source`, the headers as first read,
  * and, when `retry` is on and the answer is a `401`, read `headers()` again and

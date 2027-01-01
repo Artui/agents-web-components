@@ -33,6 +33,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A tool call's card is there from the call's start**, before its arguments are written, in every `data-tool-display`
+  mode. It says *preparing...*, and the same card takes the arguments once they are complete. A `render_a2ui` call reads
+  *Preparing a form* until then, unless `toolSummaries` or the `data-tools-url` catalog names the tool. A run that ends
+  first settles the card as *not finished*, and `ag-ui-run-finished` does not list that call. The row of a step group
+  now notes *1 not finished* for any call a run's end left open, where it had only its check mark. A skill's load and a
+  sub-agent's call draw no early card, and a page tool still runs only once its call is complete. New: the strings
+  `toolPreparing`, `toolPreparingForm` and `toolGroupInterrupted`, the parts `tool-card-preparing`, `tool-card-status-preparing` and
+  `tool-card-icon-preparing`, the optional `AgUiClientHandlers.onToolCallStart` and its type `AgUiToolCallStart`:
+  [While a call is being written](https://artui.github.io/agents-web-components/tool-calls/#while-a-call-is-being-written).
+
+  Nothing to opt into. A page that translates the strings owes the three new ones. The three dots no longer show while a
+  call's arguments stream, since its card does.
 - **A host's faint accent or red is readable as text and as an icon in every element.** 0.79.0 did this for the chat,
   the answer and the editors. `<ag-ui-threads>`, `<ag-ui-inbox>`, `<ag-ui-widget>`, `<ag-ui-widgets>` and the error
   messages of an A2UI surface still wrote in the colour as you gave it. Once you set `--ag-ui-accent` or
@@ -68,11 +80,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `<ag-ui-agents credentials="include">` in React 19 failed. `null` or `undefined` removes the attribute, and another
   word throws a `TypeError`. The JSX typings now take `credentials` on the four. No host change is needed; a host that
   called `setAttribute` from a `ref` can write the prop instead.
-- **A property of `<ag-ui-chat>` that React 19 takes away is removed.** When a prop goes away React assigns
-  `undefined`: `credentials` and `starters` threw, `endpoint`, `userKey`, `userName`, `toolDisplay` and
-  `toolGroupDisplay` wrote the word `"undefined"`, and `detachRuns`, `retryUnauthorized` and `retryUnauthorizedRun`
-  flipped their flag. Each now removes its attribute, for `null` too, and `collapsed` reports a boolean in
-  `ag-ui-toggle`. No host change is needed.
+- **A property that React 19 takes away is removed, on every element.** When a prop goes away React assigns
+  `undefined`. On `<ag-ui-chat>`, `credentials`, `starters`, `draft` and `extraStyles` threw, `endpoint`, `userKey`,
+  `userName`, `toolDisplay` and `toolGroupDisplay` wrote the word `"undefined"`, `detachRuns`, `retryUnauthorized` and
+  `retryUnauthorizedRun` flipped their flag, and `anchor` then read `undefined`. The other elements did the same:
+  `agent` on `<ag-ui-agents>` and `variant` on `<ag-ui-threads>` and `<ag-ui-inbox>` wrote `"undefined"`;
+  `retryUnauthorized`, `rowDetail` and `rename` flipped; a `chat` taken away left `<ag-ui-routines>`, `<ag-ui-skills>`
+  and `<ag-ui-connectors>` throwing and `<ag-ui-threads>` deaf to its provider; and `renderRow`, `open` on
+  `<ag-ui-inbox>` and the properties of `<ag-ui-widget>` and `<ag-ui-widgets>` kept `undefined`. Each now removes its
+  attribute or restores its default, for `null` too, and `collapsed` reports a boolean in `ag-ui-toggle`. No host
+  change is needed.
 - **A header control hidden with `::part(...) { display: none }` no longer leaves an unseen item in the More menu.** The
   menu could hold it, the arrow keys could not move past it, and with nothing else to hold More opened an empty box. A hidden
   control now stays out of the menu, whether the rule is there from the start or arrives later.

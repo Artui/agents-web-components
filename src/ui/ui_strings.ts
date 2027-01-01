@@ -273,6 +273,10 @@ export interface UiStrings extends ConnectorsStrings {
   referenceRemove: string;
 
   // ── Tool-call card ──────────────────────────────────────────────────────────
+  /** Status pill, and the note of a row of one step, while the agent writes the call's arguments. */
+  toolPreparing: string;
+  /** What a `render_a2ui` call is called while the agent writes it, unless the host names the tool. */
+  toolPreparingForm: string;
   /** Status pill while the call runs. */
   toolRunning: string;
   /** Status pill on a call waiting on a person: a gated one, or one with a question or a confirmation open. */
@@ -330,6 +334,8 @@ export interface UiStrings extends ConnectorsStrings {
   toolGroupFailed: string;
   /** Note on the group's row: steps that were declined. Token: `{count}`. */
   toolGroupDeclined: string;
+  /** Note on the group's row: steps that ended without a result nobody refused. Token: `{count}`. */
+  toolGroupInterrupted: string;
   /**
    * Set after a step's label when an earlier step in its group has the same
    * one, so two "Fill field" steps read "Fill field" and "Fill field (2)".
@@ -1022,6 +1028,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   referenceData: "Data only",
   referenceRemove: "Stop asking about {title}",
 
+  toolPreparing: "preparing...",
+  toolPreparingForm: "Preparing a form",
   toolRunning: "running...",
   toolDeferred: "waiting for you",
   toolHeld: "waiting for the others",
@@ -1049,6 +1057,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   toolGroupWaiting: "{count} waiting for you",
   toolGroupFailed: "{count} failed",
   toolGroupDeclined: "{count} declined",
+  toolGroupInterrupted: "{count} not finished",
   toolStepRepeat: "({n})",
 
   subAgentWorking: "Working...",

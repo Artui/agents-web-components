@@ -18,6 +18,18 @@ ${THEME_HOST.modern} .tool-call-status {
   white-space: nowrap;
 }
 
+/* A call still being written has the icon of a running one, so its word is drawn. */
+${THEME_HOST.modern} .tool-call[data-preparing=""] .tool-call-status {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  padding: 0;
+  background: none;
+  font-weight: inherit;
+}
+
 ${SETTLED_MARK} {
   content: "";
   width: 14px;

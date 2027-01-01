@@ -86,6 +86,7 @@ export {
   type AgUiRunInputs,
   type AgUiRunRequest,
   type AgUiToolCall,
+  type AgUiToolCallStart,
   type ExecuteTool,
   type InterruptResponse,
   type ResolveInterrupts,

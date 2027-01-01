@@ -144,7 +144,7 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
   }
 
   set chat(chat: EditorChat | null) {
-    this.#explicit = chat;
+    this.#explicit = chat ?? null;
     this.#bind();
   }
 

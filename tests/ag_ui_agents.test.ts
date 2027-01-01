@@ -97,6 +97,22 @@ afterEach(() => {
 });
 
 describe("<ag-ui-agents> directory", () => {
+  it("mounts the first entry again once its agent property is taken away", async () => {
+    const warn = vi.spyOn(console, "warn");
+    const home = provider();
+    home.append(chat());
+    document.body.append(home);
+    await flush();
+    home.agent = SUPPORT.id;
+    expect(home.agent).toBe(SUPPORT.id);
+
+    // React 19 assigns undefined when the prop goes away.
+    Object.assign(home, { agent: undefined });
+    expect(home.agent).toBe(BOARD.id);
+    expect(home.hasAttribute("agent")).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("lists the directory and mounts its chat on the first entry, without a warning", async () => {
     const warn = vi.spyOn(console, "warn");
     const home = provider();
