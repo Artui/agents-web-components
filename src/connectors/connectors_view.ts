@@ -4,12 +4,12 @@ import { spinner } from "../ui/busy/spinner.js";
 import { headerButton } from "../ui/shell/header_button.js";
 import type { PanelScreen } from "../ui/shell/panel_view.js";
 import { footerEnd } from "../ui/skill_editor/footer_end.js";
+import { inTime } from "../widget/utils.js";
 import type {
   AlwaysAllowOutcome,
   ApprovedConnectorTool,
   ConnectorEntry,
   ConnectorPreset,
-  ConnectorsStrings,
   ConnectorsViewHost,
   ConnectorTest,
   ConnectorTool,
@@ -39,6 +39,9 @@ interface Refusal {
 
 type Answer<T> = { readonly ok: true; readonly value: T } | Refusal;
 
+/** A call nothing answered. */
+const NO_ANSWER: Refusal = { ok: false, status: 0, error: null, field: null, condition: null };
+
 type ToolsTest = Extract<ConnectorTest, { readonly kind: "tools" }>;
 
 /** The Connect in progress: the connector, the popup a message must come from, and its watch. */
@@ -55,9 +58,6 @@ type Ending = "sign-out" | "remove";
 
 /** What an accepted write changed of a connector, as far as its answer or the request says. */
 type Written = Partial<ConnectorEntry>;
-
-/** What the list still owes the screen it is coming to. */
-type Arriving = { announce: string; readonly id?: string | undefined };
 
 /** One of them: its button, the question it asks first where it asks, and the buttons that ask or send. */
 interface EndControls {
@@ -105,8 +105,12 @@ export class ConnectorsView {
     () => this.#api.available(),
     (answer) => this.#take(answer),
   );
-  /** What the list is to do as the screen the view comes to, until it is drawn. */
-  #arriving: Arriving | null = null;
+  /** Whether the view came to the list and it is still to be drawn. */
+  #arriving = false;
+  /** Whether the status line is from before a read of the list that failed, so the next list clears it. */
+  #outdated = false;
+  /** The connector whose screen takes the list's place once it is read. */
+  #wanted: string | undefined;
   /** The connectors this list asked a test of, so that a newer drawing of it asks no second one. */
   readonly #asked = new Set<string>();
   #waiting: Waiting | null = null;
@@ -140,9 +144,9 @@ export class ConnectorsView {
     return this.#client !== null;
   }
 
-  /** Whether the list is on screen, where the inline element draws no back arrow. */
+  /** Whether the list is on screen, or nothing yet, where the inline element draws no back arrow. */
   get atRoot(): boolean {
-    return this.#screen === "list";
+    return this.#screen === null || this.#screen === "list";
   }
 
   /**
@@ -200,7 +204,7 @@ export class ConnectorsView {
     return this.#screen === "list" ? this.#reads.read() : Promise.resolve();
   }
 
-  get #strings(): ConnectorsStrings {
+  get #strings(): ReturnType<ConnectorsViewHost["strings"]> {
     return this.#host.strings();
   }
 
@@ -211,7 +215,8 @@ export class ConnectorsView {
   #enter(screen: Screen | null): void {
     this.#generation += 1;
     this.#reads.drop();
-    this.#arriving = null;
+    this.#arriving = false;
+    this.#outdated = false;
     this.#asked.clear();
     this.#screen = screen;
     this.#shown = null;
@@ -292,10 +297,7 @@ export class ConnectorsView {
       return;
     }
     this.#host.view.announce(said);
-    // A list on its way is a new screen, which says it again.
-    if (this.#arriving !== null) {
-      this.#arriving.announce = said;
-    }
+    this.#outdated = false;
   }
 
   /**
@@ -330,28 +332,34 @@ export class ConnectorsView {
 
   #showList(announce = "", id?: string): void {
     this.#enter("list");
-    this.#arriving = { announce, id };
+    this.#arriving = true;
+    this.#wanted = id;
+    const { connectors, connectorsLoading } = this.#strings;
+    this.#host.view.load(connectors, connectorsLoading);
+    this.#host.view.announce(announce);
     void this.#reads.read();
   }
 
   /** The list's newest answer: the screen the view came to, or a newer drawing of it. */
   #take(answer: Answer<readonly ListedConnector[]>): void {
-    const arriving = this.#arriving;
-    const strings = this.#strings;
-    const { view } = this.#host;
     if (!answer.ok) {
-      if (arriving !== null) {
-        const line = element("p", "skill-editor-unavailable", strings.connectorsUnavailable);
-        line.setAttribute("part", "connector-unavailable");
-        line.setAttribute("role", "alert");
-        view.show({ title: strings.connectors, body: [line] });
-        view.announce(arriving.announce);
-        this.#arriving = { announce: "" };
+      if (this.#arriving) {
+        const { connectors, connectorsUnavailable, tryAgain } = this.#strings;
+        this.#host.view.fail(
+          {
+            title: connectors,
+            text: connectorsUnavailable,
+            part: "connector-unavailable",
+            tryAgain,
+          },
+          () => void this.#reads.read(),
+        );
+        this.#outdated = true;
       }
       return;
     }
     const listed = answer.value;
-    const asked = listed.find((entry) => entry.id === arriving?.id);
+    const asked = this.#arriving ? listed.find((entry) => entry.id === this.#wanted) : undefined;
     if (asked !== undefined) {
       this.#showEntry(asked);
       return;
@@ -362,14 +370,13 @@ export class ConnectorsView {
         this.#forget(id);
       }
     }
-    this.#drawList(listed, arriving);
+    this.#drawList(listed);
   }
 
   /** Draw the list's screen with `listed`, and test each connector that has no answer yet. */
-  #drawList(listed: readonly ListedConnector[], arriving: Arriving | null): void {
+  #drawList(listed: readonly ListedConnector[]): void {
     const strings = this.#strings;
-    const { view } = this.#host;
-    this.#arriving = null;
+    this.#arriving = false;
     const add = headerButton("new-connector", strings.connectorAdd, ICON_PLUS);
     add.addEventListener("click", () => this.#showAdd());
     const rows = element("div", "skill-rows");
@@ -391,11 +398,10 @@ export class ConnectorsView {
             body: [rows],
             footer: [this.#addButton("skill-editor-btn skill-editor-btn--block")],
           };
-    if (arriving === null) {
-      view.redraw(screen);
-    } else {
-      view.show(screen);
-      view.announce(arriving.announce);
+    this.#host.view.redraw(screen);
+    if (this.#outdated) {
+      this.#outdated = false;
+      this.#host.view.announce("");
     }
     for (const entry of listed) {
       if (
@@ -427,12 +433,9 @@ export class ConnectorsView {
 
   /** Draw the list on screen without a removed connector, unless a newer one is on its way. */
   #dropRow(id: string): void {
-    if (this.#screen === "list" && this.#arriving === null) {
+    if (this.#screen === "list" && !this.#arriving) {
       const rest = [...this.#rows.values()].map((drawn) => drawn.entry);
-      this.#drawList(
-        rest.filter((entry) => entry.id !== id),
-        null,
-      );
+      this.#drawList(rest.filter((entry) => entry.id !== id));
     }
   }
 
@@ -1938,10 +1941,15 @@ class ConnectorsClient {
     return this.#call(this.#base, { method: "GET" }, (body) => rows(body, parseEntry));
   }
 
-  /** `available/`: every connector the caller sees, read-only ones too. */
+  /** `available/`: every connector the caller sees, read-only ones too. It gives up in time. */
   available(): Promise<Answer<readonly ListedConnector[]>> {
-    return this.#call(`${this.#base}available/`, { method: "GET" }, (body) =>
-      rows(body, parseListed),
+    return inTime<Answer<readonly ListedConnector[]>>(
+      new AbortController().signal,
+      (signal) =>
+        this.#call(`${this.#base}available/`, { method: "GET", signal }, (body) =>
+          rows(body, parseListed),
+        ),
+      NO_ANSWER,
     );
   }
 
@@ -2052,7 +2060,7 @@ class ConnectorsClient {
     try {
       response = await this.#request(url, init);
     } catch {
-      return { ok: false, status: 0, error: null, field: null, condition: null };
+      return NO_ANSWER;
     }
     const body: unknown = await response.json().catch(() => null);
     if (!response.ok) {

@@ -1,7 +1,6 @@
 import { CONNECTORS_CHANGED_CUSTOM_NAME, CUSTOM_AGENT_EVENT } from "../constants.js";
 import type { CustomAgentDetail } from "../core/events/custom_agent_detail.js";
 import type { OpenEditorDetail } from "../core/events/open_editor_detail.js";
-import { BUSY_STYLES } from "../ui/busy/busy_styles.js";
 import { EditorElement } from "../ui/standalone/editor_element.js";
 import { DEFAULT_CONNECTORS_STRINGS } from "./connectors_strings.js";
 import { CONNECTORS_STYLES } from "./connectors_styles.js";
@@ -39,7 +38,7 @@ export class AgUiConnectors extends EditorElement<AgUiConnectorsStrings> {
     super({ ...DEFAULT_CONNECTORS_STRINGS, back: "Back to the connectors" });
     const root = this.shadowRoot as ShadowRoot;
     const sheet = new CSSStyleSheet();
-    sheet.replaceSync(`${BUSY_STYLES}${CONNECTORS_STYLES}`);
+    sheet.replaceSync(CONNECTORS_STYLES);
     root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
     this.#view = new ConnectorsView({
       view: this.view,

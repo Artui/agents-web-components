@@ -31,7 +31,7 @@ async function open(
   document.body.replaceChildren(view.element);
   const editor = new SkillEditor({
     view,
-    strings: () => strings,
+    strings: () => ({ ...strings, tryAgain: "Try again" }),
     onDraft: null,
     onChanged: vi.fn(),
     onClose: vi.fn(),

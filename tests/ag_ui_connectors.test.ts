@@ -358,22 +358,20 @@ describe("<ag-ui-connectors>", () => {
     it("says the list could not be loaded", async () => {
       replies.set(`GET ${URL_BASE}available/`, A.unauthenticated);
       const el = await mounted();
-      expect(q(el, ".skill-editor-unavailable").textContent).toBe(
-        "Connectors could not be loaded.",
-      );
+      expect(q(el, ".panel-view-unavailable").textContent).toBe("Connectors could not be loaded.");
     });
 
     it("treats a request that never answered, or a body without a list, as not loaded", async () => {
       vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
       const el = await mounted();
-      expect(q(el, ".skill-editor-unavailable")).toBeTruthy();
+      expect(q(el, ".panel-view-unavailable")).toBeTruthy();
       vi.stubGlobal(
         "fetch",
         vi.fn(async () => respond({ status: 200, body: { rows: [] } })),
       );
       el.reload();
       await flush();
-      expect(q(el, ".skill-editor-unavailable")).toBeTruthy();
+      expect(q(el, ".panel-view-unavailable")).toBeTruthy();
     });
 
     it("drops what a list answers when the payload is malformed, keeping what it can read", async () => {

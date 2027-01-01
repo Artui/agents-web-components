@@ -11,6 +11,7 @@ import { headerButton } from "../shell/header_button.js";
 import type { PanelScreen, PanelView } from "../shell/panel_view.js";
 import { editorButton } from "../skill_editor/editor_button.js";
 import { footerEnd } from "../skill_editor/footer_end.js";
+import type { UiStrings } from "../ui_strings.js";
 import { buildRoutineForm, type RoutineForm } from "./build_routine_form.js";
 import { partElement } from "./part_element.js";
 import { refusalInWords } from "./refusal_in_words.js";
@@ -33,7 +34,7 @@ export interface RoutinesViewHost {
   readonly view: PanelView;
   /** The element whose light-DOM children may fill the form's named slots, and whose language is drawn in. */
   readonly element: HTMLElement;
-  readonly strings: () => RoutinesStrings;
+  readonly strings: () => RoutinesStrings & Pick<UiStrings, "tryAgain">;
   /** The prompt and a name the conversation on screen suggests, or `null` when it has none. */
   readonly fromConversation: () => { readonly prompt: string; readonly name: string } | null;
   /** Leave the view for a thread a routine ran in. */
@@ -177,6 +178,8 @@ export class RoutinesView {
     this.reset();
     this.#client = client;
     this.#screen = "list";
+    const { routines, routinesLoading } = this.#host.strings();
+    this.#host.view.load(routines, routinesLoading);
   }
 
   /** The list's newest answer. With a form open it is only kept, for the way back. */
@@ -188,7 +191,6 @@ export class RoutinesView {
       }
       return;
     }
-    const first = !this.#loaded;
     this.#routines = answer.value.routines;
     this.#grantable = answer.value.grantable;
     this.#canDelete = answer.value.canDelete;
@@ -200,7 +202,7 @@ export class RoutinesView {
     if (seed !== null) {
       this.#edit(null, seed);
     } else if (this.#screen === "list") {
-      this.#drawList(!first);
+      this.#drawList(true);
     }
     const generation = this.#generation;
     const client = this.#client as RoutinesClient;
@@ -240,11 +242,11 @@ export class RoutinesView {
   }
 
   #drawUnavailable(): void {
-    const strings = this.#host.strings();
-    const line = partElement("p", "skill-editor-unavailable", "routine-unavailable");
-    line.setAttribute("role", "alert");
-    line.textContent = strings.routinesUnavailable;
-    this.#host.view.show({ title: strings.routines, body: [line] });
+    const { routines, routinesUnavailable, tryAgain } = this.#host.strings();
+    this.#host.view.fail(
+      { title: routines, text: routinesUnavailable, part: "routine-unavailable", tryAgain },
+      () => void this.#reads.read(),
+    );
   }
 
   /** Draw the list: as a new screen, or `again`, in place of an older drawing of it. */

@@ -117,6 +117,9 @@ export interface ConnectorsStrings {
   connectorAdd: string;
   connectorNone: string;
   connectorNoneBody: string;
+  /** Said while the list loads, once that takes a moment. */
+  connectorsLoading: string;
+  /** Shown when the list, or in a chat the panel itself, will not load. */
   connectorsUnavailable: string;
   /** A connected row: `{on}` tools on of `{count}`. */
   connectorConnected: string;
@@ -248,7 +251,7 @@ export type AgUiConnectorsStringsInput = Partial<AgUiConnectorsStrings>;
 export interface ConnectorsViewHost {
   /** The panel the view draws into. */
   readonly view: PanelView;
-  strings(): ConnectorsStrings;
+  strings(): ConnectorsStrings & Pick<EditorStrings, "tryAgain">;
   /** `fetch` as the element authenticates, read at the moment of each request. */
   request(url: string, init: RequestInit): Promise<Response>;
   /** The element's `data-connector-presets`, unparsed, or `null`. */

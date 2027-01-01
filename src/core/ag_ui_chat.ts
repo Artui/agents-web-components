@@ -132,6 +132,7 @@ import { renderSuggestionChips } from "../ui/transcript/suggestion_chips.js";
 import { Transcript } from "../ui/transcript/transcript.js";
 import { existingBar } from "../ui/transcript/utils.js";
 import { DEFAULT_UI_STRINGS, mergeUiStrings, type UiStrings } from "../ui/ui_strings.js";
+import { inTime } from "../widget/utils.js";
 import type { ActivityRegistration } from "./activity_registration.js";
 import { ActivityRegistry } from "./activity_registry.js";
 import type { ActivityRenderContext } from "./activity_render_context.js";
@@ -272,6 +273,11 @@ type SurfaceName =
   | "transcribe"
   | "connectors"
   | "mentions";
+
+/** What the element asks of a full-panel view it loads on first open. */
+interface OpenablePanel {
+  readonly view: { readonly isOpen: boolean };
+}
 
 /** An approval being offered. */
 interface Offer {
@@ -1359,8 +1365,8 @@ export class AgUiChat extends HTMLElement {
   });
   /** The rules of each panel loaded so far, spliced into the built-in sheet in its slot. */
   #lazyStyles: LazyStyles = {};
-  /** Bumped by every panel open and every close, so a panel that loads late opens only if still asked for. */
-  #panelRequest = 0;
+  /** The panel asked for whose chunk is still to come, or did not: a late one opens only while it is this one. */
+  #panelAwaited: { readonly feature: LazyFeature<OpenablePanel> } | null = null;
   /** The transcript rows for connectors a run left out for want of the viewer's credential. */
   readonly #connectRow: ConnectRow;
 
@@ -1625,6 +1631,10 @@ export class AgUiChat extends HTMLElement {
     this.#panelView = new PanelView(
       () => this.#strings.backToConversation,
       () => {
+        if (this.#panelAwaited !== null) {
+          this.#closePanel(this.#panelAwaited.feature);
+          return;
+        }
         const routines = this.#routines.current?.view;
         const connectors = this.#connectors.current?.view;
         if (routines?.isOpen === true) {
@@ -3368,7 +3378,7 @@ export class AgUiChat extends HTMLElement {
    * caller may write, from `data-skill-editor-url` (django-ag-ui's
    * `SkillEditorView`). Its header button and the "Manage skills" row at the
    * foot of the `/` palette call this; without the attribute it does nothing. The panel opens
-   * once its chunk has loaded, not before this returns.
+   * at once with its title and Back, and the list follows.
    *
    * Every write sends {@link headers} and {@link getHeaders} as read at that
    * moment, so the CSRF token the view checks by default goes with each one.
@@ -3380,6 +3390,7 @@ export class AgUiChat extends HTMLElement {
     this.#closeMenus();
     this.#openPanel(
       this.#skillEditor,
+      "skills",
       () => this.#skillEditorUrl(),
       ({ view, client }, at) => view.open(client(at, (to, init) => this.request(to, init))),
     );
@@ -3437,9 +3448,12 @@ export class AgUiChat extends HTMLElement {
 
   /** Close the skill editor and return to the conversation, with focus in the composer. */
   closeSkillEditor(): void {
-    // A close before the panel's chunk lands cancels the open, as it did when opening was synchronous.
-    this.#panelRequest += 1;
-    if (this.#skillEditor.current?.view.isOpen !== true) {
+    this.#closePanel(this.#skillEditor);
+  }
+
+  /** Close `feature`'s panel, loaded or still to load, and return to the conversation with focus in the composer. */
+  #closePanel(feature: LazyFeature<OpenablePanel>): void {
+    if (this.#panelAwaited?.feature !== feature && feature.current?.view.isOpen !== true) {
       return;
     }
     this.#dropPanelView();
@@ -3448,7 +3462,7 @@ export class AgUiChat extends HTMLElement {
 
   /** Close whichever full-panel view is open and forget what it held, without moving focus. */
   #dropPanelView(): void {
-    this.#panelRequest += 1;
+    this.#panelAwaited = null;
     this.#skillEditor.current?.view.reset();
     this.#routines.current?.view.reset();
     this.#connectors.current?.view.reset();
@@ -3457,32 +3471,56 @@ export class AgUiChat extends HTMLElement {
   }
 
   /**
-   * Open a panel in place of the conversation once its chunk has loaded, unless,
-   * by then, another open or a close came after this one, its attribute went, or
-   * the element left the page. A load that fails leaves the conversation on
-   * screen, and the next open tries again.
+   * Open a panel in place of the conversation: its title and Back at once, and the rest once its
+   * chunk has loaded, unless, by then, another open or a close came after this one. If its attribute
+   * went or the element left the page, the conversation comes back. A load that fails, or takes too
+   * long, says so with a button that tries again.
    */
-  #openPanel<P>(
+  #openPanel<P extends OpenablePanel>(
     feature: LazyFeature<P>,
+    name: "routines" | "skills" | "connectors",
     url: () => string | null,
     open: (panel: P, url: string) => void,
   ): void {
-    this.#panelRequest += 1;
-    const request = this.#panelRequest;
-    feature.get().then(
-      (panel) => {
-        const at = url();
-        if (request !== this.#panelRequest || at === null || !this.isConnected) {
-          return;
-        }
-        this.#dropPanelView();
-        this.#chat.toggleAttribute("data-panel-view", true);
-        open(panel, at);
-      },
-      (error: unknown) => {
+    this.#dropPanelView();
+    const awaited = { feature };
+    this.#panelAwaited = awaited;
+    this.#chat.toggleAttribute("data-panel-view", true);
+    this.#panelView.load(this.#strings[name], this.#strings[`${name}Loading`]);
+    const load = async (): Promise<void> => {
+      const panel = await inTime<P | null>(
+        new AbortController().signal,
+        () => feature.get(),
+        null,
+      ).catch((error: unknown) => {
         console.warn("<ag-ui-chat>: loading a panel failed", error);
-      },
-    );
+        return null;
+      });
+      if (this.#panelAwaited !== awaited) {
+        return;
+      }
+      const at = url();
+      if (at === null || !this.isConnected) {
+        this.#closePanel(feature);
+        return;
+      }
+      if (panel === null) {
+        const strings = this.#strings;
+        this.#panelView.fail(
+          {
+            title: strings[name],
+            text: strings[`${name}Unavailable`],
+            part: "editor-unavailable",
+            tryAgain: strings.tryAgain,
+          },
+          () => void load(),
+        );
+        return;
+      }
+      this.#panelAwaited = null;
+      open(panel, at);
+    };
+    void load();
   }
 
   /** Splice a panel's rules into the built-in sheet in their slots, once its chunk is here. */
@@ -3542,8 +3580,8 @@ export class AgUiChat extends HTMLElement {
    * Open the routines view in place of the conversation: the caller's
    * routines from `data-routines-url` (django-ag-ui's routines editor), each
    * with its schedule, next run and last result, Pause or Resume and Run now.
-   * Its header button calls this; without the attribute it does nothing. The panel opens once
-   * its chunk has loaded, not before this returns.
+   * Its header button calls this; without the attribute it does nothing. The panel opens at once
+   * with its title and Back, and the list follows.
    *
    * Every write sends {@link headers} and {@link getHeaders} as read at that
    * moment, so the CSRF token the editor checks by default goes with each one.
@@ -3555,8 +3593,8 @@ export class AgUiChat extends HTMLElement {
   /**
    * Open a new routine's form with its prompt taken from the conversation on
    * screen (its user messages, in order) and its name from the first. Without
-   * `data-routines-url`, or with nothing said yet, it opens the list. It opens once the
-   * panel's chunk has loaded, not before this returns.
+   * `data-routines-url`, or with nothing said yet, it opens the list. The panel opens at
+   * once with its title and Back, and the form follows once the list has loaded.
    */
   makeRoutine(): void {
     this.#openRoutines(true);
@@ -3564,13 +3602,7 @@ export class AgUiChat extends HTMLElement {
 
   /** Close the routines view and return to the conversation, with focus in the composer. */
   closeRoutines(): void {
-    // A close before the panel's chunk lands cancels the open, as it did when opening was synchronous.
-    this.#panelRequest += 1;
-    if (this.#routines.current?.view.isOpen !== true) {
-      return;
-    }
-    this.#dropPanelView();
-    this.#input.focus();
+    this.#closePanel(this.#routines);
   }
 
   #openRoutines(fromConversation: boolean): void {
@@ -3580,6 +3612,7 @@ export class AgUiChat extends HTMLElement {
     this.#closeMenus();
     this.#openPanel(
       this.#routines,
+      "routines",
       () => this.#routinesUrl(),
       ({ view, client }, at) => {
         const routines = client(at, (to, init) => this.request(to, init));
@@ -3598,8 +3631,8 @@ export class AgUiChat extends HTMLElement {
    * with the add form, Connect and each one's tools; the same panel
    * `<ag-ui-connectors>` draws. With `id`, the panel opens on that connector's
    * screen once the list loads (the list, if it holds no such connector).
-   * Without the attribute it does nothing. The panel opens once its chunk has loaded, not
-   * before this returns.
+   * Without the attribute it does nothing. The panel opens at once with its title and Back, and the
+   * list follows.
    */
   openConnectors(id?: string): void {
     if (this.#connectorsUrl() === null) {
@@ -3608,6 +3641,7 @@ export class AgUiChat extends HTMLElement {
     this.#closeMenus();
     this.#openPanel(
       this.#connectors,
+      "connectors",
       () => this.#connectorsUrl(),
       ({ view }, at) => view.open(at, id),
     );
@@ -3615,13 +3649,7 @@ export class AgUiChat extends HTMLElement {
 
   /** Close the connectors panel and return to the conversation, with focus in the composer. */
   closeConnectors(): void {
-    // A close before the panel's chunk lands cancels the open, as it did when opening was synchronous.
-    this.#panelRequest += 1;
-    if (this.#connectors.current?.view.isOpen !== true) {
-      return;
-    }
-    this.#dropPanelView();
-    this.#input.focus();
+    this.#closePanel(this.#connectors);
   }
 
   /**

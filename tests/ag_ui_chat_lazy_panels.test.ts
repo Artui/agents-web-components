@@ -54,18 +54,20 @@ function title(el: AgUiChat): string | null | undefined {
 }
 
 describe("a panel <ag-ui-chat> loads on first open", () => {
-  it("opens once its chunk lands, and two opens before then build one view and ask once", async () => {
+  it("opens at once, and two opens before its chunk lands build one view and ask once", async () => {
     const el = mount();
     el.openRoutines();
     el.openRoutines();
-    expect(panelOpen(el)).toBe(false);
+    expect(panelOpen(el)).toBe(true);
+    expect(title(el)).toBe("Routines");
+    expect(requests).toHaveLength(0);
     await settle();
     expect(panelOpen(el)).toBe(true);
     expect(title(el)).toBe("Routines");
     expect(requests.filter((url) => url.startsWith(ROUTINES_URL))).toHaveLength(1);
   });
 
-  it("stays on the conversation when its attribute goes before the chunk lands", async () => {
+  it("comes back to the conversation when its attribute goes before the chunk lands", async () => {
     const el = mount();
     el.openRoutines();
     el.removeAttribute("data-routines-url");
@@ -99,7 +101,7 @@ describe("a panel <ag-ui-chat> loads on first open", () => {
     expect(panelOpen(el)).toBe(false);
   });
 
-  it("warns and stays on the conversation when the chunk fails, and loads it on the next open", async () => {
+  it("warns and says so when the chunk fails, and loads it on the next open", async () => {
     vi.doMock("../src/ui/routines/routines_panel.js", () => {
       throw new Error("chunk missing");
     });
@@ -107,7 +109,9 @@ describe("a panel <ag-ui-chat> loads on first open", () => {
     const el = mount();
     el.openRoutines();
     await settle();
-    expect(panelOpen(el)).toBe(false);
+    expect(
+      el.shadowRoot?.querySelector('.panel-view [part="editor-unavailable"]')?.textContent,
+    ).toBe("Routines could not be loaded.");
     expect(warn).toHaveBeenCalledWith("<ag-ui-chat>: loading a panel failed", expect.any(Error));
     vi.doUnmock("../src/ui/routines/routines_panel.js");
     el.openRoutines();

@@ -696,7 +696,6 @@ describe("<ag-ui-routines>", () => {
       document.body.append(host, el);
       await flush();
       host.dispatchEvent(new CustomEvent(type));
-      expect(q(el, ".panel-view").hidden).toBe(true);
       expect((el.shadowRoot as ShadowRoot).querySelector("[part='routine-empty']")).toBeNull();
       releaseSlow();
       await flush();

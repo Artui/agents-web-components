@@ -142,7 +142,7 @@ describe("the disabled opacity", () => {
   });
 
   it.each([
-    [CONNECTORS_TAG, "editor-retry"],
+    [CONNECTORS_TAG, "connector-write"],
     [WIDGET_TAG, "frame-button"],
     [INBOX_TAG, "action"],
   ])("is the same token in %s", (tag, name) => {

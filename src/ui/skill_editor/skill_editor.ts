@@ -10,6 +10,7 @@ import type {
 import { fillUiString } from "../fill_ui_string.js";
 import { headerButton } from "../shell/header_button.js";
 import type { PanelScreen, PanelView } from "../shell/panel_view.js";
+import type { UiStrings } from "../ui_strings.js";
 import { buildSkillForm, type SkillForm } from "./build_skill_form.js";
 import { type EditorButtonLook, editorButton } from "./editor_button.js";
 import { footerEnd } from "./footer_end.js";
@@ -24,7 +25,7 @@ import { UnsavedLine } from "./unsaved_line.js";
 export interface SkillEditorHost {
   /** The full-panel view the editor draws into. */
   readonly view: PanelView;
-  readonly strings: () => SkillEditorStrings;
+  readonly strings: () => SkillEditorStrings & Pick<UiStrings, "tryAgain">;
   /** Leave the editor and ask the agent to draft a skill; `null` when no chat is there to ask. */
   readonly onDraft: (() => void) | null;
   /** A write landed: the palette's catalog is stale. */
@@ -93,6 +94,8 @@ export class SkillEditor {
     this.#screen = "list";
     this.#drawn = false;
     this.#owed = false;
+    const { skills, skillsLoading } = this.#host.strings();
+    this.#host.view.load(skills, skillsLoading);
     void this.#reads.read();
   }
 
@@ -139,15 +142,15 @@ export class SkillEditor {
       this.#skills = answer.value.skills;
       this.#createScopes = answer.value.createScopes;
     }
-    const over = this.#screen === "list" && this.#drawn;
+    const here = this.#screen === "list";
     if (this.#screen === "edit" && !this.#leaving) {
       this.#owed ||= !answer.ok;
       return;
     }
     this.#screen = "list";
     if (answer.ok) {
-      this.#drawList(over);
-    } else if (!over) {
+      this.#drawList(here);
+    } else if (!here || !this.#drawn) {
       this.#drawUnavailable();
     }
   }
@@ -174,14 +177,12 @@ export class SkillEditor {
   }
 
   #drawUnavailable(): void {
-    const strings = this.#host.strings();
-    const line = document.createElement("p");
-    line.className = "skill-editor-unavailable";
-    line.setAttribute("part", "skill-unavailable");
-    line.setAttribute("role", "alert");
-    line.textContent = strings.skillsUnavailable;
+    const { skills, skillsUnavailable, tryAgain } = this.#host.strings();
     this.#drawn = false;
-    this.#host.view.show({ title: strings.skills, body: [line] });
+    this.#host.view.fail(
+      { title: skills, text: skillsUnavailable, part: "skill-unavailable", tryAgain },
+      () => void this.#reads.read(),
+    );
   }
 
   /** Draw the list: as a new screen, or `again`, in place of an older drawing of it. */

@@ -76,7 +76,10 @@ describe("the editor elements in a real browser", () => {
     ];
     expect(names.length).toBeGreaterThan(10);
     const style = getComputedStyle(el);
-    expect(names.filter((name) => style.getPropertyValue(`--_${name}`).trim() === "")).toEqual([]);
+    // The spinner's size is declared and stays unset until a host sets it, so its rules fall back.
+    expect(names.filter((name) => style.getPropertyValue(`--_${name}`).trim() === "")).toEqual([
+      "spinner-size-set",
+    ]);
   });
 
   it("draws a form's select with the chat's chevron, in the host's chevron ink", async () => {

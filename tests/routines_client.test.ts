@@ -38,7 +38,10 @@ describe("RoutinesClient", () => {
   it("reads the recorded list: each routine and the grantable tools with their flags", async () => {
     const { request, routines } = client(answers.list);
     const result = await routines.list();
-    expect(request).toHaveBeenCalledWith("/agent/routines/", { method: "GET" });
+    expect(request).toHaveBeenCalledWith("/agent/routines/", {
+      method: "GET",
+      signal: expect.any(AbortSignal),
+    });
     if (!result.ok) {
       throw new Error("expected a list");
     }
