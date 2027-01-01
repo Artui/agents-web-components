@@ -42,6 +42,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the load goes on, and what is sent next waits for it, or is refused while the load is resuming a run. The same holds
   while the chat redraws the conversation after a run the server ran. Nothing to opt into.
 
+- **`data-threads-cache="false"` now keeps a new conversation out of the browser while the capabilities document is
+  unread or could not be read.** With `data-capabilities-url` set too, the chat wrote the messages, the title, and the
+  tool results behind *Continue* to `sessionStorage` until the document listed `threads`. It now holds them in the
+  page's memory until a read answers. If the document lists `threads`, the chat goes on with the server's conversation, and
+  a turn the server never stored is still there and goes out with the next message.
+
+  If the document answers `404`, or lists no `threads`, the tab has the only copy, so it stores the conversation as before,
+  what was held until then included, and a reload brings it back. A reload before the document is read loses what only
+  the page held. A page that must keep the text out of the browser there too assigns a `MemoryStore`:
+  [what the tab stores](https://artui.github.io/agents-web-components/durability/#who-the-stored-conversation-belongs-to-user-key).
+
+  Host opt-in: none for a page that sets `data-threads-cache="false"`. Without it nothing changes. What an earlier version
+  wrote stays until the tab is closed, the conversation is deleted, or its next message is sent with the server's threads in use.
+
 ## [0.90.0] — 2027-01-01
 
 ### Added

@@ -4,6 +4,7 @@ import { STORAGE_ROOT } from "../constants.js";
 import { derivePreview } from "./derive_preview.js";
 import { deriveTitle } from "./derive_title.js";
 import type { RunErrorDetail } from "./events/run_error_detail.js";
+import type { HeldText } from "./held_text.js";
 import { type WriteFailureReport, writeStoredItem } from "./write_stored_item.js";
 
 /**
@@ -279,6 +280,18 @@ export interface ClientConversationStore {
  */
 export const KEPT_UNDER: unique symbol = Symbol("ag-ui-chat storage root");
 
+/** The method by which a chat gives its store the text to hold out of the tab. Exported by no entry. */
+export const HOLD_TEXT: unique symbol = Symbol("ag-ui-chat hold text");
+
+/** The method by which the chat has its store write what it held. Exported by no entry. */
+export const RELEASE_TEXT: unique symbol = Symbol("ag-ui-chat release text");
+
+/** The method that reads the messages of a thread that are held, and none in the tab. Exported by no entry. */
+export const HELD_MESSAGES: unique symbol = Symbol("ag-ui-chat held messages");
+
+/** The method that does so for the run it left to go on from. Exported by no entry. */
+export const HELD_CONTINUE: unique symbol = Symbol("ag-ui-chat held continue");
+
 const THREAD_SUFFIX = "thread";
 const THREADS_SUFFIX = "threads";
 const MESSAGES_SUFFIX = "messages:";
@@ -319,9 +332,48 @@ interface StoredThread {
 export class SessionStorageStore implements ClientConversationStore {
   readonly #root: string;
   readonly #writeFailure: WriteFailureReport = { reported: false };
+  #held: HeldText = { withholds: () => false, values: new Map() };
 
   constructor(namespace = "") {
     this.#root = rootFor(namespace);
+  }
+
+  /**
+   * Hold the text of a conversation in `held` while that withholds it, and read from there first.
+   * The tab then gets what a store behind a server with `cacheMessages` off gives it: an empty
+   * list, which says that the thread is real. A copy that is there already is left as it is.
+   */
+  [HOLD_TEXT](held: HeldText): void {
+    this.#held = held;
+  }
+
+  /** Write what is held under this store's keys, each thread as of when it was saved. */
+  [RELEASE_TEXT](): void {
+    const held = this.#held.values;
+    // A thread purged from the tab meanwhile stays gone.
+    for (const { threadId } of this.#readThreads()) {
+      const messages = held.get(this.#key(MESSAGES_SUFFIX + threadId));
+      if (messages !== undefined) {
+        this.#keep(threadId, JSON.parse(messages.value) as Message[], messages.at);
+      }
+      const left = held.get(this.#key(CONTINUE_SUFFIX + threadId));
+      if (left !== undefined) {
+        this.#write(this.#key(CONTINUE_SUFFIX + threadId), left.value);
+      }
+    }
+    for (const key of [...held.keys()]) {
+      if (key.startsWith(`${this.#root}:`)) {
+        held.delete(key);
+      }
+    }
+  }
+
+  [HELD_MESSAGES](threadId: string): readonly Message[] | null {
+    return this.#readHeld<Message[]>(MESSAGES_SUFFIX + threadId);
+  }
+
+  [HELD_CONTINUE](threadId: string): ContinueRecord | null {
+    return this.#readHeld<ContinueRecord>(CONTINUE_SUFFIX + threadId);
   }
 
   get [KEPT_UNDER](): string {
@@ -393,9 +445,12 @@ export class SessionStorageStore implements ClientConversationStore {
   }
 
   saveMessages(threadId: string, messages: readonly Message[]): void {
-    this.#write(this.#key(MESSAGES_SUFFIX + threadId), JSON.stringify(messages));
-    sessionStorage.removeItem(this.#key(MINTED_SUFFIX + threadId));
-    this.#touchThread(threadId, messages);
+    const key = this.#key(MESSAGES_SUFFIX + threadId);
+    if (!this.#hold(key, messages)) {
+      this.#keep(threadId, messages, Date.now());
+    } else if (sessionStorage.getItem(key) === null) {
+      this.#keep(threadId, [], Date.now());
+    }
   }
 
   loadCheckpoint(threadId: string): NavigationCheckpoint | null {
@@ -411,7 +466,8 @@ export class SessionStorageStore implements ClientConversationStore {
   }
 
   saveContinue(threadId: string, record: ContinueRecord | null): void {
-    this.#writeJson(CONTINUE_SUFFIX + threadId, record);
+    const held = this.#hold(this.#key(CONTINUE_SUFFIX + threadId), record);
+    this.#writeJson(CONTINUE_SUFFIX + threadId, held ? null : record);
   }
 
   /** The fork `threadId` is still missing the earlier turns of, or `null`. */
@@ -437,10 +493,11 @@ export class SessionStorageStore implements ClientConversationStore {
   }
 
   clear(threadId: string): void {
+    this.#hold(this.#key(MESSAGES_SUFFIX + threadId), null);
     sessionStorage.removeItem(this.#key(FORK_SUFFIX + threadId));
     sessionStorage.removeItem(this.#key(MESSAGES_SUFFIX + threadId));
     sessionStorage.removeItem(this.#key(CHECKPOINT_SUFFIX + threadId));
-    sessionStorage.removeItem(this.#key(CONTINUE_SUFFIX + threadId));
+    this.saveContinue(threadId, null);
     sessionStorage.removeItem(this.#key(MINTED_SUFFIX + threadId));
     this.#writeThreads(this.#readThreads().filter((thread) => thread.threadId !== threadId));
     // Only drop the active pointer when the active thread itself is cleared, so
@@ -453,6 +510,13 @@ export class SessionStorageStore implements ClientConversationStore {
 
   listThreads(): Promise<readonly ThreadMeta[]> {
     const metas = this.#readThreads()
+      .map((thread) => {
+        const key = this.#key(MESSAGES_SUFFIX + thread.threadId);
+        const held = this.#held.values.get(key);
+        return held === undefined
+          ? thread
+          : describe(thread, JSON.parse(held.value) as Message[], held.at);
+      })
       .sort((a, b) => b.updatedAt - a.updatedAt)
       .map(({ threadId, title, updatedAt, preview }) => ({ threadId, title, updatedAt, preview }));
     return Promise.resolve(metas);
@@ -473,27 +537,33 @@ export class SessionStorageStore implements ClientConversationStore {
     this.#writeThreads(threads);
   }
 
-  /** Add or refresh a thread's drawer metadata from its latest messages. */
-  #touchThread(threadId: string, messages: readonly Message[]): void {
-    const threads = this.#readThreads();
-    const entry = threads.find((thread) => thread.threadId === threadId);
-    const preview = derivePreview(messages);
-    const updatedAt = Date.now();
-    if (entry === undefined) {
-      threads.push({
-        threadId,
-        title: deriveTitle(messages),
-        titleCustom: false,
-        preview,
-        updatedAt,
-      });
-    } else {
-      entry.preview = preview;
-      entry.updatedAt = updatedAt;
-      if (!entry.titleCustom) {
-        entry.title = deriveTitle(messages);
-      }
+  /**
+   * Hold `value` for `key` where the text is withheld, and say whether it is. What was held before
+   * is let go of otherwise, as what is written next is newer.
+   */
+  #hold(key: string, value: object | null): boolean {
+    if (value !== null && this.#held.withholds()) {
+      this.#held.values.set(key, { value: JSON.stringify(value), at: Date.now() });
+      return true;
     }
+    this.#held.values.delete(key);
+    return false;
+  }
+
+  /** Write a thread's messages, and add or refresh its drawer metadata from them. */
+  #keep(threadId: string, messages: readonly Message[], updatedAt: number): void {
+    this.#write(this.#key(MESSAGES_SUFFIX + threadId), JSON.stringify(messages));
+    sessionStorage.removeItem(this.#key(MINTED_SUFFIX + threadId));
+    const threads = this.#readThreads();
+    const index = threads.findIndex((thread) => thread.threadId === threadId);
+    const known = threads[index] ?? {
+      threadId,
+      title: "",
+      titleCustom: false,
+      preview: "",
+      updatedAt,
+    };
+    threads[index === -1 ? threads.length : index] = describe(known, messages, updatedAt);
     this.#writeThreads(threads);
   }
 
@@ -529,9 +599,14 @@ export class SessionStorageStore implements ClientConversationStore {
     return `${this.#root}:${suffix}`;
   }
 
-  /** Parse a stored JSON value, returning `null` when absent or corrupt. */
+  #readHeld<T>(suffix: string): T | null {
+    const key = this.#key(suffix);
+    return this.#held.values.has(key) ? this.#readJson<T>(key) : null;
+  }
+
+  /** Parse a held or stored JSON value, returning `null` when absent or corrupt. */
   #readJson<T>(key: string): T | null {
-    const raw = sessionStorage.getItem(key);
+    const raw = this.#held.values.get(key)?.value ?? sessionStorage.getItem(key);
     if (raw === null) {
       return null;
     }
@@ -541,6 +616,16 @@ export class SessionStorageStore implements ClientConversationStore {
       return null;
     }
   }
+}
+
+/** `thread` as its latest `messages` describe it; a title given to it by hand stays. */
+function describe(
+  thread: StoredThread,
+  messages: readonly Message[],
+  updatedAt: number,
+): StoredThread {
+  const title = thread.titleCustom ? thread.title : deriveTitle(messages);
+  return { ...thread, title, preview: derivePreview(messages), updatedAt };
 }
 
 /**
