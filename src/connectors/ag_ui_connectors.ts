@@ -75,8 +75,8 @@ export class AgUiConnectors extends EditorElement<AgUiConnectorsStrings> {
     return this.#view.refresh();
   }
 
-  protected reset(): void {
-    this.#view.reset();
+  protected reset(another: boolean): void {
+    this.#view.reset(another);
   }
 
   /** A transcript row's Connect, handed over by a chat whose editors are external: that connector's screen, unless the capabilities document holds the element shut. */

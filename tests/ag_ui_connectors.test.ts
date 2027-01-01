@@ -2862,7 +2862,7 @@ describe("<ag-ui-connectors>", () => {
       expect(writes()).not.toContain("PATCH /c/1/");
       answer();
       await flush();
-      expect(byText(el, "Turn on").hasAttribute("aria-disabled")).toBe(false);
+      expect(waits(el, "Turn on")).toBe("false");
 
       const answerToggle = hold("PATCH /c/1/");
       byText(el, "Turn on").click();
@@ -2915,7 +2915,7 @@ describe("<ag-ui-connectors>", () => {
       answer();
       await flush();
       expect(status(el)).toBe("Linear: not found");
-      expect(waits(el, "Turn on")).toBeNull();
+      expect(waits(el, "Turn on")).toBe("false");
     });
 
     it("forgets a write from before a reset, so the next caller can sign out", async () => {

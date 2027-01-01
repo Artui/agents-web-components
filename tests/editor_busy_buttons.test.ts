@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EditorsServer } from "./helpers/editors_server.js";
+import { ELEMENT_TAG } from "../src/constants.js";
+import type { AgUiChat } from "../src/core/ag_ui_chat.js";
+import { defineChat } from "../src/core/define_chat.js";
+import { EDITOR_URLS, EditorsServer } from "./helpers/editors_server.js";
 import {
   type EditorKind,
   type MountedEditor,
@@ -165,6 +168,193 @@ describe.each([
     // The answer from before the reload frees nothing of the press since.
     expect(looks(at)).toEqual(working);
   });
+
+  it("is still busy after the editor was closed, and sends nothing twice", async () => {
+    const at = await mounted(kind);
+    server.held.set(method, []);
+    const before = server.lists[EDITOR_URLS[kind]] as Record<string, unknown>[];
+    at.inRow(id, part).click();
+    // The list is read again while the server has yet to keep the write.
+    server.lists[EDITOR_URLS[kind]] = before;
+    await reopened(at);
+    expect(looks(at)).toEqual(working);
+    at.inRow(id, part).click();
+    await settleEditor();
+    expect(sent(method)).toBe(1);
+    const reads = server.reads(EDITOR_URLS[kind]);
+    await land(method);
+    expect(server.reads(EDITOR_URLS[kind])).toBe(reads + 1);
+    expect(at.parts(part).filter((button) => look(button) !== "free")).toEqual([]);
+  });
+
+  it("is free again when the connection fails, closed meanwhile or not", async () => {
+    const at = await mounted(kind);
+    server.refuse.set(method, 0);
+    at.inRow(id, part).click();
+    await settleEditor();
+    expect(looks(at)).toEqual(free);
+    server.held.set(method, []);
+    at.inRow(id, part).click();
+    await reopened(at);
+    expect(looks(at)).toEqual(working);
+    await land(method);
+    expect(looks(at)).toEqual(free);
+  });
+});
+
+/** Take the editor off the page and put it back, as closing and opening its panel does. */
+async function reopened(at: MountedEditor): Promise<void> {
+  at.el.remove();
+  document.body.append(at.el);
+  await settleEditor();
+}
+
+describe.each([
+  ["routines", "routine", "routine-prompt-input"],
+  ["skills", "skill", "skill-body-input"],
+] as const)("the form of a stored one, left while it is written, %s", (kind, one, other) => {
+  const bodies = () =>
+    vi
+      .mocked(fetch)
+      .mock.calls.filter(([, init]) => init?.method === "PUT")
+      .map(([, init]) => JSON.parse(init?.body as string));
+
+  async function saving(): Promise<MountedEditor> {
+    const at = await mounted(kind);
+    at.inRow("1", `${one}-row-button`).click();
+    server.held.set("PUT", []);
+    at.part<HTMLTextAreaElement>(other).value = "typed";
+    at.part(`${one}-save`).click();
+    return at;
+  }
+
+  it.each([
+    ["with Back", async (at: MountedEditor) => at.part("back-button").click()],
+    ["with a close", reopened],
+  ])("%s, is held when it is opened again, then shows what was saved", async (_, leave) => {
+    const at = await saving();
+    await leave(at);
+    expect(at.title()).not.toContain("Edit");
+    at.inRow("1", `${one}-row-button`).click();
+    expect(held(at.part(other))).toBe(true);
+    expect(look(at.part(`${one}-save`))).toBe("busy");
+    at.part(`${one}-save`).click();
+    await settleEditor();
+    expect(sent("PUT")).toBe(1);
+    await land("PUT");
+    expect(held(at.part(other))).toBe(false);
+    expect(at.part<HTMLTextAreaElement>(other).value).toBe("typed");
+    at.part(`${one}-save`).click();
+    await settleEditor();
+    expect(bodies()[1]).toEqual(bodies()[0]);
+  });
+
+  it("is free again when the connection fails", async () => {
+    const at = await mounted(kind);
+    at.inRow("1", `${one}-row-button`).click();
+    server.refuse.set("PUT", 0);
+    at.part(`${one}-save`).click();
+    expect(held(at.part(other))).toBe(true);
+    await settleEditor();
+    expect(held(at.part(other))).toBe(false);
+    expect(look(at.part(`${one}-save`))).toBe("free");
+  });
+});
+
+it("keeps a routine paused when it is saved from a form opened before the answer", async () => {
+  const at = await mounted("routines");
+  server.held.set("PATCH", []);
+  at.inRow("1", "routine-toggle").click();
+  at.inRow("1", "routine-row-button").click();
+  await land("PATCH");
+  at.part("routine-save").click();
+  await settleEditor();
+  expect(server.lists["/r/"]?.find((row) => row["id"] === "1")?.["enabled"]).toBe(false);
+});
+
+it("is still busy in a chat's panel opened again, and free there for another person", async () => {
+  defineChat();
+  const chat = document.createElement(ELEMENT_TAG) as AgUiChat;
+  chat.setAttribute("endpoint", "/agent/");
+  chat.setAttribute("user-key", "ada");
+  chat.setAttribute("data-routines-url", EDITOR_URLS.routines);
+  document.body.append(chat);
+  const at = mountEditor("routines", chat);
+  chat.openRoutines();
+  await vi.dynamicImportSettled();
+  await settleEditor();
+  server.held.set("PATCH", []);
+  at.inRow("1", "routine-toggle").click();
+  at.part("back-button").click();
+  chat.openRoutines();
+  await settleEditor();
+  expect(look(at.inRow("1", "routine-toggle"))).toBe("busy");
+  chat.setAttribute("user-key", "grace");
+  await settleEditor();
+  chat.openRoutines();
+  await settleEditor();
+  expect(look(at.inRow("1", "routine-toggle"))).toBe("free");
+});
+
+it("leaves the form of another one as it is when the answer comes", async () => {
+  for (const [kind, one, id] of [
+    ["routines", "routine", "2"],
+    ["skills", "skill", "1"],
+  ] as const) {
+    const at = await mounted(kind);
+    server.held.set("PATCH", []);
+    at.inRow(
+      kind === "skills" ? "2" : "1",
+      kind === "skills" ? "skill-turn-on" : "routine-toggle",
+    ).click();
+    await reopened(at);
+    at.inRow(id, `${one}-row-button`).click();
+    const field = at.part(`${one}-name-input`);
+    await land("PATCH");
+    expect(at.part(`${one}-name-input`)).toBe(field);
+    at.el.remove();
+  }
+});
+
+it("takes the line of a refused Delete away in the list opened since", async () => {
+  const at = await mounted("routines");
+  refuseLater("DELETE");
+  at.inRow("1", "routine-delete").click();
+  at.part("routine-delete-agree").click();
+  await reopened(at);
+  const line = () => at.parts("routine-delete-status").map((one) => one.textContent);
+  expect(line()).toEqual(["Deleting..."]);
+  await land("DELETE");
+  expect(line()).toEqual([]);
+  expect(look(at.inRow("1", "routine-delete"))).toBe("free");
+});
+
+it("gives a skill's form opened while the skill is moved back to the list, read again", async () => {
+  const at = await mounted("skills");
+  at.inRow("1", "skill-row-button").click();
+  server.held.set("PATCH", []);
+  at.part("skill-share").click();
+  at.part("skill-share-agree").click();
+  at.part("back-button").click();
+  at.inRow("1", "skill-row-button").click();
+  expect(look(at.part("skill-save"))).toBe("waits");
+  await land("PATCH");
+  expect(at.title()).toBe("Skills");
+});
+
+it("has a connector's screen busy though its list changed behind it", async () => {
+  const at = await mounted("connectors");
+  at.inRow("1", "connector-row-button").click();
+  server.held.set("PATCH", []);
+  at.part("connector-toggle").click();
+  at.part("back-button").click();
+  await settleEditor();
+  at.inRow("1", "connector-row-button").click();
+  expect(look(at.part("connector-toggle"))).toBe("busy");
+  await land("PATCH");
+  expect(look(at.part("connector-toggle"))).toBe("free");
+  at.part("connector-toggle").click();
+  expect(look(at.part("connector-toggle"))).toBe("busy");
 });
 
 it("leaves another row's buttons free", async () => {

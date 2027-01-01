@@ -446,7 +446,7 @@ describe.each([
 describe("the add form, answered after it was left", () => {
   const POST = "POST /c/";
 
-  async function left(token = false): Promise<MountedEditor> {
+  async function left(token = false, leave = true): Promise<MountedEditor> {
     const at = mountEditor("connectors");
     if (token) {
       at.el.setAttribute(
@@ -466,7 +466,9 @@ describe("the add form, answered after it was left", () => {
     } else {
       submit(at);
     }
-    back(at);
+    if (leave) {
+      back(at);
+    }
     await settleEditor();
     return at;
   }
@@ -515,6 +517,20 @@ describe("the add form, answered after it was left", () => {
     await release(POST);
     expect(at.names()).toContain("Notion");
     expect(times("POST /c/9/authorize/")).toBe(0);
+  });
+
+  it("is held until its token was taken too, where it is not left", async () => {
+    const at = await left(true, false);
+    const token = at.part("connector-token-input");
+    hold("POST /c/9/authorize/");
+    await release(POST);
+    expect(token.isConnected).toBe(true);
+    expect(token.closest("[inert]")).not.toBeNull();
+    expect(at.part("connector-save").getAttribute("aria-busy")).toBe("true");
+    at.part("connector-save").click();
+    await release("POST /c/9/authorize/");
+    expect(times(POST)).toBe(1);
+    expect(at.title()).toBe("Notion");
   });
 
   it("says a refused token, naming the connector", async () => {
@@ -654,7 +670,7 @@ describe("a row whose write was answered, where the list cannot be read again", 
     const at = await ended("connector-remove", "Remove", "DELETE /c/1/");
     expect(at.inRow("1", "connector-action").getAttribute("aria-disabled")).toBe("true");
     await releaseUnread("DELETE /c/1/");
-    expect(at.inRow("1", "connector-action").getAttribute("aria-disabled")).toBeNull();
+    expect(at.inRow("1", "connector-action").getAttribute("aria-disabled")).toBe("false");
   });
 
   it("draws an editor's Sign out as signed out", async () => {

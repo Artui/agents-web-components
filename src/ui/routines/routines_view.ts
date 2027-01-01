@@ -5,9 +5,7 @@ import type {
 } from "../../core/events/routines_change_detail.js";
 import { ListReads } from "../../core/list_reads.js";
 import { PollClock, type PollWait } from "../../core/poll_clock.js";
-import { BusyButton } from "../busy/busy_button.js";
 import { RowWrites } from "../busy/row_writes.js";
-import { showWrite } from "../busy/show_write.js";
 import type { WriteButton } from "../busy/write_button.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { nearestLocale } from "../nearest_locale.js";
@@ -15,7 +13,7 @@ import { headerButton } from "../shell/header_button.js";
 import type { PanelScreen, PanelView } from "../shell/panel_view.js";
 import { editorButton } from "../skill_editor/editor_button.js";
 import { footerEnd } from "../skill_editor/footer_end.js";
-import { formSave } from "../skill_editor/form_save.js";
+import { holdFields } from "../skill_editor/hold_fields.js";
 import type { UiStrings } from "../ui_strings.js";
 import { buildRoutineForm, type RoutineForm } from "./build_routine_form.js";
 import { partElement } from "./part_element.js";
@@ -78,6 +76,8 @@ export class RoutinesView {
   /** The row whose Delete question is open, at most one. */
   #asking: string | null = null;
   #writes = new RowWrites<RoutineWrite>();
+  /** The address of the routine whose form is on screen; `null` for a new one's, and without a form. */
+  #editing: string | null = null;
   /** What a refused delete said, kept on its row until the question is asked again. */
   #refused = new Map<string, string>();
   /** The rows drawn last, so an answer about one row redraws that row alone. */
@@ -160,8 +160,11 @@ export class RoutinesView {
     this.#host.onClose();
   }
 
-  /** Forget everything the view held and stop any answer in flight. */
-  reset(): void {
+  /**
+   * Forget everything the view held and stop any answer in flight. What is being written stays known
+   * for the next opening, unless it is for `another` person.
+   */
+  reset(another = false): void {
     this.#generation += 1;
     this.#reads.drop();
     this.#owed = false;
@@ -173,7 +176,8 @@ export class RoutinesView {
     this.#canDelete = false;
     this.#last = new Map();
     this.#asking = null;
-    this.#writes = new RowWrites();
+    this.#writes = this.#writes.left(another);
+    this.#editing = null;
     this.#refused = new Map();
     this.#rows = new Map();
     this.#question = null;
@@ -224,6 +228,15 @@ export class RoutinesView {
     }
   }
 
+  /** What is known of the routine `id` by, whichever opening of the view wrote it. */
+  #at(id: string): string {
+    return (this.#client as RoutinesClient).item(id);
+  }
+
+  #deleting(id: string): boolean {
+    return this.#writes.now(this.#at(id)) === "delete";
+  }
+
   #listed(id: string): Routine | undefined {
     return this.#routines.find((each) => each.id === id);
   }
@@ -231,6 +244,7 @@ export class RoutinesView {
   /** The list in a form's place, read again if a refresh came while the form was open. */
   #showList(): void {
     this.#screen = "list";
+    this.#editing = null;
     this.#drawList();
     if (this.#owed) {
       this.#owed = false;
@@ -381,11 +395,11 @@ export class RoutinesView {
     actions.append(result, buttons);
     row.append(open, actions);
     const controls: WriteButton<RoutineWrite>[] = [
-      { button: new BusyButton(toggle), sends: "toggle" },
-      { button: new BusyButton(run), sends: "run" },
+      { button: toggle, sends: "toggle" },
+      { button: run, sends: "run" },
       ...(this.#canDelete ? this.#deleteControls(routine, row, buttons) : []),
     ];
-    this.#writes.show(routine.id, (now) => showWrite(controls, now));
+    this.#writes.show(this.#at(routine.id), controls);
     this.#rows.set(routine.id, row);
     return row;
   }
@@ -401,8 +415,8 @@ export class RoutinesView {
     remove.setAttribute("aria-expanded", String(this.#asking === routine.id));
     remove.addEventListener("click", () => this.#ask(routine.id));
     buttons.append(remove);
-    const controls: WriteButton<RoutineWrite>[] = [{ button: new BusyButton(remove), sends: null }];
-    const sending = this.#writes.now(routine.id) === "delete";
+    const controls: WriteButton<RoutineWrite>[] = [{ button: remove, sends: null }];
+    const sending = this.#deleting(routine.id);
     if (this.#asking === routine.id) {
       controls.push(...this.#deleteQuestion(routine, row));
     }
@@ -461,14 +475,14 @@ export class RoutinesView {
     this.#question = question;
     row.append(question);
     return [
-      { button: new BusyButton(agree), sends: null },
-      { button: new BusyButton(cancel), sends: null, waitsFor: ["delete"] },
+      { button: agree, sends: null },
+      { button: cancel, sends: null, waitsFor: ["delete"] },
     ];
   }
 
   /** Open a row's question, taking focus itself so a key still held down cannot answer it. */
   #ask(id: string): void {
-    if (this.#asking !== null && this.#writes.now(this.#asking) === "delete") {
+    if (this.#asking !== null && this.#deleting(this.#asking)) {
       return;
     }
     const before = this.#asking;
@@ -483,7 +497,7 @@ export class RoutinesView {
 
   /** Close the question, unless its answer was sent: what was sent cannot be taken back. */
   #leave(id: string): void {
-    if (this.#writes.now(id) === "delete") {
+    if (this.#deleting(id)) {
       return;
     }
     this.#asking = null;
@@ -494,12 +508,15 @@ export class RoutinesView {
   async #delete(routine: Routine): Promise<void> {
     const client = this.#client as RoutinesClient;
     const generation = this.#generation;
-    const answer = this.#writes.send(routine.id, "delete", client.delete(routine.id));
+    const answer = this.#writes.send(client.item(routine.id), "delete", client.delete(routine.id));
     // For the line that says so.
     this.#redrawRow(routine.id);
     const result = await answer;
     if (generation === this.#generation) {
       this.#deleted(routine, result);
+    } else {
+      this.#redrawRow(routine.id);
+      void this.refresh();
     }
     if (result.ok) {
       this.#tell(routine.id, "deleted");
@@ -550,7 +567,12 @@ export class RoutinesView {
     this.#host.view.announce(fillUiString(strings.routineDeleted, { name: routine.name }));
   }
 
-  #edit(routine: Routine | null, seed: { readonly prompt: string; readonly name: string } | null) {
+  /** Open a routine's form, or a new one's: as a new screen, or `again`, in place of an older drawing. */
+  #edit(
+    routine: Routine | null,
+    seed: { readonly prompt: string; readonly name: string } | null,
+    again = false,
+  ): void {
     const strings = this.#host.strings();
     this.#screen = "edit";
     const tools = this.#tools(routine);
@@ -581,6 +603,7 @@ export class RoutinesView {
       routine === null ? strings.create : strings.save,
       "primary",
     );
+    this.#editing = routine && this.#at(routine.id);
     const form = buildRoutineForm(
       draft,
       tools,
@@ -589,13 +612,15 @@ export class RoutinesView {
       this.#host.element,
       this.#grantable === null,
     );
-    this.#writes.show(routine?.id ?? form, formSave(save, form.form));
+    this.#writes.show(this.#editing ?? form, [{ button: save, sends: "save" }], (now) =>
+      holdFields(form.form, now !== undefined),
+    );
     const cancel = editorButton("routine-cancel", strings.cancel, "ghost");
     cancel.addEventListener("click", () => this.back());
     save.addEventListener("click", () => {
       void this.#save(routine, form);
     });
-    this.#host.view.show({
+    this.#host.view[again ? "redraw" : "show"]({
       title: routine === null ? strings.newRoutineTitle : strings.editRoutineTitle,
       ...(routine === null ? {} : { sub: routine.name }),
       body: [form.form],
@@ -621,7 +646,7 @@ export class RoutinesView {
     const client = this.#client as RoutinesClient;
     const generation = this.#generation;
     const write = routine === null ? client.create(draft) : client.update(routine.id, draft);
-    const result = await this.#writes.send(routine?.id ?? form, "save", write);
+    const result = await this.#writes.send(routine ? client.item(routine.id) : form, "save", write);
     const here = generation === this.#generation;
     if (!result.ok) {
       if (here) {
@@ -632,6 +657,8 @@ export class RoutinesView {
     }
     if (here) {
       this.#landed(result.value, this.#host.strings().routineSaved, form);
+    } else {
+      this.#landedLate(client, result.value);
     }
     this.#tell(result.value.id, routine === null ? "created" : "edited");
   }
@@ -640,7 +667,7 @@ export class RoutinesView {
     const client = this.#client as RoutinesClient;
     const generation = this.#generation;
     const write = client.setEnabled(routine.id, enabled);
-    const result = await this.#writes.send(routine.id, "toggle", write);
+    const result = await this.#writes.send(client.item(routine.id), "toggle", write);
     const here = generation === this.#generation;
     const strings = this.#host.strings();
     if (!result.ok) {
@@ -652,6 +679,8 @@ export class RoutinesView {
     if (here) {
       const said = enabled ? strings.routineResumedStatus : strings.routinePausedStatus;
       this.#landed(result.value, said, null);
+    } else {
+      this.#landedLate(client, result.value);
     }
     this.#tell(routine.id, enabled ? "resumed" : "paused");
   }
@@ -659,8 +688,10 @@ export class RoutinesView {
   async #runNow(routine: Routine): Promise<void> {
     const client = this.#client as RoutinesClient;
     const generation = this.#generation;
-    const result = await this.#writes.send(routine.id, "run", client.runNow(routine.id));
+    const write = client.runNow(routine.id);
+    const result = await this.#writes.send(client.item(routine.id), "run", write);
     if (generation !== this.#generation) {
+      void this.refresh();
       return;
     }
     const strings = this.#host.strings();
@@ -813,7 +844,8 @@ export class RoutinesView {
 
   /**
    * A write the server accepted: the list takes its answer, drawn in place where it shows. The form
-   * it came from gives way to the list; one opened since stays, with what was typed in it.
+   * it came from gives way to the list; one opened since stays, with what was typed in it, and the
+   * same routine's, which was held all the while, is drawn again with what was saved.
    */
   #landed(saved: Routine, template: string, form: RoutineForm | null): void {
     const known = this.#routines.some((routine) => routine.id === saved.id);
@@ -825,8 +857,18 @@ export class RoutinesView {
       this.#showList();
     } else if (this.#screen === "list") {
       this.#drawList(true);
+    } else if (this.#editing === this.#at(saved.id)) {
+      this.#edit(saved, null, true);
     }
     this.#host.view.announce(fillUiString(template, { name: saved.name }));
+  }
+
+  /** A write of `client`'s, from before the view was closed: what was read since may not have it. */
+  #landedLate(client: RoutinesClient, saved: Routine): void {
+    void this.refresh();
+    if (this.#editing === client.item(saved.id)) {
+      this.#edit(saved, null, true);
+    }
   }
 }
 
