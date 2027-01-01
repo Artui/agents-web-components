@@ -359,6 +359,8 @@ export class ConversationHistory {
   #unresumed = false;
   /** The hold of a restore that does not know yet whether the server keeps the conversation. */
   #awaiting: RunHold | null = null;
+  /** The hold of the restore under way, or `null` once it has ended or been cleared away. */
+  #holding: RunHold | null = null;
   /** Takes away what says that the conversation is loading; `null` while nothing is to say so. */
   #endLoading: (() => void) | null = null;
   /** The thread switch under way and the promise that settles it, or `null`. */
@@ -415,9 +417,9 @@ export class ConversationHistory {
     return this.#awaiting !== null;
   }
 
-  /** Hold the composer for that restore again: a Stop ends a send that waited, not the wait. */
+  /** Hold the composer for the restore under way again: a Stop ends a send that waited, not it. */
   holdAgain(): void {
-    this.#awaiting?.retake();
+    this.#holding?.retake();
   }
 
   /** Load a conversation that could not be loaded again, and say so when it still cannot be. */
@@ -471,6 +473,7 @@ export class ConversationHistory {
   forgetRestored(): void {
     this.#forgetSeeded();
     this.#awaiting = null;
+    this.#holding = null;
     this.#sayLoaded();
     // A restore still loading or replaying must stop too, or New chat during a
     // slow load would draw the conversation being left into the new one and hand
@@ -1361,10 +1364,8 @@ export class ConversationHistory {
     // the hold either kind takes. Taken before the load for the same reason
     // the checkpoint is read before it: the load is the window.
     //
-    // A restore in place can find an earlier wait here, since it follows no
-    // clear: a Stop lets go of the hold of a restore still loading, which leaves
-    // the chat free to start this one. Every other restore but the first follows
-    // a clear, and `forgetRestored` settled and forgot the wait then.
+    // Every restore but the first and one in place follows a clear, where
+    // `forgetRestored` has settled and forgot an earlier wait.
     this.#endWait();
     // Every other restore follows a clear, which forgets this.
     const retried = inPlace === undefined && this.unloaded;
@@ -1381,6 +1382,7 @@ export class ConversationHistory {
     const unsure =
       inPlace === undefined && store.isUnsent?.(threadId) !== true && this.#host.threadsUnsure();
     this.#awaiting = unsure ? hold : null;
+    this.#holding = hold;
     try {
       // Held while the store answers. A remote store answers after first paint,
       // and a conversation it is still fetching is more likely to have messages
@@ -1613,6 +1615,11 @@ export class ConversationHistory {
       // holds.
       if (this.#awaiting === hold) {
         this.#knowsThreads();
+      }
+      // Ahead of the release, which sends what was parked: a listener's Stop of that send must
+      // not take this hold back, with nothing left to release it.
+      if (this.#holding === hold) {
+        this.#holding = null;
       }
       hold.release();
       if (this.#loading === waiting) {
