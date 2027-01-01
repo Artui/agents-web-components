@@ -493,7 +493,11 @@ describe("<ag-ui-answer> failed regenerate", () => {
     await tick();
     expect(element.state).toBe("failed");
     expect(part(element, "status").textContent).toBe("");
-    expect(shown(element, "status")).toBe(false);
+    expect(shown(element, "retry")).toBe(false);
+    expect(part(element, "panel").getAttribute("aria-busy")).toBe("true");
+    await vi.waitFor(() =>
+      expect(part(element, "status").textContent).toBe("Loading the answer..."),
+    );
     release(reply(recorded.getDone));
     await vi.waitFor(() => expect(shown(element, "regenerate")).toBe(true));
     expect(part(element, "status").textContent).toBe("Could not regenerate the answer.");

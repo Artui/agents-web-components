@@ -20,6 +20,7 @@ import { attachMessageActions } from "../ui/transcript/message_actions.js";
 import { messageAvatar } from "../ui/transcript/message_avatar.js";
 import { renderMarkdown } from "../ui/transcript/render_markdown.js";
 import type { UiStrings } from "../ui/ui_strings.js";
+import { StatusLine } from "../widget/status_line.js";
 import { DEFAULT_ANSWER_STRINGS } from "./answer_strings.js";
 import { ANSWER_STYLES } from "./answer_styles.js";
 import { readAnswerStream } from "./read_answer_stream.js";
@@ -75,6 +76,7 @@ function stringOrNull(value: unknown): string | null {
  * shows the `empty` state and its generate control. {@link generate} is the
  * one way code writes an answer. Each transition fires an `ag-ui-answer-*`
  * event, bubbling and composed, whose detail is an {@link AnswerEventDetail}.
+ * A failure offers Try again, which sends the request that failed once more.
  *
  * It sends no tools, messages or context, and never `version`: the server
  * resolves the version itself. A change of `version`, `src`, `skill` or
@@ -127,8 +129,10 @@ export class AgUiAnswer extends HTMLElement {
   readonly #row: HTMLDivElement;
   readonly #body: HTMLDivElement;
   readonly #status: HTMLParagraphElement;
+  readonly #line: StatusLine;
   readonly #regenerate: HTMLButtonElement;
   readonly #generate: HTMLButtonElement;
+  readonly #retry: HTMLButtonElement;
   readonly #stop: HTMLButtonElement;
   /** The copy and rating row under the answer, while `data-message-actions` asks for one. */
   #actions: HTMLElement | null = null;
@@ -152,6 +156,8 @@ export class AgUiAnswer extends HTMLElement {
   #footer: HTMLDivElement | null = null;
   /** What {@link renderMessageFooter} drew into {@link #footer}, handed to the dispose hook. */
   #drawn: Node | null = null;
+  /** Asks again what was asked last: the GET, or the POST once there was one. */
+  #again!: () => void;
   #attempt = 0;
   #abort: AbortController | null = null;
   /** Set between connect and disconnect: before it, the open attribute is only an intent. */
@@ -180,6 +186,8 @@ export class AgUiAnswer extends HTMLElement {
     this.#panel.id = "panel";
     this.#panel.setAttribute("part", "panel");
     this.#panel.hidden = true;
+    // Holds the focus while the button that had it is gone.
+    this.#panel.tabIndex = -1;
     this.#subtitle = document.createElement("div");
     this.#subtitle.className = "subtitle";
     this.#subtitle.setAttribute("part", "subtitle");
@@ -196,6 +204,7 @@ export class AgUiAnswer extends HTMLElement {
     this.#status.className = "status";
     this.#status.setAttribute("part", "status");
     this.#status.setAttribute("role", "status");
+    this.#line = new StatusLine(this.#status);
     this.#regenerate = document.createElement("button");
     this.#regenerate.type = "button";
     this.#regenerate.className = "regenerate";
@@ -206,6 +215,11 @@ export class AgUiAnswer extends HTMLElement {
     this.#generate.className = "generate";
     this.#generate.setAttribute("part", "generate");
     this.#generate.addEventListener("click", () => this.generate());
+    this.#retry = document.createElement("button");
+    this.#retry.type = "button";
+    this.#retry.className = "retry";
+    this.#retry.setAttribute("part", "retry");
+    this.#retry.addEventListener("click", () => this.#askAgain());
     this.#stop = document.createElement("button");
     this.#stop.type = "button";
     this.#stop.className = "stop";
@@ -222,6 +236,7 @@ export class AgUiAnswer extends HTMLElement {
       this.#stop,
       this.#regenerate,
       this.#generate,
+      this.#retry,
     );
     root.append(this.#trigger, this.#panel);
     this.#draw();
@@ -389,6 +404,15 @@ export class AgUiAnswer extends HTMLElement {
     this.#setOpen(shown, false);
   }
 
+  /** Try again. Nothing in another state, whose hidden button a script can still click. */
+  #askAgain(): void {
+    if (this.#state === "failed") {
+      // The button goes as the request starts.
+      this.#panel.focus({ preventScroll: true });
+      this.#again();
+    }
+  }
+
   #begin(state: AnswerState, regenerate: boolean): Attempt {
     this.#abort?.abort();
     this.#abort = new AbortController();
@@ -418,6 +442,7 @@ export class AgUiAnswer extends HTMLElement {
   }
 
   async #load(attempt: Attempt, post: boolean): Promise<void> {
+    this.#again = () => void this.#load(this.#begin("loading", false), post);
     this.#canRegenerate = true;
     try {
       const response = await this.#get(attempt);
@@ -438,6 +463,10 @@ export class AgUiAnswer extends HTMLElement {
       if (!this.#current(attempt)) {
         return;
       }
+      this.#again = () => {
+        const again = regenerate && this.#canRegenerate;
+        void this.#post(again, this.#begin("generating", again));
+      };
       this.#state = "generating";
       this.#draw();
       const subject = this.#subject();
@@ -644,27 +673,29 @@ export class AgUiAnswer extends HTMLElement {
     this.#generate.textContent = this.#strings.generate;
     // A stopped answer this reader may not regenerate is written again, which follows the server's run.
     this.#generate.hidden = state !== "empty" && !(state === "stopped" && !this.#canRegenerate);
+    this.#retry.textContent = this.#strings.retry;
+    // A kept answer has Regenerate, which asks the same.
+    this.#retry.hidden = state !== "failed" || this.#kept || this.#rereading;
     this.#stop.textContent = this.#strings.stop;
     this.#stop.hidden = state !== "generating";
     this.#panel.dataset["state"] = state;
-    this.#panel.setAttribute("aria-busy", String(state === "loading" || state === "generating"));
-    const status =
-      state === "failed" && this.#rereading
-        ? ""
-        : state === "loading"
-          ? this.#strings.loading
-          : state === "generating"
-            ? this.#strings.generating
-            : state === "failed"
-              ? this.#kept
-                ? this.#strings.regenerateFailed
-                : this.#strings.failed
-              : state === "empty"
-                ? this.#strings.empty
-                : state === "stopped"
-                  ? this.#strings.stopped
-                  : "";
-    this.#status.textContent = status;
+    const loading = state === "loading" || this.#rereading;
+    const writing = state === "generating";
+    this.#panel.setAttribute("aria-busy", String(loading || writing));
+    const status = loading
+      ? this.#strings.loading
+      : state === "generating"
+        ? this.#strings.generating
+        : state === "failed"
+          ? this.#kept
+            ? this.#strings.regenerateFailed
+            : this.#strings.failed
+          : state === "empty"
+            ? this.#strings.empty
+            : state === "stopped"
+              ? this.#strings.stopped
+              : "";
+    this.#line.say(status, loading ? "late" : writing ? "busy" : "plain");
     this.#status.hidden = status === "";
     const avatar =
       this.#ready && (finished || state === "generating") ? messageAvatar(this, "assistant") : null;

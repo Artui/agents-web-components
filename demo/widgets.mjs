@@ -653,9 +653,10 @@ function refusalOf(req, header) {
 /** How long the page's "Slow to check and to save" holds an answer. */
 const SLOW_MS = 4000;
 
-/** Answer the list and a save after a while when the page asks for that, and at once otherwise. */
+/** Answer the list, a save or any of it after a while when the page asks for that, and at once otherwise. */
 export function widgetsRoute(req, res, path) {
-  if (path === "/widgets/" && req.headers["x-demo-slow"] !== undefined) {
+  const slow = path === "/widgets/" && req.headers["x-demo-slow"] !== undefined;
+  if (path.startsWith("/widgets/") && (slow || req.headers["x-demo-wait"] === "1")) {
     setTimeout(() => answerRoute(req, res, path), SLOW_MS);
     return true;
   }

@@ -127,7 +127,7 @@ line that says what came of it stays.
 
 If the refresh after that reads another version than the one loaded, as when the widget was saved once more
 meanwhile, or from a server whose copies lag behind, the card keeps what it shows and says "Could not
-refresh. This is the data read before.". It does not load the widget again for that refresh. What comes next
+refresh. This is the data read Nov 30, 2026, 5:30 PM.". It does not load the widget again for that refresh. What comes next
 depends on [`refresh-seconds`](#refreshing):
 
 - With it, the next refresh is made at the interval, no closer together than the server's limit, and may load
@@ -153,7 +153,7 @@ page do not all ask at once. No try is made while the page is hidden; one that c
 made when it is shown.
 
 Until the last of them the card says "Could not load the widget. Trying again...", with Try again under
-it, or "Could not refresh, trying again. This is the data read before.". The line is written once, so a
+it, or "Could not refresh, trying again. This is the data read Nov 30, 2026, 5:30 PM.". The line is written once, so a
 screen reader hears it once and not at each try. After the last try the card says that it failed, and
 nothing more is sent until someone presses the button; a widget with `refresh-seconds` goes on with its
 interval, one request each time, no closer together than the server's limit.
@@ -193,10 +193,10 @@ Each part of a widget's data ends a refresh in one of these ways. One part never
 
 Data that is refused or could not be read is emptied, so an old value is never taken for a new one.
 When the whole request fails, the card keeps what it showed and says "Could not refresh. This is
-the data read before."; data the page was still to supply is emptied. While the element still
+the data read Nov 30, 2026, 5:30 PM."; data the page was still to supply is emptied. While the element still
 [tries again by itself](#when-the-server-does-not-answer), it says that instead. A `401`, which is often
 only a sign-in that expired, keeps the data too, and says "Your sign-in has expired. Sign in again to
-refresh. This is the data read before."
+refresh. This is the data read Nov 30, 2026, 5:30 PM."
 
 A `403` or a `404` to the whole request is different: this viewer lost access, or the widget is gone.
 The card empties, title and buttons too (a list's [Delete](#deleting) stays), and says "You may not see this widget." or "This widget could
@@ -338,7 +338,12 @@ is typed in it and without its buttons. Between them stand:
 
 - when a live widget's data was read ("Data read Nov 30, 2026, 5:30 PM"), or when it is printed if none of
   it was read on this page; for a snapshot, when and by whom it was saved;
-- the lines about a refresh that failed, and data that is not shown, was not read or is kept as saved.
+- the lines about a refresh that failed, and data that is not shown, was not read or is kept as saved. The
+  first says "This is the data read before." here, since the line above it has the time.
+
+While it waits for those images the button is busy, and after 300 ms a line under it says "Preparing to
+print...". Both are gone when the dialog opens, and neither is ever on the paper, even if the page itself is
+printed meanwhile.
 
 To have no line that dates a live widget, set the [strings](#text-and-styling) `readAt` and `printedAt` to `""`.
 The second is also the time under the heading of a [list's report](#printing-the-list).
@@ -644,6 +649,9 @@ No widget is left out without a word, unless you [ask for that](#only-the-widget
 | Is still loading, or its data is being read for the first time | Waited for. The wait for all the widgets and their images is three seconds at most, since browsers forget the press after about five. One that is late is named with "This widget was not ready when this was printed." |
 | Has an empty place that no line explains, as when the server asked it to wait | Printed, with "Some of this data could not be read." |
 | Is deleted or unpinned before the dialog closes | Left out, and the others stay |
+
+The button is busy for as long as the list waits for a card or an image, and after 300 ms the line
+"Preparing to print..." stands under it, as on [one widget](#printing).
 
 The button is there while at least one card shows its widget or is loading it, and the browser can print. To
 have none, write the attribute:
@@ -1028,6 +1036,10 @@ document.addEventListener("ag-ui-widget-error", (event) => {
 
 ## Errors
 
+A card that loads says so after 300 ms, with a [spinner](theming.md#the-spinner), and so does the list: a fast
+answer shows no such line, and its room is there from the start. Refreshing, exporting, sharing, deleting and a
+widget's own actions show the spinner at once.
+
 | What failed | What the viewer sees |
 | --- | --- |
 | Loading, `401` | "Your sign-in has expired. Sign in again to see this widget." and Try again |
@@ -1036,9 +1048,9 @@ document.addEventListener("ag-ui-widget-error", (event) => {
 | Loading, no answer, `502`, `503` or `504` | "Could not load the widget. Trying again..." and Try again while the element [tries by itself](#when-the-server-does-not-answer), then as the next row |
 | Loading, anything else | "Could not load the widget." and Try again |
 | Refreshing, `403` or `404` | Nothing of the widget: the line of a load that failed the same way (that of an action without an answer, if one was on its way), and Try again |
-| Refreshing, `401` | The data read before, and "Your sign-in has expired. Sign in again to refresh. This is the data read before." |
-| Refreshing, no answer, `502`, `503` or `504` | The data read before, and "Could not refresh, trying again. This is the data read before." while the element [tries by itself](#when-the-server-does-not-answer), then as the next row |
-| Refreshing, anything else | The data read before, and "Could not refresh. This is the data read before." |
+| Refreshing, `401` | The data read before, and "Your sign-in has expired. Sign in again to refresh. This is the data read Nov 30, 2026, 5:30 PM." |
+| Refreshing, no answer, `502`, `503` or `504` | The data read before, and "Could not refresh, trying again. This is the data read Nov 30, 2026, 5:30 PM." while the element [tries by itself](#when-the-server-does-not-answer), then as the next row |
+| Refreshing, anything else | The data read before, and "Could not refresh. This is the data read Nov 30, 2026, 5:30 PM." |
 | An action, no answer, `502`, `504` or an unreadable success | "No answer came back, so it may have been done. Check before you try again."; nothing is sent again |
 | An action that asks about [a number it cannot show](#consent) | "Not done: it holds a number too large to be shown exactly, so there is no way to check it here."; nothing is sent again |
 | An action, anything else | "That did not work."; nothing is sent again |
@@ -1098,9 +1110,12 @@ and `noticeCycle`, under [the keys a chat's surface has](i18n.md#the-words-of-an
 
 The lines about a request that failed are `failed`, `retrying`, `signInExpired`, `forbidden` and
 `notFound` for loading, and `refreshFailed`, `refreshRetrying` and `refreshSignInExpired` for refreshing.
+Each of these three takes `{time}`: when the data still on the card was read. Where none of it was read on this
+page, `{time}` is the word `readBefore` ("before"), so translate that one too. A text of yours without
+`{time}` is shown as it is.
 
 The [Print](#printing) button is `print`, and the line on paper that dates a live widget is `readAt`, or
-`printedAt` when its data was not read here, each with `{time}`. For the [report of a list](#printing-the-list)
+`printedAt` when its data was not read here, each with `{time}`. `printPreparing` is said while a print waits. For the [report of a list](#printing-the-list)
 they are `printAll` for its button, `report` and `reportPinned` for its heading, `printedAt` under it, and
 `notReady` for a widget that was late.
 
@@ -1125,6 +1140,8 @@ Its parts:
 | `saved` | A snapshot's line: when and by whom |
 | `surface` | What the agent drew; inside it are the [A2UI parts](server-pushed-ui.md#styling-a-surface) |
 | `messages`, `withheld`, `unread`, `status` (plus `status-failed` while it says that something failed) | The lines under the surface |
+| `print-status` | The line that says a print is being prepared; never on paper |
+| `spinner` | The ring before a line, or in a button, that is [waiting](theming.md#the-spinner) |
 | `frozen` | The line that names what is kept as saved |
 | `export-question`, `export-prompt`, `export-incomplete`, `export-choice`, `export-item`, `export-formats`, `export-format`, `export-cancel` | What Export asks: its heading, the line that data is missing, the label and the list of what to export, the formats and the button of each, and Cancel |
 | `export-status` (plus `export-status-failed`) | The line that says what came of it |
@@ -1140,6 +1157,7 @@ components themselves in a list with the tokens.
 | --- | --- |
 | `widgets` | The grid of cards |
 | `widgets-print` | The Print all button above it |
+| `widgets-print-status` | The line under that button that says a print is being prepared; never on paper |
 | `widgets-messages`, `widgets-status` (plus `widgets-status-failed` while the list could not be read), `widgets-empty` | What is said in place of it, or under it |
 | `widgets-retry` | Its Try again button |
 | `delete` | The Delete button on each card |

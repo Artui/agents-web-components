@@ -23,10 +23,12 @@ import { keptNames } from "./kept_names.js";
 import { ON_PAPER } from "./on_paper.js";
 import { PRINT_ALL_TEXTS } from "./print_all_text.js";
 import { printOnPaper } from "./print_on_paper.js";
+import { PrintWait } from "./print_wait.js";
 import { ReadTries } from "./read_tries.js";
 import { RefreshClock } from "./refresh_clock.js";
 import { ShareControl } from "./share_control.js";
 import { SharedMark } from "./shared_mark.js";
+import { StatusLine } from "./status_line.js";
 import { timeInWords } from "./time_in_words.js";
 import type {
   ListedWidget,
@@ -97,6 +99,7 @@ const CARD_PARTS = [
   "pin-icon-pinned",
   "refresh",
   "print",
+  "print-status",
   "chat-about",
   "saved",
   "surface",
@@ -106,6 +109,7 @@ const CARD_PARTS = [
   "unread",
   "status",
   "status-failed",
+  "spinner",
   "retry",
   "frozen",
   "consent",
@@ -255,9 +259,11 @@ export class AgUiWidgets extends HTMLElement {
   readonly #early = earlyProperties(this);
   readonly #root: ShadowRoot;
   readonly #print = button("widgets-print");
+  readonly #printing = new PrintWait(this.#print, "widgets-print-status");
   readonly #grid = part("div", "widgets");
   readonly #messages = part("div", "widgets-messages");
   readonly #status = part("p", "widgets-status");
+  readonly #line = new StatusLine(this.#status);
   readonly #empty = part("p", "widgets-empty");
   /** The page's content for an empty list: outside the status region, so its buttons are not announced. */
   readonly #given = document.createElement("slot");
@@ -315,7 +321,15 @@ export class AgUiWidgets extends HTMLElement {
     this.#given.addEventListener("slotchange", () => this.#offerEmpty());
     const list = document.createElement("div");
     list.className = "list";
-    list.append(this.#print, this.#grid, this.#messages, this.#given, this.#retry, this.#heard);
+    list.append(
+      this.#print,
+      this.#printing.line,
+      this.#grid,
+      this.#messages,
+      this.#given,
+      this.#retry,
+      this.#heard,
+    );
     this.#root.append(list);
     this.#retry.addEventListener("click", () => void this.#load());
     this.#print.addEventListener("click", () => void this.#printAll());
@@ -898,6 +912,7 @@ export class AgUiWidgets extends HTMLElement {
       ],
       this.getAttribute(PAGE_HEADER),
       locale,
+      (on) => this.#printing.wait(on),
     );
   }
 
@@ -916,12 +931,12 @@ export class AgUiWidgets extends HTMLElement {
   /** The lines under the cards, the one that is only heard, and the buttons. */
   #say(): void {
     const strings = this.#strings;
-    this.#print.textContent = strings.printAll;
+    this.#printing.draw(strings.printAll, strings.printPreparing);
     this.#offerPrint();
     const key = SAID[this.#state];
     const failed = key !== null && this.#state !== "loading";
     const none = this.#state === "drawn" && this.#cards.size === 0;
-    write(this.#status, key === null ? "" : strings[key]);
+    this.#line.say(key === null ? "" : strings[key], key === "listLoading" ? "late" : "plain");
     write(this.#empty, none ? strings[this.#pinned ? "noPinnedWidgets" : "noWidgets"] : "");
     this.#status.hidden = key === null;
     this.#empty.hidden = !none;

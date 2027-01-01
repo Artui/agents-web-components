@@ -10,7 +10,8 @@
 // shared answer another reader is writing, which the element follows through
 // events/ and then shows without Regenerate, since its bodies say
 // can_regenerate: false. The recorded bodies carry run_id and message_id, as
-// django-ag-ui 0.102.0 sends them. Subject "46" is a run that dies after it
+// django-ag-ui 0.102.0 sends them. Subject "48" is refused the first time it is written, and
+// every answer about it takes a while. Subject "46" is a run that dies after it
 // starts and "47" a regenerate that does: each sends RUN_STARTED, then only
 // django-ag-ui's heartbeat comments, as a dead run behind a live connection
 // does. Like django-ag-ui 0.104.0, the dead regenerate keeps the stored answer.
@@ -23,7 +24,10 @@ const EVENTS = `${ANSWER}events/`;
 const STEP_MS = 120;
 const HEARTBEAT = ": django-ag-ui heartbeat\n\n";
 const HEARTBEAT_MS = 1000;
+const SLOW_MS = 2000;
 const stored = new Map();
+/** Whether the first try to write subject "48" was refused. */
+let refused = false;
 
 /** What a server stores of a recorded run: its text, and the run and message that wrote it. */
 function writtenBy(captured) {
@@ -83,7 +87,7 @@ function body(req) {
 export function answerRoute(req, res, path) {
   if (path === ANSWER && req.method === "GET") {
     const subject = new URL(req.url, "http://demo").searchParams.get("subject");
-    send(
+    const answer = () => send(
       res,
       subject === "running"
         ? RECORDED.sharedGetRunning
@@ -91,6 +95,7 @@ export function answerRoute(req, res, path) {
           ? withStored(RECORDED.getDone, stored.get(subject))
           : RECORDED.get404,
     );
+    setTimeout(answer, subject === "48" ? SLOW_MS : 0);
     return true;
   }
   if (path === ANSWER && req.method === "POST") {
@@ -98,6 +103,9 @@ export function answerRoute(req, res, path) {
       const fresh = !stored.has(asked.subject);
       if (asked.subject === "46" || (asked.subject === "47" && asked.regenerate === true)) {
         stall(res, RECORDED.postRegenerate);
+      } else if (asked.subject === "48" && !refused) {
+        refused = true;
+        res.writeHead(500).end();
       } else if (asked.regenerate === true) {
         stored.set(asked.subject, writtenBy(RECORDED.postRegenerate));
         void trickle(res, RECORDED.postRegenerate);

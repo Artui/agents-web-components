@@ -19,7 +19,8 @@ export const WIDGETS_STYLES = `
   gap: var(--_pad);
   min-width: 0;
 }
-.widgets-print {
+.widgets-print,
+.widgets-print-status {
   align-self: flex-end;
 }
 .messages:focus {

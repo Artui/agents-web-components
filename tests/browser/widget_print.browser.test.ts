@@ -354,6 +354,7 @@ describe("printing a widget", () => {
       ],
       null,
       "en",
+      () => undefined,
     );
     await settled();
     // Not laid out again on a paper that is gone, which would keep it.
@@ -632,7 +633,8 @@ describe("a widget on paper", () => {
     const tokens = [...new Set(WIDGET_STYLES.match(/--ag-ui-[\w-]+/g))];
     const around = document.body.appendChild(document.createElement("div"));
     around.style.cssText = "direction: rtl; font-family: Papyrus, fantasy";
-    const sizes = /(radius|font|text-..|leading|space|pad|max-width|control-size-..|opacity)$/;
+    const sizes =
+      /(radius|font|text-..|leading|space|pad|max-width|control-size-..|opacity|duration|spinner-size)$/;
     for (const name of tokens.filter((each) => !sizes.test(each))) {
       around.style.setProperty(name, "#eeeeef");
     }

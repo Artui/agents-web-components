@@ -40,9 +40,11 @@ import { ON_PAPER } from "./on_paper.js";
 import { placeButtons } from "./place_buttons.js";
 import type { PrintAllText } from "./print_all_text.js";
 import { printOnPaper } from "./print_on_paper.js";
+import { PrintWait } from "./print_wait.js";
 import { ReadTries } from "./read_tries.js";
 import { RefreshClock } from "./refresh_clock.js";
 import { runClientCalls } from "./run_client_calls.js";
+import { StatusLine } from "./status_line.js";
 import { timeInWords } from "./time_in_words.js";
 import type {
   PathOutcome,
@@ -125,6 +127,12 @@ const FAILURES: ReadonlySet<string | undefined> = new Set<keyof WidgetStrings>([
   "actionFailed",
   "actionUnanswered",
   "consentInexact",
+]);
+
+/** The messages that say something is under way, which the spinner stands beside. */
+const WORKING: ReadonlySet<string | undefined> = new Set<keyof WidgetStrings>([
+  "refreshing",
+  "acting",
 ]);
 
 /** The texts a surface writes into itself, which the frame and the line under it do not redraw. */
@@ -247,10 +255,12 @@ export class AgUiWidget extends HTMLElement {
   readonly #withheld = part("p", "withheld");
   readonly #unread = part("p", "unread");
   readonly #status = part("p", "status");
+  readonly #line = new StatusLine(this.#status);
   readonly #retry = button("retry");
   readonly #frozen = part("div", "frozen");
 
   readonly #export: ExportControl;
+  readonly #printing = new PrintWait(this.#print, "print-status");
   readonly #tools = new ClientToolRegistry();
   readonly #clock = new RefreshClock(() => void this.#due());
   readonly #nextId = idCounter();
@@ -333,6 +343,7 @@ export class AgUiWidget extends HTMLElement {
     );
     this.#root.append(this.#frame);
     this.#export = new ExportControl(this.#root, () => this.#exported());
+    this.#footer.after(this.#printing.line);
     this.#pin.addEventListener("click", () => void this.#togglePin());
     this.#refresh.addEventListener("click", () => this.#askRefresh());
     this.#print.addEventListener("click", () => void this.print());
@@ -488,6 +499,7 @@ export class AgUiWidget extends HTMLElement {
       [item],
       this.getAttribute(PAGE_HEADER),
       nearestLocale(this),
+      (on) => this.#printing.wait(on),
     );
   }
 
@@ -1251,7 +1263,7 @@ export class AgUiWidget extends HTMLElement {
     this.#refresh.textContent = strings.refresh;
     this.#refresh.hidden = !this.#refreshable;
     this.#offer();
-    this.#print.textContent = strings.print;
+    this.#printing.draw(strings.print, strings.printPreparing);
     this.#chatAbout.textContent = strings.chatAbout;
     this.#retry.textContent = strings.retry;
     this.#withheld.textContent = strings.withheld;
@@ -1324,7 +1336,9 @@ export class AgUiWidget extends HTMLElement {
       time: timeInWords(at, nearestLocale(this)),
     });
     const failed = part("p", "failed");
-    failed.textContent = this.#stale && strings[this.#stale];
+    // The time has a line of its own here, which a host may leave out.
+    failed.textContent =
+      this.#stale && fillUiString(strings[this.#stale], { time: strings.readBefore });
     const frozen = copy(this.#frozen);
     for (const list of frozen.querySelectorAll("details")) {
       list.open = true;
@@ -1399,13 +1413,17 @@ export class AgUiWidget extends HTMLElement {
 
   #drawMessages(): void {
     const message = this.#message;
-    const text = message === null ? "" : fillUiString(this.#strings[message.key], message.values);
-    // Written only when it changed, so a refresh that says the same again is not read out again.
-    if (this.#status.textContent !== text) {
-      this.#status.textContent = text;
-    }
+    const read = this.#readAt;
+    const time =
+      read === null
+        ? this.#strings.readBefore
+        : timeInWords(read.toISOString(), nearestLocale(this));
+    const text =
+      message === null ? "" : fillUiString(this.#strings[message.key], { time, ...message.values });
+    const key = message?.key;
+    this.#line.say(text, key === "loading" ? "late" : WORKING.has(key) ? "busy" : "plain");
     this.#status.hidden = text === "";
-    const failed = FAILURES.has(message?.key) || !this.#retry.hidden;
+    const failed = FAILURES.has(key) || !this.#retry.hidden;
     this.#messages.toggleAttribute("data-failed", failed);
     markFailed(this.#status, "status", failed);
   }
