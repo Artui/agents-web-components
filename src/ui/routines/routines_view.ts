@@ -212,7 +212,10 @@ export class RoutinesView {
     const seed = this.#seeding ? this.#host.fromConversation() : null;
     this.#seeding = false;
     if (seed !== null) {
+      // A write refused while the list loaded was said there: the form opens by itself, so it keeps that.
+      const { said } = this.#host.view;
       this.#edit(null, seed);
+      this.#host.view.announce(said);
     } else if (this.#screen === "list") {
       this.#drawList(true);
     }

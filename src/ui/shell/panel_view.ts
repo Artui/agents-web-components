@@ -267,6 +267,11 @@ export class PanelView {
     this.#status.textContent = text;
   }
 
+  /** What the status line says now, or the empty string. */
+  get said(): string {
+    return this.#status.textContent;
+  }
+
   /** Hide the view and drop what it showed, its status line included. */
   close(): void {
     this.#settle();

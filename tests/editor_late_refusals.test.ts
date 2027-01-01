@@ -376,3 +376,38 @@ it.each([
   await land("PATCH");
   expect(at.status()).toBe(said);
 });
+
+it("is still said once a chat's new routine form opens by itself over the loading list", async () => {
+  defineChat();
+  const chat = document.createElement(ELEMENT_TAG) as AgUiChat;
+  chat.setAttribute("endpoint", "/agent/");
+  chat.setAttribute("data-routines-url", EDITOR_URLS.routines);
+  const asked = [{ id: "u1", role: "user", content: "Sum up the day" }];
+  chat.conversationStore = {
+    threadId: () => "t",
+    setActiveThread: () => {},
+    loadMessages: () => Promise.resolve(asked as never),
+    saveMessages: () => {},
+    loadCheckpoint: () => null,
+    saveCheckpoint: () => {},
+    clear: () => {},
+    listThreads: () => Promise.resolve([]),
+    renameThread: () => {},
+  };
+  document.body.append(chat);
+  const at = mountEditor("routines", chat);
+  chat.openRoutines();
+  await vi.dynamicImportSettled();
+  await settleEditor();
+  refuseLater("PATCH");
+  at.inRow("1", "routine-toggle").click();
+  at.part("back-button").click();
+  server.held.set("GET", []);
+  chat.makeRoutine();
+  await settleEditor();
+  await land("PATCH");
+  expect(at.status()).toBe("Daily digest: No.");
+  await land("GET");
+  expect(at.part<HTMLTextAreaElement>("routine-prompt-input").value).toBe("Sum up the day");
+  expect(at.status()).toBe("Daily digest: No.");
+});
