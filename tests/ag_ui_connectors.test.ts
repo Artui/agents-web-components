@@ -875,6 +875,122 @@ describe("<ag-ui-connectors>", () => {
         expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorBlocked);
       });
 
+      const DOWN: Reply = {
+        status: 502,
+        body: { error: "The server did not list its tools.", status: "unreachable" },
+      };
+      const REFUSAL: Reply = {
+        status: 422,
+        body: { error: "Resolves to a private address.", status: "refused" },
+      };
+      const NOT_CONNECTED = "Linear was not connected. Open again to retry, or cancel.";
+
+      async function signingInAgain(): Promise<AgUiConnectors> {
+        rows = [VIEWED];
+        tests.set("1", VIEWS.needsSignInTest);
+        const el = await mounted();
+        byText(el, "Connect").click();
+        return el;
+      }
+      const focus = async (): Promise<void> => {
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+      };
+      const testsMade = (): number => seen.filter((one) => one.url === "/c/1/test/").length;
+
+      it.each([
+        ["the connector's server is down", DOWN],
+        ["our own request fails", { status: 500, body: null }],
+      ])("says a Sign in again could not be checked where %s", async (_, reply) => {
+        const el = await signingInAgain();
+        tests.set("1", reply);
+        closeLast();
+        await tick();
+        expect(title(el)).toBe("Connect Linear");
+        expect(status(el)).toBe("");
+        expect(ring(el)).toBe(0);
+        expect(line(el).hidden).toBe(false);
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorUnchecked);
+      });
+
+      it("says it once, and completes when the next read finds the tools", async () => {
+        const el = await signingInAgain();
+        const says = vi.spyOn(line(el), "textContent", "set");
+        tests.set("1", DOWN);
+        closeLast();
+        await tick();
+        await focus();
+        expect(says).toHaveBeenCalledTimes(1);
+        tests.set("1", VIEWS.viewApproved);
+        await focus();
+        expect(title(el)).toBe("Linear");
+        expect(status(el)).toBe("Signed in to Linear; choose its tools");
+      });
+
+      it("shows the line of the newest read, unchecked or closed", async () => {
+        const el = await signingInAgain();
+        tests.set("1", DOWN);
+        closeLast();
+        await tick();
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorUnchecked);
+        tests.set("1", VIEWS.needsSignInTest);
+        await focus();
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorWindowClosed);
+        tests.set("1", DOWN);
+        await focus();
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorUnchecked);
+        expect(title(el)).toBe("Connect Linear");
+      });
+
+      it("keeps a reported failure's line over a read that could not check", async () => {
+        const el = await signingInAgain();
+        post(FAILED);
+        tests.set("1", DOWN);
+        closeLast();
+        await tick();
+        expect(line(el).textContent).toBe(NOT_CONNECTED);
+        expect(ring(el)).toBe(0);
+      });
+
+      it("changes nothing by a test that cannot be made while the popup reads open", async () => {
+        const say = hearChannel();
+        const el = await signingInAgain();
+        tests.set("1", DOWN);
+        const before = testsMade();
+        say(OK);
+        await flush();
+        expect(testsMade()).toBe(before + 1);
+        expect(title(el)).toBe("Connect Linear");
+        expect(ring(el)).toBe(1);
+        expect(line(el).hidden).toBe(true);
+      });
+
+      it("shows a refused connector's screen with the reason, claiming no sign-in", async () => {
+        const el = await signingInAgain();
+        tests.set("1", REFUSAL);
+        closeLast();
+        await tick();
+        expect(title(el)).toBe("Linear");
+        expect(status(el)).toBe(DEFAULT_CONNECTORS_STRINGS.connectorRefused);
+        expect(q(el, ".connector-notice.connector-reason").textContent).toBe(
+          "Resolves to a private address.",
+        );
+        // The wait is over.
+        const made = testsMade();
+        await focus();
+        expect(testsMade()).toBe(made);
+      });
+
+      it("completes a plain Connect by the list, its server down or not", async () => {
+        tests.set("1", DOWN);
+        const el = await connecting();
+        (rows[0] as Record<string, unknown>)["authorized"] = true;
+        closeLast();
+        await tick();
+        await tick();
+        expect(status(el)).toBe("Signed in to Linear; choose its tools");
+      });
+
       it("stops the spinner of a Sign in again whose test still asks for one", async () => {
         rows = [VIEWED];
         tests.set("1", VIEWS.needsSignInTest);

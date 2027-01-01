@@ -1280,6 +1280,12 @@
             <label class="ctl check" title="The consent page sends Cross-Origin-Opener-Policy: same-origin"
               ><span>The provider page sends COOP</span> <input type="checkbox" id="cn-coop"
             /></label>
+            <label class="ctl check" title="window.open answers null, as in a browser that blocks the popup"
+              ><span>The sign-in window is blocked</span> <input type="checkbox" id="cn-blocked"
+            /></label>
+            <label class="ctl check" title="Every test of a connector answers 502 unreachable, from the next one on"
+              ><span>The connector's server is down</span> <input type="checkbox" id="cn-down"
+            /></label>
           </div>
         </div>
         <div class="notes">
@@ -1354,6 +1360,15 @@
               <strong>Closing the sign-in window.</strong> With COOP unticked, press Connect and close
               the popup without answering: the spinner goes, a line says the window seems to be
               closed, and Open again brings both back. Deny also ends the spinner.
+            </li>
+            <li>
+              <strong>A Sign in again that cannot be checked.</strong> Open <em>Notion</em> once its
+              row reads <em>Sign in again</em>, tick <em>The connector's server is down</em>, press
+              Connect and close the popup: a line says the sign-in could not be checked.
+            </li>
+            <li>
+              <strong>A blocked popup.</strong> Tick <em>The sign-in window is blocked</em> and press
+              Connect: a line asks to allow pop-ups, with no spinner.
             </li>
           </ul>
         </div>

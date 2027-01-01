@@ -169,6 +169,8 @@ export interface ConnectorsStrings {
   connectorNotConnected: string;
   /** The waiting screen, once its popup reads closed with no sign-in; a cut-off popup does too. `{name}`. */
   connectorWindowClosed: string;
+  /** The waiting screen of a Sign in again, once its popup reads closed and the test could not be made. */
+  connectorUnchecked: string;
   connectorNeedsAuthBody: string;
   connectorUnreachableBody: string;
   /** The screen's notice where the credential is gone: `{name}`. */

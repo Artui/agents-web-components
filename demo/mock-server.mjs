@@ -693,6 +693,11 @@ function connectorsRoute(req, res, match) {
       json(409, { error: connector.unavailableReason });
       return;
     }
+    if (action === "test" && req.headers["x-demo-connector-down"] !== undefined) {
+      // Ahead of the sign-in: a server that cannot be reached says nothing about it.
+      json(502, { error: "The server did not list its tools.", status: "unreachable" });
+      return;
+    }
     if ((action === "test" || req.method === "PUT") && connector.signInGone) {
       json(409, { error: "Sign in to this connector again.", status: "needs_sign_in" });
       return;

@@ -53,6 +53,7 @@ export const DEFAULT_CONNECTORS_STRINGS: ConnectorsStrings = {
   connectorNotConnected: "{name} was not connected. Open again to retry, or cancel.",
   connectorWindowClosed:
     "The sign-in window seems to be closed. If it is still open, finish signing in there. If not, Open again, or cancel.",
+  connectorUnchecked: "The sign-in could not be checked yet. Open again to retry, or cancel.",
   connectorNeedsAuthBody: "Sign in to {name} to choose its tools.",
   connectorUnreachableBody: "The server did not list its tools. Test again later.",
   connectorSignInAgainBody: "Sign in to {name} again to choose its tools.",

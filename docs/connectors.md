@@ -120,6 +120,14 @@ sign-in reported as failed ends the spinner too, and its line stays. Open again 
 A list that cannot be read changes nothing on the screen. A blocked popup keeps its own line, with no
 spinner until Open again opens a window.
 
+A Sign in again cannot go by the list, which reads the connector signed in all
+along, so there the panel tests the connector instead. Only a test that lists its tools completes the
+wait. When the test cannot be made, because the connector's server cannot be reached or the request
+itself failed, the panel goes on waiting, and once the popup reads closed a line says the sign-in
+could not be checked (`connectorUnchecked`). The next read asks again, and the line says what that one
+found. A test the URL policy refuses ends the wait on the connector's screen, with the server's
+reason. A plain Connect completes by the list alone, whether or not the connector's server is up.
+
 Nothing to opt into. With a
 token preset the token is posted to `authorize/` as `{"token": "..."}`; the server's flow reads it.
 

@@ -1089,6 +1089,30 @@ describe("<ag-ui-chat>'s connect row", () => {
     expect(ids(el)).toEqual(["7", "6"]);
   });
 
+  it.each([
+    ["the server is down", { status: 502, body: { error: "x", status: "unreachable" } }],
+    ["the URL policy refuses it", { status: 422, body: { error: "x", status: "refused" } }],
+  ])("keeps the row of a Sign in again where %s", async (_, reply) => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    rows = rows.map((one) => (one["id"] === "2" ? { ...one, authorized: true } : one));
+    onTest = VIEWS.needsSignInTest;
+    const shut = { ...popup, closed: false };
+    vi.spyOn(window, "open").mockImplementation(() => shut as unknown as Window);
+    const el = chat({ "data-connectors-url": URL_BASE });
+    await el.sendMessage("What is on my calendar?");
+    await flush();
+    connectOn(el, "2").click();
+    await flush();
+    byText(el, "Connect").click();
+    await flush();
+    onTest = reply;
+    shut.closed = true;
+    vi.advanceTimersByTime(500);
+    await flush();
+    vi.useRealTimers();
+    expect(ids(el)).toEqual(["7", "6", "2"]);
+  });
+
   it("offers Connect to an editor of a shared connector", async () => {
     streamed = [
       {
