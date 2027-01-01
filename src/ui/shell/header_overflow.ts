@@ -234,7 +234,20 @@ export class HeaderOverflow {
     this.menu.hidden = false;
     this.trigger.setAttribute("aria-expanded", "true");
     if (focus !== false) {
+      this.#showNow(items);
       (focus === "last" ? items[items.length - 1] : items[0])?.focus();
+    }
+  }
+
+  /** End a host's transition of the menu's visibility, since a hidden item takes no focus. */
+  #showNow(items: HTMLButtonElement[]): void {
+    // The menu first: its items inherit from it, and may start a transition of their own.
+    for (const el of [this.menu, ...items]) {
+      for (const animation of el.getAnimations?.() ?? []) {
+        if ((animation as CSSTransition).transitionProperty === "visibility") {
+          animation.finish();
+        }
+      }
     }
   }
 

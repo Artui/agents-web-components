@@ -7,34 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-
-- **`data-hidden-controls` on `<ag-ui-chat>`** lists the controls the header leaves out: `skills`, `routines`,
-  `connectors`, `history`, `checkpoints`, `new`, `theme`, `maximize`, `collapse` and `make-routine`. Each is then in
-  neither the row nor the More menu, and its method still does what it did. The attribute is live, and another word is
-  ignored with a console warning. `HEADER_CONTROLS` exports the names and `HeaderControl` is their type:
-  [Leaving controls out of the header](https://artui.github.io/agents-web-components/header-and-panel/#leaving-controls-out-of-the-header).
-
-  Host opt-in: set the attribute. Without it the header has the controls it had.
-- **TypeScript knows each element by its tag.** `document.querySelector("ag-ui-chat")` is an `AgUiChat | null` and
-  `document.createElement("ag-ui-chat")` an `AgUiChat`, with no cast, from every npm entry that reaches the class and
-  from the two vendored declaration files.
-
-  A host that declared a tag itself in `HTMLElementTagNameMap`: a declaration that names this package's class still
-  compiles. One that names any other type is now a TS2717 error, and deleting that line fixes it.
-
-  With or without such a declaration, annotating a looked-up element with a type of your own that disagrees with the
-  class is now a TS2322 error, and casting it to one can be a TS2352 error, as with a hand-written interface whose
-  `routeMap` is mutable: use the package's class, or go through `unknown`.
-- **The elements in JSX, typed**: the types-only entry `@artooi/agents-web-components/jsx` declares all ten elements for
-  React 19, with their attributes and their `onag-ui-...` events:
-  [The elements in JSX](https://artui.github.io/agents-web-components/install/#the-elements-in-jsx).
-  `@types/react` is a new optional peer dependency, of any version. No other entry needs it.
-
-  Host opt-in: add `import type {} from "@artooi/agents-web-components/jsx"` once. Then delete your own
-  `IntrinsicElements` declarations of these tags, which would be a TS2717 error beside it. Without the import they keep
-  working.
-
 ### Changed
 
 - **A tool call's card is there from the call's start**, before its arguments are written, in every `data-tool-display`
@@ -49,20 +21,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Nothing to opt into. A page that translates the strings owes the three new ones. The three dots no longer show while a
   call's arguments stream, since its card does.
-- **A host's faint accent or red is readable as text and as an icon in every element.** 0.79.0 did this for the chat,
-  the answer and the editors. `<ag-ui-threads>`, `<ag-ui-inbox>`, `<ag-ui-widget>`, `<ag-ui-widgets>` and the error
-  messages of an A2UI surface still wrote in the colour as you gave it. Once you set `--ag-ui-accent` or
-  `--ag-ui-danger`, a host will notice a darker shade of it on a light panel, and a lighter one on a dark panel, on:
-
-  - a conversation's mark (running, failed, unread) and *Delete* under the pointer in the thread list;
-  - *destructive* and an answer that failed in the inbox;
-  - *View raw*, *Delete* with its line, and a failed refresh, delete, share or action on a widget;
-  - a field's error and a Save that failed on an A2UI surface.
-
-  Host opt-in: none. A colour clearly deep enough for a light panel, or light enough for a dark one, is drawn as you gave
-  it, and so are fills, other lines and checkboxes. The limits are the chat's:
-  [The accent and the status colours as text](https://artui.github.io/agents-web-components/theming/#the-accent-and-the-status-colours-as-text).
-  If you gave one of these parts a colour of its own to make it readable, you can drop that rule; until you do, it wins.
 
 ### Fixed
 
@@ -93,6 +51,66 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   them on these buttons, and a held form or field is the new part `editor-held`, drawn at `--ag-ui-disabled-opacity`.
 - **An approval card's Always allow gives the server's reason** for a connector that may not be used (a `409`), where it
   said only that it was not saved. Nothing to opt into.
+- **A folded step group in which no step succeeded no longer shows the green check.** A row whose steps had all
+  settled, none of them failed and none successful, now draws the mark the tool card draws, muted: not finished when
+  any step did not finish, else declined. A row with one success or a failure is as it was.
+- **The mark of what did not finish is plain to see**, on a tool card, a step group and a sub-agent's task. It was a
+  dotted circle from whichever font had one, small and faint. It is now drawn, as large and as heavy as the declined
+  mark. Nothing to opt into: a glyph set in `--ag-ui-tool-icon-interrupted` is drawn in its place, as before, and the new
+  `--ag-ui-ico-interrupted` takes an image of your own.
+
+  Host opt-in: none. A host that matched these rows by `data-state="done"` or the parts `tool-group-done` and
+  `tool-group-icon-done` now finds `interrupted` or `declined` in their place.
+
+## [0.87.0] — 2027-01-01
+
+### Added
+
+- **`data-hidden-controls` on `<ag-ui-chat>`** lists the controls the header leaves out: `skills`, `routines`,
+  `connectors`, `history`, `checkpoints`, `new`, `theme`, `maximize`, `collapse` and `make-routine`. Each is then in
+  neither the row nor the More menu, and its method still does what it did. The attribute is live, and another word is
+  ignored with a console warning. `HEADER_CONTROLS` exports the names and `HeaderControl` is their type:
+  [Leaving controls out of the header](https://artui.github.io/agents-web-components/header-and-panel/#leaving-controls-out-of-the-header).
+
+  Host opt-in: set the attribute. Without it the header has the controls it had.
+- **TypeScript knows each element by its tag.** `document.querySelector("ag-ui-chat")` is an `AgUiChat | null` and
+  `document.createElement("ag-ui-chat")` an `AgUiChat`, with no cast, from every npm entry that reaches the class and
+  from the two vendored declaration files.
+
+  A host that declared a tag itself in `HTMLElementTagNameMap`: a declaration that names this package's class still
+  compiles. One that names any other type is now a TS2717 error, and deleting that line fixes it.
+
+  With or without such a declaration, annotating a looked-up element with a type of your own that disagrees with the
+  class is now a TS2322 error, and casting it to one can be a TS2352 error, as with a hand-written interface whose
+  `routeMap` is mutable: use the package's class, or go through `unknown`.
+- **The elements in JSX, typed**: the types-only entry `@artooi/agents-web-components/jsx` declares all ten elements for
+  React 19, with their attributes and their `onag-ui-...` events:
+  [The elements in JSX](https://artui.github.io/agents-web-components/install/#the-elements-in-jsx).
+  `@types/react` is a new optional peer dependency, of any version. No other entry needs it.
+
+  Host opt-in: add `import type {} from "@artooi/agents-web-components/jsx"` once. Then delete your own
+  `IntrinsicElements` declarations of these tags, which would be a TS2717 error beside it. Without the import they keep
+  working.
+
+### Changed
+
+- **A host's faint accent or red is readable as text and as an icon in every element.** 0.79.0 did this for the chat,
+  the answer and the editors. `<ag-ui-threads>`, `<ag-ui-inbox>`, `<ag-ui-widget>`, `<ag-ui-widgets>` and the error
+  messages of an A2UI surface still wrote in the colour as you gave it. Once you set `--ag-ui-accent` or
+  `--ag-ui-danger`, a host will notice a darker shade of it on a light panel, and a lighter one on a dark panel, on:
+
+  - a conversation's mark (running, failed, unread) and *Delete* under the pointer in the thread list;
+  - *destructive* and an answer that failed in the inbox;
+  - *View raw*, *Delete* with its line, and a failed refresh, delete, share or action on a widget;
+  - a field's error and a Save that failed on an A2UI surface.
+
+  Host opt-in: none. A colour clearly deep enough for a light panel, or light enough for a dark one, is drawn as you gave
+  it, and so are fills, other lines and checkboxes. The limits are the chat's:
+  [The accent and the status colours as text](https://artui.github.io/agents-web-components/theming/#the-accent-and-the-status-colours-as-text).
+  If you gave one of these parts a colour of its own to make it readable, you can drop that rule; until you do, it wins.
+
+### Fixed
+
 - **Setting `credentials` on `<ag-ui-agents>`, `<ag-ui-routines>`, `<ag-ui-skills>` and `<ag-ui-connectors>`**
   writes the attribute, as on `<ag-ui-chat>`, where it threw: the property had no setter, so
   `<ag-ui-agents credentials="include">` in React 19 failed. `null` or `undefined` removes the attribute, and another
@@ -140,16 +158,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none. `--ag-ui-control-radius` now sets the corner of the three, and the tokens that sized their text
   still do. The string has not changed: a page that wants normal letters back sets `text-transform: none` on the part
   `code-copy`.
-- **A folded step group in which no step succeeded no longer shows the green check.** A row whose steps had all
-  settled, none of them failed and none successful, now draws the mark the tool card draws, muted: not finished when
-  any step did not finish, else declined. A row with one success or a failure is as it was.
-- **The mark of what did not finish is plain to see**, on a tool card, a step group and a sub-agent's task. It was a
-  dotted circle from whichever font had one, small and faint. It is now drawn, as large and as heavy as the declined
-  mark. Nothing to opt into: a glyph set in `--ag-ui-tool-icon-interrupted` is drawn in its place, as before, and the new
-  `--ag-ui-ico-interrupted` takes an image of your own.
-
-  Host opt-in: none. A host that matched these rows by `data-state="done"` or the parts `tool-group-done` and
-  `tool-group-icon-done` now finds `interrupted` or `declined` in their place.
 
 ## [0.86.0] — 2026-12-31
 
@@ -5213,7 +5221,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.86.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.87.0...HEAD
+[0.87.0]: https://github.com/Artui/agents-web-components/compare/v0.86.0...v0.87.0
 [0.86.0]: https://github.com/Artui/agents-web-components/compare/v0.85.0...v0.86.0
 [0.85.0]: https://github.com/Artui/agents-web-components/compare/v0.84.0...v0.85.0
 [0.84.0]: https://github.com/Artui/agents-web-components/compare/v0.83.0...v0.84.0
