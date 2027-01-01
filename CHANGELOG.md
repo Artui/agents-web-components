@@ -212,9 +212,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with words of its own for a microphone that was refused, is missing or cannot record (the string
   `microphoneUnavailable`). While a clip is transcribed the spinner turns in the button, which was dimmed, and the button
   keeps the focus: it is `aria-disabled` and no longer `disabled`. The line also says that a recording stopped at its
-  two-minute limit. An error your `transcribeHandler` throws is now text on
-  the page, so word it for the person. A `TypeError`, which is what `fetch` throws when nothing answers, is said as
-  `transcriptionFailed`: [Voice input](https://artui.github.io/agents-web-components/theming/#voice-input).
+  two-minute limit. What your `transcribeHandler` throws was the
+  microphone's tooltip, and is now a warning in the console: the page says `transcriptionFailed`. The `error` of your
+  endpoint's answer is text on the page, so word it for the person: [Voice input](https://artui.github.io/agents-web-components/theming/#voice-input).
 - **The mentions menu says that it is searching, and that it found nothing.** A slow first search showed nothing, and one
   that found nothing closed the menu. After 300 ms the menu says "Searching...", and "No matches" where there are none (the
   strings `mentionsSearching` and `mentionsNone`, the part `mention-note`). Enter still sends the message over either

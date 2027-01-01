@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { transcribeAudio } from "../src/core/transcribe_audio.js";
+import { TranscriptionRefusal } from "../src/core/transcription_refusal.js";
 
 function jsonResponse(body: unknown, ok = true, status = 200): Response {
   return {
@@ -53,6 +54,13 @@ describe("transcribeAudio", () => {
       case: "with the server error message on a non-2xx response",
       response: jsonResponse({ error: "audio exceeds the limit" }, false, 413),
       message: "audio exceeds the limit",
+      isRefusal: true,
+    },
+    {
+      case: "with the status code when the server error message is empty",
+      response: jsonResponse({ error: "" }, false, 413),
+      message: "transcription failed (413)",
+      isRefusal: false,
     },
     {
       case: "with the status code when the error body has no message",
@@ -62,6 +70,7 @@ describe("transcribeAudio", () => {
         json: () => Promise.reject(new Error("not json")),
       } as unknown as Response,
       message: "transcription failed (500)",
+      isRefusal: false,
     },
     {
       // A well-formed JSON error body whose `error` is a nested object — DRF's
@@ -69,17 +78,21 @@ describe("transcribeAudio", () => {
       case: "with the status code when the error field is not a string",
       response: jsonResponse({ error: { audio: ["too large"] } }, false, 400),
       message: "transcription failed (400)",
+      isRefusal: false,
     },
     {
       case: "when the success body has no text field",
       response: jsonResponse({ nope: 1 }),
       message: "unreadable response",
+      isRefusal: false,
     },
-  ])("rejects $case", async ({ response, message }) => {
+  ])("rejects $case", async ({ response, message, isRefusal }) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
-    await expect(transcribeAudio(new Blob(["x"]), { url: "/agent/transcribe/" })).rejects.toThrow(
-      message,
-    );
+    const error: unknown = await transcribeAudio(new Blob(["x"]), {
+      url: "/agent/transcribe/",
+    }).catch((thrown: unknown) => thrown);
+    expect((error as Error).message).toContain(message);
+    expect(error instanceof TranscriptionRefusal).toBe(isRefusal);
   });
 
   it("omits custom headers when none are given", async () => {

@@ -1,3 +1,4 @@
+import { TranscriptionRefusal } from "./transcription_refusal.js";
 import { withCredentials } from "./utils.js";
 
 /**
@@ -49,7 +50,7 @@ export async function transcribeAudio(audio: Blob, options: TranscribeOptions): 
     ),
   );
   if (!response.ok) {
-    throw new Error(await errorMessage(response));
+    throw await refusal(response);
   }
   const body: unknown = await response.json();
   if (
@@ -62,15 +63,15 @@ export async function transcribeAudio(audio: Blob, options: TranscribeOptions): 
   throw new Error("transcription returned an unreadable response");
 }
 
-/** A human-readable message from a non-2xx transcription response. */
-async function errorMessage(response: Response): Promise<string> {
+/** What a non-2xx transcription response is thrown as. */
+async function refusal(response: Response): Promise<Error> {
   try {
     const body = (await response.json()) as { error?: unknown };
-    if (typeof body.error === "string") {
-      return body.error;
+    if (typeof body.error === "string" && body.error !== "") {
+      return new TranscriptionRefusal(body.error);
     }
   } catch {
     // Non-JSON error body — fall through to the status code.
   }
-  return `transcription failed (${response.status})`;
+  return new Error(`transcription failed (${response.status})`);
 }
