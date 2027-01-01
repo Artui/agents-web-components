@@ -316,6 +316,14 @@
           "rows": "/skills"
         },
         {
+          "method": "GET",
+          "path": "?include=readonly",
+          "def": "list",
+          "writes": false,
+          "optional": true,
+          "rows": "/skills"
+        },
+        {
           "method": "POST",
           "path": "",
           "def": "skill",

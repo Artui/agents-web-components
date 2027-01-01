@@ -233,6 +233,7 @@ either filters nothing. A row:
 `pinned` is the caller's own: [a pin is per viewer](#pinning). `scopes`, optional, names the scopes
 this caller may [move the widget to](#sharing). `deletable` and `shareRefused`, optional too, say
 whether this caller may [delete it](#deleting) and [why it cannot be shared](#why-a-scope-is-refused).
+`managed`, optional, says [who manages it](#who-manages-a-widget).
 
 ### Which modes to offer
 
@@ -292,6 +293,37 @@ offers `live` in both scopes and no snapshot. It is a hint for drawing a form: t
   by this viewer. An element asks no more often, and never for a snapshot.
 - `version` is optional: an integer of 1 or more that goes up each time the widget's content is
   [saved again](#when-the-widget-was-updated). Sharing it, or taking it back, does not change it.
+
+### Who manages a widget
+
+A widget that someone made for others to use, such as one a vendor's team keeps for its customers, may say who
+manages it, as `managed`, in its row and in its fetch:
+
+<!-- def: row -->
+```json
+{
+  "id": "widget-4",
+  "title": "Renewals this quarter",
+  "scope": "shared",
+  "mode": "live",
+  "scopes": [],
+  "deletable": false,
+  "managed": {
+    "by": "Northwind",
+    "reason": "Customer Success keeps it up to date.",
+    "link": { "url": "https://help.example/templates", "label": "About templates" },
+    "custom": { "templateId": "renewals-2" }
+  }
+}
+```
+
+Its keys, and what an element may do with the link, are those of
+[a skill's `managed`](skill-editor.md#who-manages-a-row). It is a label and locks nothing: `scopes` and
+`deletable` say what this caller may do, and the server checks each request. An answer to a save or to a move
+may leave it out, and an element does not take that to mean that nobody manages the widget. A widget has no
+`copyable`, because no route copies one: a person has the agent draw it again and saves that drawing.
+
+No element shows it yet or hands it to the page.
 
 ## Refreshing
 

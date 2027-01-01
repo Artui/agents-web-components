@@ -19,7 +19,31 @@
         "description": { "type": "string" },
         "prompt": { "type": "string" },
         "sendImmediately": { "type": "boolean" },
-        "chip": { "type": "boolean" }
+        "chip": { "type": "boolean" },
+        "managed": {
+          "description": "Who manages the row, as skill-editor.md says under Who manages a row. A label: it locks nothing. Absent for an ordinary row.",
+          "type": "object",
+          "required": ["by"],
+          "properties": {
+            "by": { "type": "string", "minLength": 1 },
+            "reason": { "type": "string" },
+            "link": {
+              "description": "Where to read more. An element opens it only when the person picks it, and only an absolute http or https URL.",
+              "type": "object",
+              "required": ["url", "label"],
+              "properties": {
+                "url": { "type": "string", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://" },
+                "label": { "type": "string", "minLength": 1 }
+              },
+              "additionalProperties": true
+            },
+            "custom": {
+              "description": "The app's own keys, kept as served for the page and never drawn.",
+              "type": "object"
+            }
+          },
+          "additionalProperties": true
+        }
       },
       "additionalProperties": true
     },

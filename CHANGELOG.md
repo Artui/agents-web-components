@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **For servers: a skill and a widget can say who manages them, and the skill editor can list skills that the caller may
+  only read.** This is the contract alone. No element asks for these skills, shows any of it or hands it to your page
+  yet.
+
+  - `managed` on a skill, in the editor and in the catalog, and on a widget's row and fetch: `by`, and if you like a
+    `reason`, a `link` of `url` and `label`, and `custom` for your app's own keys. It is a label and locks nothing:
+    [Who manages a row](https://artui.github.io/agents-web-components/contract/skill-editor/#who-manages-a-row).
+  - `GET <data-skill-editor-url>?include=readonly` adds the skills that the caller may read and not write, body included,
+    each with `editable: false`, and with `copyable: false` where no copy should be offered:
+    [Skills the caller may only read](https://artui.github.io/agents-web-components/contract/skill-editor/#skills-the-caller-may-only-read).
+  - `agui-conformance` sends that request too. A `404` or `405` passes. A plain list that holds a skill with
+    `editable: false` now fails, because a component that does not know the key offers Edit on it.
+
+  Host opt-in: none, and nothing changes on your page. Server opt-in: send the keys, and answer the parameter. A server
+  that does neither conforms as before, and the contract version stays 1.
+
 ## [0.90.0] — 2027-01-01
 
 ### Added
