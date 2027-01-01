@@ -220,10 +220,8 @@ panel, or too deep on a dark one. So when you set `--ag-ui-accent`, `--ag-ui-dan
 `--ag-ui-success`, the text takes a shade made from your colour, darker on a light panel and lighter on a
 dark one, that holds 4.5:1 on the panel and on a row under the pointer.
 
-- **It covers** `<ag-ui-chat>`, `<ag-ui-answer>` and the standalone skills, routines and connectors editors.
-  `<ag-ui-threads>` (a conversation's mark, *Delete* under the pointer), `<ag-ui-inbox>` (*destructive*, a
-  failed answer), `<ag-ui-widget>` and the error messages of an A2UI surface draw your colour as you gave it, so
-  pick one that reads on their panel, or style the part.
+- **It covers every element**: `<ag-ui-chat>` and the A2UI surfaces in it, `<ag-ui-answer>`, `<ag-ui-threads>`,
+  `<ag-ui-inbox>`, `<ag-ui-widget>`, `<ag-ui-widgets>` and the standalone skills, routines and connectors editors.
 - **A colour at or below a WCAG relative luminance of 0.135 on a light panel, or at or above 0.33 on a dark
   one, is drawn exactly as you gave it.** Any other takes a shade. The limits leave room for a row under the
   pointer, so that takes in some colours that already read, which are drawn slightly darker or lighter:

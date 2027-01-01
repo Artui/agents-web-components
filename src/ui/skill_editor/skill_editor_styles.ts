@@ -34,7 +34,7 @@ export const SKILL_EDITOR_STYLES: string = `
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -68,7 +68,8 @@ export const SKILL_EDITOR_STYLES: string = `
 }
 
 .skill-row > .skill-editor-btn {
-  margin: 8px 8px 0 0;
+  margin-block-start: 8px;
+  margin-inline-end: 8px;
   flex: 0 0 auto;
 }
 

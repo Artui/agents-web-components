@@ -17,7 +17,8 @@ export const COMPOSER_STYLES: string = `
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 6px 6px 6px 10px;
+  padding: 6px;
+  padding-inline-start: 10px;
   background: var(--_input-bg);
   border: 1px solid var(--_border);
   border-radius: var(--_composer-radius);
@@ -104,13 +105,13 @@ export const COMPOSER_STYLES: string = `
 }
 
 /* The length counter, shown only near maxlength. It takes Send's push to the
-   right, so the pair close the row together; it keeps its width, like the icon
+   end, so the pair close the row together; it keeps its width, like the icon
    buttons, and the place chip gives way. Tabular figures stop it jittering as
    the count changes. Over the limit is reachable only by script, and reads as
    the danger colour. */
 .composer-counter {
   flex: none;
-  margin-left: auto;
+  margin-inline-start: auto;
   padding: 0 6px;
   color: var(--_muted);
   font-size: 12px;
@@ -128,13 +129,13 @@ export const COMPOSER_STYLES: string = `
 }
 
 .composer-counter:not([hidden]) + .send {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 
-/* Send closes the row on the right: a circle, the only filled control in the
+/* Send closes the row at its end: a circle, the only filled control in the
    composer, so "the thing that acts" reads at a glance. */
 .send {
-  margin-left: auto;
+  margin-inline-start: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;

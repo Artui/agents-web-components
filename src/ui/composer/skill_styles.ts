@@ -21,7 +21,7 @@ export const SKILL_STYLES: string = `
   font: inherit;
   font-size: var(--_text-sm);
   line-height: 1.4;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   background: var(--_assistant-bg);
   color: var(--_fg);
