@@ -69,7 +69,7 @@ export const PAPER_STYLES = `
   font-size: var(--_text-sm);
 }
 .failed {
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 .surface {
   margin-top: 14px;

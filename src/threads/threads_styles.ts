@@ -4,6 +4,8 @@
 // own chrome, so it inherits the page's, and light-dark picks that half.
 import { BUTTON_BOX, HOVER_LOOK } from "../ui/shell/button_parts.js";
 import { FORCED_HOVER } from "../ui/shell/forced_styles.js";
+import { inkOf } from "../ui/shell/ink_of.js";
+import { readableOn } from "../ui/shell/readable_on.js";
 
 export const THREADS_STYLES: string = `
 :host {
@@ -15,6 +17,8 @@ export const THREADS_STYLES: string = `
   --_hover: var(--ag-ui-hover, color-mix(in oklch, var(--_fg) 6%, var(--_bg)));
   --_ring: var(--ag-ui-ring, color-mix(in oklch, var(--_accent) 40%, var(--_fg)));
   --_danger: var(--ag-ui-danger, light-dark(#b91c1c, #f87171));
+  --_accent-text: var(--_accent);
+  --_danger-text: var(--_danger);
   --_waiting: var(--ag-ui-waiting, light-dark(#b54708, #fdb022));
   --_radius: var(--ag-ui-radius, 8px);
   --_font: var(--ag-ui-font, inherit);
@@ -32,6 +36,15 @@ export const THREADS_STYLES: string = `
   font-family: var(--_font);
   font-size: 14px;
   line-height: 1.35;
+}
+/* The shades of a host's colours that read on the panel, as the chat makes them. */
+@supports (color: ${readableOn("red")}) {
+  :host {
+    --_accent-made: ${inkOf("var(--ag-ui-accent)")};
+    --_accent-text: var(--_accent-made, var(--_accent));
+    --_danger-made: ${inkOf("var(--ag-ui-danger)")};
+    --_danger-text: var(--_danger-made, var(--_danger));
+  }
 }
 @media (pointer: coarse) {
   :host {
@@ -119,14 +132,14 @@ button:focus-visible {
   overflow: hidden;
   border-radius: 50%;
   box-shadow: inset 0 0 0 2px currentColor;
-  color: var(--_accent);
+  color: var(--_accent-text);
   font-size: 0;
 }
 .mark[part~="mark-waiting"] {
   color: var(--_waiting);
 }
 .mark[part~="mark-failed"] {
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 /* Filled where it reports a thing done, a ring while one goes on. A dot's fill is all of it, so a
    page's colour on the part is not ringed in another. */
@@ -197,7 +210,7 @@ button:focus-visible {
   font: inherit;
 }
 .delete:hover {
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 .confirm {
   display: flex;
@@ -279,7 +292,8 @@ button:focus-visible {
 }
 :host([variant="pills"]) .confirm {
   flex-wrap: nowrap;
-  padding: 2px 4px 2px 12px;
+  padding-block: 2px;
+  padding-inline: 12px 4px;
   white-space: nowrap;
 }
 :host([variant="pills"]) .confirm button {

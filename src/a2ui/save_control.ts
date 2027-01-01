@@ -911,7 +911,7 @@ const SAVE_STYLES: string = `
 }
 [part~="a2ui-save-error"],
 [part~="a2ui-save-status"][data-failed] {
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 [part~="a2ui-save-error"]:empty,
 [part~="a2ui-save-note"]:empty {

@@ -19,7 +19,8 @@ export interface Options {
   readonly width?: number;
 }
 
-const store: ClientConversationStore = {
+/** A store of two conversations, neither of which holds a message. */
+export const store: ClientConversationStore = {
   threadId: () => "t0",
   setActiveThread: () => {},
   loadMessages: () => Promise.resolve(null),
@@ -38,7 +39,7 @@ const store: ClientConversationStore = {
 export function chat(
   { theme = "", tokens = {}, width = 375 }: Options,
   set: Tokens = {},
-  own: Partial<Pick<AgUiChat, "uploadHandler">> = {},
+  own: Partial<Pick<AgUiChat, "uploadHandler" | "conversationStore">> = {},
 ): AgUiChat {
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
   for (const [name, value] of Object.entries({ placement: "embedded", theme, ...set })) {

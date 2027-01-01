@@ -16,6 +16,7 @@ import {
   ownCorner,
   THEMES,
 } from "../helpers/control_looks.js";
+import { bytes } from "../helpers/ink_contrast.js";
 import {
   answer,
   checkpoints,
@@ -600,7 +601,9 @@ describe("a host's own tokens", () => {
       "rgb(200, 20, 10)",
       "rgb(200, 20, 10)",
     ]);
-    expect(looks(one(card, ".frame-button.delete")).ink).toBe("rgb(200, 20, 10)");
+    // Written in the shade that reads, which is the colour itself here.
+    const ink = bytes(looks(one(card, ".frame-button.delete")).ink);
+    expect(ink).toEqual(bytes("rgb(200, 20, 10)"));
     const cornered = [...main, agree, cancel, yes, no, one(await answer({ tokens }), ".trigger")];
     expect(cornered.map((each) => looks(each).radius)).toEqual(cornered.map(() => "6px"));
   });

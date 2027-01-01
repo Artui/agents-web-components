@@ -172,7 +172,7 @@ textarea[part~="a2ui-text-field-input"] {
   white-space: pre-line;
 }
 [part^="a2ui-"][data-severity="error"] {
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 /* Every part of ours names itself first. */
 [part^="a2ui-"][hidden] {

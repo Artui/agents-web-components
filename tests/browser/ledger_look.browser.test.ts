@@ -25,6 +25,7 @@ import {
   thumbs,
 } from "../helpers/forced_places.js";
 import { inkContrast } from "../helpers/ink_contrast.js";
+import { sidedChat } from "../helpers/sided_chat.js";
 import { checkpoints, chips, surfaced } from "../helpers/standalone_controls.js";
 import { delegated, starting, unconnected } from "../helpers/transcript_scenes.js";
 
@@ -37,6 +38,8 @@ const PICKED = ".routine-day, .connector-seg-btn, [part~='a2ui-choice-picker-opt
 const FIELDS =
   "input:not([type='checkbox'], [type='radio'], [type='file']), select, textarea:not(.input)";
 const STANDING = [".mcp-app-view-exit", ".run-notice-undo", ".model-file-download"];
+/** Those whose corner and size the base sheet fixes, by the text around them. */
+const FLOATING = [".code-copy", ".jump-latest", ".quote-selection"];
 
 beforeAll(() => {
   defineChat();
@@ -213,11 +216,25 @@ describe("a text button under theme 'ledger'", () => {
     }
   });
 
-  it.each(STANDING)("is so on %s", (selector) => {
+  it.each([...STANDING, ...FLOATING])("is so on %s", (selector) => {
     const el = chat(ledger());
     const button = stand(el, selector);
     expect(corners(button)).toEqual(SQUARE);
     expect(lettering(button)).toMatchObject({ fontSize: "11px", textTransform: "uppercase" });
+  });
+
+  it("is so on a code block's Copy", async () => {
+    const el = await sidedChat(ledger());
+    const copy = one(el, ".code-copy");
+    expect.soft(corners(copy)).toEqual(SQUARE);
+    expect.soft(lettering(copy)).toEqual({
+      fontFamily: mono(el),
+      fontSize: "11px",
+      fontWeight: "600",
+      letterSpacing: "0.66px",
+      textTransform: "uppercase",
+    });
+    expect(copy.textContent).toBe("Copy");
   });
 
   it("keeps the string the host wrote", () => {
@@ -492,7 +509,9 @@ describe("a host's own values under theme 'ledger'", () => {
     ] as const) {
       expect(looks(one(el, control)).radius, control).toBe("9px");
     }
-    expect(looks(stand(chat(own), ".mcp-app-view-exit")).radius).toBe("9px");
+    for (const selector of [".mcp-app-view-exit", ...FLOATING]) {
+      expect(looks(stand(chat(own), selector)).radius, selector).toBe("9px");
+    }
   });
 
   it("keep --ag-ui-radius on what it rounded, under the control's own token", async () => {
@@ -530,6 +549,16 @@ describe("a host's own values under theme 'ledger'", () => {
     expect(looks(one(editing("fields", own), "input.approval-field-input")).line).toBe(
       "1px solid rgb(1, 2, 3)",
     );
+  });
+
+  it("keep the size of the text around a floating button, and of the button with it", () => {
+    const size = (tokens: Tokens, selector: string): number =>
+      Math.round(Number.parseFloat(lettering(stand(chat(ledger(tokens)), selector)).fontSize));
+    expect(size({ "--ag-ui-text-lg": "20px" }, ".code-copy")).toBe(15);
+    for (const selector of [".jump-latest", ".quote-selection"]) {
+      expect(size({ "--ag-ui-font-size": "20px" }, selector), selector).toBe(17);
+      expect(size({ "--ag-ui-text-md": "20px" }, selector), selector).toBe(17);
+    }
   });
 
   it("win over the look where a page styles a part", async () => {
