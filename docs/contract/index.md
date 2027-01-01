@@ -36,7 +36,9 @@ the [agents directory and inbox](agents.md) (`data-agents-url`, `data-inbox-url`
 reads one saved widget, `<ag-ui-widgets>` the list of them, and a chat with `registerA2ui` saves one.
 [Mentions](mentions.md) (`data-mentions-url`, schema [`mentions.schema.json`](mentions.schema.json))
 are what the composer's [menu](../mentions.md) offers, to name a person or a conversation in a
-message.
+message. [Named agents](named-agents.md) (`data-named-agents-url`, schema
+[`named-agents.schema.json`](named-agents.schema.json)) are the agents people create, edit and turn off. That
+surface is described ahead of the element that will read it: no attribute of that name works on a page yet.
 
 ## Levels
 

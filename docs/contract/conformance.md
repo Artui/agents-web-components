@@ -21,7 +21,8 @@ Each surface's URL is given under its gate attribute, as on the element: `--endp
 `--data-threads-url`, `--data-runs-url`, `--data-attachments-url`, `--data-transcribe-url`,
 `--data-tools-url`, `--data-skills-url`, `--data-skill-editor-url`, `--data-routines-url`,
 `--data-connectors-url`, `--data-capabilities-url`, `--data-agents-url`, `--data-inbox-url`,
-`--data-widgets-url`, `--data-mentions-url`, and
+`--data-widgets-url`, `--data-mentions-url`, `--data-named-agents-url` (the
+[named agents](named-agents.md), which no element reads yet), and
 the kit's own two: `--data-mcp-apps-url` (the `url` handed to `registerMcpApps`) and `--src` (an
 `<ag-ui-answer src>`). A surface given no URL reads `unconfigured` and is not sent anything.
 `thread-runs` is reached through `--data-threads-url`, as the chat reaches it.
@@ -44,7 +45,7 @@ not reached, and 2 on a usage error.
 In order: the capabilities document, then one run POST at `endpoint` (a fresh `threadId`, one user
 message), then each configured surface's routes, in the route map's order. The run's `RUN_STARTED` names the thread and run
 that later routes use for `{thread}` and `{run}`. Every other placeholder is captured from an
-earlier answer (`{attachment}`, and `{skill}` or `{routine}` from what the kit created) or taken
+earlier answer (`{attachment}`, and `{skill}`, `{routine}` or `{agent}` from what the kit created) or taken
 from `--param`: `{task}` and `{question}` for the task controls, `{answer}` and `{subject}` for
 answers, `{message}` and `{widget}` for [widgets](widgets.md#the-conformance-kit), `{trigger}` for [mentions](mentions.md#the-conformance-kit) (taken from the trigger list unless given), `{scope}` for the [move of a skill](skill-editor.md#scopes) (a scope the disabled skill's `scopes` offers, never `--param`), `{delegation}` for the [delegation stop](thread-runs.md#stopping-a-delegation), `{server}` and `{uri}` for the MCP Apps bridge. `{uuid}` is neither: it is a fresh UUID at
 each use (the `runId` and message `id` of a resume or fork), and a `--param uuid=` is not read. The
@@ -80,7 +81,7 @@ that echoes the thread but names a standing run is never resumed or forked, thou
 writes go ahead. Each such write reads `skipped`, and its reason names both ids: the thread (or run)
 the kit posted and the one its stream named. A fork that reads `skipped` creates no thread, so
 the kit deletes none for it, and the held-thread request after it reads `skipped` too. A
-skill or routine named with `--param` is not written either.
+skill, routine or named agent named with `--param` is not written either.
 
 A [widget](widgets.md#the-conformance-kit) is saved from the kit's own run thread and deleted at
 the end of the walk, so it stays behind only when the delete itself fails or the save's answer
@@ -97,12 +98,23 @@ Some of what it creates stays behind, because no route deletes it:
   [delete route](routines.md#deleting) or while its firing is still running. The kit deletes the
   routine it created at the end of the walk: `404` or `405` reads the route as absent, and `409`
   passes with a warning.
+- **One named agent per run of the command**, turned off, on a server whose list says `canCreate`, and the
+  account it acts as, where the server makes one. It is named `agui-conformance` and may use no tool unasked.
+  It stays as the server created it when the answer to the create does not match the schema, since the kit then
+  does not know its id.
 - **One attachment**, uploaded as a small text file, unless the server refuses its type (below).
 - **One forked thread**, when the threads surface is not configured or the delete of it fails.
 - **A real firing of that routine.** The routine's "run now" route starts it, as the button in the
   editor does, so the server runs its agent once.
 
 Point `--writes` at a server whose data can take that, never at a production account.
+
+### Requests it expects to be refused
+
+With `--writes` the [named agents](named-agents.md#the-conformance-kit) surface is also sent requests the contract
+refuses, each about the agent the kit created or an id no agent has. Each is a result of its own, under the
+route's path and a label, such as `{agent}/ (enabled and limits)`, and passes on the refusal the contract asks for:
+its status, and a body that matches the schema.
 
 ## Reading the report
 
@@ -128,7 +140,7 @@ A list that validated zero rows is a warning: it passed without checking a row.
 A surface passes when no route fails and at least one passes. The level reached is the highest N
 whose every surface, and every surface below it, passes (a surface given no URL does not). Every
 surface is still reported, so a server that stops at level 1 still shows its attachments passing.
-`agents`, `inbox`, `answers` and `widgets` carry no level.
+`agents`, `inbox`, `answers`, `widgets`, `mentions` and `named-agents` carry no level.
 
 With the defaults, a server that serves every surface reports level 2. Level 3 needs `--writes`:
 `attachments` and `transcribe` have only routes that write, so without it they read `skipped`.
@@ -151,7 +163,7 @@ whether it `writes`, and the body it sends (`{uuid}` in it is a fresh UUID). The
 `{thread}`, the held thread it is sent to second; the kit's first fork replaces that `threadId`
 with a fresh UUID of its own. Its test pins each
 route and body to the request the component sends (the routes of `widgets` no element
-sends yet, its delete and the list of one scope, are held to their schema instead), and `scripts/check-contract` hashes it with
+sends yet, its delete and the list of one scope, and all of `named-agents`, are held to their schema instead), and `scripts/check-contract` hashes it with
 the schemas, so a newly required route raises the [contract version](index.md#version) as a
 schema change does.
 

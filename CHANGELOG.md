@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A contract for named agents, for who writes a server.** [The named agents contract](https://artui.github.io/agents-web-components/contract/named-agents/)
+  describes a route that lists the agents people create, and lets them create and edit one, turn it on and off and set
+  its limits. Its schema is `named-agents.schema.json`, and `agui-conformance --data-named-agents-url` checks a server:
+  the list, and under `--writes` each write and the requests it has to refuse. An
+  [agents directory](https://artui.github.io/agents-web-components/contract/agents/#the-named-agents-url) entry may carry
+  `named_agents_url`. A server without the surface conforms as before, and `contractVersion` stays 1.
+
+  Nothing to opt into on a page. No element reads the route yet, and `data-named-agents-url` does nothing on a chat.
+
 ## [0.90.0] — 2027-01-01
 
 ### Added
