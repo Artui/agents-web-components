@@ -211,7 +211,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   refused microphone read "Transcription failed". The line over the composer now says it and a screen reader hears it,
   with words of its own for a microphone that was refused, is missing or cannot record (the string
   `microphoneUnavailable`). While a clip is transcribed the spinner turns in the button, which was dimmed, and the button
-  keeps the focus: it is `aria-disabled` and no longer `disabled`. An error your `transcribeHandler` throws is now text on
+  keeps the focus: it is `aria-disabled` and no longer `disabled`. The line also says that a recording stopped at its
+  two-minute limit. An error your `transcribeHandler` throws is now text on
   the page, so word it for the person. A `TypeError`, which is what `fetch` throws when nothing answers, is said as
   `transcriptionFailed`: [Voice input](https://artui.github.io/agents-web-components/theming/#voice-input).
 - **The mentions menu says that it is searching, and that it found nothing.** A slow first search showed nothing, and one

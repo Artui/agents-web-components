@@ -205,16 +205,16 @@ describe("VoiceInput", () => {
     ["an error has no message", new Error("")],
   ])("says that the transcription failed when %s", async (_why, error) => {
     media = installFakeMedia();
-    const onFailure = vi.fn();
+    const onNotice = vi.fn();
     const voice = new VoiceInput({
       transcribe: () => Promise.reject(error),
       onText: () => {},
-      onFailure,
+      onNotice,
     });
     await voice.toggle();
     await voice.toggle();
     await flush();
-    expect(onFailure.mock.calls).toEqual([[null], [DEFAULT_UI_STRINGS.transcriptionFailed]]);
+    expect(onNotice.mock.calls).toEqual([[null], [DEFAULT_UI_STRINGS.transcriptionFailed]]);
   });
 
   it("ignores clicks while a clip is transcribing", async () => {
@@ -770,6 +770,29 @@ describe("the line over the composer, when voice input fails", () => {
     await press();
     expect(line()).toBeNull();
     expect(root.querySelector<HTMLTextAreaElement>(".input")?.value).toBe("words");
+  });
+
+  it("says that a recording stopped at its limit while it is transcribed", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    media = installFakeMedia();
+    let land = (_text: string): void => {};
+    const { press, line, heard } = await mount(
+      () =>
+        new Promise((resolve) => {
+          land = resolve;
+        }),
+    );
+    await press();
+    expect(line()).toBeNull();
+    vi.advanceTimersByTime(120_000);
+    await flush();
+    const said = "Stopped at the 2-minute limit \u2014 transcribing what was recorded.";
+    expect(line()).toBe(said);
+    expect(heard()).toBe(said);
+    // Nothing was said in it, so no words come to take the line down.
+    land("");
+    await flush();
+    expect(line()).toBeNull();
   });
 
   it("leaves a line that says something else when a recording starts", async () => {
