@@ -126,6 +126,13 @@ export const CONNECTORS_STYLES: string = `
   font-size: var(--_text-sm);
 }
 
+/* The tool choices, held while the connector is written. */
+.connector-tools-head[inert],
+.connector-tools[inert],
+.connector-app-tools[inert] {
+  opacity: var(--_disabled-opacity);
+}
+
 .connector-tools {
   display: flex;
   flex-direction: column;

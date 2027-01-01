@@ -185,6 +185,29 @@ export class SkillEditor {
     }
   }
 
+  /**
+   * Send a write of `row`, and say whether its answer reaches the editor that sent it (`here`). One
+   * refused after a close is said from here, naming `name`, if the editor is open again for the same
+   * person; `failed` is said where the server gave no reason.
+   */
+  async #send<T>(
+    row: unknown,
+    what: SkillWrite,
+    answer: Promise<SkillEditorResult<T>>,
+    name: string,
+    failed: "skillSaveFailed" | SkillMoveKind["failed"] = "skillSaveFailed",
+  ): Promise<{ readonly result: SkillEditorResult<T>; readonly here: boolean }> {
+    const client = this.#client;
+    // A reload(), and another person, start new ones.
+    const writes = this.#writes;
+    const result = await writes.send(row, what, answer);
+    const here = client === this.#client;
+    if (!result.ok && !here && writes === this.#writes && this.isOpen) {
+      this.#refusedElsewhere(name, result.message ?? this.#host.strings()[failed]);
+    }
+    return { result, here };
+  }
+
   /** Tell the page of a write that the server kept, whatever the editor shows by now. */
   #tell(id: string, change: SkillsChange): void {
     this.#host.view.element.dispatchEvent(
@@ -416,12 +439,17 @@ export class SkillEditor {
     const client = this.#client as SkillEditorClient;
     const at = client.item(skill.id);
     form.clearErrors();
-    const result = await this.#writes.send(at, "move", client.move(skill.id, kind.to));
+    const write = client.move(skill.id, kind.to);
+    const { result, here } = await this.#send(at, "move", write, skill.name, kind.failed);
     if (result.ok) {
       this.#tell(skill.id, kind.to === "shared" ? "shared" : "unshared");
     }
-    if (client !== this.#client) {
-      void this.refresh();
+    if (!here) {
+      if (result.ok) {
+        this.#landedLate(client, result.value);
+      } else {
+        void this.refresh();
+      }
       return;
     }
     const strings = this.#host.strings();
@@ -446,11 +474,11 @@ export class SkillEditor {
     const draft = form.read();
     const client = this.#client as SkillEditorClient;
     const write = skill === null ? client.create(draft) : client.update(skill.id, draft);
-    const result = await this.#writes.send(skill ? client.item(skill.id) : form, "save", write);
-    const here = client === this.#client;
+    const name = skill?.name ?? draft.name.trim();
+    const row = skill ? client.item(skill.id) : form;
+    const { result, here } = await this.#send(row, "save", write, name);
     if (!result.ok) {
       if (here) {
-        const name = skill?.name ?? draft.name.trim();
         const message = result.message ?? this.#host.strings().skillSaveFailed;
         this.#refused(form, name, message, result.field);
       }
@@ -468,8 +496,7 @@ export class SkillEditor {
   async #setEnabled(skill: EditorSkill, enabled: boolean, form: SkillForm | null): Promise<void> {
     const client = this.#client as SkillEditorClient;
     const write = client.setEnabled(skill.id, enabled);
-    const result = await this.#writes.send(client.item(skill.id), "enabled", write);
-    const here = client === this.#client;
+    const { result, here } = await this.#send(client.item(skill.id), "enabled", write, skill.name);
     const strings = this.#host.strings();
     if (!result.ok) {
       if (here) {
@@ -499,6 +526,10 @@ export class SkillEditor {
       this.#host.view.announce(message);
       return;
     }
+    this.#refusedElsewhere(name, message);
+  }
+
+  #refusedElsewhere(name: string, message: string): void {
     const strings = this.#host.strings();
     const template = name === "" ? strings.newSkillRefusedElsewhere : strings.skillRefusedElsewhere;
     this.#host.view.announce(fillUiString(template, { name, reason: message }));
