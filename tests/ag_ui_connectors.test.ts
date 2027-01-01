@@ -965,6 +965,78 @@ describe("<ag-ui-connectors>", () => {
         expect(line(el).hidden).toBe(true);
       });
 
+      it.each([
+        ["still needs a sign-in", VIEWS.needsSignInTest],
+        ["cannot be listed", DOWN],
+        ["is refused", REFUSAL],
+      ])("claims no sign-in for the popup's own message where the test %s", async (_, reply) => {
+        const el = await signingInAgain();
+        tests.set("1", reply);
+        const before = testsMade();
+        post(OK);
+        await flush();
+        expect(testsMade()).toBe(before + 1);
+        expect(status(el)).not.toContain("Signed in");
+      });
+
+      it("tests once for the message and for the close and the focus that follow it", async () => {
+        const el = await signingInAgain();
+        const before = testsMade();
+        tests.set("1", VIEWS.viewApproved);
+        post(OK);
+        closeLast();
+        vi.advanceTimersByTime(1000);
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(testsMade()).toBe(before + 1);
+        expect(status(el)).toBe("Signed in to Linear; choose its tools");
+      });
+
+      it("tests once where the channel's report is followed by the close", async () => {
+        const say = hearChannel();
+        const el = await signingInAgain();
+        const before = testsMade();
+        tests.set("1", DOWN);
+        say(OK);
+        closeLast();
+        vi.advanceTimersByTime(1000);
+        await flush();
+        expect(testsMade()).toBe(before + 1);
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorUnchecked);
+      });
+
+      it("tests again on focus, once the test for the message has answered", async () => {
+        const el = await signingInAgain();
+        tests.set("1", DOWN);
+        post(OK);
+        closeLast();
+        await tick();
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorUnchecked);
+        tests.set("1", VIEWS.viewApproved);
+        await focus();
+        expect(title(el)).toBe("Linear");
+      });
+
+      it("tests for a message that comes while a test of a close is on its way", async () => {
+        await signingInAgain();
+        const before = testsMade();
+        closeLast();
+        vi.advanceTimersByTime(1000);
+        post(OK);
+        await flush();
+        expect(testsMade()).toBe(before + 2);
+      });
+
+      it("tests for the message of another window opened while a test is on its way", async () => {
+        const el = await signingInAgain();
+        const before = testsMade();
+        post(OK);
+        byText(el, "Open again").click();
+        post(OK);
+        await flush();
+        expect(testsMade()).toBe(before + 2);
+      });
+
       it("shows a refused connector's screen with the reason, claiming no sign-in", async () => {
         const el = await signingInAgain();
         tests.set("1", REFUSAL);
@@ -1069,6 +1141,19 @@ describe("<ag-ui-connectors>", () => {
           expect(ring(el)).toBe(1);
         },
       );
+    });
+
+    it("signs in by the message alone where no test said the credential is no good", async () => {
+      replies.set(`POST ${URL_BASE}`, {
+        status: 201,
+        body: { ...A.created.body, authorized: true },
+      });
+      tests.set("1", { status: 502, body: { error: "x", status: "unreachable" } });
+      const el = await mounted();
+      await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+      post(OK);
+      await flush();
+      expect(title(el)).toBe("Linear");
     });
 
     it("says a refused sign-in, and keeps waiting for another try", async () => {

@@ -22,8 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`reload()` on `<ag-ui-widget>`** fetches the widget again at once, drawing and data, when your page knows that it
   was saved again. It does so inside `minRefreshSeconds`, and for a snapshot, where `refresh()` waits or does nothing.
   On `<ag-ui-widgets>` the `reload()` you have takes `{ widgets }`, the ids of the cards to load again or `"all"`.
-  Where the server told a refresh to wait with `Retry-After`, the data waits and the widget does not. What is typed in
-  the card is lost: [Loading a widget again](https://artui.github.io/agents-web-components/widget/#loading-a-widget-again).
+  Where the server told a refresh to wait with `Retry-After`, the data waits and the widget does not. Where it tells the
+  fetch itself to wait, the card says "Could not load the widget. Trying again..." and the fetch is made once more when
+  the time is over. What is typed in the card is lost: [Loading a widget again](https://artui.github.io/agents-web-components/widget/#loading-a-widget-again).
 
   Host opt-in: call it, for example on `ag-ui-invalidate`. Nothing calls it for you, and `reload()` on the list without
   an argument does what it did.
@@ -58,8 +59,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Nothing to opt into.
 - **A widget whose fetch is answered `429` with `Retry-After` is not fetched again before that time.** Try again,
-  `refresh()` and a changed `catalog` fetched at once. Now the card says "Could not load the widget. Trying again..."
-  and the fetch is made when the time is over. Another `widget-id` is fetched at once.
+  `refresh()` and a changed `catalog` fetched at once. Now, asked by one of them meanwhile, the card says "Could not load
+  the widget. Trying again..." and the fetch is made when the time is over. Another `widget-id` is fetched at once.
 
   Nothing to opt into.
 - **Closing a connector's sign-in window ends the spinner.** The waiting screen went on turning after the window was

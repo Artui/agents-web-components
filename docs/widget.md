@@ -139,7 +139,9 @@ promise resolves once the widget is drawn and its data is read, or the load fail
   read when the wait is over, and the promise does not wait for that. Until then a place with no data is empty,
   and the card says "It refreshes again in 12 seconds.".
 - **The server told the fetch itself to wait.** The card says "Could not load the widget. Trying again..." and the
-  fetch is made when the wait is over. Try again waits too. The promise resolves at once.
+  fetch is made when the wait is over. Try again waits too. The promise resolves at once. That is so whether the server
+  said it before the call or in answer to it. The try is made once: told to wait again, the card says "Could not load
+  the widget.", with Try again.
 - **An action, its question or a pin is on its way.** That is answered first, and then the widget is fetched. The
   line that says what came of it stays. The promise resolves at once.
 - **A try at a failed load is planned.** It is left to come, since it fetches the widget too. The promise resolves

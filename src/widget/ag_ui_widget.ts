@@ -666,7 +666,7 @@ export class AgUiWidget extends HTMLElement {
     if (this.#busy) {
       this.#putOff = "fetch";
     } else if (this.#shown !== null || !this.#clock.retrying) {
-      void this.#fetchAnew();
+      void this.#fetchAnew(true);
     }
     // Else a load is tried again by itself, which reads what this would.
   }
@@ -677,7 +677,7 @@ export class AgUiWidget extends HTMLElement {
   }
 
   /** Fetch what the card shows, or was to show, again: it stays as high meanwhile, and its line is said again after. */
-  #fetchAnew(): Promise<void> {
+  #fetchAnew(asked = false): Promise<void> {
     const key = this.#message?.key;
     const settled = key === undefined || key === "refreshed" || UNSETTLED.has(key);
     const outcome = this.#shown === null ? this.#outcome : settled ? null : key;
@@ -686,7 +686,7 @@ export class AgUiWidget extends HTMLElement {
     this.#empty(getComputedStyle(this.#frame).height);
     // The load may answer with what is set here, which until now can be a refresh that waits for the load.
     this.#reading = Promise.resolve();
-    const loading = this.#load();
+    const loading = this.#load(false, asked);
     // Set here, since the load starts with a clear.
     this.#redrawn = true;
     this.#outcome = outcome;
@@ -740,12 +740,12 @@ export class AgUiWidget extends HTMLElement {
     this.#frame.focus({ preventScroll: this.#held !== null });
   }
 
-  /** `again`: a try made by itself, after one that failed. */
-  #load(again = false): Promise<void> {
+  /** `again`: a try made by itself, after one that failed; `asked`: by {@link reload}. */
+  #load(again = false, asked = false): Promise<void> {
     if (!again && this.#heldBack()) {
       return Promise.resolve();
     }
-    const loading = this.#fetchWidget(again);
+    const loading = this.#fetchWidget(again, asked);
     this.#loading = loading;
     return loading;
   }
@@ -765,7 +765,7 @@ export class AgUiWidget extends HTMLElement {
     return true;
   }
 
-  async #fetchWidget(again: boolean): Promise<void> {
+  async #fetchWidget(again: boolean, asked: boolean): Promise<void> {
     if (again) {
       // A print that names this card as failed listens to it, and to the next one from then on.
       this.#life.abort();
@@ -778,6 +778,7 @@ export class AgUiWidget extends HTMLElement {
     const url = this.getAttribute("data-widgets-url") ?? "";
     const id = this.#id;
     if (url === "" || id === "") {
+      this.#hold(null);
       return;
     }
     const life = new AbortController();
@@ -793,6 +794,10 @@ export class AgUiWidget extends HTMLElement {
     if (answer.body === null) {
       if (answer.status === 429 && answer.retryAfter !== null) {
         this.#fetchFrom = performance.now() + answer.retryAfter * 1000;
+        if (asked) {
+          // Tried once by itself. The try is not `asked`, so one told to wait as well plans none.
+          this.#clock.retry(Math.max(1, answer.retryAfter));
+        }
       }
       this.#notLoaded(answer.status);
       return;
@@ -855,7 +860,10 @@ export class AgUiWidget extends HTMLElement {
       return null;
     }
     this.#unfinished = null;
-    return first.version === shown.detail.version ? this.#read(false, first) : null;
+    // A drawing of a catalog this page lacks has no data model to read into.
+    return first.version === shown.detail.version && this.#refreshable
+      ? this.#read(false, first)
+      : null;
   }
 
   /** The first refresh of a new drawing. Where it has to wait and a place is empty, the line says until when. */
@@ -888,7 +896,7 @@ export class AgUiWidget extends HTMLElement {
     this.#loading = null;
     this.#surface.replaceChildren();
     this.#retry.hidden = false;
-    const failed = this.#tries.plan(status) ? "retrying" : "failed";
+    const failed = this.#tries.plan(status) || this.#clock.retrying ? "retrying" : "failed";
     if (failed === "failed") {
       this.#hold(null);
     }
