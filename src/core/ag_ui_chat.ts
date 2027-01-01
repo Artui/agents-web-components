@@ -1353,10 +1353,13 @@ export class AgUiChat extends HTMLElement {
    * Which storage keys are this element's: the namespace it claims, the keys
    * its layout preferences live under, and the built-in store scoped to them.
    */
-  readonly #storage = new StorageScope({
-    id: () => this.id,
-    endpoint: () => this.endpoint,
-  });
+  readonly #storage = new StorageScope(
+    {
+      id: () => this.id,
+      endpoint: () => this.endpoint,
+    },
+    () => !this.#cachesThreads() && this.#threadsUnsure(),
+  );
   /** The open threads (tabs), kept per tab under the conversation's namespace. */
   readonly #tabs = new ThreadTabs({
     read: () => this.#readForPrincipal(TABS_KEY),
@@ -3124,6 +3127,8 @@ export class AgUiChat extends HTMLElement {
    * for the deployment that pointed history at a server precisely so that
    * transcripts do not sit in the browser. The client-only concerns (the active
    * thread id, the navigation checkpoint) keep their local store either way.
+   * Until the capabilities document says whether there is such a server, that
+   * store holds the text in the page's memory: {@link #settleText} writes it.
    */
   #wireThreadStore(): void {
     this.#threadStore = null;
@@ -3135,14 +3140,27 @@ export class AgUiChat extends HTMLElement {
         () => this.#headersFor(url),
         inner,
         () => this.#requestCredentials(),
-        this.getAttribute("data-threads-cache") !== "false",
+        this.#cachesThreads(),
         () => this.retryUnauthorized,
         this.#pollClock.wait,
       );
       this.#threadStore = { remote, inner };
       this.#holdStore(remote);
     }
+    this.#settleText();
     this.#watchThreads();
+  }
+
+  /** `data-threads-cache`, on by default: whether the tab keeps a copy of what the server keeps. */
+  #cachesThreads(): boolean {
+    return this.getAttribute("data-threads-cache") !== "false";
+  }
+
+  /** Write what was held out of the tab once no server keeps it, so that the tab has the only copy. */
+  #settleText(): void {
+    if (this.#threadStore === null && !this.#threadsUnsure()) {
+      this.#storage.releaseText();
+    }
   }
 
   /**
@@ -3868,6 +3886,7 @@ export class AgUiChat extends HTMLElement {
         return;
       }
       held.result = result;
+      this.#settleText();
       if (result.problem !== null) {
         console.warn(`<ag-ui-chat>: the capabilities document at ${url} ${result.problem}.`);
       }
@@ -4835,7 +4854,7 @@ export class AgUiChat extends HTMLElement {
       // belongs to this principal and moves with them. Moving rather than
       // copying also matters: a copy left behind under the unscoped namespace
       // is a transcript the next key-less mount would happily adopt.
-      SessionStorageStore.adopt(previous, next);
+      this.#storage.adopt(previous, next);
       this.#moveTabs(previousKey, nextKey);
       const told = this.#principalKeyFor(TOLD_CALLS_KEY, previousKey);
       this.#toldCalls.adopt(sessionStorage.getItem(told));
@@ -4857,7 +4876,7 @@ export class AgUiChat extends HTMLElement {
       store[FORGET_LISTS]();
     }
     this.#history.forgetLists();
-    SessionStorageStore.purge(previous);
+    this.#storage.purge(previous);
     this.#toldCalls.close();
     this.#toldCalls = this.#newToldCalls();
     sessionStorage.removeItem(this.#principalKeyFor(TOLD_CALLS_KEY, previousKey));

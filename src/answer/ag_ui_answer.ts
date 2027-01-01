@@ -485,7 +485,8 @@ export class AgUiAnswer extends HTMLElement {
       this.#state = "generating";
       this.#draw();
       // The server cancels whichever run it finds, so a newer one starts only after the cancel.
-      await this.#cancels.get(this.#storedUrl());
+      const answer = this.#storedUrl();
+      await this.#cancels.get(answer);
       const subject = this.#subject();
       const response = await this.#request(this.#answerUrl(), attempt, {
         method: "POST",
@@ -496,6 +497,8 @@ export class AgUiAnswer extends HTMLElement {
         body: JSON.stringify(regenerate ? { subject, regenerate: true } : { subject }),
       });
       if (response.ok && (response.headers.get("Content-Type") ?? "").includes("event-stream")) {
+        // A server writes an answer with one run at a time, so the cancelled one is over.
+        this.#cut.delete(answer);
         await this.#stream(response, attempt);
       } else {
         await this.#settle(response, attempt);

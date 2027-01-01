@@ -119,6 +119,7 @@ nav:
       - The answers contract: contract/answers.md
       - The widgets contract: contract/widgets.md
       - The mentions contract: contract/mentions.md
+      - The named agents contract: contract/named-agents.md
       - The django-ag-ui profile: contract/django-ag-ui-profile.md
       - The conformance kit: contract/conformance.md
   - Hosting:

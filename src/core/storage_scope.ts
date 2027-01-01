@@ -1,6 +1,13 @@
 import { randomUUID } from "@ag-ui/client";
 import { AgentStore } from "../agents/agent_store.js";
-import { type ClientConversationStore, SessionStorageStore } from "./conversation_store.js";
+import {
+  type ClientConversationStore,
+  HOLD_TEXT,
+  KEPT_UNDER,
+  RELEASE_TEXT,
+  SessionStorageStore,
+} from "./conversation_store.js";
+import type { HeldText } from "./held_text.js";
 import { type WriteFailureReport, writeStoredItem } from "./write_stored_item.js";
 
 /**
@@ -97,9 +104,14 @@ export class StorageScope {
   // apart as two chats on one namespace are; and the namespace it resolved to.
   readonly #agentClaim = new NamespaceClaim();
   #agentNs = "";
+  // What the built-in store may not write yet. Here rather than in the store,
+  // which every connect and every principal replaces.
+  readonly #held: HeldText;
 
-  constructor(host: StorageScopeHost) {
+  /** `withholdsText` says whether the built-in store keeps the text it is given out of the tab, now. */
+  constructor(host: StorageScopeHost, withholdsText: () => boolean = () => false) {
     this.#host = host;
+    this.#held = { withholds: withholdsText, values: new Map() };
   }
 
   /**
@@ -156,12 +168,10 @@ export class StorageScope {
       return store;
     }
     const namespace = this.conversationNamespace(key);
-    if (this.#agent !== null) {
-      this.#builtinStore = new AgentStore(this.#agent, namespace);
-      return this.#builtinStore;
+    if (this.#agent === null && namespace === "") {
+      return this.#own(store);
     }
-    this.#builtinStore = namespace === "" ? store : new SessionStorageStore(namespace);
-    return this.#builtinStore;
+    return this.#own(this.#storeOf(namespace));
   }
 
   /**
@@ -183,11 +193,43 @@ export class StorageScope {
     if (current !== this.#builtinStore) {
       return null;
     }
-    this.#builtinStore =
-      this.#agent === null
-        ? new SessionStorageStore(namespace)
-        : new AgentStore(this.#agent, namespace);
-    return this.#builtinStore;
+    return this.#own(this.#storeOf(namespace));
+  }
+
+  #storeOf(namespace: string): SessionStorageStore {
+    return this.#agent === null
+      ? new SessionStorageStore(namespace)
+      : new AgentStore(this.#agent, namespace);
+  }
+
+  #own(store: SessionStorageStore): SessionStorageStore {
+    store[HOLD_TEXT](this.#held);
+    this.#builtinStore = store;
+    return store;
+  }
+
+  /** Move a conversation to another namespace, with what is held of it: see {@link SessionStorageStore.adopt}. */
+  adopt(from: string, to: string): void {
+    SessionStorageStore.adopt(from, to);
+    const left = `${new SessionStorageStore(from)[KEPT_UNDER]}:`;
+    const taken = `${new SessionStorageStore(to)[KEPT_UNDER]}:`;
+    for (const [key, held] of [...this.#held.values]) {
+      if (key.startsWith(left)) {
+        this.#held.values.delete(key);
+        this.#held.values.set(taken + key.slice(left.length), held);
+      }
+    }
+  }
+
+  /** Forget the conversations under `namespace`, and everything held, which was the same person's. */
+  purge(namespace: string): void {
+    SessionStorageStore.purge(namespace);
+    this.#held.values.clear();
+  }
+
+  /** Have the built-in store write what it held, now that the tab is where it stays. */
+  releaseText(): void {
+    this.#builtinStore?.[RELEASE_TEXT]();
   }
 
   /** This instance's namespaced form of an origin-scoped storage key. */

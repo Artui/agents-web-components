@@ -349,5 +349,61 @@ describe("<ag-ui-answer data-cancel-on-stop>", () => {
       );
       expect(reads).toHaveLength(1);
     });
+
+    it("asks what is stored only once the run's stream has closed", async () => {
+      let close = (): void => {};
+      const open = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode(cut.cancelledStream.body));
+          close = () => controller.close();
+        },
+      });
+      serveCancelled(cut.cancelledStream, cut.get404);
+      const served = globalThis.fetch;
+      vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+        const response = await served(url, init);
+        return url.includes("/events/") ? new Response(open, response) : response;
+      });
+      const element = mount();
+      await writing(element);
+      element.stop();
+      element.generate();
+      await vi.waitFor(() => expect(part(element, "body")?.textContent).toContain("cut short"));
+      await settled();
+      expect(element.state).toBe("generating");
+      expect(calls.at(-1)?.url).toContain("/events/");
+      close();
+      await vi.waitFor(() => expect(element.state).toBe("failed"));
+    });
+
+    it("takes a later run as any other once it has written an answer since", async () => {
+      const posts = [recorded.postRegenerate, cut.post409];
+      serveCancelled(recorded.eventsReplay, cut.get404);
+      const served = globalThis.fetch;
+      vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+        const again = runs().length > 0 && init.method === "POST" && !url.endsWith("/cancel/");
+        const response = await served(url, init);
+        return again ? reply(posts.shift() as Recorded) : response;
+      });
+      const element = mount();
+      expect(await stopAndAskAgain(element)).toEqual(["regenerated"]);
+      element.generate();
+      await vi.waitFor(() => expect(calls.at(-1)?.url).not.toContain("/cancel/"));
+      await vi.waitFor(() => expect(element.state).not.toBe("generating"));
+      expect(posts).toHaveLength(0);
+      expect(element.state).toBe("done");
+    });
+
+    it("takes another answer's run as any other", async () => {
+      serveCancelled(recorded.eventsReplay, cut.get404);
+      const element = mount();
+      await writing(element);
+      element.stop();
+      element.setAttribute("subject", "43");
+      element.generate();
+      await vi.waitFor(() => expect(element.state).not.toBe("generating"));
+      await settled();
+      expect(element.state).toBe("done");
+    });
   });
 });
