@@ -411,3 +411,61 @@ it("is still said once a chat's new routine form opens by itself over the loadin
   expect(at.part<HTMLTextAreaElement>("routine-prompt-input").value).toBe("Sum up the day");
   expect(at.status()).toBe("Daily digest: No.");
 });
+
+it.each([
+  ["routines", "routine", "data-routines-url", "openRoutines", "closeRoutines"],
+  ["skills", "skill", "data-skill-editor-url", "openSkillEditor", "closeSkillEditor"],
+] as const)(
+  "leaves the form another person opened as it is, %s",
+  async (kind, one, url, open, close) => {
+    defineChat();
+    const chat = document.createElement(ELEMENT_TAG) as AgUiChat;
+    chat.setAttribute("endpoint", "/agent/");
+    chat.setAttribute("user-key", "ada");
+    chat.setAttribute(url, EDITOR_URLS[kind]);
+    document.body.append(chat);
+    const at = mountEditor(kind, chat);
+    const name = (): HTMLInputElement => at.part<HTMLInputElement>(`${one}-name-input`);
+    chat[open]();
+    await vi.dynamicImportSettled();
+    await settleEditor();
+    at.inRow("1", `${one}-row-button`).click();
+    name().value = "adas-own";
+    server.held.set("PUT", []);
+    at.part(`${one}-save`).click();
+    chat[close]();
+    chat.setAttribute("user-key", "grace");
+    await settleEditor();
+    chat[open]();
+    await settleEditor();
+    at.inRow("1", `${one}-row-button`).click();
+    name().value = "graces-own";
+    await land("PUT");
+    expect(name().value).toBe("graces-own");
+  },
+);
+
+it("is still said once a connector's screen opens by itself over the loading list", async () => {
+  defineChat();
+  const chat = document.createElement(ELEMENT_TAG) as AgUiChat;
+  chat.setAttribute("endpoint", "/agent/");
+  chat.setAttribute("data-connectors-url", EDITOR_URLS.connectors);
+  document.body.append(chat);
+  const at = mountEditor("connectors", chat);
+  chat.openConnectors("1");
+  await vi.dynamicImportSettled();
+  await settleEditor();
+  refuseLater("PATCH");
+  at.part("connector-toggle").click();
+  chat.closeConnectors();
+  server.held.set("GET", []);
+  chat.openConnectors("1");
+  await settleEditor();
+  await land("PATCH");
+  expect(at.status()).toBe("GitHub: No.");
+  // The list read on opening, and the one the refusal asks for.
+  await land("GET");
+  await land("GET");
+  expect(at.title()).toBe("GitHub");
+  expect(at.status()).toBe("GitHub: No.");
+});

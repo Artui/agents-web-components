@@ -389,7 +389,8 @@ export class ConnectorsView {
     const listed = answer.value;
     const asked = this.#arriving ? listed.find((entry) => entry.id === this.#wanted) : undefined;
     if (asked !== undefined) {
-      this.#showEntry(asked);
+      // A write refused while the list loaded was said there: this screen opens by itself, so it keeps that.
+      this.#showEntry(asked, this.#outdated ? "" : this.#host.view.said);
       return;
     }
     for (const { id } of listed) {

@@ -196,16 +196,21 @@ export class SkillEditor {
     answer: Promise<SkillEditorResult<T>>,
     name: string,
     failed: "skillSaveFailed" | SkillMoveKind["failed"] = "skillSaveFailed",
-  ): Promise<{ readonly result: SkillEditorResult<T>; readonly here: boolean }> {
+  ): Promise<{
+    readonly result: SkillEditorResult<T>;
+    readonly here: boolean;
+    readonly same: boolean;
+  }> {
     const client = this.#client;
     // A reload(), and another person, start new ones.
     const writes = this.#writes;
     const result = await writes.send(row, what, answer);
     const here = client === this.#client;
-    if (!result.ok && !here && writes === this.#writes && this.isOpen) {
+    const same = writes === this.#writes;
+    if (!result.ok && !here && same && this.isOpen) {
       this.#refusedElsewhere(name, result.message ?? this.#host.strings()[failed]);
     }
-    return { result, here };
+    return { result, here, same };
   }
 
   /** Tell the page of a write that the server kept, whatever the editor shows by now. */
@@ -440,13 +445,13 @@ export class SkillEditor {
     const at = client.item(skill.id);
     form.clearErrors();
     const write = client.move(skill.id, kind.to);
-    const { result, here } = await this.#send(at, "move", write, skill.name, kind.failed);
+    const { result, here, same } = await this.#send(at, "move", write, skill.name, kind.failed);
     if (result.ok) {
       this.#tell(skill.id, kind.to === "shared" ? "shared" : "unshared");
     }
     if (!here) {
       if (result.ok) {
-        this.#landedLate(client, result.value);
+        this.#landedLate(client, result.value, same);
       } else {
         void this.refresh();
       }
@@ -476,7 +481,7 @@ export class SkillEditor {
     const write = skill === null ? client.create(draft) : client.update(skill.id, draft);
     const name = skill?.name ?? draft.name.trim();
     const row = skill ? client.item(skill.id) : form;
-    const { result, here } = await this.#send(row, "save", write, name);
+    const { result, here, same } = await this.#send(row, "save", write, name);
     if (!result.ok) {
       if (here) {
         const message = result.message ?? this.#host.strings().skillSaveFailed;
@@ -487,7 +492,7 @@ export class SkillEditor {
     if (here) {
       this.#landed(result.value, this.#host.strings().skillSaved, form);
     } else {
-      this.#landedLate(client, result.value);
+      this.#landedLate(client, result.value, same);
     }
     this.#tell(result.value.id, skill === null ? "created" : "edited");
   }
@@ -496,7 +501,12 @@ export class SkillEditor {
   async #setEnabled(skill: EditorSkill, enabled: boolean, form: SkillForm | null): Promise<void> {
     const client = this.#client as SkillEditorClient;
     const write = client.setEnabled(skill.id, enabled);
-    const { result, here } = await this.#send(client.item(skill.id), "enabled", write, skill.name);
+    const { result, here, same } = await this.#send(
+      client.item(skill.id),
+      "enabled",
+      write,
+      skill.name,
+    );
     const strings = this.#host.strings();
     if (!result.ok) {
       if (here) {
@@ -508,7 +518,7 @@ export class SkillEditor {
     if (here) {
       this.#landed(result.value, enabled ? strings.skillTurnedOn : strings.skillTurnedOff, form);
     } else {
-      this.#landedLate(client, result.value);
+      this.#landedLate(client, result.value, same);
     }
     this.#tell(skill.id, enabled ? "enabled" : "disabled");
   }
@@ -558,10 +568,13 @@ export class SkillEditor {
     this.#host.onChanged();
   }
 
-  /** A write of `client`'s, from before the editor was closed: what was read since may not have it. */
-  #landedLate(client: SkillEditorClient, saved: EditorSkill): void {
+  /**
+   * A write of `client`'s, from before the editor was closed: what was read since may not have it. An
+   * open form takes it only from the `same` person's write.
+   */
+  #landedLate(client: SkillEditorClient, saved: EditorSkill, same: boolean): void {
     void this.refresh();
-    if (this.#editing?.at === client.item(saved.id)) {
+    if (same && this.#editing?.at === client.item(saved.id)) {
       this.#edit(saved, true);
     }
   }
