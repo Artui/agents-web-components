@@ -284,7 +284,32 @@ run that failed, it is not, since it would need tool results kept here. What is 
 the thread endpoint is unreachable the chat shows
 [the line that says so](#a-conversation-that-could-not-be-loaded) with no older copy above it, and the
 drawer's offline list loses its previews — a preview being an excerpt of a message, which is the
-thing being kept off the client. Constructing the store yourself takes the same option:
+thing being kept off the client.
+
+**With `data-capabilities-url`, the capabilities document decides**, since it says whether the server keeps the
+conversations at all. What the tab's storage gets of a new conversation with `data-threads-cache="false"`:
+
+| The document | In `sessionStorage` | The text |
+| --- | --- | --- |
+| is not read yet | the thread's id and an untitled row | in the page's memory |
+| could not be read (a `503`, no answer in ten seconds, no JSON) | the same | in the page's memory, until a later read answers |
+| lists `threads` | the same | on the server |
+| answered `404`, or lists no `threads` | the whole conversation | in the tab, which has the only copy |
+
+Text in the page's memory is not lost when the document is read. If it lists `threads`, the chat shows the server's
+conversation, with any turn after it that the server never stored, and the next message sends all of it. If it answered
+`404`, or lists no `threads`, the tab stores what was held until then too, and a reload brings it back. **So a server
+without the document, or without the `threads` surface, leaves the text in the browser whatever `data-threads-cache`
+says.** Where that will not do, assign a [`MemoryStore`](#sensitive-data-keeping-the-conversation-off-the-clients-disk).
+
+A reload before the document is read empties that memory. The server's copy then comes back once a document lists
+`threads`, and without one the conversation opens empty. A conversation that the tab stored earlier is not
+touched while the document is unread: it stays, as it was.
+
+Two things are not held back in any of these cases: a title the person gives a conversation in the history drawer, and the
+titles of [open thread tabs](#sensitive-data-keeping-the-conversation-off-the-clients-disk), if your page uses them.
+
+Constructing the store yourself takes the same option:
 
 ```js
 chat.conversationStore = new RemoteConversationStore(
