@@ -80,11 +80,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `<ag-ui-agents credentials="include">` in React 19 failed. `null` or `undefined` removes the attribute, and another
   word throws a `TypeError`. The JSX typings now take `credentials` on the four. No host change is needed; a host that
   called `setAttribute` from a `ref` can write the prop instead.
-- **A property of `<ag-ui-chat>` that React 19 takes away is removed.** When a prop goes away React assigns
-  `undefined`: `credentials` and `starters` threw, `endpoint`, `userKey`, `userName`, `toolDisplay` and
-  `toolGroupDisplay` wrote the word `"undefined"`, and `detachRuns`, `retryUnauthorized` and `retryUnauthorizedRun`
-  flipped their flag. Each now removes its attribute, for `null` too, and `collapsed` reports a boolean in
-  `ag-ui-toggle`. No host change is needed.
+- **A property that React 19 takes away is removed, on every element.** When a prop goes away React assigns
+  `undefined`. On `<ag-ui-chat>`, `credentials`, `starters`, `draft` and `extraStyles` threw, `endpoint`, `userKey`,
+  `userName`, `toolDisplay` and `toolGroupDisplay` wrote the word `"undefined"`, `detachRuns`, `retryUnauthorized` and
+  `retryUnauthorizedRun` flipped their flag, and `anchor` then read `undefined`. The other elements did the same:
+  `agent` on `<ag-ui-agents>` and `variant` on `<ag-ui-threads>` and `<ag-ui-inbox>` wrote `"undefined"`;
+  `retryUnauthorized`, `rowDetail` and `rename` flipped; a `chat` taken away left `<ag-ui-routines>`, `<ag-ui-skills>`
+  and `<ag-ui-connectors>` throwing and `<ag-ui-threads>` deaf to its provider; and `renderRow`, `open` on
+  `<ag-ui-inbox>` and the properties of `<ag-ui-widget>` and `<ag-ui-widgets>` kept `undefined`. Each now removes its
+  attribute or restores its default, for `null` too, and `collapsed` reports a boolean in `ag-ui-toggle`. No host
+  change is needed.
 - **A header control hidden with `::part(...) { display: none }` no longer leaves an unseen item in the More menu.** The
   menu could hold it, the arrow keys could not move past it, and with nothing else to hold More opened an empty box. A hidden
   control now stays out of the menu, whether the rule is there from the start or arrives later.

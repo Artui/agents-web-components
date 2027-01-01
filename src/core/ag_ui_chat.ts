@@ -213,6 +213,7 @@ import {
   isCredentialsMode,
   isSafeMethod,
   readCredentials,
+  reflectAttribute,
   retryUnauthorized,
   warnOnCrossOriginCredentials,
   writeCredentials,
@@ -2181,16 +2182,7 @@ export class AgUiChat extends HTMLElement {
   // props as element *properties* don't hit a read-only property. Read at
   // use-time, so a runtime change applies to the next run.
   set endpoint(value: string) {
-    this.#reflect("endpoint", value);
-  }
-
-  /** Write a property's attribute; `undefined` (React's for a prop that went) or `null` removes it. */
-  #reflect(name: string, value: string | null | undefined): void {
-    if (value === null || value === undefined) {
-      this.removeAttribute(name);
-      return;
-    }
-    this.setAttribute(name, value);
+    reflectAttribute(this, "endpoint", value);
   }
 
   /**
@@ -2223,7 +2215,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set userKey(value: string) {
-    this.#reflect("user-key", value);
+    reflectAttribute(this, "user-key", value);
   }
 
   /**
@@ -2240,7 +2232,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set userName(value: string) {
-    this.#reflect("user-name", value);
+    reflectAttribute(this, "user-name", value);
   }
 
   /** Fill the greeting from the resolved string table and the current name. */
@@ -2395,7 +2387,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set toolDisplay(value: ToolDisplayMode) {
-    this.#reflect("data-tool-display", value);
+    reflectAttribute(this, "data-tool-display", value);
   }
 
   /**
@@ -2421,7 +2413,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set toolGroupDisplay(value: ToolGroupDisplayMode) {
-    this.#reflect("data-tool-group-display", value);
+    reflectAttribute(this, "data-tool-group-display", value);
   }
 
   /**
@@ -2450,7 +2442,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set extraStyles(sheets: readonly CSSStyleSheet[]) {
-    this.#extraStyles = [...sheets];
+    this.#extraStyles = [...(sheets ?? [])];
     if (this.#builtInSheet !== null) {
       this.#root.adoptedStyleSheets = [this.#builtInSheet, ...this.#extraStyles];
     }
@@ -2827,7 +2819,9 @@ export class AgUiChat extends HTMLElement {
     return this.#input.value;
   }
 
-  set draft(text: string) {
+  set draft(value: string) {
+    // React assigns undefined when the prop goes away.
+    const text = value ?? "";
     const before = this.#input.value;
     this.#mentions.replace(text.startsWith(before) ? this.#mentions.standing(before) : []);
     this.#input.value = text;
@@ -4259,7 +4253,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set anchor(value: Element | null) {
-    this.#anchor = value;
+    this.#anchor = value ?? null;
     this.#anchorWarned = false;
     this.#syncDock();
   }
