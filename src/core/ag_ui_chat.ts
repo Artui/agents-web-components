@@ -1,5 +1,6 @@
 import type { AbstractAgent } from "@ag-ui/client";
 import type { Context, Interrupt, Message, Tool } from "@ag-ui/core";
+import { MOUNTED_AGENT, type MountedChat } from "../agents/agent_store.js";
 import { ConnectRow } from "../connectors/connect_row.js";
 import { CONNECT_ROW_STYLES } from "../connectors/connect_row_styles.js";
 import type { ConnectorsPanel } from "../connectors/connectors_panel.js";
@@ -3186,7 +3187,10 @@ export class AgUiChat extends HTMLElement {
       set: (next: ClientConversationStore) => {
         // Taken away: the store of a chat given none, scoped and wrapped as connecting does.
         if (next == null) {
-          this.#holdStore(this.#storage.scopeStore(this.#storage.storeGivenNone(), this.userKey));
+          const agent = (this as MountedChat)[MOUNTED_AGENT]?.() ?? null;
+          this.#holdStore(
+            this.#storage.scopeStore(this.#storage.storeGivenNone(agent), this.userKey),
+          );
           this.#wireThreadStore();
           return;
         }
@@ -4019,13 +4023,13 @@ export class AgUiChat extends HTMLElement {
     }
   }
 
-  /** `data-connectors-url`, with an empty value meaning unset. */
+  /** `data-connectors-url`, with an empty or whitespace value meaning unset. */
   #connectorsUrl(): string | null {
     const url = this.#surfaceUrl("connectors");
     return url === null || url === "" ? null : url;
   }
 
-  /** `data-routines-url`, with an empty value meaning unset. */
+  /** `data-routines-url`, with an empty or whitespace value meaning unset. */
   #routinesUrl(): string | null {
     const url = this.#surfaceUrl("routines");
     return url === null || url === "" ? null : url;
@@ -4075,7 +4079,7 @@ export class AgUiChat extends HTMLElement {
     return { prompt: asked.join("\n\n"), name };
   }
 
-  /** `data-skill-editor-url`, with an empty value meaning unset. */
+  /** `data-skill-editor-url`, with an empty or whitespace value meaning unset. */
   #skillEditorUrl(): string | null {
     const url = this.#surfaceUrl("skill-editor");
     return url === null || url === "" ? null : url;

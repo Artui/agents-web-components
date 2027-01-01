@@ -256,6 +256,96 @@ describe("<ag-ui-agents> directory", () => {
     expect(await inner.conversationStore.loadMessages(thread)).toEqual(said);
   });
 
+  function hostStore(): ClientConversationStore {
+    const own = new SessionStorageStore("host");
+    return {
+      threadId: () => own.threadId(),
+      loadMessages: (id) => own.loadMessages(id),
+      saveMessages: (id, messages) => own.saveMessages(id, messages),
+      loadCheckpoint: (id) => own.loadCheckpoint(id),
+      saveCheckpoint: (id, checkpoint) => own.saveCheckpoint(id, checkpoint),
+      clear: (id) => own.clear(id),
+      listThreads: () => own.listThreads(),
+      setActiveThread: (id) => own.setActiveThread(id),
+      renameThread: (id, title) => own.renameThread(id, title),
+    };
+  }
+
+  /** React 19 assigns undefined when the prop goes away. */
+  function takeStoreAway(inner: AgUiChat): ClientConversationStore {
+    Object.assign(inner, { conversationStore: undefined });
+    return inner.conversationStore;
+  }
+
+  it("goes back to the agent's store when a host store set before the mount goes", async () => {
+    const home = provider();
+    const inner = chat();
+    inner.conversationStore = hostStore();
+    home.append(inner);
+    document.body.append(home);
+    await flush();
+
+    const store = takeStoreAway(inner);
+
+    expect(store).toBeInstanceOf(AgentStore);
+    expect((store as AgentStore).agentId).toBe("board");
+  });
+
+  it("goes back to the store of the agent on screen, not the one a host store was set on", async () => {
+    const home = provider();
+    const inner = chat();
+    home.append(inner);
+    document.body.append(home);
+    await flush();
+    inner.conversationStore = hostStore();
+    home.agent = SUPPORT.id;
+
+    const store = takeStoreAway(inner);
+
+    expect(store).toBeInstanceOf(AgentStore);
+    expect((store as AgentStore).agentId).toBe("support");
+  });
+
+  it("gives a chat that left its provider the plain store", async () => {
+    const home = provider();
+    const inner = chat();
+    home.append(inner);
+    document.body.append(home);
+    await flush();
+    document.body.append(inner);
+
+    const store = takeStoreAway(inner);
+
+    expect(store).toBeInstanceOf(SessionStorageStore);
+    expect(store).not.toBeInstanceOf(AgentStore);
+  });
+
+  it("gives a chat the provider no longer mounts the plain store", async () => {
+    const home = provider();
+    const inner = chat();
+    home.append(inner);
+    document.body.append(home);
+    await flush();
+    const other = chat();
+    other.id = "other";
+    document.body.append(other);
+    home.chat = other;
+
+    expect(takeStoreAway(inner)).not.toBeInstanceOf(AgentStore);
+    expect((takeStoreAway(other) as AgentStore).agentId).toBe("board");
+  });
+
+  it("gives a chat on its own the plain store", () => {
+    const inner = chat();
+    document.body.append(inner);
+    inner.conversationStore = hostStore();
+
+    const store = takeStoreAway(inner);
+
+    expect(store).toBeInstanceOf(SessionStorageStore);
+    expect(store).not.toBeInstanceOf(AgentStore);
+  });
+
   it("keeps a store of the host's own kind", async () => {
     const own: ClientConversationStore = new SessionStorageStore("host");
     const custom: ClientConversationStore = {

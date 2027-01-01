@@ -1008,6 +1008,27 @@ describe("<ag-ui-connectors>", () => {
           expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorUnchecked);
         });
 
+        it("says nothing yet of a check that no report from the callback asked for", async () => {
+          const el = await signingInAgain();
+          let answer = (_: Response): void => undefined;
+          const served = window.fetch;
+          vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+            url === "/c/1/test/"
+              ? new Promise<Response>((resolve) => (answer = resolve))
+              : served(url, init),
+          );
+          closeLast();
+          await tick();
+
+          // The window reads open again by the time the answer lands, and Open again was not pressed.
+          (popups.at(-1) as { closed: boolean }).closed = false;
+          answer(respond(DOWN));
+          await flush();
+
+          expect(ring(el)).toBe(1);
+          expect(line(el).hidden).toBe(true);
+        });
+
         it("stays silent for a test that was only a guess, once Open again has a window", async () => {
           const el = await signingInAgain();
           let answer = (_: Response): void => undefined;

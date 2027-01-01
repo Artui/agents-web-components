@@ -119,7 +119,7 @@ the chat's attribute stays:
 | The entry has | The chat's attribute |
 | --- | --- |
 | a URL | is set to it, over one the page wrote |
-| `null` | is removed: this agent serves no such route |
+| `null`, or a blank address, which reads as `null` does | no longer names an address: this agent serves no such route |
 | no such key | is left as it is |
 
 - **Save follows the agent.** With [`registerA2ui`](server-pushed-ui.md#saving-a-surface-as-a-widget)

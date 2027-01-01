@@ -332,6 +332,24 @@ function attributesRead(): string[] {
   return [...names].filter((name) => !INTERNAL_ATTRIBUTES.has(name));
 }
 
+/**
+ * Every call of a reader helper, anywhere in `src/`, whose attribute name is not a literal, as
+ * `path: call`. Their declarations are not calls, and the name is a call's last argument.
+ */
+function unnamedHelperReads(): string[] {
+  return sourcePaths("src").flatMap((path) => {
+    const text = readFileSync(path, "utf8");
+    return [...text.matchAll(/(?<!function )\b(?:readUrl|readFlag|readJsonAttribute)\(/g)].flatMap(
+      (match) => {
+        const given = balanced(text, match.index + match[0].length - 1, "(", ")");
+        return /^"[a-z][a-z0-9-]*"$/.test(splitTopLevel(given).at(-1) ?? "")
+          ? []
+          : [`${path.replaceAll("\\", "/")}: ${match[0]}${given})`];
+      },
+    );
+  });
+}
+
 /** The two halves of `observedAttributes`, as the getter spells them. */
 function observedAttributes(): { live: string[]; connectTime: string[] } {
   const getter = /static get observedAttributes\(\): string\[\] \{\s*return \[([^\]]*)\];/.exec(
@@ -744,6 +762,16 @@ describe("the README's element reference", () => {
     const literal = [...SOURCE.matchAll(/(?:getAttribute|hasAttribute)\("/g)].length;
 
     expect(reads - literal).toBe(VARIABLE_ATTRIBUTE_READS);
+    // Nor can it see a helper handed a variable. Each of these is reached with a literal
+    // name the scans read: the element's `flag` and `readJsonAttribute` callbacks, and the
+    // `urlAttribute` and `URL_ATTRIBUTE` an element of its own states.
+    expect(unnamedHelperReads().sort()).toEqual([
+      "src/connectors/ag_ui_connectors.ts: readUrl(this, URL_ATTRIBUTE)",
+      "src/core/ag_ui_chat.ts: readFlag(this, name)",
+      "src/core/ag_ui_chat.ts: readJsonAttribute(this, name)",
+      "src/ui/standalone/editor_element.ts: readUrl(this, this.urlAttribute)",
+      "src/ui/standalone/editor_element.ts: readUrl(this.#chat, this.urlAttribute)",
+    ]);
   });
 
   it("splits live from connect-time exactly as observedAttributes does", () => {
