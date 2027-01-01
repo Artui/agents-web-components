@@ -79,7 +79,8 @@ Under `grouped` the row reads, by state:
 
 The check says a step succeeded, so a row settled on `done` has at least one that did. The
 marks of `interrupted` and `declined` are the ones the card draws, and follow the same
-[tokens](theming.md): `--ag-ui-tool-icon-interrupted` in every theme, and for a declined call
+[tokens](theming.md): `--ag-ui-ico-interrupted`, or a glyph of your own in
+`--ag-ui-tool-icon-interrupted`, which wins, in every theme, and for a declined call
 `--ag-ui-ico-declined`, or `--ag-ui-tool-icon-declined` under `classic` and `code`.
 
 "N declined" is added as a note whenever a step was declined, and "N not finished" whenever a run
@@ -481,7 +482,7 @@ Every card leads with a **status icon** drawn entirely in CSS — a spinning rin
 runs, then a check / cross / slash / dotted ring on success / error / decline / not finished.
 Re-theme it via custom properties (or the `tool-card-icon` part): `--ag-ui-tool-icon-done`,
 `--ag-ui-tool-icon-error`, `--ag-ui-tool-icon-declined`, `--ag-ui-tool-icon-interrupted`
-(quoted-string glyphs) and `--ag-ui-tool-spin-duration` (spinner
+(quoted-string glyphs; the last is unset, and the dotted ring is the image in `--ag-ui-ico-interrupted`) and `--ag-ui-tool-spin-duration` (spinner
 speed; the spin respects `prefers-reduced-motion`).
 
 ```html

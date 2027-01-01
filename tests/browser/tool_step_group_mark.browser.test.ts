@@ -22,6 +22,7 @@ beforeAll(() => {
 afterEach(async () => {
   document.body.replaceChildren();
   document.documentElement.dir = "";
+  document.documentElement.style.removeProperty("--ag-ui-tool-icon-interrupted");
   await forceColours();
 });
 
@@ -116,6 +117,48 @@ describe.each(THEMES)("the folded row of one call, under theme '%s'", (theme) =>
       expect(mask === "none" ? isClear(fill) : fill === system("CanvasText")).toBe(true);
     },
   );
+
+  it("draws what did not finish as a ring that fills the box, on the row and the card", async () => {
+    const { row, card } = await settled(theme, "interrupted");
+    const chat = (row.getRootNode() as ShadowRoot).host;
+
+    // A lone step's own head is not drawn in a group, so the card is looked at in a mode of its own.
+    for (const [icon, mode] of [
+      [row, "grouped"],
+      [card, "inline"],
+    ] as const) {
+      chat.setAttribute("data-tool-display", mode);
+      const ring = getComputedStyle(icon, "::before");
+      expect(ring.maskImage).toContain("stroke-dasharray");
+      expect([ring.width, ring.height]).toEqual(["14px", "14px"]);
+      expect(ring.backgroundColor).toBe(ring.color);
+      expect(isClear(ring.backgroundColor)).toBe(false);
+    }
+  });
+
+  it.each(PALETTES)(
+    "fills that ring with the text colour under forced colours, %s",
+    async (palette) => {
+      await forceColours(palette);
+      const { row, card } = await settled(theme, "interrupted");
+
+      for (const icon of [row, card]) {
+        expect(getComputedStyle(icon, "::before").backgroundColor).toBe(system("CanvasText"));
+      }
+    },
+  );
+
+  it("draws a host's own glyph in its place, with nothing behind it", async () => {
+    document.documentElement.style.setProperty("--ag-ui-tool-icon-interrupted", '"!"');
+    const { row, card } = await settled(theme, "interrupted");
+
+    for (const icon of [row, card]) {
+      const glyph = getComputedStyle(icon, "::before");
+      expect(glyph.content).toBe('"!"');
+      expect(glyph.maskImage).toBe("none");
+      expect(isClear(glyph.backgroundColor)).toBe(true);
+    }
+  });
 
   it.each(SETTLED)("draws it unturned, ahead of the label, right to left: %s", async (outcome) => {
     document.documentElement.dir = "rtl";
