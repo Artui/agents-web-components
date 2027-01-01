@@ -124,7 +124,7 @@ export class ConnectorsView {
   #blank: Window | null = null;
   /** The waiting screen's alert line: a popup blocked or closed, or a failed callback. */
   #line: HTMLElement | null = null;
-  /** That screen's spinner, off it once the wait has something to say instead. */
+  /** That screen's spinner, on it only while a sign-in may be under way. */
   #ring: HTMLElement | null = null;
   /** The approval cards' Always allow writes, one after another: each reads the entry the last wrote. */
   #writes: Promise<unknown> = Promise.resolve();
@@ -964,7 +964,11 @@ export class ConnectorsView {
       waiting.popup = window.open(this.#api.authorizeUrl(entry.id), POPUP_NAME, POPUP_FEATURES);
       line.textContent = strings.connectorBlocked;
       line.hidden = waiting.popup !== null;
-      wrap.prepend(ring);
+      if (waiting.popup === null) {
+        ring.remove();
+      } else {
+        wrap.prepend(ring);
+      }
       this.#watch();
     });
     const cancel = button("skill-editor-btn skill-editor-btn--ghost", strings.connectorCancel);
@@ -980,6 +984,9 @@ export class ConnectorsView {
       line,
       buttons,
     );
+    if (popup === null) {
+      ring.remove();
+    }
     this.#line = line;
     this.#ring = ring;
     this.#host.view.show({ title: fill(strings.connectorConnectTitle, entry), body: [wrap] });

@@ -839,6 +839,26 @@ describe("<ag-ui-connectors>", () => {
         expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorWindowClosed);
       });
 
+      it("shows no spinner for a blocked popup until Open again opens a window", async () => {
+        blocked = true;
+        const el = await connecting();
+        expect(ring(el)).toBe(0);
+        byText(el, "Open again").click();
+        expect(ring(el)).toBe(0);
+        blocked = false;
+        byText(el, "Open again").click();
+        expect(ring(el)).toBe(1);
+        expect(line(el).hidden).toBe(true);
+      });
+
+      it("takes the spinner away when the popup Open again asks for is blocked", async () => {
+        const el = await connecting();
+        blocked = true;
+        byText(el, "Open again").click();
+        expect(ring(el)).toBe(0);
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorBlocked);
+      });
+
       it.each([
         ["still open", false],
         ["blocked", true],
@@ -850,7 +870,7 @@ describe("<ag-ui-connectors>", () => {
         say(OK);
         await flush();
         expect(lists()).toBe(before + 1);
-        expect(ring(el)).toBe(1);
+        expect(ring(el)).toBe(isBlocked ? 0 : 1);
         expect(line(el).hidden).toBe(!isBlocked);
         expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorBlocked);
       });
