@@ -160,7 +160,9 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
 
   set strings(strings: Partial<S>) {
     this.#strings = { ...this.#defaults, ...strings };
-    this.reload();
+    // Drawn afresh for the same person, so what is being written stays known, unlike in a reload().
+    this.#close();
+    this.#load();
   }
 
   /** The URL the editor reads: its own attribute, else the bound chat's, else the provider's entry. */

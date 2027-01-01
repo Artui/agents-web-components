@@ -212,7 +212,10 @@ export class RoutinesView {
     const seed = this.#seeding ? this.#host.fromConversation() : null;
     this.#seeding = false;
     if (seed !== null) {
+      // A write refused while the list loaded was said there: the form opens by itself, so it keeps that.
+      const { said } = this.#host.view;
       this.#edit(null, seed);
+      this.#host.view.announce(said);
     } else if (this.#screen === "list") {
       this.#drawList(true);
     }
@@ -250,6 +253,30 @@ export class RoutinesView {
       this.#owed = false;
       void this.#reads.read();
     }
+  }
+
+  /**
+   * Send a write of `row`, and say whether its answer reaches the view that sent it (`here`). One
+   * refused after a close is said from here, naming `name`, if the view is open again for the same
+   * person.
+   */
+  async #send<T>(
+    row: unknown,
+    what: RoutineWrite,
+    answer: Promise<RoutinesResult<T>>,
+    name: string,
+  ): Promise<{ readonly result: RoutinesResult<T>; readonly here: boolean }> {
+    const generation = this.#generation;
+    // A reload(), and another person, start new ones.
+    const writes = this.#writes;
+    const result = await writes.send(row, what, answer);
+    const here = generation === this.#generation;
+    if (!result.ok && !here && writes === this.#writes && this.isOpen) {
+      const strings = this.#host.strings();
+      const fallback = what === "delete" ? strings.routineDeleteFailed : strings.routineSaveFailed;
+      this.#refusedElsewhere(name, refusalInWords(result, strings, fallback));
+    }
+    return { result, here };
   }
 
   /** Tell the page of a write that the server kept, whatever the view shows by now. */
@@ -507,12 +534,12 @@ export class RoutinesView {
 
   async #delete(routine: Routine): Promise<void> {
     const client = this.#client as RoutinesClient;
-    const generation = this.#generation;
-    const answer = this.#writes.send(client.item(routine.id), "delete", client.delete(routine.id));
+    const write = client.delete(routine.id);
+    const sent = this.#send(client.item(routine.id), "delete", write, routine.name);
     // For the line that says so.
     this.#redrawRow(routine.id);
-    const result = await answer;
-    if (generation === this.#generation) {
+    const { result, here } = await sent;
+    if (here) {
       this.#deleted(routine, result);
     } else {
       this.#redrawRow(routine.id);
@@ -644,13 +671,12 @@ export class RoutinesView {
   async #save(routine: Routine | null, form: RoutineForm): Promise<void> {
     const draft = form.read();
     const client = this.#client as RoutinesClient;
-    const generation = this.#generation;
     const write = routine === null ? client.create(draft) : client.update(routine.id, draft);
-    const result = await this.#writes.send(routine ? client.item(routine.id) : form, "save", write);
-    const here = generation === this.#generation;
+    const name = routine?.name ?? (draft.name.trim() || this.#host.strings().newRoutineTitle);
+    const row = routine ? client.item(routine.id) : form;
+    const { result, here } = await this.#send(row, "save", write, name);
     if (!result.ok) {
       if (here) {
-        const name = routine?.name ?? (draft.name.trim() || this.#host.strings().newRoutineTitle);
         this.#saveRefused(result, form, name);
       }
       return;
@@ -665,10 +691,13 @@ export class RoutinesView {
 
   async #setEnabled(routine: Routine, enabled: boolean): Promise<void> {
     const client = this.#client as RoutinesClient;
-    const generation = this.#generation;
     const write = client.setEnabled(routine.id, enabled);
-    const result = await this.#writes.send(client.item(routine.id), "toggle", write);
-    const here = generation === this.#generation;
+    const { result, here } = await this.#send(
+      client.item(routine.id),
+      "toggle",
+      write,
+      routine.name,
+    );
     const strings = this.#host.strings();
     if (!result.ok) {
       if (here) {
@@ -687,10 +716,9 @@ export class RoutinesView {
 
   async #runNow(routine: Routine): Promise<void> {
     const client = this.#client as RoutinesClient;
-    const generation = this.#generation;
     const write = client.runNow(routine.id);
-    const result = await this.#writes.send(client.item(routine.id), "run", write);
-    if (generation !== this.#generation) {
+    const { result, here } = await this.#send(client.item(routine.id), "run", write, routine.name);
+    if (!here) {
       void this.refresh();
       return;
     }

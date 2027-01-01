@@ -185,6 +185,17 @@ describe("HeaderOverflow", () => {
     expect(r.overflow.open).toBe(false);
   });
 
+  it("moves focus into the menu where the DOM has no getAnimations, as jsdom has none", () => {
+    const r = rig(FULL, MOVABLE);
+    for (const el of [r.overflow.menu, ...r.overflow.menu.children]) {
+      Object.defineProperty(el, "getAnimations", { value: undefined });
+    }
+
+    r.overflow.show(true);
+
+    expect(document.activeElement).toBe(r.overflow.menu.firstElementChild);
+  });
+
   it("moves between rows with the arrows, Home and End, wrapping at the ends", () => {
     const r = rig(FULL, MOVABLE);
     r.overflow.show(true);
