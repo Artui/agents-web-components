@@ -186,6 +186,22 @@ describe("the drawer's three states", () => {
     expect(rows()).toEqual(["Flights", "Hotels"]);
   });
 
+  it("leaves a rename that a close does not blur open until it is left, and then sends it", () => {
+    const onRename = vi.fn();
+    drawer = new ThreadDrawer({ onSelect: vi.fn(), onNew: vi.fn(), onRename, onDelete: vi.fn() });
+    document.body.append(drawer.element);
+    // Shown without `open()`, so that the close has no focus to give back, which would blur the field.
+    drawer.element.hidden = false;
+    drawer.setThreads(ROWS, "");
+    press("drawer-row-rename");
+    const field = find("drawer-rename-input") as HTMLInputElement;
+    field.value = "Trips";
+    drawer.close();
+    expect(onRename).not.toHaveBeenCalled();
+    field.dispatchEvent(new FocusEvent("blur"));
+    expect(onRename.mock.calls).toEqual([["t1", "Trips"]]);
+  });
+
   it("holds one refusal at a time", () => {
     drawer.setThreads(ROWS, "");
     drawer.setRefused("t1", "delete", null);
