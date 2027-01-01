@@ -346,6 +346,7 @@ in the list instead, stop marking it.
 | The approval card, under [`approveWithEdits`](#editing-a-gated-call-before-approving-it) | under the list, and under the fields while **Edit** is open. View raw then shows the call with the edits |
 | The tool card of a call a person is asked about | in the heading row of its arguments, also once answered |
 | The [confirmation](concepts.md) of a client-side tool | above the list |
+| The [question before a widget's action](widget.md#consent) | above the list |
 
 In a run that asks about several calls, each card speaks for its own call. An
 `approvalRenderer` or a `confirmationRenderer` of your own draws no line, and the tool card beside it does.
@@ -368,10 +369,10 @@ the exact text at once. Nor is there one over arguments that your
 to say; View raw stays beside it.
 
 The line comes before the button that runs the call, and describes it, so a screen reader says it with
-*Approve* or *Confirm* too. The strings are `argumentNotShown` for one and `argumentsNotShown`, with
+*Approve*, *Confirm* or *Agree* too. The strings are `argumentNotShown` for one and `argumentsNotShown`, with
 `{count}`, for more. The parts are `arguments-not-shown` (the line), `arguments-not-shown-row` (the line and
-its control, on the approval and the confirmation), and `approval-raw-toggle` and `confirm-raw-toggle` (View
-raw on each), which is `tool-card-raw-toggle` on every card.
+its control, on the approval, the confirmation and a widget's question), and `approval-raw-toggle`,
+`confirm-raw-toggle` and `consent-raw-toggle` (View raw on each), which is `tool-card-raw-toggle` on every card.
 
 #### A list result drawn as titled rows
 

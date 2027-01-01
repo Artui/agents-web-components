@@ -473,7 +473,7 @@ function callOf({ name, context }) {
       ? "failed"
       : {
           tool: "set_invoice_status",
-          arguments: { invoice: invoice.number, status: "paid" },
+          arguments: { invoice: invoice.number, status: "paid", trace_id: "demo-trace" },
           prompt: `Mark invoice ${invoice.number} of ${invoice.customer} as paid?`,
         };
   }

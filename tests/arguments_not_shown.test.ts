@@ -12,6 +12,8 @@ import type { RedrawableCard } from "../src/ui/interrupts/redrawable_card.js";
 import type { PayloadDisplay } from "../src/ui/progress/readable_payload.js";
 import { ToolCallCard, type ToolPayloadFormatter } from "../src/ui/progress/tool_call_card.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
+import { consentCard } from "../src/widget/consent_card.js";
+import { DEFAULT_WIDGET_STRINGS } from "../src/widget/widget_strings.js";
 import { makeFakeAgent } from "./helpers/fake_agent.js";
 
 /** What a card that asks says of the arguments it leaves out. */
@@ -152,6 +154,49 @@ describe("a call whose every argument is hidden", () => {
   it("has one on the tool card, whose list is empty", () => {
     const card = CARDS["tool card waiting on an approval"]?.({ trace: 1 }, { trace: HIDDEN });
     expect(said(card as HTMLElement)).toBe("1 argument is not shown");
+  });
+});
+
+describe("the question before a widget's action", () => {
+  const consent = (args: Args, properties: unknown): HTMLElement =>
+    consentCard(
+      { token: "k", tool: "t", arguments: args, prompt: null },
+      DEFAULT_WIDGET_STRINGS,
+      () => {},
+      { display: shown(properties) },
+    );
+
+  it("says how many its list leaves out, above the list and with View raw beside it", () => {
+    const card = consent({ to: "Ana", trace: 1 }, { trace: HIDDEN });
+    expect(said(card)).toBe("1 argument is not shown");
+    expect(line(card)?.getAttribute("part")).toBe("arguments-not-shown");
+    expect(line(card)?.nextElementSibling).toBe(rawToggle(card));
+    const row = card.querySelector(".consent-arguments")?.previousElementSibling;
+    expect(row?.getAttribute("part")).toBe("arguments-not-shown-row");
+    expect(row?.contains(line(card))).toBe(true);
+    const two = consent({ to: "Ana", trace: null, key: "" }, { trace: HIDDEN, key: HIDDEN });
+    expect(said(two)).toBe("2 arguments are not shown");
+  });
+
+  it("describes Agree by the line, which is empty while the raw text shows", () => {
+    const card = consent({ to: "Ana", trace: "x9" }, { trace: HIDDEN });
+    const agree = button(card, "consent-agree");
+    expect(describedBy(card, agree)).toBe("1 argument is not shown");
+    rawToggle(card).click();
+    expect(said(card)).toBe("");
+    expect(describedBy(card, agree)).toBe("");
+    rawToggle(card).click();
+    expect(describedBy(card, agree)).toBe("1 argument is not shown");
+  });
+
+  it.each([
+    ["nothing is hidden", { to: "Ana" }],
+    ["every argument is hidden, which shows it whole", { trace: "x9" }],
+  ])("has no line where %s", (_, args) => {
+    const card = consent(args, { trace: HIDDEN });
+    expect(line(card)).toBeNull();
+    expect(card.querySelector(".arguments-not-shown-row")).toBeNull();
+    expect(button(card, "consent-agree").hasAttribute("aria-describedby")).toBe(false);
   });
 });
 

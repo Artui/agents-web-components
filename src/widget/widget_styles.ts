@@ -1,6 +1,10 @@
 import { A2UI_STYLES } from "../a2ui/a2ui_styles.js";
 import { BUSY_STYLES } from "../ui/busy/busy_styles.js";
 import { CHART_STYLES } from "../ui/charts/chart_styles.js";
+import {
+  NOT_SHOWN_LINE_STYLES,
+  NOT_SHOWN_ROW_STYLES,
+} from "../ui/progress/arguments_not_shown_styles.js";
 import { BUTTON_BOX, DECISION_BOX, HOVER_LOOK, PRIMARY_LOOK } from "../ui/shell/button_parts.js";
 import { FORCED_CHOSEN, FORCED_HOVER } from "../ui/shell/forced_styles.js";
 import { inkOf } from "../ui/shell/ink_of.js";
@@ -287,7 +291,7 @@ const HOST_STYLES = `
 .consent-arguments:dir(rtl) {
   overflow-wrap: anywhere;
 }
-.consent .tool-call-raw-toggle {
+${NOT_SHOWN_LINE_STYLES}${NOT_SHOWN_ROW_STYLES}.consent .tool-call-raw-toggle {
   align-self: flex-end;
   padding: 0;
   border: 0;

@@ -60,6 +60,8 @@ export const DEFAULT_WIDGET_STRINGS: WidgetStrings = {
   consentTool: "It runs {tool} with:",
   consentAgree: "Agree",
   consentDecline: "Decline",
+  argumentNotShown: "1 argument is not shown",
+  argumentsNotShown: "{count} arguments are not shown",
   toolPayloadViewRaw: "View raw",
   toolPayloadHideRaw: "Hide raw",
   toolPayloadYes: "Yes",
