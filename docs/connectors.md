@@ -111,8 +111,15 @@ panel, and the popup reads closed at once. The panel then completes in one of th
   regains focus. It is all there is with an older server, with the callback on another origin, or
   where `BroadcastChannel` is missing or refused (Firefox refuses it where storage is blocked).
 
-Until then it keeps waiting, and it stops listening when the wait ends, on Cancel too. Nothing to opt
-into. With a
+Until then it keeps waiting, and it stops listening when the wait ends, on Cancel too.
+
+The spinner goes once the popup reads closed and that read finds no sign-in, with a line that the
+window seems to be closed (`connectorWindowClosed`). It says "seems" because a popup the browser cut
+off reads closed while the person is still signing in there, and that sign-in completes as above. A
+sign-in reported as failed ends the spinner too, and its line stays. Open again starts both afresh.
+A list that cannot be read changes nothing on the screen, and a blocked popup keeps its own line.
+
+Nothing to opt into. With a
 token preset the token is posted to `authorize/` as `{"token": "..."}`; the server's flow reads it.
 
 **The tools.** After the first test no tool is on, and Turn all on switches them all. Each tool

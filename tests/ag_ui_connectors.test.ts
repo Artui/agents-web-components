@@ -635,7 +635,6 @@ describe("<ag-ui-connectors>", () => {
         await tick();
         expect(lists()).toBe(before + 1);
         expect(title(el)).toBe("Connect Linear");
-        expect(q(el, ".connector-wait [role=alert]").hidden).toBe(true);
         window.dispatchEvent(new Event("focus"));
         await flush();
         expect(lists()).toBe(before + 2);
@@ -721,6 +720,150 @@ describe("<ag-ui-connectors>", () => {
         await flush();
         expect(lists()).toBe(after);
         expect(vi.getTimerCount()).toBe(0);
+      });
+
+      const ring = (el: Element): number => all(el, ".connector-wait .connector-spinner").length;
+      const line = (el: Element): HTMLElement => q(el, ".connector-wait [role=alert]");
+      const closeLast = (): void => {
+        (popups.at(-1) as { closed: boolean }).closed = true;
+      };
+
+      async function connecting(): Promise<AgUiConnectors> {
+        const el = await mounted();
+        await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+        return el;
+      }
+
+      /** What the callback's channel hears, by hand. */
+      function hearChannel(): (data: unknown) => void {
+        let say = (_: unknown): void => undefined;
+        vi.stubGlobal(
+          "BroadcastChannel",
+          class {
+            close(): void {}
+            addEventListener(_: string, listener: (event: unknown) => void): void {
+              say = (data) => listener({ data });
+            }
+          },
+        );
+        return (data) => say(data);
+      }
+
+      it("stops the spinner and says so once the window closed with no sign-in", async () => {
+        const el = await connecting();
+        expect(ring(el)).toBe(1);
+        closeLast();
+        await tick();
+        expect(ring(el)).toBe(0);
+        expect(line(el).hidden).toBe(false);
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorWindowClosed);
+        expect(byText(el, "Open again")).toBeDefined();
+        expect(byText(el, "Cancel")).toBeDefined();
+      });
+
+      it("says it once, and still completes a sign-in that finishes after the popup read closed", async () => {
+        const el = await connecting();
+        const says = vi.spyOn(line(el), "textContent", "set");
+        closeLast();
+        await tick();
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(says).toHaveBeenCalledTimes(1);
+        (rows[0] as Record<string, unknown>)["authorized"] = true;
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(title(el)).toBe("Linear");
+        expect(status(el)).toBe("Signed in to Linear; choose its tools");
+      });
+
+      it("starts the spinner again and clears the line on Open again", async () => {
+        const el = await connecting();
+        closeLast();
+        await tick();
+        byText(el, "Open again").click();
+        expect(ring(el)).toBe(1);
+        expect(line(el).hidden).toBe(true);
+        closeLast();
+        await tick();
+        expect(ring(el)).toBe(0);
+        expect(line(el).hidden).toBe(false);
+      });
+
+      it("says nothing of a closed window for a read that answers after Open again", async () => {
+        const el = await connecting();
+        closeLast();
+        vi.advanceTimersByTime(500);
+        byText(el, "Open again").click();
+        await flush();
+        expect(ring(el)).toBe(1);
+        expect(line(el).hidden).toBe(true);
+      });
+
+      it("stops the spinner on a reported failure, whose line stays when the window closes", async () => {
+        const el = await connecting();
+        post(FAILED);
+        expect(ring(el)).toBe(0);
+        closeLast();
+        await tick();
+        expect(line(el).textContent).toBe(
+          "Linear was not connected. Open again to retry, or cancel.",
+        );
+        byText(el, "Open again").click();
+        expect(ring(el)).toBe(1);
+        expect(line(el).hidden).toBe(true);
+      });
+
+      it("gives a failure the channel reports after the popup read closed its own line", async () => {
+        const say = hearChannel();
+        const el = await connecting();
+        closeLast();
+        await tick();
+        say(FAILED);
+        expect(line(el).textContent).toBe(
+          "Linear was not connected. Open again to retry, or cancel.",
+        );
+        expect(ring(el)).toBe(0);
+      });
+
+      it("claims nothing by a list it cannot read", async () => {
+        const el = await connecting();
+        replies.set(`GET ${URL_BASE}available/`, { status: 500, body: null });
+        closeLast();
+        await tick();
+        expect(ring(el)).toBe(1);
+        expect(line(el).hidden).toBe(true);
+        replies.delete(`GET ${URL_BASE}available/`);
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(ring(el)).toBe(0);
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorWindowClosed);
+      });
+
+      it.each([
+        ["still open", false],
+        ["blocked", true],
+      ])("claims no closed window while the popup is %s", async (_, isBlocked) => {
+        const say = hearChannel();
+        blocked = isBlocked;
+        const el = await connecting();
+        const before = lists();
+        say(OK);
+        await flush();
+        expect(lists()).toBe(before + 1);
+        expect(ring(el)).toBe(1);
+        expect(line(el).hidden).toBe(!isBlocked);
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorBlocked);
+      });
+
+      it("stops the spinner of a Sign in again whose test still asks for one", async () => {
+        rows = [VIEWED];
+        tests.set("1", VIEWS.needsSignInTest);
+        const el = await mounted();
+        byText(el, "Connect").click();
+        closeLast();
+        await tick();
+        expect(ring(el)).toBe(0);
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorWindowClosed);
       });
     });
 
