@@ -55,6 +55,15 @@ async function listed(ctx: ProbeContext, route: Route, answer: Answer): Promise<
       };
 }
 
+/** A server that refuses a parameter it does not know answers `400`: it does not offer the list. */
+async function readOnly(ctx: ProbeContext, route: Route, answer: Answer): Promise<RouteResult> {
+  if (answer.status !== 400) {
+    return ctx.check(route, answer);
+  }
+  const taken = await ctx.check({ ...route, def: null, status: [400] }, answer);
+  return { ...taken, state: "absent" };
+}
+
 export const skillEditorProbe: Probe = async (ctx) => {
   // Writes touch only the skill this run creates, never one the config's `params` name.
   if (ctx.writes) {
@@ -67,6 +76,10 @@ export const skillEditorProbe: Probe = async (ctx) => {
   for (const route of ctx.surface.routes) {
     if (route.method === "GET" && route.path === "") {
       results.push(await ctx.route(route, (sent, answer) => listed(ctx, sent, answer)));
+      continue;
+    }
+    if (route.path === "?include=readonly") {
+      results.push(await ctx.route(route, (sent, answer) => readOnly(ctx, sent, answer)));
       continue;
     }
     if (sends(route, "scope")) {

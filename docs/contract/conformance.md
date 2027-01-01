@@ -101,7 +101,8 @@ Some of what it creates stays behind, because no route deletes it:
 - **One named agent per run of the command**, turned off, on a server whose list says `canCreate`, and the
   account it acts as, where the server makes one. It is named `agui-conformance` and may use no tool unasked.
   It stays as the server created it when the answer to the create does not match the schema, since the kit then
-  does not know its id.
+  does not know its id, or when it holds an id the list already held. A create answered with the `409` of
+  `needs_sponsor` makes none.
 - **One attachment**, uploaded as a small text file, unless the server refuses its type (below).
 - **One forked thread**, when the threads surface is not configured or the delete of it fails.
 - **A real firing of that routine.** The routine's "run now" route starts it, as the button in the
@@ -123,7 +124,8 @@ Each route reads one of:
 - `pass`: the status is one the route accepts, and the body validates against its `$defs`.
 - `fail`: a status the route does not accept, a body that is not JSON, or a body that does not
   validate. The report names the schema pointer (`threads.schema.json#/$defs/row`) and each error.
-- `absent`: a 404 or 405 from a route the contract lets a server leave out.
+- `absent`: a 404 or 405 from a route the contract lets a server leave out, and also a 400 from the list with
+  [read-only skills](skill-editor.md#skills-the-caller-may-only-read).
 - `skipped`: not sent, with the reason (a write without `--writes`, a placeholder with no value),
   or sent and answered where the contract asks for a different status and the server is not failed
   for it, which carries a warning (a fork into a thread the server already holds).

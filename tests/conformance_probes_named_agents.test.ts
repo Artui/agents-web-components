@@ -41,6 +41,8 @@ interface Options {
   readonly start?: Row;
   /** Breaks one answer: each key is a request as `named` names it. */
   readonly broken?: Record<string, Change>;
+  /** A request as `named` names it whose texts the server stores, whatever it answers. */
+  readonly applied?: string;
 }
 
 /** The name a request goes by in `broken`, read off what it asks. */
@@ -67,7 +69,7 @@ const refusal = (status: number, body: object): Recorded => ({
 
 /** A named agents server as the page describes it, holding one row of the kit's. */
 function serve(options: Options = {}): Map<string, Responder> {
-  const { canCreate = true, start = {}, broken = {} } = options;
+  const { canCreate = true, start = {}, broken = {}, applied } = options;
   let row: Row = {};
   const list = { agents: [SEEN], canCreate, ...(canCreate ? { grantable: TOOLS } : {}) };
   const answer = (name: string, sent: Row): Recorded => {
@@ -113,6 +115,7 @@ function serve(options: Options = {}): Map<string, Responder> {
     const sent = JSON.parse(request.body || "{}") as Row;
     const name = named(request, sent);
     const good = answer(name, sent);
+    row = name === applied ? { ...row, ...sent } : row;
     return broken[name]?.(good, sent) ?? good;
   };
   return new Map<string, Responder>([
@@ -293,14 +296,15 @@ describe("the named agents surface under the probe", () => {
     });
   });
 
-  describe("writes", () => {
-    const body =
-      (change: Row): Change =>
-      (answer) => ({ ...answer, body: { ...(answer.body as Row), ...change } });
-    const status =
-      (code: number, text: object = { error: "No." }): Change =>
-      () => ({ status: code, body: text });
+  const body =
+    (change: Row): Change =>
+    (answer) => ({ ...answer, body: { ...(answer.body as Row), ...change } });
+  const status =
+    (code: number, text: object = { error: "No." }): Change =>
+    () => ({ status: code, body: text });
+  const writesAfterCreate = () => [...sent("PATCH"), ...sent("PUT")];
 
+  describe("writes", () => {
     it.each<[string, Options, string]>([
       ["404s a create it offers", { broken: { POST: status(404) } }, "POST : answered 404"],
       [
@@ -334,6 +338,11 @@ describe("the named agents surface under the probe", () => {
         "PUT {agent}/: the instructions answered is not the one sent",
       ],
       [
+        "never stores the instructions of an edit",
+        { broken: { PUT: body({ instructions: "old" }), off: body({ instructions: "old" }) } },
+        "PUT {agent}/: the instructions answered is not the one sent",
+      ],
+      [
         "has no route for an edit it offers",
         { broken: { PUT: status(405) } },
         "PUT {agent}/: answered 405",
@@ -357,6 +366,61 @@ describe("the named agents surface under the probe", () => {
         "PATCH {agent}/: turned on, and answered the state off",
       ],
       [
+        "has no route for turning an agent on",
+        { broken: { on: status(404) } },
+        "PATCH {agent}/: answered 404",
+      ],
+      [
+        "changes the id with a turn-off",
+        { broken: { off: body({ id: "2" }) } },
+        'PATCH {agent}/: the id changed from "1" to "2"',
+      ],
+      [
+        "changes the handle with an edit",
+        { broken: { PUT: body({ handle: "renamed" }) } },
+        'PUT {agent}/: the handle changed from "agui-conformance-7f3a" to "renamed"',
+      ],
+      [
+        "changes the id with a limits write",
+        { broken: { limits: body({ id: "2" }) } },
+        'PATCH {agent}/: the id changed from "1" to "2"',
+      ],
+      [
+        "changes the handle by turning an agent on",
+        { broken: { on: body({ handle: "renamed" }) } },
+        'PATCH {agent}/: the handle changed from "agui-conformance-7f3a" to "renamed"',
+      ],
+      [
+        "grants a tool with an edit",
+        { broken: { PUT: body({ ownTools: ["list_invoices"] }) } },
+        "PUT {agent}/: a replace changed ownTools",
+      ],
+      [
+        "changes an amount with an edit",
+        { broken: { PUT: body({ limits: { runUsd: null, dayUsd: "6" } }) } },
+        "PUT {agent}/: a replace changed limits",
+      ],
+      [
+        "answers a limits write with another amount",
+        { broken: { limits: body({ limits: { runUsd: null, dayUsd: "6" } }) } },
+        "PATCH {agent}/: the limits write answered other limits",
+      ],
+      [
+        "answers a limits write with nothing to spend for no limit",
+        { broken: { limits: body({ limits: { runUsd: "0", dayUsd: "5.0000" } }) } },
+        "PATCH {agent}/: the limits write answered other limits",
+      ],
+      [
+        "answers a limits write with a tool that was not sent",
+        { broken: { limits: body({ ownTools: ["list_invoices"] }) } },
+        "PATCH {agent}/: the limits write answered other ownTools",
+      ],
+      [
+        "stores the texts of a write it refuses",
+        { applied: "long name" },
+        "PATCH {agent}/ (at the end): the name is not the one the last replace set",
+      ],
+      [
         "refuses to turn one on without saying why",
         { broken: { on: status(409, { error: "Nobody answers for it." }) } },
         "'code'",
@@ -372,6 +436,59 @@ describe("the named agents surface under the probe", () => {
       expect(found[0]).toContain(why);
       const last = sent("PATCH").at(-1) as Row | undefined;
       expect(last?.["enabled"] ?? false).toBe(false);
+    });
+
+    it.each<[string, Row, string]>([
+      ["changes the id", { id: "2" }, 'the id changed from "1" to "2"'],
+      ["changes the handle", { handle: "renamed" }, "the handle changed from"],
+      ["leaves the agent on", { state: "on" }, "turned off, and answered the state on"],
+    ])("fails a last turn-off that %s", async (_, change, why) => {
+      let turns = 0;
+      const off: Change = (answer, sent) => (turns++ === 0 ? answer : body(change)(answer, sent));
+      const found = failures(await run(serve({ broken: { off } })));
+      expect(found).toHaveLength(1);
+      expect(found[0]).toContain(`(at the end): ${why}`);
+    });
+
+    it("only turns off the agent of a create that failed", async () => {
+      await run(serve({ broken: { POST: body({ name: "Agent 1" }) } }));
+      expect(writesAfterCreate()).toEqual([{ enabled: false }]);
+    });
+
+    it("passes a server that words the same amounts otherwise", async () => {
+      const words = body({ limits: { runUsd: "0.5000", dayUsd: null } });
+      const start = { limits: { runUsd: "0.5", dayUsd: null } };
+      const report = await run(serve({ start, broken: { PUT: words, limits: words } }));
+      expect(failures(report)).toEqual([]);
+    });
+
+    it.each<[string, Row]>([
+      ["says why", {}],
+      ["holds an id beside it", { id: "99" }],
+    ])("passes a create that nobody answers for and %s, and sends no more", async (_, extra) => {
+      const asks = status(409, { error: "Nobody answers.", code: "needs_sponsor", ...extra });
+      const report = await run(serve({ broken: { POST: asks } }));
+      expect(states(report)).toEqual(["GET  pass", "POST  pass"]);
+      expect(surface(report).routes[1]?.status).toBe(409);
+      expect(writesAfterCreate()).toEqual([]);
+    });
+
+    it("fails a create answered 409 for another reason", async () => {
+      const full = status(409, { error: "Too many agents.", code: "limit" });
+      const report = await run(serve({ broken: { POST: full } }));
+      expect(failures(report)[0]).toContain("/code");
+      expect(writesAfterCreate()).toEqual([]);
+    });
+
+    it.each<[string, Options]>([
+      ["it offers", { start: { id: "15" } }],
+      ["it does not offer", { start: { id: "15" }, list: { agents: [SEEN] } }],
+    ])("writes nothing after a create %s that answers a listed id", async (_, options) => {
+      const report = await run(serve(options));
+      expect(failures(report)).toHaveLength(1);
+      expect(failures(report)[0]).toContain('answered the id "15", which the list already held');
+      expect(states(report)).toHaveLength(2);
+      expect(writesAfterCreate()).toEqual([]);
     });
 
     it("passes a server that asks who answers for the agent", async () => {

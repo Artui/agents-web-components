@@ -219,13 +219,43 @@ describe("skillEditorProbe", () => {
     expect(surface.routes[0]?.reason).toContain("did not ask for: 102");
   });
 
-  it.each([404, 405])("reads a list of read-only skills answered %i as absent", async (status) => {
+  it.each([400, 404, 405])(
+    "reads a list of read-only skills answered %i as absent",
+    async (status) => {
+      const surface = await run(
+        listing((asked, skills) => (asked ? { status } : { status: 200, body: { skills } })),
+      );
+
+      expect(surface.routes.slice(0, 2).map((route) => route.state)).toEqual(["pass", "absent"]);
+      expect(surface.state).toBe("pass");
+    },
+  );
+
+  it("fails a list of read-only skills answered 500", async () => {
     const surface = await run(
-      listing((asked, skills) => (asked ? { status } : { status: 200, body: { skills } })),
+      listing((asked, skills) => (asked ? { status: 500 } : { status: 200, body: { skills } })),
     );
 
-    expect(surface.routes.slice(0, 2).map((route) => route.state)).toEqual(["pass", "absent"]);
-    expect(surface.state).toBe("pass");
+    expect(surface.routes[1]).toMatchObject({ state: "fail", reason: "answered 500" });
+  });
+
+  it("passes a plain list whose skills say they may be edited", async () => {
+    const surface = await run(
+      listing((_, skills) => ({
+        status: 200,
+        body: { skills: skills.map((skill) => ({ ...skill, editable: true })) },
+      })),
+    );
+
+    expect(surface.routes[0]?.state).toBe("pass");
+  });
+
+  it("keeps the schema error of a plain list that is malformed", async () => {
+    const surface = await run(listing(() => ({ status: 200, body: {} })));
+
+    expect(surface.routes[0]?.state).toBe("fail");
+    expect(surface.routes[0]?.errors.join(" ")).toContain("skills");
+    expect(surface.routes[0]?.reason).toBeUndefined();
   });
 
   it("fails a recorded body without body", async () => {

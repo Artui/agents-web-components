@@ -23,7 +23,7 @@
         "instructions": { "type": "string" },
         "state": { "enum": ["on", "paused", "off"] },
         "pausedReason": {
-          "description": "Why it was paused. Required, and not empty, when state is paused.",
+          "description": "Why it was paused. Required, and not empty, when state is paused; absent or empty otherwise.",
           "type": "string"
         },
         "sponsor": {
@@ -51,6 +51,17 @@
             "type": "object",
             "required": ["pausedReason"],
             "properties": { "pausedReason": { "type": "string", "minLength": 1 } }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "required": ["state"],
+            "properties": { "state": { "enum": ["on", "off"] } }
+          },
+          "then": {
+            "type": "object",
+            "properties": { "pausedReason": { "type": "string", "const": "" } }
           }
         },
         {

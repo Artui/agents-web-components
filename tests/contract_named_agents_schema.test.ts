@@ -49,6 +49,8 @@ const GOOD: Record<string, unknown[]> = {
   agent: [
     AGENT,
     { ...AGENT, state: "off", pausedReason: "", sponsor: "" },
+    { ...AGENT, state: "on", pausedReason: "" },
+    { ...AGENT, state: "off" },
     { ...AGENT, state: "paused", pausedReason: "It failed." },
     LIMITED,
     { ...AGENT, canWrite: true, limits: LIMITS },
@@ -84,6 +86,8 @@ const BAD: Record<string, [string, unknown][]> = {
     ["a state of its own", { ...AGENT, state: "enabled" }],
     ["paused with no reason", { ...AGENT, state: "paused" }],
     ["paused with an empty reason", { ...AGENT, state: "paused", pausedReason: "" }],
+    ["on with a reason", { ...AGENT, pausedReason: "It failed." }],
+    ["off with a reason", { ...AGENT, state: "off", pausedReason: "It failed." }],
     ["a sponsor that is no name", { ...AGENT, sponsor: { id: 7 } }],
     ["limits for a caller not said to write", { ...AGENT, limits: LIMITS }],
     ["limits for a caller who may not write", { ...AGENT, canWrite: false, limits: LIMITS }],

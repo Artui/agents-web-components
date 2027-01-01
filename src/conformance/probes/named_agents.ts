@@ -1,4 +1,5 @@
-import type { Probe, ProbeContext, Route, RouteRequest, RouteResult } from "../types.js";
+import { isDeepStrictEqual } from "node:util";
+import type { Answer, Probe, ProbeContext, Route, RouteRequest, RouteResult } from "../types.js";
 
 type Body = Readonly<Record<string, unknown>>;
 
@@ -32,13 +33,35 @@ function repeats(body: unknown): string[] {
   );
 }
 
-/** `route` sent as one its server must serve, its answer held to the schema and then to `judge`. */
+/** The first of `judges` to find something wrong. */
+function all(...judges: readonly Judge[]): Judge {
+  return (body) => judges.reduce<string | null>((found, judge) => found ?? judge(body), null);
+}
+
+/** An answer held to the route's schema and then to `judge`. */
+async function held(
+  ctx: ProbeContext,
+  route: Route,
+  answer: Answer,
+  judge: Judge,
+): Promise<RouteResult> {
+  const checked = await ctx.check(route, answer);
+  const reason = checked.state === "pass" ? judge(answer.body as Body) : null;
+  return reason === null ? checked : { ...checked, state: "fail", reason };
+}
+
+/** `route` sent as one its server must serve. */
 function judged(ctx: ProbeContext, route: Route, judge: Judge): Promise<RouteResult> {
-  return ctx.route({ ...route, optional: false }, async (sent, answer) => {
-    const checked = await ctx.check(sent, answer);
-    const reason = checked.state === "pass" ? judge(answer.body as Body) : null;
-    return reason === null ? checked : { ...checked, state: "fail", reason };
-  });
+  return ctx.route({ ...route, optional: false }, (sent, answer) => held(ctx, sent, answer, judge));
+}
+
+/** As `judged`, or the `409` of nobody to answer for the agent: nothing was made or changed. */
+function sponsored(ctx: ProbeContext, route: Route, judge: Judge): Promise<RouteResult> {
+  return ctx.route({ ...route, optional: false }, (sent, answer) =>
+    answer.status === 409
+      ? ctx.check({ ...sent, def: "needsSponsor", status: [409], capture: {} }, answer)
+      : held(ctx, sent, answer, judge),
+  );
 }
 
 /** A request the contract refuses with `status`, and with `field` when it names the key at fault. */
@@ -59,10 +82,45 @@ async function refused(
 }
 
 /** The first text an answer does not hold as it was sent, as a reason. */
-function textsKept(sent: Body): Judge {
+function textsKept(sent: Body, otherwise = "answered is not the one sent"): Judge {
   return (body) => {
     const key = TEXTS.find((each) => body[each] !== sent[each]);
-    return key === undefined ? null : `the ${key} answered is not the one sent`;
+    return key === undefined ? null : `the ${key} ${otherwise}`;
+  };
+}
+
+/** The keys no write changes. */
+function sameAgent(made: Body): Judge {
+  return (body) => {
+    const key = ["id", "handle"].find((each) => body[each] !== made[each]);
+    return key === undefined
+      ? null
+      : `the ${key} changed from ${JSON.stringify(made[key])} to ${JSON.stringify(body[key])}`;
+  };
+}
+
+/** An amount as a number, so that `"0.5"` is `"0.5000"`, and `null` only `null`. */
+function amount(value: unknown): unknown {
+  return typeof value === "string" ? Number(value) : value;
+}
+
+/** A row's tools and amounts, so that two wordings of the same amounts compare equal. */
+function allowance(row: Body) {
+  const limits = row["limits"] as Body | undefined;
+  return {
+    ownTools: row["ownTools"],
+    limits: limits && [amount(limits["runUsd"]), amount(limits["dayUsd"])],
+  };
+}
+
+/** The tools and the amounts as `want` has them, a key left out of both being the same. */
+function allows(want: Body, otherwise: string): Judge {
+  return (body) => {
+    const [wanted, got] = [allowance(want), allowance(body)];
+    const key = (["ownTools", "limits"] as const).find(
+      (each) => !isDeepStrictEqual(got[each], wanted[each]),
+    );
+    return key === undefined ? null : `${otherwise} ${key}`;
   };
 }
 
@@ -96,22 +154,8 @@ function newAgent(sent: Body): Judge {
 const isOff: Judge = (body) =>
   body["state"] === "on" ? "turned off, and answered the state on" : null;
 
-/** Turning on: the row, now on, or the refusal that asks who answers for the agent. */
-function turnedOn(ctx: ProbeContext, route: Route): Promise<RouteResult> {
-  return ctx.route({ ...route, optional: false }, async (sent, answer) => {
-    if (answer.status === 409) {
-      return ctx.check({ ...sent, def: "needsSponsor", status: [409] }, answer);
-    }
-    const checked = await ctx.check(sent, answer);
-    if (checked.state !== "pass") {
-      return checked;
-    }
-    const state = (answer.body as Body)["state"];
-    return state === "on"
-      ? checked
-      : { ...checked, state: "fail", reason: `turned on, and answered the state ${state}` };
-  });
-}
+const isOn: Judge = (body) =>
+  body["state"] === "on" ? null : `turned on, and answered the state ${body["state"]}`;
 
 /** What the contract refuses, each about the agent the kit created or an id no agent has. */
 async function refusals(ctx: ProbeContext, put: Route, patch: Route): Promise<RouteResult[]> {
@@ -128,45 +172,55 @@ async function refusals(ctx: ProbeContext, put: Route, patch: Route): Promise<Ro
   ];
 }
 
-/** An edit made while the agent is off, which must not turn it on. */
-function replaced(ctx: ProbeContext, put: Route, before: Body): Promise<RouteResult> {
-  return judged(ctx, put, (body) =>
+/** An edit made while the agent is off, which changes the three texts and nothing else. */
+function replaced(ctx: ProbeContext, put: Route, before: Body, same: Judge): Promise<RouteResult> {
+  const state: Judge = (body) =>
     body["state"] === before["state"]
-      ? textsKept(json(put))(body)
-      : `a replace changed the state from ${before["state"]} to ${body["state"]}`,
-  );
+      ? null
+      : `a replace changed the state from ${before["state"]} to ${body["state"]}`;
+  const allowed = allows(before, "a replace changed");
+  return judged(ctx, put, all(same, state, allowed, textsKept(json(put))));
 }
 
 /** The limits the agent has, sent back, or the refusal of a caller who may not set them. */
-function limited(ctx: ProbeContext, route: Route, row: Body): Promise<RouteResult> {
+function limited(ctx: ProbeContext, route: Route, row: Body, same: Judge): Promise<RouteResult> {
   if (row["canSetLimits"] !== true) {
     return refused(ctx, route, "not offered", 403, { json: json(route) });
   }
   const limits = { ...(row["limits"] as Body), ownTools: [] };
-  return judged(ctx, { ...route, request: { json: { limits } } }, () => null);
+  const answered = allows({ limits, ownTools: [] }, "the limits write answered other");
+  return judged(ctx, { ...route, request: { json: { limits } } }, all(same, answered));
 }
 
 type Routes = readonly [Route, Route, Route, Route, Route, Route];
 
-/** The agent the kit made, turned off at once and at the end; only that after a `broken` create. */
-async function walk(ctx: ProbeContext, routes: Routes, broken: boolean): Promise<RouteResult[]> {
+/** The agent the kit `made`, turned off at once and at the end; only that after a failed create. */
+async function walk(ctx: ProbeContext, routes: Routes, made: Body | null): Promise<RouteResult[]> {
   const [, , off, put, limits, on] = routes;
+  if (made === null) {
+    return [await judged(ctx, off, isOff)];
+  }
+  const same = sameAgent(made);
   let row: Body = {};
   const first = await judged(ctx, off, (body) => {
     row = body;
-    return isOff(body);
+    return all(isOff, same)(body);
   });
-  if (broken || first.state === "fail") {
+  if (first.state === "fail") {
     return [first];
   }
+  const edit = await replaced(ctx, put, row, same);
+  // A refused write changes nothing, so the last turn-off still holds what the replace set.
+  const texts =
+    edit.state === "pass" ? [textsKept(json(put), "is not the one the last replace set")] : [];
   return [
     first,
-    await replaced(ctx, put, row),
-    await limited(ctx, limits, row),
-    await turnedOn(ctx, on),
+    edit,
+    await limited(ctx, limits, row, same),
+    await sponsored(ctx, on, all(isOn, same)),
     ...(await refusals(ctx, put, off)),
     // Last, so that whatever the requests above did, the agent the kit leaves behind is off.
-    labelled(await judged(ctx, off, isOff), "at the end"),
+    labelled(await judged(ctx, off, all(isOff, same, ...texts)), "at the end"),
   ];
 }
 
@@ -178,12 +232,15 @@ export const namedAgentsProbe: Probe = async (ctx) => {
   const routes = ctx.surface.routes as Routes;
   const [list, create] = routes;
   let offered = false;
+  let ids: readonly unknown[] = [];
   const listed = await ctx.route(list, async (sent, answer) => {
     const checked = await ctx.check(sent, answer);
     if (checked.state === "fail") {
       return checked;
     }
-    offered = (answer.body as Body)["canCreate"] === true;
+    const body = answer.body as { canCreate?: boolean; agents: readonly Body[] };
+    offered = body.canCreate === true;
+    ids = body.agents.map((row) => row["id"]);
     const errors = repeats(answer.body);
     return errors.length === 0 ? checked : { ...checked, state: "fail", errors };
   });
@@ -195,9 +252,20 @@ export const namedAgentsProbe: Probe = async (ctx) => {
   }
   // Writes touch only the agent this run creates, never one the config's `params` name.
   ctx.vars.delete("agent");
+  let made: Body | null = null;
   const created = offered
-    ? await judged(ctx, create, newAgent(json(create)))
+    ? await sponsored(ctx, create, (body) => {
+        made = body;
+        return newAgent(json(create))(body);
+      })
     : await notOffered(ctx, create);
-  const walked = ctx.vars.has("agent") ? await walk(ctx, routes, created.state === "fail") : [];
+  const id = ctx.vars.get("agent");
+  if (id !== undefined && ids.includes(id)) {
+    // Somebody else's agent, as far as the kit can tell: nothing more is sent.
+    const reason = `answered the id ${JSON.stringify(id)}, which the list already held`;
+    return [listed, { ...created, state: "fail", reason }];
+  }
+  const passed = created.state === "pass" ? made : null;
+  const walked = id === undefined ? [] : await walk(ctx, routes, passed);
   return [listed, created, ...walked];
 };
