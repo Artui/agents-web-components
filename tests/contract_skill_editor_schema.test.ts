@@ -35,6 +35,11 @@ const DEFS: Record<string, string> = {
   moveScopeRefused: "error",
   moveForbidden: "error",
   limit: "error",
+  managingList: "list",
+  managingListReadOnly: "list",
+  readOnlyRefused: "error",
+  copied: "skill",
+  managingListCopied: "list",
 };
 const cases: Case[] = Object.entries(DEFS).map(([key, def]) => ({
   key,
