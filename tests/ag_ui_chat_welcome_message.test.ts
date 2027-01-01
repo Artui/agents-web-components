@@ -647,6 +647,145 @@ describe("what a run is told", () => {
   });
 });
 
+describe("what is dropped and what is asked again", () => {
+  /** A chat's own store whose conversation, saved, loads only when `land` is called. */
+  function held() {
+    const kept = saying();
+    const loads: (() => void)[] = [];
+    kept.loadMessages = () =>
+      new Promise((resolve) => loads.push(() => resolve(TURNS as readonly Message[])));
+    const listed = vi.spyOn(kept, "listThreads");
+    const land = (): void => {
+      for (const load of loads.splice(0)) {
+        load();
+      }
+    };
+    return { kept, listed, land };
+  }
+
+  const using = (kept: ClientConversationStore) => (chat: AgUiChat) => {
+    chat.conversationStore = kept;
+  };
+
+  it("takes one person's message off at once, before the next one's is decided", async () => {
+    // A page's own store keeps the conversation it is on, whoever `user-key` names.
+    const kept = saying();
+    const el = mount({ "user-key": "ada", "user-name": "Ada" }, using(kept));
+    await settle();
+    expect(texts(el, ".welcome-hello")).toEqual(["Hello, Ada"]);
+    kept.listThreads = () => new Promise(() => {});
+    el.userName = "Grace";
+    el.userKey = "grace";
+    await settle();
+
+    expect(drawn(el)).toBe(0);
+    expect(told).toEqual([]);
+    await settle(700);
+    expect(texts(el, ".welcome-hello")).toEqual(["Hello, Grace"]);
+  });
+
+  it("asks for no list ahead of a collapsed chat whose conversation loads", async () => {
+    const { kept, listed } = held();
+    const el = mount({ placement: "floating" }, (chat) => {
+      chat.removeAttribute("data-start-open");
+      chat.conversationStore = kept;
+    });
+    await settle();
+    expect(el.collapsed).toBe(true);
+    expect(listed).not.toHaveBeenCalled();
+  });
+
+  it("asks for the list again beside another conversation that loads", async () => {
+    const { kept, listed } = held();
+    kept.saveMessages("t2", TURNS as readonly Message[]);
+    const el = mount({}, using(kept));
+    await settle();
+    expect(listed).toHaveBeenCalledTimes(1);
+
+    void el.switchThread("t2");
+    await settle();
+    expect(listed).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks for the list again where the chat is put back in the page while it loads", async () => {
+    const { kept, listed } = held();
+    const el = mount({}, using(kept));
+    await settle();
+    el.remove();
+    await settle();
+    document.body.append(el);
+    await settle();
+    expect(listed).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not take what the list said of one conversation for another", async () => {
+    const { kept } = held();
+    const routine = kept.threadId();
+    const list = kept.listThreads.bind(kept);
+    kept.listThreads = async () =>
+      (await list()).map((thread) =>
+        thread.threadId === routine ? { ...thread, routine: { id: "r", name: "Report" } } : thread,
+      );
+    const el = mount({}, using(kept));
+    await settle();
+    el.newChat();
+    await settle();
+
+    expect(el.threadId).not.toBe(routine);
+    expect(drawn(el)).toBe(1);
+  });
+
+  it("does not take what was asked before the chat left the page for what it says now", async () => {
+    const { kept, land } = held();
+    let asks = 0;
+    kept.listThreads = () => {
+      asks += 1;
+      // The first answer never comes; there is nothing in the list by the next.
+      return asks === 1 ? new Promise(() => {}) : Promise.resolve([]);
+    };
+    const el = mount({ placement: "floating" }, using(kept));
+    await settle();
+    el.remove();
+    await settle();
+    el.setCollapsed(true);
+    document.body.append(el);
+    await settle();
+    land();
+    await settle();
+    el.setCollapsed(false);
+    await settle(700);
+
+    expect(facts(el)).toEqual([APPROVAL, STOP]);
+  });
+
+  it("draws the message named while the card is still being decided, over a conversation begun", async () => {
+    const land = holdList();
+    const el = mount({ ...REMOTE, "data-welcome": "card" });
+    await settle();
+    await el.sendMessage("Hi");
+    el.setAttribute("data-welcome", "message");
+    await settle();
+    land();
+    await settle(700);
+
+    expect(drawn(el)).toBe(1);
+  });
+
+  it("does not keep the starters of an empty conversation it did not start out of sight", async () => {
+    store("t1");
+    rows = [row("t1", { routine: { id: "r", name: "Report" } })];
+    const el = mount({ ...REMOTE, "data-starters": '["Plan my week"]' });
+    await settle();
+    await el.switchThread("t1");
+    await settle();
+
+    expect(drawn(el)).toBe(0);
+    const empty = el.shadowRoot?.querySelector(".empty");
+    expect(empty).not.toBeNull();
+    expect(empty?.hasAttribute("data-waiting")).toBe(false);
+  });
+});
+
 describe("what listens for the chat leaving the page", () => {
   it("does not grow with the conversations opened in it", async () => {
     let live = 0;

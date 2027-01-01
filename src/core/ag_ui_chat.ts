@@ -6177,7 +6177,7 @@ export class AgUiChat extends HTMLElement {
     if (seen.length > 0) {
       this.#unreadChanged(seen);
     }
-    if (reason === "fork" || reason === "rescope") {
+    if (reason === "fork") {
       this.#welcome.goOn(threadId);
     }
     // The chip always names the live page, whichever conversation is on screen.

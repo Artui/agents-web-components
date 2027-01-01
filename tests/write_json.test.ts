@@ -41,6 +41,12 @@ describe("writeJson", () => {
     expect(writeJson(deep)).toBe(JSON.stringify(deep));
   });
 
+  it("asks a deeper one's own toJSON what to write, as JSON.stringify does", () => {
+    // What a host can hand a card: a value that says how it is written.
+    const deep = within(100, { minor: 250, toJSON: () => "2.50 EUR" });
+    expect(writeJson(deep)).toBe(JSON.stringify(deep));
+  });
+
   it("throws for a value that holds itself, as JSON.stringify does", () => {
     const loop: Record<string, unknown> = {};
     loop["self"] = { loop };
