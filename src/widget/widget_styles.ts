@@ -2,6 +2,7 @@ import { A2UI_STYLES } from "../a2ui/a2ui_styles.js";
 import { CHART_STYLES } from "../ui/charts/chart_styles.js";
 import { BUTTON_BOX, DECISION_BOX, HOVER_LOOK, PRIMARY_LOOK } from "../ui/shell/button_parts.js";
 import { FORCED_CHOSEN, FORCED_HOVER } from "../ui/shell/forced_styles.js";
+import { inkOf } from "../ui/shell/ink_of.js";
 import { readableOn } from "../ui/shell/readable_on.js";
 
 // The widget's shadow stylesheet, then the a2ui rules its surface is drawn
@@ -27,6 +28,8 @@ const HOST_STYLES = `
   --_input-bg: var(--ag-ui-input-bg, var(--_bg));
   --_ring: var(--ag-ui-ring, color-mix(in oklch, var(--_accent) 40%, var(--_fg)));
   --_danger: var(--ag-ui-danger, light-dark(#b91c1c, #f87171));
+  --_accent-text: var(--_accent);
+  --_danger-text: var(--_danger);
   --_on-danger: var(--ag-ui-on-danger, color-mix(in srgb, #ffffff, var(--ag-ui-danger) 0%));
   --_radius: var(--ag-ui-radius, 8px);
   --_font: var(--ag-ui-font, inherit);
@@ -57,10 +60,15 @@ const HOST_STYLES = `
   font-size: 14px;
   line-height: 1.45;
 }
-/* The colour that reads on the accent, as the chat picks it. */
+/* The colour that reads on the accent, and the shades of a host's colours that read on the
+   panel, as the chat makes them. */
 @supports (color: ${readableOn("red")}) {
   :host {
     --_on-accent: var(--ag-ui-on-accent, ${readableOn("var(--_accent)")});
+    --_accent-made: ${inkOf("var(--ag-ui-accent)")};
+    --_accent-text: var(--_accent-made, var(--_accent));
+    --_danger-made: ${inkOf("var(--ag-ui-danger)")};
+    --_danger-text: var(--_danger-made, var(--_danger));
   }
 }
 :host([hidden]) {
@@ -216,7 +224,7 @@ const HOST_STYLES = `
   cursor: pointer;
 }
 .messages[data-failed] .status {
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 /* Its buttons lie on a wash, where the lighter line is lost. */
 .consent {
@@ -256,7 +264,7 @@ const HOST_STYLES = `
   padding: 0;
   border: 0;
   background: none;
-  color: var(--_accent);
+  color: var(--_accent-text);
   font: inherit;
   font-size: var(--_text-sm);
   text-decoration: underline;
@@ -319,7 +327,7 @@ const HOST_STYLES = `
 }
 .frame-button.delete {
   border-color: currentColor;
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 /* Filled, since it answers the question. */
 .frame-button.delete-agree {
@@ -355,7 +363,7 @@ const HOST_STYLES = `
   cursor: default;
 }
 .question-status[data-failed] {
-  color: var(--_danger);
+  color: var(--_danger-text);
 }
 /* Laid out, so that its first line is read out, but out of the flow, or it would leave a gap. */
 .question-status:empty {

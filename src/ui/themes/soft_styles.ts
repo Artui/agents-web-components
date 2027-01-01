@@ -11,7 +11,8 @@ export const SOFT_STYLES: string = `
 
 :host([theme~="soft"]) .header {
   border-bottom-color: transparent;
-  padding: 14px 16px 12px 20px;
+  padding-block: 14px 12px;
+  padding-inline: 20px 16px;
 }
 
 :host([theme~="soft"]) .header-title {
@@ -47,7 +48,8 @@ export const SOFT_STYLES: string = `
 }
 
 :host([theme~="soft"]) .message--user {
-  border-radius: var(--_msg-radius) var(--_msg-radius) 6px var(--_msg-radius);
+  border-radius: var(--_msg-radius);
+  border-end-end-radius: 6px;
   padding: 9px 14px;
 }
 
@@ -68,8 +70,9 @@ export const SOFT_STYLES: string = `
   background: var(--_tint);
   border: 1px solid var(--_border);
   border-radius: 999px;
-  padding: 5px 12px 5px 9px;
-  margin-left: 0;
+  padding-block: 5px;
+  padding-inline: 9px 12px;
+  margin-inline-start: 0;
 }
 
 :host([theme~="soft"]) .tool-group-head:hover {
@@ -77,8 +80,8 @@ export const SOFT_STYLES: string = `
 }
 
 :host([theme~="soft"]) .tool-group-list {
-  border-left-color: var(--_tint-2);
-  margin-left: 14px;
+  border-inline-start-color: var(--_tint-2);
+  margin-inline-start: 14px;
 }
 
 :host([theme~="soft"]) .chart-block {
@@ -94,7 +97,8 @@ export const SOFT_STYLES: string = `
 }
 
 :host([theme~="soft"]) .composer {
-  padding: 8px 8px 8px 14px;
+  padding: 8px;
+  padding-inline-start: 14px;
   border-color: var(--_border);
   box-shadow: 0 6px 20px -10px color-mix(in oklch, var(--_accent) 35%, transparent);
 }

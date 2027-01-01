@@ -31,6 +31,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `IntrinsicElements` declarations of these tags, which would be a TS2717 error beside it. Without the import they keep
   working.
 
+### Changed
+
+- **A host's faint accent or red is readable as text and as an icon in every element.** 0.79.0 did this for the chat,
+  the answer and the editors. `<ag-ui-threads>`, `<ag-ui-inbox>`, `<ag-ui-widget>`, `<ag-ui-widgets>` and the error
+  messages of an A2UI surface still wrote in the colour as you gave it. Once you set `--ag-ui-accent` or
+  `--ag-ui-danger`, a host will notice a darker shade of it on a light panel, and a lighter one on a dark panel, on:
+
+  - a conversation's mark (running, failed, unread) and *Delete* under the pointer in the thread list;
+  - *destructive* and an answer that failed in the inbox;
+  - *View raw*, *Delete* with its line, and a failed refresh, delete, share or action on a widget;
+  - a field's error and a Save that failed on an A2UI surface.
+
+  Host opt-in: none. A colour clearly deep enough for a light panel, or light enough for a dark one, is drawn as you gave
+  it, and so are fills, other lines and checkboxes. The limits are the chat's:
+  [The accent and the status colours as text](https://artui.github.io/agents-web-components/theming/#the-accent-and-the-status-colours-as-text).
+  If you gave one of these parts a colour of its own to make it readable, you can drop that rule; until you do, it wins.
+
 ### Fixed
 
 - **Routines, Skills and Connectors open at once.** The chat went blank until the list answered, and the elements took up
@@ -62,6 +79,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Nothing to opt into. A hidden control also no longer counts toward the most controls the row holds, so a header that
   hides one, or a `page` chat (which has no Collapse), may show in the row a control it used to keep in More.
+- **A right-to-left page has its lines, indents and text on the side its text starts at.** They stayed on the left, or
+  the right, whatever the page. This covers the quotes, lists, tables and sources of an answer, *Copy* on a code block,
+  a bubble's small corner, the Thoughts, the steps, a delegated task and a child's report, the message box with its
+  counter and *Send*, a select's arrow, the starters, the skills, the lists of an A2UI text, the inbox's answers and the
+  history drawer, which now also slides out by the edge it stands at. A left-to-right page is unchanged.
+
+  Host opt-in: none. A page that corrected one of these itself under `dir="rtl"` can drop its rule.
+- **A code block's *Copy* under the `ledger` theme has 2px corners and 11px semi-bold monospace capitals.** 0.82.0 gave
+  them to every text button and left this one out, and *Jump to latest* and the button that quotes a selection too,
+  which now have them as well. *Copy* keeps its 44px on a touch screen.
+
+  Host opt-in: none. `--ag-ui-control-radius` now sets the corner of the three, and the tokens that sized their text
+  still do. The string has not changed: a page that wants normal letters back sets `text-transform: none` on the part
+  `code-copy`.
 
 ## [0.86.0] — 2026-12-31
 

@@ -4,7 +4,7 @@
 export const SELECT_STYLES: string = `
 select:not([multiple]):not([size]) {
   appearance: none;
-  padding-right: 28px;
+  padding-inline-end: 28px;
   background-image:
     linear-gradient(45deg, transparent 50%, var(--_select-chevron) 50%),
     linear-gradient(135deg, var(--_select-chevron) 50%, transparent 50%);
@@ -13,5 +13,11 @@ select:not([multiple]):not([size]) {
     calc(100% - 10px) 50%;
   background-size: 5px 5px;
   background-repeat: no-repeat;
+}
+/* A background has no side that follows the text. */
+select:not([multiple]):not([size]):dir(rtl) {
+  background-position:
+    10px 50%,
+    15px 50%;
 }
 `;

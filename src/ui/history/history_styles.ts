@@ -45,6 +45,11 @@ export const HISTORY_STYLES: string = `
   transform: translateX(-100%);
 }
 
+/* A right-to-left page has the panel on the right, so it leaves by that edge. */
+.drawer[hidden] .drawer-panel:dir(rtl) {
+  transform: translateX(100%);
+}
+
 .checkpoints {
   position: absolute;
   inset-block-start: 3rem;
@@ -225,7 +230,7 @@ ${THEME_HOST.quiet} .checkpoint-action {
   width: min(300px, 85%);
   height: 100%;
   background: var(--_bg);
-  border-right: 1px solid var(--_border);
+  border-inline-end: 1px solid var(--_border);
   box-shadow: var(--_shadow);
   overflow: hidden;
   transform: none;
@@ -399,7 +404,7 @@ ${THEME_HOST.named} .drawer-new {
   font: inherit;
   font-size: var(--_text-xs);
   color: var(--_muted);
-  text-align: left;
+  text-align: start;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -426,7 +431,7 @@ ${THEME_HOST.named} .drawer-new {
   background: none;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -538,7 +543,7 @@ ${THEME_HOST.named} .drawer-new {
 
 :host([placement="embedded"]) .drawer-panel {
   width: 100%;
-  border-right: none;
+  border-inline-end: none;
   box-shadow: none;
 }
 /* Its fill is gone, so the Delete that answers has its line back. */
