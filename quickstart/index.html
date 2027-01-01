@@ -2547,6 +2547,11 @@ another origin, add <code>credentials="include"</code> too; see
 <td>The header collapse control's mark: <code>panel-close</code> (a window with its docked pane and an arrow into the edge, mirrored on <code>data-side="left"</code>) / <code>chevron-up</code> / <code>chevron-down</code> / <code>chevron-left</code> / <code>chevron-right</code>. Absent, or any other value, follows the placement: <code>panel-close</code> on <code>sidebar</code> (and <code>side</code>), <code>chevron-down</code> everywhere else. A host icon in <code>slot="icon-collapse"</code> wins over it. Live.</td>
 </tr>
 <tr>
+<td><code>data-hidden-controls</code></td>
+<td>—</td>
+<td>The controls the header leaves out, by name, apart by spaces or commas: <code>skills</code>, <code>routines</code>, <code>connectors</code>, <code>history</code>, <code>checkpoints</code>, <code>new</code>, <code>theme</code>, <code>maximize</code>, <code>collapse</code>, <code>make-routine</code>. Any other word is ignored with a console warning. What each did stays a method. Live. See <a href="../header-and-panel/#leaving-controls-out-of-the-header">Leaving controls out of the header</a>.</td>
+</tr>
+<tr>
 <td><code>data-answer-well</code></td>
 <td>—</td>
 <td>CSS-only boolean: box each assistant turn (its text, tool cards, and thinking) in one bordered "well". Off by default. See <a href="../theming/#the-answer-well">The answer well</a>.</td>
@@ -2689,7 +2694,7 @@ another origin, add <code>credentials="include"</code> too; see
 <tr>
 <td><code>placement</code></td>
 <td>—</td>
-<td>CSS-only: <code>floating</code> (default) / <code>sidebar</code> / <code>page</code> / <code>embedded</code> / <code>full</code>. <code>full</code> fills the viewport at every width, inside the safe-area insets; the <code>--ag-ui-inset</code>, size and <code>--ag-ui-panel-radius</code> tokens still apply.</td>
+<td>CSS-only: <code>floating</code> (default) / <code>bottom-left</code> / <code>side</code> / <code>sidebar</code> / <code>page</code> / <code>embedded</code> / <code>full</code>. <code>full</code> fills the viewport at every width, inside the safe-area insets; the <code>--ag-ui-inset</code>, size and <code>--ag-ui-panel-radius</code> tokens still apply.</td>
 </tr>
 </tbody>
 </table>
@@ -2727,7 +2732,7 @@ neither camp is <code>data-launcher-icon-url</code>: it is read while the elemen
 below, but is not observed, so a late write is inert and says nothing.</p>
 <p><strong>Live attributes.</strong> Written at any time, before or after the element connects, and acted on
 either way: <code>title-text</code>, <code>placement</code>, <code>collapse-to</code>, <code>anchor</code>, <code>anchor-side</code>, <code>maximized</code>, <code>data-side</code>, <code>data-small-viewport</code>, <code>data-small-viewport-breakpoint</code>, <code>data-sheet-detents</code>, <code>data-sheet-dismissible</code>, <code>data-sheet-undimmed</code>, <code>data-threads-search</code>, <code>data-thread-status</code>, <code>data-poll-runs</code>, <code>data-poll-interval</code>, <code>credentials</code>, <code>user-key</code>,
-<code>user-name</code>, <code>data-tool-group-display</code>, <code>data-collapse-icon</code>, <code>theme</code>, <code>data-starters</code>, <code>maxlength</code>.</p>
+<code>user-name</code>, <code>data-tool-group-display</code>, <code>data-collapse-icon</code>, <code>data-hidden-controls</code>, <code>theme</code>, <code>data-starters</code>, <code>maxlength</code>.</p>
 <p><strong>Connect-time attributes.</strong> Read once, while the element connects, to decide what chrome exists at
 all — the tray, the mic, the skills menu, the header mark. Writing one afterwards has <strong>no effect</strong>;
 the element logs a console warning naming the attribute rather than failing silently, because the

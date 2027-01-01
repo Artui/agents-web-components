@@ -3333,10 +3333,8 @@ panel, or too deep on a dark one. So when you set <code>--ag-ui-accent</code>, <
 <code>--ag-ui-success</code>, the text takes a shade made from your colour, darker on a light panel and lighter on a
 dark one, that holds 4.5:1 on the panel and on a row under the pointer.</p>
 <ul>
-<li><strong>It covers</strong> <code>&lt;ag-ui-chat&gt;</code>, <code>&lt;ag-ui-answer&gt;</code> and the standalone skills, routines and connectors editors.
-  <code>&lt;ag-ui-threads&gt;</code> (a conversation's mark, <em>Delete</em> under the pointer), <code>&lt;ag-ui-inbox&gt;</code> (<em>destructive</em>, a
-  failed answer), <code>&lt;ag-ui-widget&gt;</code> and the error messages of an A2UI surface draw your colour as you gave it, so
-  pick one that reads on their panel, or style the part.</li>
+<li><strong>It covers every element</strong>: <code>&lt;ag-ui-chat&gt;</code> and the A2UI surfaces in it, <code>&lt;ag-ui-answer&gt;</code>, <code>&lt;ag-ui-threads&gt;</code>,
+  <code>&lt;ag-ui-inbox&gt;</code>, <code>&lt;ag-ui-widget&gt;</code>, <code>&lt;ag-ui-widgets&gt;</code> and the standalone skills, routines and connectors editors.</li>
 <li><strong>A colour at or below a WCAG relative luminance of 0.135 on a light panel, or at or above 0.33 on a dark
   one, is drawn exactly as you gave it.</strong> Any other takes a shade. The limits leave room for a row under the
   pointer, so that takes in some colours that already read, which are drawn slightly darker or lighter:
@@ -3802,7 +3800,9 @@ and a panel sized from it runs under them.</p>
 <p>Marks are variables too, so one vocabulary covers a re-theme rather than
 leaving half the transcript in the built-in set: <code>--ag-ui-tool-icon-done</code> /
 <code>-error</code> / <code>-declined</code> for tool status, and <code>--ag-ui-disclosure-collapsed</code> /
-<code>--ag-ui-disclosure-expanded</code> for every expandable row.</p>
+<code>--ag-ui-disclosure-expanded</code> for every expandable row. On a right-to-left
+page the built-in collapsed mark points left; a mark of your own is drawn as
+given, so give one that points left there.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="w">  </span><span class="nv">--ag-ui-disclosure-collapsed</span><span class="p">:</span><span class="w"> </span><span class="s2">"+"</span><span class="p">;</span>
 <a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a><span class="w">  </span><span class="nv">--ag-ui-disclosure-expanded</span><span class="p">:</span><span class="w"> </span><span class="s2">"-"</span><span class="p">;</span>
@@ -4097,9 +4097,12 @@ one of them has an imperative equivalent, so your own chrome can drive them:</p>
 </code></pre></div>
 <p>The built-in buttons call exactly these methods, so the two routes cannot drift. If you only want
 to restyle the header, prefer <code>::part(header)</code> styling or the <code>header-actions</code> slot over hiding it.</p>
-<p>To drop single controls instead, hide their parts:
+<p>To drop single controls instead, name them in
+<a href="../header-and-panel/#leaving-controls-out-of-the-header"><code>data-hidden-controls</code></a>
+(<code>data-hidden-controls="history new"</code>), or hide their parts:
 <code>ag-ui-chat::part(history-button), ag-ui-chat::part(new-button) { display: none }</code>.
-<code>display: none</code> removes them from the accessibility tree and the tab order as well.</p>
+<code>display: none</code> removes them from the accessibility tree and the tab order as well, and the
+<a href="../header-and-panel/#the-header-row-and-its-more-menu">More menu</a> never holds a control a rule hides.</p>
 </blockquote>
 <p>To draw your own icon in a part that holds one, leave the built-in one undrawn and paint yours
 through a CSS mask:</p>

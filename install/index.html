@@ -446,6 +446,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#typescript" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TypeScript
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="TypeScript">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-elements-by-their-tag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The elements by their tag
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-elements-in-jsx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The elements in JSX
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2113,6 +2152,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#typescript" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TypeScript
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="TypeScript">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-elements-by-their-tag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The elements by their tag
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-elements-in-jsx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The elements in JSX
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2220,6 +2298,11 @@
 <td><code>@artooi/agents-web-components/widget/bundle</code></td>
 <td>The same entry as a vendored file, minified, carrying the A2UI renderers and none of the chat</td>
 <td>Beside <code>/bundle</code>, or alone, with no build step; the main bundle does not carry the widget.</td>
+</tr>
+<tr>
+<td><code>@artooi/agents-web-components/jsx</code></td>
+<td>Types only: the ten elements as JSX tags, for React 19</td>
+<td>In a TypeScript host that writes the elements in JSX (<a href="#the-elements-in-jsx">below</a>).</td>
 </tr>
 <tr>
 <td><code>@artooi/agents-web-components/bundle</code></td>
@@ -2410,18 +2493,120 @@ for the root. The <code>@ag-ui/core</code>, <code>@ag-ui/client</code>, <code>do
 inlined into them, as their code is inlined into the bundle, so a TypeScript host that vendors
 needs nothing else: copy each <code>.d.ts</code> beside its <code>.js</code> and import the <code>.js</code> path.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1">// static/vendor/ holds the file set and the two .d.ts files</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">AgUiChat</span><span class="p">,</span><span class="w"> </span><span class="nx">defineChat</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./static/vendor/agents-web-components.bundle.js"</span><span class="p">;</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineChat</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./static/vendor/agents-web-components.bundle.js"</span><span class="p">;</span>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createChatSurfaceTools</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./static/vendor/agents-web-components.root.bundle.js"</span><span class="p">;</span>
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
 <a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="nx">defineChat</span><span class="p">();</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="kd">const</span><span class="w"> </span><span class="nx">chat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-chat"</span><span class="p">)</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">AgUiChat</span><span class="p">;</span>
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">routeMap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s2">"home"</span><span class="p">,</span><span class="w"> </span><span class="nx">path</span><span class="o">:</span><span class="w"> </span><span class="s2">"/"</span><span class="p">,</span><span class="w"> </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="s2">"Home"</span><span class="w"> </span><span class="p">}];</span>
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">navigate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">path</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">history</span><span class="p">.</span><span class="nx">pushState</span><span class="p">(</span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span><span class="w"> </span><span class="nx">path</span><span class="p">);</span>
-<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="kd">const</span><span class="w"> </span><span class="nx">tools</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createChatSurfaceTools</span><span class="p">(</span><span class="nx">chat</span><span class="p">);</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="kd">const</span><span class="w"> </span><span class="nx">chat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-chat"</span><span class="p">);</span><span class="w"> </span><span class="c1">// AgUiChat | null</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">chat</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span><span class="nx">chat</span><span class="p">.</span><span class="nx">routeMap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s2">"home"</span><span class="p">,</span><span class="w"> </span><span class="nx">path</span><span class="o">:</span><span class="w"> </span><span class="s2">"/"</span><span class="p">,</span><span class="w"> </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="s2">"Home"</span><span class="w"> </span><span class="p">}];</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">  </span><span class="nx">chat</span><span class="p">.</span><span class="nx">navigate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">path</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">history</span><span class="p">.</span><span class="nx">pushState</span><span class="p">(</span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span><span class="w"> </span><span class="nx">path</span><span class="p">);</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">tools</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createChatSurfaceTools</span><span class="p">(</span><span class="nx">chat</span><span class="p">);</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="p">}</span>
 </code></pre></div>
 <p>No <code>node_modules</code> and no <code>@types</code> package are involved; <code>pnpm build</code> type-checks exactly
 this kind of host (<code>scripts/bundle-types.mjs</code>) and fails if either file ever reaches for a
 package. A host with no TypeScript (templates only) copies no <code>.d.ts</code>.</p>
+<p>Take the types from one source. A project that compiles both these files and the npm package's
+types gets TS2717 on <code>HTMLElementTagNameMap</code>, since each declares the tags with classes of its
+own, unless <code>skipLibCheck</code> is set.</p>
+<p>The chat's file types the <code>ag-ui-chat</code> tag and the root's types <code>ag-ui-agents</code>. The other
+vendored entries have no self-contained declaration file, and neither has the JSX typing below.</p>
+<h2 id="typescript">TypeScript<a class="headerlink" href="#typescript" title="Permanent link">&para;</a></h2>
+<h3 id="the-elements-by-their-tag">The elements by their tag<a class="headerlink" href="#the-elements-by-their-tag" title="Permanent link">&para;</a></h3>
+<p>Importing an entry tells TypeScript the class behind its tag, so <code>querySelector</code>,
+<code>createElement</code> and <code>closest</code> need no cast:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineChat</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/chat"</span><span class="p">;</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nx">defineChat</span><span class="p">();</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="kd">const</span><span class="w"> </span><span class="nx">chat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-chat"</span><span class="p">);</span><span class="w"> </span><span class="c1">// AgUiChat | null</span>
+</code></pre></div>
+<p>Each entry types the tags of the classes its own types mention. <code>./answer</code> types
+<code>ag-ui-answer</code> alone. Every other entry also types <code>ag-ui-chat</code> and <code>ag-ui-agents</code>, since its
+element binds to a chat. A typed tag is not a defined element: call the entry's <code>define...()</code>
+for that.</p>
+<p>If your project declared a tag itself, in <code>interface HTMLElementTagNameMap</code>, there are two cases:</p>
+<ul>
+<li>It names the class from this package: nothing changes, and you can delete it.</li>
+<li>It names any other type: the compiler reports TS2717, "Subsequent property declarations must
+  have the same type". Delete that one line.</li>
+</ul>
+<p>With or without such a declaration, a type of your own for a looked-up element has to agree with
+the class. An annotation that disagrees is a TS2322 error and a cast can be a TS2352 error, as
+with a hand-written interface whose <code>routeMap</code> is mutable. Use the package's class, or go through
+<code>unknown</code>.</p>
+<h3 id="the-elements-in-jsx">The elements in JSX<a class="headerlink" href="#the-elements-in-jsx" title="Permanent link">&para;</a></h3>
+<p><code>./jsx</code> types all ten elements as JSX tags, with their attributes and events. It has no
+JavaScript, and it needs <code>@types/react</code>, which no other entry does. Import it once, anywhere in
+the project:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/jsx"</span><span class="p">;</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">Assistant</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span><span class="p">&lt;</span><span class="nt">ag</span><span class="err">-</span><span class="na">ui</span><span class="err">-</span><span class="na">chat</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="na">placement</span><span class="o">=</span><span class="s">"side"</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span><span class="na">data</span><span class="err">-</span><span class="na">poll</span><span class="err">-</span><span class="na">runs</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">    </span><span class="na">onag-ui-run-finished</span><span class="o">=</span><span class="p">{(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">detail</span><span class="p">)}</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">  </span><span class="p">/&gt;</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="p">);</span>
+</code></pre></div>
+<p>In <code>tsconfig.json</code>, <code>"types": ["@artooi/agents-web-components/jsx"]</code> does the same.</p>
+<p><strong>It describes React 19.</strong> React 17 and 18 write every prop as a string attribute and never
+call an <code>onag-ui-...</code> handler, so the types would promise what does not happen. There, use the
+hook in <a href="../authentication/#react-17-and-18-events-activity-renderers-and-styles">React 17 and 18</a>.
+The <code>@types/react</code> peer is optional and accepts any version, so the package installs beside an
+older React.</p>
+<p><strong>If you declared the tags yourself</strong>, in <code>React.JSX.IntrinsicElements</code>, your declaration keeps
+working until you import <code>./jsx</code>. Then each tag declared twice is a TS2717 error: delete yours.</p>
+<p><strong>Events</strong> are <code>on</code> followed by the event's exact name: <code>ag-ui-submit</code> is <code>onag-ui-submit</code>. The
+handler gets the browser's <code>CustomEvent</code>, with <code>detail</code> typed.</p>
+<p><strong>Booleans</strong> are typed by what React 19 writes, which is the bare attribute for <code>true</code>. For
+<code>false</code> it writes <code>"false"</code> on a <code>data-</code> name in the browser and leaves it out of a server render:</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Example</th>
+<th>Takes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>On when present</td>
+<td><code>data-poll-runs</code></td>
+<td><code>true</code>. To turn it off, pass <code>undefined</code>: <code>data-poll-runs={polls ? true : undefined}</code></td>
+</tr>
+<tr>
+<td>Off when <code>"false"</code></td>
+<td><code>data-prompt-chips</code></td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+<tr>
+<td>On by default</td>
+<td><code>data-launcher-drag</code></td>
+<td>The strings <code>"true"</code> and <code>"false"</code>, because a server render drops the boolean</td>
+</tr>
+<tr>
+<td>Also a property</td>
+<td><code>collapsed</code></td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>What is not typed</strong></p>
+<ul>
+<li><strong>Properties</strong>, such as <code>routeMap</code>, <code>getHeaders</code> and <code>strings</code>. React sets a property only when
+  the element is already defined as React creates it. Before that, an object becomes the
+  attribute <code>"[object Object]"</code> and a function is dropped, and hydration after a server render
+  never sets them. Set them through a <code>ref</code>, which is typed as the element's class, or build the
+  element by hand, as <a href="../authentication/#react-17-and-18-events-activity-renderers-and-styles">the hook for React 17 and 18</a>
+  does.</li>
+<li><strong><code>anchor</code></strong> on <code>&lt;ag-ui-chat&gt;</code>. The attribute is a selector and the property an element, and
+  React would give the selector to the property. Call <code>setAttribute("anchor", ...)</code> from a <code>ref</code>.</li>
+<li><strong>Attributes the element writes itself</strong>, such as <code>data-running</code>.</li>
+</ul>
+<p>One limit to know: TypeScript accepts any JSX attribute with a hyphen in its name, so a misspelt
+<code>data-poll-run</code> is not an error. A wrong value on a name spelt right is.</p>
 
 
 

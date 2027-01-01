@@ -415,6 +415,25 @@
             <label class="ctl check"
               ><span>Header icons (slots)</span> <input type="checkbox" id="cfg-icons"
             /></label>
+            <!-- Each writes its name into data-hidden-controls. -->
+            <div class="ctl wide" id="cfg-hidden-controls">
+              <span>Leave out of the header (data-hidden-controls)</span>
+              <span class="inline">
+                <label><input type="checkbox" value="skills" /> skills</label>
+                <label><input type="checkbox" value="routines" /> routines</label>
+                <label><input type="checkbox" value="connectors" /> connectors</label>
+                <label><input type="checkbox" value="history" /> history</label>
+                <label><input type="checkbox" value="checkpoints" /> checkpoints</label>
+                <label><input type="checkbox" value="new" /> new</label>
+                <label><input type="checkbox" value="theme" /> theme</label>
+                <label><input type="checkbox" value="maximize" /> maximize</label>
+                <label><input type="checkbox" value="collapse" /> collapse</label>
+                <label><input type="checkbox" value="make-routine" /> make-routine</label>
+              </span>
+            </div>
+            <label class="ctl check" title="ag-ui-chat::part(theme-toggle) { display: none }"
+              ><span>Hide the theme toggle by its part</span> <input type="checkbox" id="cfg-hide-part"
+            /></label>
             <!-- The theme toggle's slots: one per scheme, or theme for both. -->
             <label class="ctl"
               ><span>Theme toggle marks</span>
@@ -469,6 +488,13 @@
             <li>
               <strong>Header icons.</strong> Light-DOM markup in the <code>icon-*</code> slots
               replaces the glyphs without touching the shadow styles.
+            </li>
+            <li>
+              <strong>Controls left out (0.87.0).</strong> Tick a name and that control leaves the row or
+              the More menu, and the others move up; untick it and it is back in its place. Send
+              <em>A turn with tools</em> first for <em>make-routine</em>. With <em>connectors</em> and
+              enough others out, More goes too. <em>Hide the theme toggle by its part</em> is the
+              <code>::part</code> rule, and More has no empty row for it.
             </li>
             <li>
               <strong>Theme toggle marks.</strong> <em>icon-theme-light / icon-theme-dark</em> puts a

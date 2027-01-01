@@ -999,6 +999,18 @@ function mount(pathname, restart) {
     $("cfg-theme").value = words.find((word) => !SCHEMES.includes(word) && word !== "") ?? "";
   })).observe(chat, { attributes: true, attributeFilter: ["theme"] });
   bind("cfg-density", "density");
+  const hiddenControls = $("cfg-hidden-controls");
+  hiddenControls.addEventListener("change", () => {
+    const names = [...hiddenControls.querySelectorAll("input:checked")].map((box) => box.value);
+    if (names.length === 0) {
+      chat.removeAttribute("data-hidden-controls");
+    } else {
+      chat.setAttribute("data-hidden-controls", names.join(" "));
+    }
+  }, { signal });
+  $("cfg-hide-part").addEventListener("change", (event) => {
+    chat.classList.toggle("no-theme-toggle", event.target.checked);
+  }, { signal });
 
   // The accent recipe from the README, set on the element as a host would.
   const ACCENT_RECIPE = {
