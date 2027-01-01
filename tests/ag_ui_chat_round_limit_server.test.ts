@@ -207,8 +207,11 @@ describe("a server that does not take the results", () => {
     expect(records()).toEqual([]);
   });
 
-  it("is not told again when Continue fails", async () => {
-    server.tell = () => Promise.resolve(recorded.older.answer);
+  it.each([
+    ["one from before it could", recorded.older.answer],
+    ...Object.entries(recorded.refused),
+  ])("is not told again when Continue fails: %s", async (_, answer) => {
+    server.tell = () => Promise.resolve(answer);
     const { el } = await openPage();
     await toTheLimit(el);
     server.after.push(failing);
@@ -302,9 +305,11 @@ describe("the next run", () => {
     continues(el)[0]?.click();
     await vi.advanceTimersByTimeAsync(9_800);
     expect(server.asked).toHaveLength(3);
+    expect(server.told[0]?.signal?.aborted).toBe(false);
     await vi.advanceTimersByTimeAsync(200);
 
     expect(server.asked).toHaveLength(4);
+    expect(server.told[0]?.signal?.aborted).toBe(true);
   });
 
   it("is not sent at all once it is stopped", async () => {
@@ -317,6 +322,19 @@ describe("the next run", () => {
     expect(shadow(el).querySelector(".stopped-note")).not.toBeNull();
     await answerIt();
 
+    expect(server.asked).toHaveLength(3);
+  });
+
+  it("is stopped at once by a Stop in the tick of its Continue", async () => {
+    held(server);
+    const { el } = await openPage();
+    await toTheLimit(el);
+    continues(el)[0]?.click();
+    void el.stop();
+    await settle();
+
+    expect(el.hasAttribute("data-running")).toBe(false);
+    expect(shadow(el).querySelector(".stopped-note")).not.toBeNull();
     expect(server.asked).toHaveLength(3);
   });
 });
@@ -379,6 +397,68 @@ describe("while the server is being told", () => {
 
     expect(statuses(el)).toEqual(["done", "done", "done", "declined"]);
     expect(continues(el)).toHaveLength(1);
+  });
+
+  it.each([
+    ["a switch of thread", (el: AgUiChat) => void el.switchThread("other")],
+    ["a change of person", (el: AgUiChat) => el.setAttribute("user-key", "bob")],
+    ["the element leaving the page", (el: AgUiChat) => el.remove()],
+  ])("the thread opened again is not read after %s", async (_, leave) => {
+    const answerIt = held(server);
+    const { el } = await openPage({ "user-key": "ada" });
+    await el.switchThread(THREAD);
+    await toTheLimit(el);
+    el.newChat();
+    await settle();
+    const store = el.conversationStore;
+    store.saveCheckpoint(THREAD, { toolCallId: "gone" });
+    void el.switchThread(THREAD);
+    await settle();
+    server.read.length = 0;
+    leave(el);
+    await settle();
+    await answerIt();
+
+    expect(server.read).not.toContain(`/agent/threads/${THREAD}/`);
+    // A Stop of the run it would have resumed, which leaving the page is not.
+    expect(store.loadCheckpoint(THREAD) === null).toBe(el.isConnected);
+  });
+
+  const stop = { runId: "r3", limit: 3, results: [] };
+  const kept = { ending: { error: { message: "Broke." } }, turn: [], results: [] };
+
+  it("an answer that comes after a later run started is ignored", async () => {
+    const answerIt = held(server);
+    const local = new MemoryStore();
+    const store = new RemoteConversationStore("/agent/threads/", undefined, local);
+    const telling = store[TELL_STOP](THREAD, stop);
+    store.saveContinue(THREAD, null);
+    store.saveContinue(THREAD, kept);
+    await answerIt();
+    await telling;
+
+    expect(store[STOPPED_AT](THREAD)).toBeUndefined();
+    expect(local.loadContinue(THREAD)).toEqual(kept);
+  });
+
+  it("an answer that comes after a later stop was told leaves the count to that one", async () => {
+    const first = held(server);
+    const local = new MemoryStore();
+    const store = new RemoteConversationStore("/agent/threads/", undefined, local);
+    const telling = store[TELL_STOP](THREAD, stop);
+    store.saveContinue(THREAD, null);
+    store.saveContinue(THREAD, kept);
+    const second = held(server);
+    const tellingAgain = store[TELL_STOP](THREAD, { ...stop, limit: 5 });
+    await first();
+    await telling;
+    expect(local.loadContinue(THREAD)).toEqual(kept);
+
+    await second();
+    await tellingAgain;
+
+    expect(store[STOPPED_AT](THREAD)).toBe(5);
+    expect(local.loadContinue(THREAD)).toBeNull();
   });
 
   it("the next person's record stays, whatever the answer", async () => {

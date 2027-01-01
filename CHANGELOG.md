@@ -27,11 +27,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   Host opt-in: call it, for example on `ag-ui-invalidate`. Nothing calls it for you, and `reload()` on the list without
   an argument does what it did.
+
 - **Continue after the round limit works in another tab and on another device.** At `data-max-tool-rounds` the chat now
   sends a server that keeps the threads the results of the last round and says that it stopped there. Whoever opens the
   conversation then finds the cards as they ended and **Continue**, after a reload with `data-threads-cache="false"` too,
   and no page tool runs again. Before, only the same tab offered it, and elsewhere those calls came back as not finished.
-  The next run, and this page opening the conversation again, wait for the server's answer, for ten seconds at most.
+  The next run (not that of an `agentFactory` agent without `fetch`), and this page opening the conversation again, wait
+  for the server's answer, for ten seconds at most. In any thread, a stored result with an `error` and no outcome now
+  reads as failed after a reload, unless the `error` is itself an outcome word.
 
   Host opt-in: none. It follows `data-threads-url` and needs django-ag-ui 0.145.0 or later. Three cases stay with the tab
   the run was in, as before: no server history, a server that does not take the request, which an older django-ag-ui

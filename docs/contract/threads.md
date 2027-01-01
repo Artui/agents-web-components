@@ -442,8 +442,9 @@ The refusal of an earlier run, as recorded:
 }
 ```
 
-The chat holds the next run of the thread until the answer, for ten seconds at most, since a run that
-starts first could be stored without the results. Store nothing of a request you refuse.
+The chat holds the next run of the thread until the answer, for ten seconds at most (not that of an
+`agentFactory` agent without `fetch`), since a run that starts first could be stored without the
+results. Store nothing of a request you refuse.
 
 Beside a run store such a thread can still be listed as `waiting`, with an entry in `interrupts` for each
 call left to the page, as django-ag-ui does. The chat goes by the thread's own `stopped`.
