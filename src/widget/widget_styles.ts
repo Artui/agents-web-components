@@ -400,6 +400,10 @@ const HOST_STYLES = `
   span.busy-spinner {
     display: none;
   }
+  /* The height kept for a widget on its way keeps the page from scrolling, and paper does not. */
+  .widget[data-held] {
+    min-height: 0 !important;
+  }
 }
 @media (pointer: coarse) {
   :host {

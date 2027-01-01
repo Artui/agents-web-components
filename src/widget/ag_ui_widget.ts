@@ -310,6 +310,8 @@ export class AgUiWidget extends HTMLElement {
   #message: Message | null = null;
   /** The control last clicked in the surface, to give focus back to. */
   #clicked: Place | null = null;
+  /** The height the emptied card keeps while an updated widget is on its way, or `null`. */
+  #held: string | null = null;
 
   constructor() {
     super();
@@ -361,7 +363,7 @@ export class AgUiWidget extends HTMLElement {
     });
     this.#retry.addEventListener("click", () => {
       // The button goes as the fetch starts, so focus waits on the frame.
-      this.#frame.focus();
+      this.#focusFrame();
       if (this.#loading === null) {
         void this.#load();
         return;
@@ -623,8 +625,9 @@ export class AgUiWidget extends HTMLElement {
     });
   }
 
-  /** Drop the widget on screen and everything it asked for. */
-  #clear(): void {
+  /** Drop the widget on screen and everything it asked for, and the height kept unless it is `held`. */
+  #clear(held: string | null = null): void {
+    this.#hold(held);
     this.#life.abort();
     this.#run?.abort();
     this.#run = null;
@@ -654,6 +657,18 @@ export class AgUiWidget extends HTMLElement {
     this.#drawMessages();
   }
 
+  /** Keep the card this high at least, as a computed style says it, or let it go with `null`. */
+  #hold(height: string | null): void {
+    this.#held = height;
+    this.#frame.style.minHeight = height ?? "";
+    this.#frame.toggleAttribute("data-held", height !== null);
+  }
+
+  /** Focus the frame, and scroll to it unless an update, which nobody here asked for, is on its way. */
+  #focusFrame(): void {
+    this.#frame.focus({ preventScroll: this.#held !== null });
+  }
+
   /** `again`: a try made by itself, after one that failed. */
   #load(again = false): Promise<void> {
     const loading = this.#fetchWidget(again);
@@ -669,7 +684,7 @@ export class AgUiWidget extends HTMLElement {
       this.#heardPin = null;
       this.#heardShared = null;
     } else {
-      this.#clear();
+      this.#clear(this.#held);
     }
     const url = this.getAttribute("data-widgets-url") ?? "";
     const id = this.#id;
@@ -720,11 +735,12 @@ export class AgUiWidget extends HTMLElement {
     this.#pinned = this.#heardPin ?? detail.pinned;
     this.#heardPin = null;
     if (this.#root.activeElement === this.#retry) {
-      this.#frame.focus();
+      this.#focusFrame();
     }
     this.#retry.hidden = true;
     this.#say(this.#outcome);
     this.#drawFrame();
+    this.#hold(null);
     this.#emit<WidgetLoadedDetail>(WIDGET_LOADED_EVENT, {
       id,
       mode: detail.live ? "live" : "snapshot",
@@ -736,15 +752,18 @@ export class AgUiWidget extends HTMLElement {
     }
   }
 
-  /** Empty the card of a widget that is gone; says whether an action was on its way, which this drops. */
-  #empty(): boolean {
-    const held = this.#root.activeElement;
+  /**
+   * Empty the card of a widget that is gone, or keep it as high as it is `held` for the one on its
+   * way. Says whether an action was on its way, which this drops.
+   */
+  #empty(held: string | null = null): boolean {
+    const focused = this.#root.activeElement;
     // Read before the clear, which aborts the action's request and drops its line.
     const acting = this.#message?.key === "acting";
-    this.#clear();
-    if (held !== null && held.closest(".of-list") === null) {
+    this.#clear(held);
+    if (focused !== null && focused.closest(".of-list") === null) {
       // What had it is gone, so it waits on the frame, as on Try again.
-      this.#frame.focus();
+      this.#focusFrame();
     }
     return acting;
   }
@@ -755,6 +774,9 @@ export class AgUiWidget extends HTMLElement {
     this.#surface.replaceChildren();
     this.#retry.hidden = false;
     const failed = this.#tries.plan(status) ? "retrying" : "failed";
+    if (failed === "failed") {
+      this.#hold(null);
+    }
     this.#say(acting ? "actionUnanswered" : (NOT_LOADED[status ?? 0] ?? failed));
     this.#fail(during, status);
   }
@@ -855,7 +877,8 @@ export class AgUiWidget extends HTMLElement {
       return;
     }
     const key = this.#message?.key;
-    this.#empty();
+    // Lower, the page under it would move, and a browser does not put back what it scrolled to the top.
+    this.#empty(getComputedStyle(this.#frame).height);
     // The load may answer with what is set here, which until now is this refresh, waiting for the load.
     this.#reading = Promise.resolve();
     const loading = this.#load();

@@ -125,6 +125,10 @@ read. Focus that was in the card goes to the card itself, and `ag-ui-widget-load
 action or a pin is on its way, or the card asks for a consent, this waits until that is answered, and the
 line that says what came of it stays.
 
+The emptied card keeps the height it had until the new drawing is in, so the page stays scrolled where it was. It
+keeps it while the load is tried again too, and lets it go once the card says that the load failed. A new
+drawing that is shorter makes the card shorter.
+
 If the refresh after that reads another version than the one loaded, as when the widget was saved once more
 meanwhile, or from a server whose copies lag behind, the card keeps what it shows and says "Could not
 refresh. This is the data read Nov 30, 2026, 5:30 PM.". It does not load the widget again for that refresh. What comes next
