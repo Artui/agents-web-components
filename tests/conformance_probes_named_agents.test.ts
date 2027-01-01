@@ -426,8 +426,8 @@ describe("the named agents surface under the probe", () => {
         "'code'",
       ],
       [
-        "answers a missing sponsor as a broken body",
-        { broken: { on: status(400, { error: "No sponsor.", code: "needs_sponsor" }) } },
+        "answers a missing steward as a broken body",
+        { broken: { on: status(400, { error: "No steward.", code: "needs_steward" }) } },
         "PATCH {agent}/: answered 400",
       ],
     ])("fails a server that %s", async (_, options, why) => {
@@ -466,7 +466,7 @@ describe("the named agents surface under the probe", () => {
       ["says why", {}],
       ["holds an id beside it", { id: "99" }],
     ])("passes a create that nobody answers for and %s, and sends no more", async (_, extra) => {
-      const asks = status(409, { error: "Nobody answers.", code: "needs_sponsor", ...extra });
+      const asks = status(409, { error: "Nobody answers.", code: "needs_steward", ...extra });
       const report = await run(serve({ broken: { POST: asks } }));
       expect(states(report)).toEqual(["GET  pass", "POST  pass"]);
       expect(surface(report).routes[1]?.status).toBe(409);
@@ -492,7 +492,7 @@ describe("the named agents surface under the probe", () => {
     });
 
     it("passes a server that asks who answers for the agent", async () => {
-      const asks = status(409, { error: "Nobody answers for it.", code: "needs_sponsor" });
+      const asks = status(409, { error: "Nobody answers for it.", code: "needs_steward" });
       const report = await run(serve({ broken: { on: asks } }));
       expect(failures(report)).toEqual([]);
       expect(surface(report).routes[5]).toMatchObject({ state: "pass", status: 409 });

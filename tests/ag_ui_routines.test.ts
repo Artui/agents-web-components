@@ -333,7 +333,7 @@ describe("<ag-ui-routines>", () => {
       expect(opened).toEqual(["t-standup", "t-now"]);
     });
 
-    it("is plain text for a recorded standing duty, whose threads are its sponsor's", async () => {
+    it("is plain text for a recorded standing duty, whose threads are its steward's", async () => {
       const { dutyList, dutyRuns, runsFinished, runsNever } = recorded.answers;
       const runs: Record<string, unknown> = {
         "1": runsFinished.body,
