@@ -87,6 +87,8 @@ No host has to opt in.
   it was drawn, so the person was never asked. Both are drawn now. Past a hundred levels, View raw and Edit as JSON write
   the call on one line. Past five hundred the approval card offers no edit, and refuses one typed that deep: it said
   "approved" and sent nothing.
+- A result whose row title is an object thousands of levels deep made its card throw as the call settled. The title is
+  written out like any other deep value.
 - Safari stood still for about twenty seconds on a list of fifty thousand arguments or values. Lists of a thousand or
   more are laid out row by row, which takes it about four.
 
