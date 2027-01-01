@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { ELEMENT_TAG, HEADER_CONTROLS } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
@@ -186,6 +186,157 @@ describe("header controls a host leaves out (real browser)", () => {
     });
   });
 
+  describe("a rule that arrives while More is closed", () => {
+    const ONLY = { "data-connectors-url": "/connectors/" };
+
+    function styled(css: string): HTMLStyleElement {
+      const sheet = document.createElement("style");
+      sheet.textContent = css;
+      document.head.append(sheet);
+      sheets.push(sheet);
+      return sheet;
+    }
+
+    it("takes More away with its only item, and brings both back with it", async () => {
+      const el = mount(ONLY);
+      await settle();
+      expect(control(el, "more")).not.toBeNull();
+
+      const sheet = hideParts("connectors");
+      await settle();
+      expect(control(el, "more")).toBeNull();
+      expect(menu(el).childElementCount).toBe(0);
+
+      sheet.remove();
+      await settle();
+      expect(control(el, "more")).not.toBeNull();
+      expect(inMenu(el)).toEqual(["connectors"]);
+    });
+
+    it("does the same when a media query brings the rule in and takes it out", async () => {
+      const { innerWidth, innerHeight } = window;
+      await page.viewport(1200, 800);
+      try {
+        styled(
+          "@media (max-width: 900px) { ag-ui-chat::part(connectors-button) { display: none } }",
+        );
+        const el = mount(ONLY);
+        await settle();
+        expect(control(el, "more")).not.toBeNull();
+
+        await page.viewport(850, 800);
+        await settle();
+        expect(control(el, "more")).toBeNull();
+
+        await page.viewport(1200, 800);
+        await settle();
+        expect(inMenu(el)).toEqual(["connectors"]);
+        expect(control(el, "more")).not.toBeNull();
+      } finally {
+        await page.viewport(innerWidth, innerHeight);
+      }
+    });
+
+    it("moves focus from More to a control still in the row as More leaves", async () => {
+      const el = mount(ONLY);
+      await settle();
+      control(el, "more")?.focus();
+
+      hideParts("connectors");
+      await settle();
+
+      expect(root(el).activeElement).toBe(control(el, "history"));
+    });
+
+    it("keeps focus on a control when More is pressed before the refit has run", async () => {
+      const el = mount(ONLY);
+      await settle();
+      const more = control(el, "more") as HTMLButtonElement;
+      more.focus();
+
+      hideParts("connectors");
+      more.click();
+
+      expect(menu(el).hidden).toBe(true);
+      expect(root(el).activeElement).toBe(control(el, "history"));
+    });
+
+    it("moves focus to More as a rule hides the focused item of the open menu", async () => {
+      const el = mount(EVERY_CONTROL);
+      await settle();
+      control(el, "more")?.click();
+      control(el, "theme")?.focus();
+      expect(root(el).activeElement).toBe(control(el, "theme"));
+
+      hideParts("theme");
+      await settle();
+
+      expect(menu(el).hidden).toBe(false);
+      expect(root(el).activeElement).toBe(control(el, "more"));
+    });
+
+    it("moves focus to More as a rule hides the focused control of the row", async () => {
+      const el = mount(EVERY_CONTROL);
+      await settle();
+      control(el, "new")?.focus();
+
+      hideParts("new");
+      await settle();
+
+      expect(root(el).activeElement).toBe(control(el, "more"));
+    });
+
+    it("keeps the closed menu laid out and out of reach: unseen, unpressed, unfocused", async () => {
+      const el = mount(EVERY_CONTROL);
+      await settle();
+      const item = menu(el).firstElementChild as HTMLButtonElement;
+
+      expect(item.offsetHeight).toBe(32);
+      expect(item.checkVisibility({ visibilityProperty: true })).toBe(false);
+      const box = item.getBoundingClientRect();
+      const at = root(el).elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      expect(at?.closest(".header-menu") ?? null).toBeNull();
+      item.focus();
+      expect(root(el).activeElement).not.toBe(item);
+    });
+
+    it("refits clear of the observer that reports the sizes, which hears no loop", async () => {
+      const said: string[] = [];
+      const hear = (event: ErrorEvent): void => {
+        said.push(event.message);
+        event.preventDefault();
+      };
+      window.addEventListener("error", hear);
+      try {
+        mount(EVERY_CONTROL);
+        await settle();
+        const sheet = hideParts("history", "theme");
+        await settle();
+        sheet.remove();
+        await settle();
+      } finally {
+        window.removeEventListener("error", hear);
+      }
+      expect(said).toEqual([]);
+    });
+
+    it("adds nothing to scroll to in a panel shorter and narrower than its items", async () => {
+      const el = mount({ ...EVERY_CONTROL, placement: "embedded" });
+      el.style.width = "150px";
+      el.style.height = "120px";
+      await settle();
+      const chat = root(el).querySelector(".chat") as HTMLElement;
+      const shut = menu(el);
+      expect(shut.childElementCount).toBeGreaterThan(2);
+
+      expect(shut.offsetHeight).toBe(0);
+      expect(shut.offsetLeft).toBeGreaterThanOrEqual(0);
+      const withMenu = [chat.scrollHeight, chat.scrollWidth];
+      shut.style.display = "none";
+      expect([chat.scrollHeight, chat.scrollWidth]).toEqual(withMenu);
+    });
+  });
+
   describe("by data-hidden-controls", () => {
     it.each(HEADER_CONTROLS)(
       "leaves %s out of the row, the menu and the Tab order",
@@ -228,6 +379,16 @@ describe("header controls a host leaves out (real browser)", () => {
 
       el.removeAttribute("data-hidden-controls");
       expect(inRow(el)).toEqual(["history", "new", "maximize", "collapse"]);
+    });
+
+    it("rearranges at once as embedded becomes page, whose rules hide Collapse", async () => {
+      const el = mount({ ...EVERY_CONTROL, placement: "embedded" });
+      await settle();
+      expect(inMenu(el)).toEqual(["skills", "routines", "theme", "connectors"]);
+
+      el.setAttribute("placement", "page");
+
+      expect(inMenu(el)).toEqual(["skills", "theme", "connectors"]);
     });
 
     it("keeps Maximize out through a placement that has none and back", async () => {

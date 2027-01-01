@@ -29,8 +29,11 @@ export interface VoiceInputOptions {
   readonly transcribe: TranscribeHandler;
   /** Called with the transcript when a recording transcribes successfully. */
   readonly onText: (text: string) => void;
-  /** Called with why a recording came to nothing, and with `null` once the next one is asked for. */
-  readonly onFailure?: (message: string | null) => void;
+  /**
+   * Called with why a recording came to nothing or stopped by itself, and with `null` once the next
+   * one is asked for or the stopped one's words are here.
+   */
+  readonly onNotice?: (message: string | null) => void;
   /** UI string table (labels/tooltips). */
   readonly strings?: UiStrings;
 }
@@ -46,7 +49,7 @@ export interface VoiceInputOptions {
  * `voice-button-recording` or `voice-button-transcribing` beside it for a page's
  * CSS while that lasts, and while it transcribes the shared spinner stands in for the
  * glyph. A capture or transcription failure returns it to idle and says why through
- * `onFailure` and on its tooltip.
+ * `onNotice` and on its tooltip.
  *
  * Pure DOM. The host mounts {@link element} in the input row.
  */
@@ -56,7 +59,7 @@ export class VoiceInput {
 
   readonly #transcribe: TranscribeHandler;
   readonly #onText: (text: string) => void;
-  readonly #onFailure: (message: string | null) => void;
+  readonly #onNotice: (message: string | null) => void;
   readonly #waiting: BusyButton;
   readonly #strings: UiStrings;
   #state: VoiceState = "idle";
@@ -72,7 +75,7 @@ export class VoiceInput {
   constructor(options: VoiceInputOptions) {
     this.#transcribe = options.transcribe;
     this.#onText = options.onText;
-    this.#onFailure = options.onFailure ?? (() => {});
+    this.#onNotice = options.onNotice ?? (() => {});
     this.#strings = options.strings ?? DEFAULT_UI_STRINGS;
 
     this.element = document.createElement("button");
@@ -114,7 +117,7 @@ export class VoiceInput {
     // for it would leave the button dead until reload.
     const token = {};
     this.#startToken = token;
-    this.#onFailure(null);
+    this.#onNotice(null);
     let stream: MediaStream | null;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -172,6 +175,7 @@ export class VoiceInput {
     this.#capTimer = setTimeout(() => {
       this.#hitCap = true;
       this.#stop();
+      this.#onNotice(this.#limitText());
     }, MAX_RECORDING_MS);
     this.#setState("recording");
   }
@@ -235,9 +239,8 @@ export class VoiceInput {
         // #setState has just reset the tooltip to the idle label, so this goes
         // after it. It says why the mic went quiet on its own — the transcript
         // below is the proof nothing was thrown away.
-        this.element.title = fillUiString(this.#strings.recordingLimit, {
-          n: MAX_RECORDING_MS / 60_000,
-        });
+        this.element.title = this.#limitText();
+        this.#onNotice(null);
       }
       if (text !== "") {
         this.#onText(text);
@@ -249,6 +252,10 @@ export class VoiceInput {
     } finally {
       this.#recorder = null;
     }
+  }
+
+  #limitText(): string {
+    return fillUiString(this.#strings.recordingLimit, { n: MAX_RECORDING_MS / 60_000 });
   }
 
   /** Stop the mic tracks so the browser's recording indicator clears. */
@@ -271,7 +278,7 @@ export class VoiceInput {
     this.#recorder = null;
     this.#setState("idle");
     this.element.title = message;
-    this.#onFailure(message);
+    this.#onNotice(message);
   }
 
   #setState(state: VoiceState): void {

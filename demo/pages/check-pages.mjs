@@ -72,6 +72,7 @@ await check("every page loads cold, with no server", async () => {
     "page/",
     "threads/?status=stream",
     "threads/?children",
+    "threads/?states",
     "agents/",
     "agents/alone.html?piece=inbox",
     "editors/",

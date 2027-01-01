@@ -25,7 +25,7 @@ export interface ComposerVoiceHost {
   readonly credentialsOption: () => { credentials?: RequestCredentials };
   /** React to the composer's value changing, as typing does. */
   readonly onInput: () => void;
-  /** The line over the composer, which says why a recording came to nothing. */
+  /** The line over the composer, which says why a recording came to nothing or stopped. */
   readonly hint: HTMLElement;
   /** Say something to a screen reader. */
   readonly announce: (message: string) => void;

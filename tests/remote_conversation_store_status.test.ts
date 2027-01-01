@@ -220,6 +220,7 @@ describe("RemoteConversationStore thread status", () => {
 
     expect(fetchMock.mock.calls[1]?.[1]).toEqual({
       headers: { "X-CSRF": "tok", "If-None-Match": recorded.listed.etag },
+      cache: "no-store",
     });
     expect(second).toEqual(first);
   });
@@ -455,6 +456,7 @@ describe("RemoteConversationStore thread status", () => {
     expect(again).toEqual(first);
     expect(fetchMock.mock.calls[1]?.[1]).toEqual({
       headers: { "If-None-Match": recorded.listed.etag },
+      cache: "no-store",
     });
     expect(answered).toEqual([]);
   });

@@ -301,6 +301,7 @@ export class ToolCallCard {
   /** Set until the arguments are there. */
   #preparing: { readonly label: string | null } | null;
   #settled = false;
+  #unwritten = false;
   #state: ToolCallStatus = TOOL_CALL_STATUS.PENDING;
   /** The argument displays the region was last drawn with, as a key; null once the host's formatter drew it. */
   #argumentsKey: unknown;
@@ -421,6 +422,11 @@ export class ToolCallCard {
   /** Whether the agent is still writing this call's arguments. */
   get preparing(): boolean {
     return this.#preparing !== null;
+  }
+
+  /** Whether {@link settle} ran on a {@link preparing} call, whose arguments never came. */
+  get unwritten(): boolean {
+    return this.#unwritten;
   }
 
   /** A {@link preparing} call is complete: draw its arguments under ``displays``, and ``label``. */
@@ -590,6 +596,7 @@ export class ToolCallCard {
       return;
     }
     this.#settled = true;
+    this.#unwritten = this.#preparing !== null;
     // The run ended before the arguments did: the card takes the name a reload shows.
     this.#endPreparing();
     this.#setStatus(status);
@@ -747,10 +754,16 @@ export class ToolCallCard {
   /** Fill the result region from the outcome and text, and remember what drew it. */
   #drawResult(status: SettledStatus, text: string): void {
     const rows = this.#resultDisplay();
+    const value = parseJson(text);
+    // Marked where the text is data, which the shadow CSS reads from the left; a sentence is not.
+    this.#resultSection.body.toggleAttribute(
+      "data-json",
+      typeof value === "object" && value !== null,
+    );
     const hostDrawn = this.#renderPayload(
       this.#resultSection,
       { kind: "result", toolName: this.#name, status, text },
-      parseJson(text),
+      value,
       prettyPrint(text),
       { ...this.#locale, nested: this.#nestedResult() },
       rows,

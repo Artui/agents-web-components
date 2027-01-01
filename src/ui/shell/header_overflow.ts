@@ -71,7 +71,12 @@ export class HeaderOverflow {
     observer.observe(options.header);
     // A style that hides or shows a control may leave the header's own size as it was. A frame
     // later, because a refit resizes the other controls while their sizes are being reported.
-    const drawn = new ResizeObserver(() => requestAnimationFrame(() => this.#refitIfRestyled()));
+    const drawn = new ResizeObserver(() => {
+      // A control a style has just hidden hands its focus on here, where sizes are reported,
+      // because the browser drops it before the next frame.
+      this.#restore(this.#held());
+      requestAnimationFrame(() => this.#refitIfRestyled());
+    });
     for (const b of this.#all()) {
       drawn.observe(b);
     }
@@ -90,10 +95,7 @@ export class HeaderOverflow {
   fit(): void {
     const { controls, row, movable, header, title } = this.#options;
     const was = this.open;
-    // Before the header is attached its root is a plain element, which holds no focus.
-    const active = this.#active();
-    const held =
-      active !== null && (controls.contains(active) || this.menu.contains(active)) ? active : null;
+    const held = this.#held();
     this.close();
     const inHeader = (b: HTMLButtonElement): boolean =>
       !this.#unoffered.has(b) && !this.#leftOut.has(b);
@@ -165,11 +167,20 @@ export class HeaderOverflow {
    * the connection ended: the theme toggle is then in the next header's row.
    */
   #refitIfRestyled(): void {
-    const restyled = (b: HTMLButtonElement): boolean =>
-      b.isConnected && isDrawn(b) === this.#undrawn.has(b);
+    const restyled = (b: HTMLButtonElement): boolean => isDrawn(b) === this.#undrawn.has(b);
     if (!this.#options.signal.aborted && this.#all().some(restyled)) {
       this.fit();
     }
+  }
+
+  /** The focused control of the row or the menu, if either holds the focus. */
+  #held(): Element | null {
+    // Before the header is attached its root is a plain element, which holds no focus.
+    const active = this.#active();
+    const { controls } = this.#options;
+    return active !== null && (controls.contains(active) || this.menu.contains(active))
+      ? active
+      : null;
   }
 
   /** The focused node in this tree; happy-dom throws when focus is in another shadow tree. */
@@ -181,13 +192,20 @@ export class HeaderOverflow {
     }
   }
 
-  /** Refocus the header control the reshuffle blurred, or More once it is in the closed menu. */
+  /**
+   * Refocus the header control the reshuffle blurred, or More once it is in the
+   * closed menu. Where a style has hidden it, or More has left the row, the
+   * first control still there takes the focus.
+   */
   #restore(held: Element | null): void {
     if (held === null) {
       return;
     }
-    const hidden = (this.menu.contains(held) && !this.open) || !held.isConnected;
-    (hidden ? this.trigger : (held as HTMLElement)).focus();
+    const kept = this.menu.contains(held) && !this.open ? [] : [held];
+    const next = [...kept, this.trigger, ...this.#options.controls.children].find(
+      (b) => b.isConnected && isDrawn(b),
+    );
+    (next as HTMLElement | undefined)?.focus();
   }
 
   /** Open the menu, or close it if it is open; `focus` moves focus to its first item. */
@@ -201,7 +219,7 @@ export class HeaderOverflow {
 
   /** Open the menu; `focus` moves focus to its first item, or its last when `"last"`. */
   show(focus: boolean | "last"): void {
-    // An item of a closed menu has no size to lose, so a style that hid one is found here.
+    // A style may have hidden an item too lately for the observer's frame to have run.
     this.#refitIfRestyled();
     this.#open(focus);
   }

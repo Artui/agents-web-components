@@ -2,6 +2,7 @@
 // the sub-agent progress a delegating card holds. The skill palette's token
 // mark sits among them only because no rule moved in the split.
 import { THEME_HOST } from "../themes/theme_hosts.js";
+import { UNFINISHED_MARK } from "./unfinished_mark.js";
 
 export const TOOL_STEP_STYLES: string = `
 .tool-call {
@@ -106,8 +107,7 @@ export const TOOL_STEP_STYLES: string = `
 
 /* Not finished: muted like declined, since nothing failed, but its own glyph,
    since nobody refused it either. */
-.tool-call[data-status="interrupted"] .tool-call-icon::before {
-  content: var(--_tool-icon-interrupted);
+.tool-call[data-status="interrupted"] .tool-call-icon::before {${UNFINISHED_MARK}
   color: var(--_muted);
 }
 
@@ -256,12 +256,9 @@ export const TOOL_STEP_STYLES: string = `
 }
 
 /* Arguments as they were sent are JSON, which reads from the left. A result as
-   it came may be a sentence, so only the JSON behind View raw turns. Two rules,
-   so a browser without :has() keeps the first. */
-.tool-call-args:not([data-formatted]) {
-  direction: ltr;
-}
-.tool-call-section-head:has(> [aria-pressed="true"]) + .tool-call-result {
+   it came may be a sentence, so only one the card marked as JSON turns. */
+.tool-call-args:not([data-formatted]),
+.tool-call-result[data-json]:not([data-formatted]) {
   direction: ltr;
 }
 
@@ -619,8 +616,7 @@ ${THEME_HOST.quiet} .child-session-link:not([data-status="waiting"]) {
   color: var(--_muted);
 }
 
-.subagent[data-phase="unfinished"] .subagent-icon::before {
-  content: var(--_tool-icon-interrupted);
+.subagent[data-phase="unfinished"] .subagent-icon::before {${UNFINISHED_MARK}
   color: var(--_muted);
 }
 
@@ -726,6 +722,11 @@ ${THEME_HOST.quiet} .child-session-link:not([data-status="waiting"]) {
 /* Forced colours take the waiting dot's fill, and close the gap that tells a spinner from the
    ring of an open question. The id, which nothing has, is there for weight. */
 @media (forced-colors: active) {
+  .tool-call[data-status="interrupted"] .tool-call-icon::before,
+  .subagent[data-phase="unfinished"] .subagent-icon::before {
+    background: var(--_tool-icon-interrupted, CanvasText);
+  }
+
   .tool-call[data-status="deferred"] .tool-call-icon,
   .tool-call[data-status="pending"][data-asking] .tool-call-icon {
     background: CanvasText;

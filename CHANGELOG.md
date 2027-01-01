@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   A host that declared a tag itself in `HTMLElementTagNameMap`: a declaration that names this package's class still
   compiles. One that names any other type is now a TS2717 error, and deleting that line fixes it.
+
+  With or without such a declaration, annotating a looked-up element with a type of your own that disagrees with the
+  class is now a TS2322 error, and casting it to one can be a TS2352 error, as with a hand-written interface whose
+  `routeMap` is mutable: use the package's class, or go through `unknown`.
 - **The elements in JSX, typed**: the types-only entry `@artooi/agents-web-components/jsx` declares all ten elements for
   React 19, with their attributes and their `onag-ui-...` events:
   [The elements in JSX](https://artui.github.io/agents-web-components/install/#the-elements-in-jsx).
@@ -88,6 +92,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The conversation lists tell loading and failed from empty.** The history drawer said *No conversations yet.* until
+  its list arrived and when it could not be read, *Continue a run* said *Nothing to continue yet.* for any failure, and a
+  failed refresh emptied `<ag-ui-threads>`. Now each says that it is loading, once that takes a moment, or that it could
+  not be loaded, with Try again. A failed refresh keeps the rows there were.
+- **A change of `user-key` clears the earlier person's conversations at once** from the history drawer, *Continue a run*
+  and `<ag-ui-threads>`. Their titles stayed on screen until the next person's list came, and for good in *Continue a run*
+  when it failed. A list still on its way, a rename being typed and a line about a refused change go with them. A
+  `RemoteConversationStore` you assigned yourself forgets them too. Any other store that outlives the change has to do
+  so itself. The first `user-key` of a page clears nothing.
+- **A rename or a delete that the server refuses is put back, and says why.** The status was ignored, so a conversation
+  that was not deleted left the list and came back after a reload. Its row now returns with the server's `error` under it,
+  in the drawer and in `<ag-ui-threads>`. A delete answered `404` still counts as made.
+
+  Nothing to opt into with `data-threads-url` and `data-runs-url`. A store of your own joins in with two optional methods,
+  `listFailed()` and `changeRefused(threadId)` (type `ThreadRefusal`), and behaves as before without them. A
+  `RunIndex` you call yourself still resolves `[]` on a failure, which its new `listFailed()` tells from an empty list.
+  While the server cannot be read, `RemoteConversationStore.listThreads()` now resolves the last list it read, and this tab's own only
+  before any. A store whose `listThreads` rejects is now drawn as a failed list with its rows kept, in the drawer and in
+  `<ag-ui-threads>`. The list is asked for with `cache: "no-store"`, since the browser otherwise holds each of several
+  requests until the one before has answered. A page that translates the strings owes `threadsLoading`, `threadsUnavailable`, `threadsOutdated`,
+  `threadRenameFailed`, `threadRenameRefused`, `threadDeleteFailed`, `threadDeleteRefused`, `checkpointsLoading`,
+  `checkpointsUnavailable` and `checkpointsOutdated`, and on `<ag-ui-threads>` `loading`, `unavailable`, `outdated`,
+  `tryAgain`, `renameFailed`, `renameRefused`, `deleteFailed` and `deleteRefused`. The new parts are `list-notice`,
+  `drawer-row-refused` and, on `<ag-ui-threads>`, `row-refused`; a failed list draws the `load-failure` parts:
+  [A list that could not be read](https://artui.github.io/agents-web-components/durability/#a-list-that-could-not-be-read).
 - **The page stays where it is scrolled while an open widget is updated.** When a refresh of `<ag-ui-widget>`, or of a
   card in `<ag-ui-widgets>`, found the widget saved again, the card shrank until the new drawing was in, and a page
   scrolled near its end jumped, at worst to the top. With the focus in the card the page also scrolled to the card. Now
@@ -157,7 +186,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the other hooks, providers and maps. No host change is needed.
 - **A header control hidden with `::part(...) { display: none }` no longer leaves an unseen item in the More menu.** The
   menu could hold it, the arrow keys could not move past it, and with nothing else to hold More opened an empty box. A hidden
-  control now stays out of the menu, whether the rule is there from the start or arrives later.
+  control now stays out of the menu, whether the rule is there from the start or arrives later, and More leaves the row
+  with its last item. Focus on a control that goes this way moves to More, or else to the first control in the row. To
+  notice a late rule, the closed menu is now laid out and invisible, where it was `display: none`.
 
   Nothing to opt into. A hidden control also no longer counts toward the most controls the row holds, so a header that
   hides one, or a `page` chat (which has no Collapse), may show in the row a control it used to keep in More.
@@ -171,7 +202,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   parent conversation, have arrows that point the other way. Code in an answer or a child's report is laid out from the
   left, as code is read, and its block starts below *Copy*. So are the exact arguments of a tool card, a confirmation, an
   approval and a widget's consent, and the code of an A2UI text, whose long lines wrap there; a skill's `/name` keeps its
-  slash first, and a tool's result with no list still follows the page. A left-to-right page is unchanged.
+  slash first. A tool's result that is a JSON object or array is laid out from the left wherever it shows as text, and
+  one that is a sentence follows the page. A left-to-right page is unchanged.
 
   Host opt-in: none. A page that corrected one of these itself under `dir="rtl"` can drop its rule. A mark you gave with
   `--ag-ui-disclosure-collapsed` is drawn as you gave it, so give a right-to-left page one that points left.
@@ -185,6 +217,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A folded step group in which no step succeeded no longer shows the green check.** A row whose steps had all
   settled, none of them failed and none successful, now draws the mark the tool card draws, muted: not finished when
   any step did not finish, else declined. A row with one success or a failure is as it was.
+- **The mark of what did not finish is plain to see**, on a tool card, a step group and a sub-agent's task. It was a
+  dotted circle from whichever font had one, small and faint. It is now drawn, as large and as heavy as the declined
+  mark. Nothing to opt into: a glyph set in `--ag-ui-tool-icon-interrupted` is drawn in its place, as before, and the new
+  `--ag-ui-ico-interrupted` takes an image of your own.
 
   Host opt-in: none. A host that matched these rows by `data-state="done"` or the parts `tool-group-done` and
   `tool-group-icon-done` now finds `interrupted` or `declined` in their place.
@@ -192,7 +228,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   refused microphone read "Transcription failed". The line over the composer now says it and a screen reader hears it,
   with words of its own for a microphone that was refused, is missing or cannot record (the string
   `microphoneUnavailable`). While a clip is transcribed the spinner turns in the button, which was dimmed, and the button
-  keeps the focus: it is `aria-disabled` and no longer `disabled`. An error your `transcribeHandler` throws is now text on
+  keeps the focus: it is `aria-disabled` and no longer `disabled`. The line also says that a recording stopped at its
+  two-minute limit. An error your `transcribeHandler` throws is now text on
   the page, so word it for the person. A `TypeError`, which is what `fetch` throws when nothing answers, is said as
   `transcriptionFailed`: [Voice input](https://artui.github.io/agents-web-components/theming/#voice-input).
 - **The mentions menu says that it is searching, and that it found nothing.** A slow first search showed nothing, and one

@@ -10,6 +10,9 @@ const chat = document.getElementById("chat");
 // element is defined, since data-threads-url is read while it connects.
 const params = new URLSearchParams(location.search);
 const status = params.get("status");
+// /threads/?states lists them from a server whose lists the page can have late or failing, and
+// which can refuse a rename or a delete.
+const states = params.has("states");
 // /threads/?children lists threads some of which are child sessions, so the rail and
 // the pills draw them under their parents. It is polled: a message sent in a thread
 // starts a child of it, which joins its parent's group on the next list.
@@ -22,6 +25,12 @@ if (params.has("children")) {
   chat.setAttribute("endpoint", "/status/agent/");
   chat.setAttribute("data-threads-url", "/status/threads/");
   chat.setAttribute("data-thread-status", status === "stream" ? "stream" : "poll");
+} else if (states) {
+  document.body.toggleAttribute("data-states", true);
+  chat.setAttribute("endpoint", "/checkpoints/agent/");
+  chat.setAttribute("data-threads-url", "/checkpoints/threads/");
+  chat.setAttribute("user-key", "ann");
+  chat.headers = { "x-demo-person": "ann" };
 }
 
 defineChat();
@@ -62,6 +71,26 @@ slow.addEventListener(
   },
   { once: true },
 );
+
+// What the server of ?states is asked for, in a header each.
+const ask = (header, how) => {
+  const { [header]: _, ...headers } = chat.headers;
+  chat.headers = how === "" ? headers : { ...headers, [header]: how };
+};
+document.getElementById("listing").addEventListener("change", (event) => {
+  ask("x-demo-list", event.target.value);
+  for (const threads of document.querySelectorAll("ag-ui-threads")) {
+    void threads.refresh();
+  }
+});
+document.getElementById("changes").addEventListener("change", (event) => {
+  ask("x-demo-change", event.target.value);
+});
+document.getElementById("person").addEventListener("click", () => {
+  const next = chat.userKey === "bob" ? "ann" : "bob";
+  ask("x-demo-person", next);
+  chat.userKey = next;
+});
 
 // The page's own scheme and direction, which the lists take from it.
 document.getElementById("dark").addEventListener("change", (event) => {
