@@ -29,7 +29,10 @@ No host has to opt in.
 - **An inbox opened before it is on the page** listens for nothing on the document until it is attached, and then
   focuses its first row.
 - **Sign in again no longer spins for good** when the server never answers the test of the tools: after a minute the
-  waiting screen says the sign-in could not be checked, with Open again and Cancel.
+  waiting screen says the sign-in could not be checked, with Open again and Cancel. Where the sign-in window reported
+  success and is still open, a connector's server that cannot be reached is now said at once, not when the window closes.
+- **A connector's tools that are never answered for** stop being waited for after a minute, in the list and on the
+  connector's screen: it reads as not reachable, with Test again.
 - **A widget's `reload()` called in the same moment as a change of its `widget-id`** tries again once by itself when
   the server says to wait, as a `reload()` alone does.
 - **Taking `conversationStore` away from a chat under `<ag-ui-agents>`** keeps the agent's conversation. The chat took

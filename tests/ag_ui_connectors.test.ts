@@ -270,6 +270,55 @@ describe("<ag-ui-connectors>", () => {
     vi.unstubAllGlobals();
   });
 
+  describe("a test of the tools that is never answered", () => {
+    let limits: AbortSignal[] = [];
+    const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+    const notices = (el: Element) => all(el, ".connector-notice").map((one) => one.textContent);
+
+    /** A signed in connector whose every test is left unanswered. */
+    async function unanswered(): Promise<AgUiConnectors> {
+      vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["setTimeout", "clearTimeout"] });
+      rows = [entry({ id: "1", name: "Linear", authorized: true })];
+      limits = [];
+      const served = window.fetch;
+      vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+        if (url !== "/c/1/test/") {
+          return served(url, init);
+        }
+        limits.push(init?.signal as AbortSignal);
+        return new Promise<Response>(() => undefined);
+      });
+      return mounted();
+    }
+
+    it("reads as not reachable in the list after a time limit", async () => {
+      const el = await unanswered();
+      expect(row(el, "Linear").dataset["status"]).toBe("connected");
+
+      await pass(60_000);
+
+      expect(row(el, "Linear").dataset["status"]).toBe("unreachable");
+      expect(limits.map((signal) => signal.aborted)).toEqual([true]);
+    });
+
+    it("says so on the connector's screen, where Test again asks anew", async () => {
+      const el = await unanswered();
+      row(el, "Linear").querySelector<HTMLButtonElement>(".skill-row-open")?.click();
+      await flush();
+      expect(notices(el)).toContain(DEFAULT_CONNECTORS_STRINGS.connectorTesting);
+
+      await pass(60_000);
+
+      expect(notices(el)).toContain(DEFAULT_CONNECTORS_STRINGS.connectorUnreachableBody);
+      expect(notices(el)).not.toContain(DEFAULT_CONNECTORS_STRINGS.connectorTesting);
+      const asked = limits.length;
+      byText(el, DEFAULT_CONNECTORS_STRINGS.connectorTestAgain).click();
+      await flush();
+      expect(limits.length).toBe(asked + 1);
+      expect(notices(el)).toContain(DEFAULT_CONNECTORS_STRINGS.connectorTesting);
+    });
+  });
+
   describe("the list", () => {
     it("alone, with only its URL, lists with no back arrow and every status", async () => {
       rows = [
@@ -942,6 +991,56 @@ describe("<ag-ui-connectors>", () => {
         expect(title(el)).toBe("Connect Linear");
       });
 
+      describe("with the window still open, its test finding no server", () => {
+        it.each([
+          ["message", (): void => post(OK)],
+          ["channel", (say: (data: unknown) => void): void => say(OK)],
+        ])("says at once it could not check what the callback's %s reported", async (_, report) => {
+          const say = hearChannel();
+          const el = await signingInAgain();
+          tests.set("1", DOWN);
+
+          report(say);
+          await flush();
+
+          expect(ring(el)).toBe(0);
+          expect(line(el).hidden).toBe(false);
+          expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorUnchecked);
+        });
+
+        it("stays silent for a test that was only a guess, once Open again has a window", async () => {
+          const el = await signingInAgain();
+          let answer = (_: Response): void => undefined;
+          const served = window.fetch;
+          vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+            url === "/c/1/test/"
+              ? new Promise<Response>((resolve) => (answer = resolve))
+              : served(url, init),
+          );
+          closeLast();
+          await tick();
+
+          byText(el, "Open again").click();
+          answer(respond(DOWN));
+          await flush();
+
+          expect(ring(el)).toBe(1);
+          expect(line(el).hidden).toBe(true);
+        });
+
+        it("says nothing for an earlier window's report once Open again is pressed", async () => {
+          const el = await signingInAgain();
+          tests.set("1", DOWN);
+
+          post(OK);
+          byText(el, "Open again").click();
+          await flush();
+
+          expect(ring(el)).toBe(1);
+          expect(line(el).hidden).toBe(true);
+        });
+      });
+
       describe("whose test is never answered", () => {
         let limits: AbortSignal[] = [];
 
@@ -1030,19 +1129,6 @@ describe("<ag-ui-connectors>", () => {
         await tick();
         expect(line(el).textContent).toBe(NOT_CONNECTED);
         expect(ring(el)).toBe(0);
-      });
-
-      it("changes nothing by a test that cannot be made while the popup reads open", async () => {
-        const say = hearChannel();
-        const el = await signingInAgain();
-        tests.set("1", DOWN);
-        const before = testsMade();
-        say(OK);
-        await flush();
-        expect(testsMade()).toBe(before + 1);
-        expect(title(el)).toBe("Connect Linear");
-        expect(ring(el)).toBe(1);
-        expect(line(el).hidden).toBe(true);
       });
 
       it.each([
