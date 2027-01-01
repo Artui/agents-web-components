@@ -18,7 +18,7 @@ export const CONNECT_ROW_STYLES: string = `
 }
 
 .connect-row[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .connect-row-text {

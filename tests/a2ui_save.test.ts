@@ -302,6 +302,7 @@ describe("where a surface can be saved", () => {
   it.each([
     ["absent", undefined],
     ["empty", ""],
+    ["only whitespace", " \n "],
   ])("is nowhere with the widgets URL %s, and asks the server nothing", async (_name, url) => {
     const { chat, control } = await shown((host) => {
       delete host.attributes["data-widgets-url"];
@@ -336,9 +337,12 @@ describe("where a surface can be saved", () => {
     expect(offered).toBe(expected);
   });
 
-  it("takes an empty capabilities URL as none", async () => {
+  it.each([
+    ["an empty", ""],
+    ["a whitespace", " \n "],
+  ])("takes %s capabilities URL as none", async (_name, url) => {
     const { chat, offered } = await shown((host) => {
-      host.attributes["data-capabilities-url"] = "";
+      host.attributes["data-capabilities-url"] = url;
     });
     expect([offered, chat.capabilitiesReads]).toEqual([true, 0]);
   });

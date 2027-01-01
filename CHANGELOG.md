@@ -34,6 +34,13 @@ No host has to opt in.
   the server says to wait, as a `reload()` alone does.
 - **Taking `conversationStore` away from a chat under `<ag-ui-agents>`** keeps the agent's conversation. The chat took
   the store of a chat on its own, which showed none of it until the next switch of agent.
+- **A host's `::part()` rule no longer brings back what an element has hidden.** A rule that set `display` on a part
+  showed that node even while it was hidden: a thread row's buttons under the delete question, for one. The chat, the
+  thread list, the inbox, the answer and the editor elements now keep their hidden parts hidden. The history drawer, the
+  checkpoints panel, the header menu and the sheet's backdrop are hidden as before, by visibility, so they still animate.
+  A page that used a part rule to show one of these nodes against the element can no longer do so.
+- **`registerA2ui` can be called without a DOM**, in server rendering or a test under Node. It threw
+  `ReferenceError: MutationObserver is not defined`. Drawing a surface still takes a page.
 
 ## [0.91.0] — 2027-01-01
 

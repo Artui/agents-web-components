@@ -4,7 +4,7 @@ export const SKILL_EDITOR_STYLES: string = `
 /* Several classes below set a display, which beats the user-agent rule for the
    hidden attribute; this outweighs each of them, in every editor. */
 .panel-view [hidden] {
-  display: none;
+  display: none !important;
 }
 
 .skill-rows {

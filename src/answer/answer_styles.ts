@@ -244,7 +244,7 @@ button {
   }
 }
 [hidden] {
-  display: none;
+  display: none !important;
 }
 /* A control and a turning ring are nothing to read where the page is printed. */
 @media print {

@@ -389,8 +389,9 @@ ${LOAD_FAILURE_STYLES}
   min-height: var(--_control-size-sm);
   padding: 1px 8px;
 }
+/* Important, or a ::part() rule of the host's that sets display brings a hidden row back. */
 [hidden] {
-  display: none;
+  display: none !important;
 }
 /* The marks keep their shapes, filled or a ring, and two colours in place of three: the
    highlight for a run that goes on or an answer not read yet, the text's for the others. */

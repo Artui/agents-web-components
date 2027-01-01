@@ -105,7 +105,7 @@ export const MESSAGE_STYLES: string = `
 }
 
 .enqueued-messages[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .enqueued-messages-note {
@@ -388,7 +388,7 @@ export const MESSAGE_STYLES: string = `
 }
 
 .message--failed[hidden] {
-  display: none;
+  display: none !important;
 }
 
 /* Aligned on the first baseline, which counts the top margin of whatever the
@@ -412,7 +412,7 @@ export const MESSAGE_STYLES: string = `
 }
 
 .message-failed-icon[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .message-failed-text {

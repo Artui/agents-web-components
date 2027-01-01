@@ -320,7 +320,9 @@ button:focus-visible,
   outline: 2px solid var(--_ring);
   outline-offset: -2px;
 }
-[hidden],
+[hidden] {
+  display: none !important;
+}
 .footer ::slotted([hidden]) {
   display: none;
 }

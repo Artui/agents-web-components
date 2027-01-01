@@ -11,6 +11,7 @@ import { overContextCap } from "./a2ui/over_context_cap.js";
 import { SaveControl, type WidgetSavedDetail } from "./a2ui/save_control.js";
 import { RUN_FINISHED_EVENT, WIDGET_PINNED_EVENT, WIDGET_SAVED_EVENT } from "./constants.js";
 import { randomRunId } from "./core/random_run_id.js";
+import { readUrl } from "./core/read_url.js";
 import type { WidgetPinnedDetail } from "./widget/types.js";
 
 export type { A2uiComponentSchema } from "./a2ui/a2ui_component_schema.js";
@@ -118,7 +119,7 @@ function surfaceSaves(chat: SavingHost, { strings = {}, pinOnSave }: A2uiOptions
   const nextId = idCounter();
   const declared = async (): Promise<boolean> => {
     // Only the attribute tells a chat with no document from one whose document could not be read.
-    if (!chat.getAttribute("data-capabilities-url")) {
+    if (readUrl(chat, "data-capabilities-url") === null) {
       return true;
     }
     const surfaces: unknown = (await chat.getCapabilities())?.surfaces;
@@ -136,9 +137,9 @@ function surfaceSaves(chat: SavingHost, { strings = {}, pinOnSave }: A2uiOptions
       controls.get(keyOf(messageId))?.drew(content);
     },
     controlFor: (messageId: string): HTMLElement | null => {
-      const url = chat.getAttribute("data-widgets-url");
+      const url = readUrl(chat, "data-widgets-url");
       const threadId = chat.threadId;
-      if (!url || threadId === null) {
+      if (url === null || threadId === null) {
         return null;
       }
       const key = keyOf(messageId);

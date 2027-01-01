@@ -180,7 +180,7 @@ export const TOOL_STEP_STYLES: string = `
    made with no arguments, in the display mode that shows arguments by
    default. */
 .tool-call-section[hidden] {
-  display: none;
+  display: none !important;
 }
 
 /* The heading that tells the two payloads apart. Without it the arguments and
@@ -385,8 +385,9 @@ ol.tool-call-field-items > .tool-call-field-item + .tool-call-field-item {
 .tool-call-section-head[hidden],
 .tool-call-rows[hidden],
 .tool-call-fields[hidden],
-.tool-call-field[hidden] {
-  display: none;
+.tool-call-field[hidden],
+.tool-call-decision[hidden] {
+  display: none !important;
 }
 
 /* Display modes are pure visibility over one DOM shape, selected from the host
@@ -507,7 +508,7 @@ ol.tool-call-field-items > .tool-call-field-item + .tool-call-field-item {
 }
 
 .child-session-link[hidden] {
-  display: none;
+  display: none !important;
 }
 
 /* Underlined at rest, because the default theme draws it in the body colour
@@ -654,7 +655,7 @@ ${THEME_HOST.quiet} .child-session-link:not([data-status="waiting"]) {
 }
 
 .subagent-steps[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .subagent-step {

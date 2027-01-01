@@ -152,7 +152,10 @@ textarea.approval-field-input {
 .approval-always[hidden],
 .approval-modes[hidden],
 .approval-fields[hidden],
-.approval-field[hidden] {
-  display: none;
+.approval-field[hidden],
+.approval-args[hidden],
+.approval-error[hidden],
+.confirm-args[hidden] {
+  display: none !important;
 }
 `;

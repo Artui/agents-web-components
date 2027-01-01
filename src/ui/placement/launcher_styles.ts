@@ -95,7 +95,7 @@ export const LAUNCHER_STYLES: string = `
 }
 
 .launcher-badge[hidden] {
-  display: none;
+  display: none !important;
 }
 
 /* The chat waits for the person (data-asking): a still dot in the accent, where a

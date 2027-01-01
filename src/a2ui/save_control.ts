@@ -933,7 +933,7 @@ const SAVE_STYLES: string = `
 }
 [part~="a2ui-save"][hidden],
 [part~="a2ui-save"] [hidden] {
-  display: none;
+  display: none !important;
 }
 @media (forced-colors: active) {
   [part~="a2ui-save-submit"]:not(:disabled) {${FORCED_CHOSEN}

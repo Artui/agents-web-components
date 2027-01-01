@@ -11,7 +11,7 @@ export const GREETING_STYLES: string = `
 }
 
 .empty[hidden] {
-  display: none;
+  display: none !important;
 }
 
 /* The greeting layout: a greeting over an empty conversation, and the

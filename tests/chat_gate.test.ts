@@ -107,7 +107,8 @@ describe("ChatGate", () => {
 
   it("leaves a chat that is no element to refuse a press itself", () => {
     const gate = new ChatGate({ running: true, asking: true } as unknown as A2uiHost);
-    gate.subscribe(() => {});
+    const leave = gate.subscribe(() => {});
     expect(gate.held).toBe(false);
+    leave();
   });
 });

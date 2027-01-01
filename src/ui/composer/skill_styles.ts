@@ -40,4 +40,7 @@ export const SKILL_STYLES: string = `
   line-height: 1.4;
   color: var(--_danger-text);
 }
+.skill-hint[hidden] {
+  display: none !important;
+}
 `;
