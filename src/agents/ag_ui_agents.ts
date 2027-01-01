@@ -3,6 +3,7 @@ import {
   AGENT_CHANGE_EVENT,
   AGENTS_CHANGE_EVENT,
   AGENTS_ERROR_EVENT,
+  AGENTS_TAG,
   ELEMENT_TAG,
   INBOX_CHANGE_EVENT,
   OPEN_THREAD_EVENT,
@@ -366,8 +367,13 @@ export class AgUiAgents extends HTMLElement {
   #remount(chat: AgentsChat, entry: AgentEntry): void {
     const parent = chat.parentNode;
     const next = chat.nextSibling;
-    // Left on the chat whatever store it holds, so that taking a host's store away finds the entry.
-    (chat as MountedChat)[MOUNTED_AGENT] = () => (this.chat === chat ? this.agent : null);
+    // Left on the chat whatever store it holds, so that taking a host's store away finds the entry:
+    // the one whose URLs it has, while this provider or the one it is inside now holds it. A provider
+    // does not remount a chat moved back into it, so this one may have been left by another.
+    (chat as MountedChat)[MOUNTED_AGENT] = () => {
+      const holder = this.chat === chat ? this : chat.closest<AgUiAgents>(AGENTS_TAG);
+      return holder?.chat === chat ? entry.id : null;
+    };
     chat.remove();
     for (const [key, attribute] of CHAT_ATTRIBUTES) {
       const value = entry[key];

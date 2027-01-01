@@ -102,9 +102,21 @@ attribute is read at each stop.
   whichever run it finds for the subject. Regenerate in the seconds after that meets the run being
   cancelled: the server answers `409`, the element follows that run, and when it ends unfinished the answer
   fails, with Try again or Regenerate to write a new one. Where that run stored its answer first, it is shown.
-- **Known limit: a run cancelled elsewhere looks finished.** An element that follows a run cancelled in another tab or
-  browser shows the text it got as the answer, because django-ag-ui 0.150.0 ends that stream as it ends a whole one.
-  The next open shows what the server has stored.
+- **A run cancelled elsewhere fails the answer** in an element that follows it, in another tab or browser
+  ([A run that was cancelled or timed out](#a-run-that-was-cancelled-or-timed-out)).
+
+## A run that was cancelled or timed out
+
+django-ag-ui 0.151.0 and later end the stream of a run that was cancelled, or that passed the server's run
+timeout, with a `RUN_FINISHED` whose `outcome` is `{"type": "cancelled"}`. The server stores none of its text,
+so the element does not show it as the answer. Once the response has closed, it fails as on a `RUN_ERROR`:
+the `failed` state and `ag-ui-answer-error`, or for a regenerate, the answer the server kept
+([A regenerate that fails](#a-regenerate-that-fails)). This holds for the element's own POST as for a run it
+follows, such as one cancelled in another tab.
+
+**Known limit: on django-ag-ui 0.150.0 and older such a run looks finished.** That stream ends as a whole
+one does, so the element shows the text it got as the answer, and the next open shows what the server has
+stored. A run the element itself asked to cancel is checked against the stored answer there too.
 
 ## A run that goes quiet
 
@@ -142,7 +154,7 @@ answer is still shown has Regenerate instead.
 
 ## A regenerate that fails
 
-When a regenerate fails (a refusal, a cut or quiet stream, or a `RUN_ERROR`), the element
+When a regenerate fails (a refusal, a cut or quiet stream, a cancelled run, or a `RUN_ERROR`), the element
 GETs the answer again. From django-ag-ui 0.104.0 the server keeps the stored answer until a
 regenerate completes, so the GET returns it, and the element draws it again in the `failed`
 state, with the status "Could not regenerate the answer." (`strings.regenerateFailed`), the
@@ -177,8 +189,8 @@ read the stored answer ([After a stream](#after-a-stream)).
 
 The element sends no tools, messages, state or context, and no `RunAgentInput`: the mount
 serves no free-form endpoint, and the server builds every run itself. A stream that ends
-before its run finished, a run that errors, or, under `data-stall-seconds`, one that goes
-quiet, shows the failure rather than half an answer; closing and opening again asks once more.
+before its run finished, a run that errors or ends as cancelled, or, under `data-stall-seconds`,
+one that goes quiet, shows the failure rather than half an answer; closing and opening again asks once more.
 
 The answer is markdown drawn by the chat's own renderer, which sanitises it: scripts, event
 handlers and images never reach the page.
@@ -250,7 +262,7 @@ its attempt with `stopped` in place of the others, and fires nothing more for it
 | Running answer, or a POST's `409` | `streaming`, `done`, and `stored` only if the server no longer calls the run running |
 | Regenerate | `streaming`, `regenerated`, `stored` |
 | Open from code on a `404` | `loaded` (`status: "empty"`) |
-| A refusal, a cut or quiet stream or a `RUN_ERROR` | `error`, after `streaming` if the stream had opened |
+| A refusal, a cut or quiet stream, a cancelled run or a `RUN_ERROR` | `error`, after `streaming` if the stream had opened |
 | A failed Regenerate | `error`, after `streaming` if the stream had opened, once the kept answer is drawn |
 | Stop while it is written | `streaming`, `stopped` |
 | Stop before the POST answers | `stopped` alone |

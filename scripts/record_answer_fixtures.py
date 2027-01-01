@@ -13,10 +13,13 @@ checkout of the released tag, with the published wheel installed over it::
         && ANSWER_FIXTURE=<this repository>/tests/fixtures/answers.json \
         .venv/bin/python -m pytest record_answer_fixtures.py -p no:cacheprovider --no-cov -q)
 
-``-k cancelled`` records only ``tests/fixtures/cancelled_answer.json``: a run that outlives
-its request (``detach=True``) and is cancelled while it writes, which takes the server about
-ten seconds. Ids and timestamps
-change on each run, so regenerate and diff rather than patch by hand.
+``-k cancelled`` records only runs that outlive their request (``detach=True``) and are
+cancelled while they write, each followed through ``events/`` as by a second tab: one with
+nothing stored, then a regenerate of a stored answer. Each takes the server about ten
+seconds. A release that ends such a stream with a ``cancelled`` outcome (0.151.0 and later)
+writes ``tests/fixtures/cancelled_outcome_answer.json``; an older one writes
+``cancelled_answer.json``. Ids and timestamps change on each run, so regenerate and diff
+rather than patch by hand.
 """
 
 from __future__ import annotations
@@ -245,33 +248,63 @@ async def test_record() -> None:
     OUT.write_text(json.dumps(RECORDED, indent=2, ensure_ascii=False) + "\n")
 
 
+async def _cancelled(server: AnswersServer, **body: Any) -> dict[str, Any]:
+    """Cancel a run while it writes, and record its own stream and a follower's."""
+    response = await _post(server, **body)
+    written: list[bytes] = []
+    follow: asyncio.Task[bytes] | None = None
+    async for chunk in response.streaming_content:
+        written.append(chunk if isinstance(chunk, bytes) else chunk.encode())
+        if b"short" in written[-1] and follow is None:
+            events = await _events(server)
+            follow = asyncio.create_task(_raw(events))
+            busy = await _post(server, regenerate=True)
+            request = _request("POST", f"/answers/{SKILL}/cancel/", {"subject": "42"})
+            cancel = await _route(server, "answer_cancel")(request, skill=SKILL)
+    assert follow is not None
+    followed = await follow
+    # With no wait: the element asks as soon as the stream has closed.
+    after = await _get(server)
+    return {
+        "busy": busy,
+        "cancel": cancel,
+        "stream": (response, b"".join(written)),
+        "follow": (events, followed),
+        "after": after,
+    }
+
+
 @pytest.mark.django_db(transaction=True)
 async def test_record_cancelled() -> None:
     RECORDED.clear()
     RECORDED["generator"] = "scripts/record_answer_fixtures.py"
     RECORDED["djangoAgUi"] = version("django-ag-ui")
-    held = _Model("**Event 42** was *cut short*.", hold=True)
-    server = _server(held, DefaultRunStore(), DefaultConversationStore(), detach=True)
-    response = await _post(server)
-    written: list[bytes] = []
-    cancelled = False
-    async for chunk in response.streaming_content:
-        written.append(chunk if isinstance(chunk, bytes) else chunk.encode())
-        if b"short" in written[-1] and not cancelled:
-            cancelled = True
-            _write_json("post409", await _post(server, regenerate=True))
-            request = _request(
-                "POST", f"/answers/{SKILL}/cancel/", {"subject": "42"}
-            )
-            _write_json(
-                "cancel202",
-                await _route(server, "answer_cancel")(request, skill=SKILL),
-            )
-    _write_sse("cancelledStream", response, b"".join(written))
-    # With no wait: the element asks as soon as the stream has closed.
-    gone = await _get(server)
-    assert gone.status_code == 404, gone.content
-    _write_json("get404", gone)
-    OUT.with_name("cancelled_answer.json").write_text(
+    run_store, conv_store = DefaultRunStore(), DefaultConversationStore()
+
+    def held() -> AnswersServer:
+        model = _Model("**Event 42** was *cut short*.", hold=True)
+        return _server(model, run_store, conv_store, detach=True)
+
+    first = await _cancelled(held())
+    _write_json("post409", first["busy"])
+    _write_json("cancel202", first["cancel"])
+    _write_sse("cancelledStream", *first["stream"])
+    _write_sse("cancelledFollow", *first["follow"])
+    assert first["after"].status_code == 404, first["after"].content
+    _write_json("get404", first["after"])
+
+    whole = _Model("**Event 42** was *created* by the importer.")
+    server = _server(whole, run_store, conv_store, detach=True)
+    await _raw(await _post(server))
+    await _until_idle(server)
+    again = await _cancelled(held(), regenerate=True)
+    _write_sse("regenerateStream", *again["stream"])
+    _write_sse("regenerateFollow", *again["follow"])
+    assert again["after"].status_code == 200, again["after"].content
+    _write_json("getKept", again["after"])
+
+    ended = b'"outcome":{"type":"cancelled"}' in first["stream"][1]
+    name = "cancelled_outcome_answer.json" if ended else "cancelled_answer.json"
+    OUT.with_name(name).write_text(
         json.dumps(RECORDED, indent=2, ensure_ascii=False) + "\n"
     )

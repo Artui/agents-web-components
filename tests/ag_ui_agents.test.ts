@@ -335,6 +335,33 @@ describe("<ag-ui-agents> directory", () => {
     expect((takeStoreAway(other) as AgentStore).agentId).toBe("board");
   });
 
+  it.each([
+    ["the same agent", "board", "/board/"],
+    ["another agent", "support", "/support/"],
+  ])(
+    "keeps the store of the agent whose URLs a chat has, back from a second provider on %s",
+    async (_name, theirs, url) => {
+      fetchMock.mockImplementation(() => Promise.resolve(listing([BOARD, SUPPORT])));
+      const home = provider();
+      const second = provider({ agent: theirs });
+      const inner = chat();
+      home.append(inner);
+      document.body.append(home, second);
+      await flush();
+      second.append(inner);
+      second.chat = inner;
+      second.chat = null;
+      home.append(inner);
+
+      const store = takeStoreAway(inner);
+
+      expect(home.chat).toBe(inner);
+      expect(inner.getAttribute("endpoint")).toBe(url);
+      expect(store).toBeInstanceOf(AgentStore);
+      expect((store as AgentStore).agentId).toBe(theirs);
+    },
+  );
+
   it("gives a chat on its own the plain store", () => {
     const inner = chat();
     document.body.append(inner);
