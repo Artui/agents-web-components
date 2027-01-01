@@ -94,7 +94,7 @@ export const PANEL_VIEW_STYLES: string = `
 }
 
 .panel-view-unavailable + .editor-retry {
-  margin-top: 12px;
+  margin-block-start: 12px;
 }
 
 .panel-view-footer {
