@@ -217,15 +217,15 @@ const INTERNAL_ATTRIBUTES = new Set([
 
 /**
  * How many attribute reads take their name from a variable rather than stating
- * it, anywhere in the package. Two — the `flag` helper and `readJsonAttribute`
- * — and both are reached only through call sites that state the name, which
+ * it, anywhere in the package. Three — `readFlag`, `readJsonAttribute` and
+ * `readUrl` — and all are reached only through call sites that state the name, which
  * `attributesRead` matches by helper name (as a bare callback, or with any
- * receiver as the first argument) so the scan still sees every attribute. A third would hide a
+ * receiver as the first argument) so the scan still sees every attribute. A fourth would hide a
  * name from this file, which is why the count is asserted rather than assumed;
  * adding one means teaching that matcher about it, not raising this number
  * alone.
  */
-const VARIABLE_ATTRIBUTE_READS = 2;
+const VARIABLE_ATTRIBUTE_READS = 3;
 
 // --------------------------------------------------------------------------
 // Reading the source
@@ -325,7 +325,7 @@ function publicMethods(): string[] {
 function attributesRead(): string[] {
   const names = new Set<string>();
   for (const match of SOURCE.matchAll(
-    /(?:getAttribute|hasAttribute|\bflag|\breadFlag|\breadJsonAttribute)\((?:[\w.#]+, )?"([a-z][a-z0-9-]*)"\)/g,
+    /(?:getAttribute|hasAttribute|\bflag|\breadFlag|\breadJsonAttribute|\breadUrl)\((?:[\w.#]+, )?"([a-z][a-z0-9-]*)"\)/g,
   )) {
     names.add(match[1] ?? "");
   }
@@ -736,9 +736,9 @@ describe("the README's element reference", () => {
   });
 
   it("accounts for every attribute read whose name it cannot see", () => {
-    // The literal scan cannot see `getAttribute(name)`. Two such reads exist —
-    // the `flag` and `readJsonAttribute` helpers — and both are reached only
-    // through literal call sites, which the scan does read. A third, in any
+    // The literal scan cannot see `getAttribute(name)`. Three such reads exist —
+    // `readFlag`, `readJsonAttribute` and `readUrl` — and all are reached only
+    // through literal call sites, which the scan does read. A fourth, in any
     // module, would go undocumented in silence.
     const reads = [...SOURCE.matchAll(/(?:getAttribute|hasAttribute)\(/g)].length;
     const literal = [...SOURCE.matchAll(/(?:getAttribute|hasAttribute)\("/g)].length;
@@ -783,7 +783,7 @@ describe("the README's thread list section", () => {
     const read = [
       ...sources(THREADS_DIR)
         .join("\n")
-        .matchAll(/getAttribute\("([a-z][a-z0-9-]*)"\)/g),
+        .matchAll(/(?:getAttribute|readUrl)\((?:[\w.#]+, )?"([a-z][a-z0-9-]*)"\)/g),
     ].map((match) => match[1] ?? "");
 
     expect(read.length).toBeGreaterThan(0);
@@ -797,7 +797,7 @@ describe("the README's provider section", () => {
     const read = [
       ...sources(AGENTS_DIR)
         .join("\n")
-        .matchAll(/getAttribute\("([a-z][a-z0-9-]*)"\)/g),
+        .matchAll(/(?:getAttribute|readUrl)\((?:[\w.#]+, )?"([a-z][a-z0-9-]*)"\)/g),
     ].map((match) => match[1] ?? "");
 
     expect(read.length).toBeGreaterThan(0);
@@ -811,7 +811,7 @@ describe("the README's inbox section", () => {
     const read = [
       ...sources(INBOX_DIR)
         .join("\n")
-        .matchAll(/getAttribute\("([a-z][a-z0-9-]*)"\)/g),
+        .matchAll(/(?:getAttribute|readUrl)\((?:[\w.#]+, )?"([a-z][a-z0-9-]*)"\)/g),
     ].map((match) => match[1] ?? "");
 
     expect(read.length).toBeGreaterThan(0);
@@ -825,7 +825,7 @@ describe("the answer element's page", () => {
     const read = [
       ...sources(ANSWER_DIR)
         .join("\n")
-        .matchAll(/getAttribute\("([a-z][a-z0-9-]*)"\)/g),
+        .matchAll(/(?:getAttribute|readUrl)\((?:[\w.#]+, )?"([a-z][a-z0-9-]*)"\)/g),
     ].map((match) => match[1] ?? "");
 
     expect(read.length).toBeGreaterThan(0);
@@ -839,9 +839,9 @@ describe("the README's editor elements section", () => {
     const source = sourcesUnder([...EDITOR_BASE, ...ROUTINES_ELEMENT, ...SKILLS_ELEMENT]).join(
       "\n",
     );
-    const read = [...source.matchAll(/getAttribute\("([a-z][a-z0-9-]*)"\)/g)].map(
-      (match) => match[1] ?? "",
-    );
+    const read = [
+      ...source.matchAll(/(?:getAttribute|readUrl)\((?:[\w.#]+, )?"([a-z][a-z0-9-]*)"\)/g),
+    ].map((match) => match[1] ?? "");
     const urls = [...source.matchAll(/urlAttribute = "([a-z][a-z0-9-]*)"/g)].map(
       (match) => match[1] ?? "",
     );

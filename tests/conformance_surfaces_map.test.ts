@@ -93,23 +93,23 @@ const SAVE = "src/a2ui/save_control.ts";
 
 // Each gate and route in the map, pinned to where the component reads it: never the schema.
 const GATES: Record<string, readonly [string, string]> = {
-  "data-capabilities-url": [CHAT, 'this.getAttribute("data-capabilities-url")'],
+  "data-capabilities-url": [CHAT, 'readUrl(this, "data-capabilities-url")'],
   endpoint: [CHAT, 'getAttribute("endpoint")'],
-  "data-threads-url": [CHAT, 'const threads = this.getAttribute("data-threads-url");'],
-  "data-runs-url": [CHAT, '["runs", this.getAttribute("data-runs-url")]'],
-  "data-attachments-url": [CHAT, '["attachments", this.getAttribute("data-attachments-url")]'],
-  "data-transcribe-url": [CHAT, '["transcribe", this.getAttribute("data-transcribe-url")]'],
-  "data-tools-url": [CHAT, '["tools", this.getAttribute("data-tools-url")]'],
-  "data-skills-url": [CHAT, '["skills", this.getAttribute("data-skills-url")]'],
-  "data-mentions-url": [CHAT, '["mentions", this.getAttribute("data-mentions-url")]'],
-  "data-skill-editor-url": [CHAT, '["skill-editor", this.getAttribute("data-skill-editor-url")]'],
-  "data-routines-url": [CHAT, '["routines", this.getAttribute("data-routines-url")]'],
-  "data-connectors-url": [CHAT, '["connectors", this.getAttribute("data-connectors-url")]'],
+  "data-threads-url": [CHAT, 'const threads = readUrl(this, "data-threads-url");'],
+  "data-runs-url": [CHAT, '["runs", readUrl(this, "data-runs-url")]'],
+  "data-attachments-url": [CHAT, '["attachments", readUrl(this, "data-attachments-url")]'],
+  "data-transcribe-url": [CHAT, '["transcribe", readUrl(this, "data-transcribe-url")]'],
+  "data-tools-url": [CHAT, '["tools", readUrl(this, "data-tools-url")]'],
+  "data-skills-url": [CHAT, '["skills", readUrl(this, "data-skills-url")]'],
+  "data-mentions-url": [CHAT, '["mentions", readUrl(this, "data-mentions-url")]'],
+  "data-skill-editor-url": [CHAT, '["skill-editor", readUrl(this, "data-skill-editor-url")]'],
+  "data-routines-url": [CHAT, '["routines", readUrl(this, "data-routines-url")]'],
+  "data-connectors-url": [CHAT, '["connectors", readUrl(this, "data-connectors-url")]'],
   "data-mcp-apps-url": ["src/mcp_apps/types.ts", "readonly url: string | (() => string);"],
-  "data-agents-url": ["src/agents/ag_ui_agents.ts", 'this.getAttribute("data-agents-url")'],
-  "data-inbox-url": ["src/agents/ag_ui_agents.ts", 'this.getAttribute("data-inbox-url")'],
+  "data-agents-url": ["src/agents/ag_ui_agents.ts", 'readUrl(this, "data-agents-url")'],
+  "data-inbox-url": ["src/agents/ag_ui_agents.ts", 'readUrl(this, "data-inbox-url")'],
   src: [ANSWER, 'const src = this.getAttribute("src") ?? "";'],
-  "data-widgets-url": ["src/widget/ag_ui_widget.ts", 'this.getAttribute("data-widgets-url")'],
+  "data-widgets-url": ["src/widget/ag_ui_widget.ts", 'readUrl(this, "data-widgets-url")'],
 };
 
 // biome-ignore-start lint/suspicious/noTemplateCurlyInString: source text found in src, not a template
@@ -209,11 +209,8 @@ const ROUTES: Record<string, readonly [string, ...string[]]> = {
     'method: "POST",',
     "body: JSON.stringify(request),",
   ],
-  "agents GET ": [
-    "src/agents/ag_ui_agents.ts",
-    'const url = this.getAttribute("data-agents-url");',
-  ],
-  "inbox GET ": ["src/agents/ag_ui_agents.ts", 'const url = this.getAttribute("data-inbox-url");'],
+  "agents GET ": ["src/agents/ag_ui_agents.ts", 'const url = readUrl(this, "data-agents-url");'],
+  "inbox GET ": ["src/agents/ag_ui_agents.ts", 'const url = readUrl(this, "data-inbox-url");'],
   "answers GET answers/{answer}/?subject={subject}": [
     ANSWER,
     "`${this.#answerUrl()}?subject=${encodeURIComponent(this.#subject())}`",

@@ -467,7 +467,9 @@ describe("the widgets entry in the route map", () => {
     );
     expect(files.length).toBeGreaterThan(100);
     const naming = files.filter((name) =>
-      readFileSync(`src/${name}`, "utf8").includes('getAttribute("data-widgets-url")'),
+      /(?:getAttribute\(|readUrl\([^,]+, )"data-widgets-url"/.test(
+        readFileSync(`src/${name}`, "utf8"),
+      ),
     );
     expect(naming.sort()).toEqual([
       "a2ui.ts",
@@ -479,7 +481,7 @@ describe("the widgets entry in the route map", () => {
   });
 
   it("pins the save control's gate, list and save to its source, and its body to the schema", () => {
-    expect(readFileSync("src/a2ui.ts", "utf8")).toContain('chat.getAttribute("data-widgets-url")');
+    expect(readFileSync("src/a2ui.ts", "utf8")).toContain('readUrl(chat, "data-widgets-url")');
     const control = readFileSync("src/a2ui/save_control.ts", "utf8");
     expect(control).toContain('this.#options.request(this.#url, {\n        method: "GET",');
     expect(control).toContain('this.#options.request(this.#url, {\n        method: "POST",');
