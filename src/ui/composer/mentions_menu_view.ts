@@ -368,7 +368,8 @@ export class MentionsMenuView {
 
   /**
    * Backspace at the end of a chosen mention takes all of it out, and its reference. Closing
-   * punctuation typed after a space this menu added takes the place of that space.
+   * punctuation typed after a space this menu added takes the place of that space, and a space typed
+   * there is that space.
    */
   #onBeforeInput(event: InputEvent): void {
     const { input, held } = this.#host;
@@ -383,8 +384,13 @@ export class MentionsMenuView {
       return;
     }
     const { inputType, data } = event;
-    const isClosing = inputType === "insertText" && data?.length === 1 && this.#closes(data);
-    if (isClosing && this.#spaces.has(value, selectionStart - 1)) {
+    const isAfterAdded = inputType === "insertText" && this.#spaces.has(value, selectionStart - 1);
+    if (isAfterAdded && data === " ") {
+      event.preventDefault();
+      this.#spaces.claim(selectionStart - 1);
+      return;
+    }
+    if (isAfterAdded && data?.length === 1 && this.#closes(data)) {
       event.preventDefault();
       this.#write(data, selectionStart - 1, selectionStart);
       return;

@@ -60,6 +60,7 @@ it, so the person can type on:
 - **Closing punctuation** typed right after that space replaces it: `@Ana Silva` and `?` give `@Ana Silva?`. That is a
   comma, a full stop, a question mark, a closing bracket and the like, in any script, and an apostrophe. A straight
   double quote is not one, as it may open a quotation, and neither is a character that is one of your triggers.
+- **A space** typed right after it is that space, and not a second one.
 - **A space that is there already** is used, with the caret put after it, and none is added. Neither that space nor one the
   person typed is ever replaced.
 - **No space is added** in front of closing punctuation, or where a `maxlength` would leave no room for a mark after it.

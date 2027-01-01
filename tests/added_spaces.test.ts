@@ -94,4 +94,11 @@ describe("AddedSpaces", () => {
     spaces.undone("@A ");
     expect(spaces.has("@A ", 2)).toBe(false);
   });
+
+  it("gives up one that the person typed too, and no other", () => {
+    spaces.edited("@A ", "@A @B ", 3, 6);
+    spaces.add("@A @B ", 5);
+    spaces.claim(5);
+    expect([2, 5].map((at) => spaces.has("@A @B ", at))).toEqual([true, false]);
+  });
 });
