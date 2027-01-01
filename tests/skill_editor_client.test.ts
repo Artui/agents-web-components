@@ -32,14 +32,14 @@ const DRAFT = {
 describe("SkillEditorClient over django-ag-ui's recorded answers", () => {
   it("was recorded from the released view", () => {
     expect(recorded.recordedBy).toBe("record_skill_editor_fixture.py");
-    expect(recorded.djangoAgUi).toBe("0.130.0");
+    expect(recorded.djangoAgUi).toBe("0.151.0");
   });
 
   it("lists the skills the server serves", async () => {
     const request = vi.fn(async () => respond("list"));
     const result = await new SkillEditorClient("/agent/skills/editor/", request).list();
 
-    expect(request).toHaveBeenCalledWith("/agent/skills/editor/", {
+    expect(request).toHaveBeenCalledExactlyOnceWith("/agent/skills/editor/?include=readonly", {
       method: "GET",
       signal: expect.any(AbortSignal),
     });
@@ -47,6 +47,49 @@ describe("SkillEditorClient over django-ag-ui's recorded answers", () => {
       ok: true,
       value: { skills: (answer("list").body as { skills: unknown }).skills, createScopes: [] },
     });
+  });
+
+  it("reads which skills the caller may only read, and who manages them", async () => {
+    const request = async () => respond("managingListReadOnly");
+    const result = await new SkillEditorClient("/e/", request).list();
+
+    expect(result.ok && result.value.skills).toEqual(
+      (answer("managingListReadOnly").body as { skills: unknown }).skills,
+    );
+    expect(result.ok && result.value.skills.map((skill) => skill.editable)).toEqual([
+      undefined,
+      false,
+    ]);
+  });
+
+  it.each([400, 404, 405])("asks for the plain list where the query gets a %i", async (status) => {
+    const asked: string[] = [];
+    const result = await new SkillEditorClient("/e/", async (url) => {
+      asked.push(url);
+      return url.includes("?") ? new Response("{}", { status }) : respond("list");
+    }).list();
+
+    expect(asked).toEqual(["/e/?include=readonly", "/e/"]);
+    expect(result.ok && result.value.skills.map((skill) => skill.name)).toEqual(["weekly-report"]);
+  });
+
+  it.each([401, 403, 429, 500])("asks nothing again after a %i", async (status) => {
+    const asked: string[] = [];
+    const result = await new SkillEditorClient("/e/", async (url) => {
+      asked.push(url);
+      return url.includes("?") ? new Response("{}", { status }) : respond("list");
+    }).list();
+
+    expect(asked).toEqual(["/e/?include=readonly"]);
+    expect(result).toMatchObject({ ok: false, status });
+  });
+
+  it("says what the plain list is refused with, where both are", async () => {
+    const result = await new SkillEditorClient("/e/", async (url) =>
+      url.includes("?") ? new Response("{}", { status: 404 }) : respond("unauthenticated"),
+    ).list();
+
+    expect(result).toMatchObject({ ok: false, status: answer("unauthenticated").status });
   });
 
   it("drops a listed entry it cannot read whole", async () => {

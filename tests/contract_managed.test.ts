@@ -94,7 +94,7 @@ describe("a skill the caller may only read", () => {
   });
 });
 
-describe("this component before it shows any of it", () => {
+describe("this component over what the contract says", () => {
   /** A server that keeps the rule: read-only skills go only to a request that asks for them. */
   function server() {
     const asked: string[] = [];
@@ -106,22 +106,14 @@ describe("this component before it shows any of it", () => {
     return { asked, request };
   }
 
-  it("does not ask for read-only skills, so it is sent none to offer Edit on", async () => {
+  it("asks for the read-only skills, and reads which they are and who manages them", async () => {
     const { asked, request } = server();
     const result = await new SkillEditorClient("/e/", request).list();
-    expect(asked).toEqual(["/e/"]);
-    expect(result.ok && result.value.skills).toEqual([OWN]);
+    expect(asked).toEqual(["/e/?include=readonly"]);
+    expect(result.ok && result.value.skills).toEqual([OWN, READ_ONLY]);
   });
 
-  it("would read one as any other skill, which is why a server waits to be asked", async () => {
-    const { request } = server();
-    const result = await new SkillEditorClient("/e/", () => request("/e/?include=readonly")).list();
-    const read = result.ok ? result.value.skills[1] : undefined;
-    expect(read?.id).toBe(READ_ONLY.id);
-    expect(read).not.toHaveProperty("editable");
-  });
-
-  it("reads a managed widget as it reads any other", async () => {
+  it("reads who manages a widget beside what it reads of any other", async () => {
     const list = (row: object) =>
       WidgetClient.list(
         "/w/",
@@ -131,7 +123,9 @@ describe("this component before it shows any of it", () => {
       );
     const plain = await list(ROW);
     expect(plain.body).toHaveLength(1);
-    expect(await list({ ...ROW, managed: MANAGED })).toEqual(plain);
+    expect((await list({ ...ROW, managed: MANAGED })).body).toEqual([
+      { ...plain.body?.[0], managed: MANAGED },
+    ]);
   });
 
   it("keeps a managed skill in the catalog", () => {
