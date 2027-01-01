@@ -189,13 +189,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none. A host that matched these rows by `data-state="done"` or the parts `tool-group-done` and
   `tool-group-icon-done` now finds `interrupted` or `declined` in their place.
 - **Closing a connector's sign-in window ends the spinner.** The waiting screen went on turning after the window was
-  closed, and beside the line of a sign-in that had failed. Once the list is read and holds no sign-in, the spinner goes
-  and a line says that the window seems to be closed; a reported failure ends the spinner too. The panel goes on
-  listening, so a sign-in in a popup the browser cut off still completes:
-  [Connectors](https://artui.github.io/agents-web-components/connectors/).
+  closed, beside the line of a sign-in that had failed, and beside the line of a blocked popup. Once the list is read
+  and holds no sign-in, the spinner goes and a line says that the window seems to be closed; a reported failure ends the
+  spinner too, and a blocked popup has none until Open again opens a window. The panel goes on listening, so a sign-in
+  in a popup the browser cut off still completes: [Connectors](https://artui.github.io/agents-web-components/connectors/).
 
-  Nothing to opt into. A host that translates the connectors panel adds the string `connectorWindowClosed`; until then
-  it reads in English.
+  A **Sign in again** also said *Signed in* when its test could not be made or was refused, and the chat dropped its
+  Connect row. Now only a test that lists the tools does. While the test cannot be made, the panel goes on waiting and,
+  once the popup reads closed, says that the sign-in could not be checked. A test the URL policy refuses shows the
+  connector's screen with the server's reason.
+
+  Nothing to opt into. A host that translates the connectors panel adds the strings `connectorWindowClosed` and
+  `connectorUnchecked`; until then they read in English.
 
 ## [0.86.0] — 2026-12-31
 

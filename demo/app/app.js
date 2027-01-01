@@ -1731,6 +1731,18 @@ function mount(pathname, restart) {
   }
   if (on("connectors")) {
     $("cn-open").addEventListener("click", () => chat.openConnectors(), { signal });
+    // A blocked sign-in window: window.open answers null, as a browser that refuses it does.
+    const opens = window.open;
+    onTeardown(() => {
+      window.open = opens;
+    });
+    $("cn-blocked").addEventListener("change", (event) => {
+      window.open = event.target.checked ? () => null : opens;
+    }, { signal });
+    $("cn-down").addEventListener("change", (event) => {
+      const { "x-demo-connector-down": _, ...headers } = chat.headers;
+      chat.headers = event.target.checked ? { ...headers, "x-demo-connector-down": "1" } : headers;
+    }, { signal });
   }
   if (on("requests")) {
     chat.headers = { "X-Demo-Static": "from chat.headers" };

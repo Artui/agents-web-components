@@ -122,9 +122,9 @@ export class ConnectorsView {
   #waiting: Waiting | null = null;
   /** The add form's popup, opened blank inside the click, until a Connect takes it over. */
   #blank: Window | null = null;
-  /** The waiting screen's alert line: a popup blocked or closed, or a failed callback. */
+  /** The waiting screen's alert line: why the wait has not completed. */
   #line: HTMLElement | null = null;
-  /** That screen's spinner, off it once the wait has something to say instead. */
+  /** That screen's spinner, on it only while a sign-in may be under way. */
   #ring: HTMLElement | null = null;
   /** The approval cards' Always allow writes, one after another: each reads the entry the last wrote. */
   #writes: Promise<unknown> = Promise.resolve();
@@ -964,7 +964,11 @@ export class ConnectorsView {
       waiting.popup = window.open(this.#api.authorizeUrl(entry.id), POPUP_NAME, POPUP_FEATURES);
       line.textContent = strings.connectorBlocked;
       line.hidden = waiting.popup !== null;
-      wrap.prepend(ring);
+      if (waiting.popup === null) {
+        ring.remove();
+      } else {
+        wrap.prepend(ring);
+      }
       this.#watch();
     });
     const cancel = button("skill-editor-btn skill-editor-btn--ghost", strings.connectorCancel);
@@ -980,6 +984,9 @@ export class ConnectorsView {
       line,
       buttons,
     );
+    if (popup === null) {
+      ring.remove();
+    }
     this.#line = line;
     this.#ring = ring;
     this.#host.view.show({ title: fill(strings.connectorConnectTitle, entry), body: [wrap] });
@@ -1024,8 +1031,12 @@ export class ConnectorsView {
 
   /** Said once however many ways the callback says it, so that its alert is not read out twice. */
   #sayNotConnected(entry: ListedConnector): void {
+    this.#sayInWait(fill(this.#strings.connectorNotConnected, entry));
+  }
+
+  /** In the waiting screen's alert, in place of its spinner; set only when it changes. */
+  #sayInWait(text: string): void {
     const line = this.#line as HTMLElement;
-    const text = fill(this.#strings.connectorNotConnected, entry);
     if (line.hidden || line.textContent !== text) {
       line.textContent = text;
       line.hidden = false;
@@ -1034,20 +1045,18 @@ export class ConnectorsView {
   }
 
   /**
-   * After a read that found no sign-in. A popup the browser cut off reads closed too, so the wait
-   * goes on and the words allow for it. A line already showing stays.
+   * What a read that could not complete the wait found, once the popup reads closed. A popup the
+   * browser cut off reads closed too, so the wait goes on. A reported failure's line stays.
    */
-  #sayClosed(): void {
+  #sayAfterClose(found: "connectorWindowClosed" | "connectorUnchecked"): void {
     const { entry, popup } = this.#waiting as Waiting;
     if (popup?.closed !== true) {
       return;
     }
     const line = this.#line as HTMLElement;
-    if (line.hidden) {
-      line.textContent = fill(this.#strings.connectorWindowClosed, entry);
-      line.hidden = false;
+    if (line.hidden || line.textContent !== fill(this.#strings.connectorNotConnected, entry)) {
+      this.#sayInWait(fill(this.#strings[found], entry));
     }
-    (this.#ring as HTMLElement).remove();
   }
 
   #signedIn(entry: ListedConnector): void {
@@ -1100,26 +1109,33 @@ export class ConnectorsView {
       } else if (entry !== undefined && entry.unavailableReason !== null) {
         this.#showEntry(entry, this.#strings.connectorCannotBeUsed);
       } else if (answer.ok) {
-        this.#sayClosed();
+        this.#sayAfterClose("connectorWindowClosed");
       }
     });
   };
 
   /**
    * Complete a Sign in again by its test: the list already reads the connector
-   * signed in, with the credential the server cannot use.
+   * signed in, with the credential the server cannot use. Only its tools show that the new one works.
    */
   #retest(id: string): void {
     const entry = (this.#waiting as Waiting).entry as ConnectorEntry;
     this.#then(this.#api.test(id), (test) => {
       if (test.kind === "unavailable") {
         this.#sayNotUsable(entry, test.reason);
-      } else if (test.kind !== "signIn") {
-        this.#host.onSignedIn?.(id);
-        this.#tests.set(id, test);
-        this.#showDetail(entry, fill(this.#strings.connectorSignedIn, entry));
+      } else if (test.kind === "signIn") {
+        this.#sayAfterClose("connectorWindowClosed");
+      } else if (test.kind === "unreachable") {
+        this.#sayAfterClose("connectorUnchecked");
       } else {
-        this.#sayClosed();
+        this.#tests.set(id, test);
+        if (test.kind === "tools") {
+          this.#host.onSignedIn?.(id);
+          this.#showDetail(entry, fill(this.#strings.connectorSignedIn, entry));
+        } else {
+          // Refused by the URL policy, which no sign-in changes: its screen gives the reason.
+          this.#showDetail(entry, this.#strings.connectorRefused);
+        }
       }
     });
   }
