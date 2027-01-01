@@ -106,7 +106,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `quiet` theme, the place and saved widget chips with their select's arrow, and the tooltips of an answer's buttons,
   which grew out of the panel. A closed Details, Thoughts, delegated task or group of steps, and the drawer's link to the
   parent conversation, have arrows that point the other way. Code in an answer or a child's report is laid out from the
-  left, as code is read, and its block starts below *Copy*. A left-to-right page is unchanged.
+  left, as code is read, and its block starts below *Copy*. So are the exact arguments of a tool card, a confirmation, an
+  approval and a widget's consent, and the code of an A2UI text, whose long lines wrap there; a skill's `/name` keeps its
+  slash first, and a tool's result with no list still follows the page. A left-to-right page is unchanged.
 
   Host opt-in: none. A page that corrected one of these itself under `dir="rtl"` can drop its rule. A mark you gave with
   `--ag-ui-disclosure-collapsed` is drawn as you gave it, so give a right-to-left page one that points left.
