@@ -291,7 +291,6 @@ ${LOAD_FAILURE_STYLES}
 }
 :host([variant="pills"]) .list {
   flex-direction: row;
-  align-items: center;
   /* What is said before it has the rest at most, so that a pill is always in reach. */
   flex: 1 0 40%;
   gap: 6px;
@@ -324,6 +323,9 @@ ${LOAD_FAILURE_STYLES}
   flex: none;
   min-height: var(--_control-size-sm);
   padding-block: 1px;
+}
+:host([variant="pills"]) .refusal {
+  align-self: center;
 }
 :host([variant="pills"]) .refused {
   padding: 0;

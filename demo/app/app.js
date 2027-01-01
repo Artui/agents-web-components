@@ -1866,8 +1866,14 @@ function mount(pathname, restart) {
   };
   $("unl-list").addEventListener("change", (event) => asks("x-demo-list", event.target.value), { signal });
   $("unl-change").addEventListener("change", (event) => asks("x-demo-change", event.target.value), { signal });
-  $("unl-threads").addEventListener("click", () => chat.openThreads(), { signal });
-  $("unl-runs").addEventListener("click", () => chat.openCheckpoints(), { signal });
+  $("unl-threads").addEventListener("click", () => {
+    chat.setCollapsed(false);
+    chat.openThreads();
+  }, { signal });
+  $("unl-runs").addEventListener("click", () => {
+    chat.setCollapsed(false);
+    chat.openCheckpoints();
+  }, { signal });
   $("unl-person").addEventListener("click", () => {
     const next = chat.userKey === "bob" ? "ann" : "bob";
     asks("x-demo-person", next === "bob" ? next : "");

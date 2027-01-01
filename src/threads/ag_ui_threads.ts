@@ -275,13 +275,17 @@ export class AgUiThreads extends HTMLElement {
       return this.refresh();
     }
     const failed = rows === null || store.listFailed?.() === true;
-    this.#take(rows ?? (store === this.#listedOf ? this.#rows : []), failed);
+    this.#take(store, rows ?? (store === this.#listedOf ? this.#rows : []), failed);
   }
 
-  /** Draw `rows` as the list; `failed` says that they are those still known of one that could not be read. */
-  #take(rows: readonly ThreadRow[], failed: boolean): void {
+  /** Draw `rows` as the list of `store`; `failed` says they are those still known of one that could not be read. */
+  #take(
+    store: ThreadsChat["conversationStore"],
+    rows: readonly ThreadRow[],
+    failed: boolean,
+  ): void {
     this.#rows = rows;
-    this.#listedOf = this.#chat?.conversationStore ?? null;
+    this.#listedOf = store;
     this.#failed = failed;
     const focus = !failed && this.#notice.clear();
     this.#render();
@@ -407,7 +411,12 @@ export class AgUiThreads extends HTMLElement {
   /** A list the chat's watch received: drawn as it is, and newer than any listing in flight. */
   readonly #onThreadsChange = (event: Event): void => {
     this.#listing += 1;
-    this.#take((event as CustomEvent<ThreadsChangeDetail>).detail.threads, false);
+    const { conversationStore } = event.currentTarget as unknown as ThreadsChat;
+    this.#take(
+      conversationStore,
+      (event as CustomEvent<ThreadsChangeDetail>).detail.threads,
+      false,
+    );
   };
 
   /**
@@ -769,7 +778,7 @@ export class AgUiThreads extends HTMLElement {
     const text = reason === null ? strings[`${change}Failed`] : strings[`${change}Refused`];
     const line = make("p", "refused", "row-refused", fillUiString(text, { reason: reason ?? "" }));
     line.setAttribute("role", "alert");
-    const item = document.createElement("li");
+    const item = make("li", "refusal");
     item.append(line);
     this.#refused = { threadId, item, line };
     this.#render();

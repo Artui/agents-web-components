@@ -211,6 +211,18 @@ describe("what <ag-ui-threads> says beside its rows (real browser)", () => {
     },
   );
 
+  it("gives the focus to the first conversation once Try again has read them", async () => {
+    const { list, store, root } = await rail("260px");
+    store.down = true;
+    await list.refresh();
+    const retry = find(root, "load-failure-retry");
+    retry.focus();
+    store.down = false;
+    retry.click();
+    await vi.waitFor(() => expect(root.querySelector(".load-failure")).toBeNull());
+    expect(root.activeElement).toBe(root.querySelector(".row-main"));
+  });
+
   it("is not laid out while it is hidden, as pills too", async () => {
     const { list, store } = await rail("260px", PILLS);
     store.down = true;

@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG, THREADS_TAG } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
-import { SessionStorageStore, type ThreadMeta } from "../src/core/conversation_store.js";
+import {
+  SessionStorageStore,
+  type ThreadMeta,
+  type ThreadRefusal,
+} from "../src/core/conversation_store.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { RemoteConversationStore } from "../src/core/remote_conversation_store.js";
 import type { AgUiThreads } from "../src/threads/ag_ui_threads.js";
@@ -531,6 +535,19 @@ describe("the lists of a chat, through their elements", () => {
     },
   );
 
+  it("shows none of one store's runs under another whose runs cannot be read", async () => {
+    const list = LISTS["Continue a run"];
+    const chat = await mount(list);
+    list.read(chat);
+    await tick();
+    expect(look(chat, list).rows).toHaveLength(2);
+    chat.conversationStore = new RemoteConversationStore("/threads/");
+    server.refuse = DOWN;
+    list.read(chat);
+    await tick();
+    expect(look(chat, list)).toMatchObject({ rows: [], says: list.unavailable });
+  });
+
   it("drops a watched list of the last person's that comes late", async () => {
     const chat = await mount(RAIL, { "user-key": "ann", "data-threads-url": "" });
     chat.setAttribute("data-thread-status", "poll");
@@ -602,6 +619,31 @@ describe("the lists of a chat, through their elements", () => {
       expect(look(chat, DRAWER).rows).toEqual(["Journey", "Hotels"]);
       // The last change was made, so there is nothing to say of the one before.
       expect(drawer(chat, ".drawer-row-refused")).toBeNull();
+    });
+
+    it("says it once the first list has come, when a later listing overtook its own", async () => {
+      const answers: ((rows: readonly ThreadMeta[]) => void)[] = [];
+      class Slow extends SessionStorageStore {
+        override listThreads(): Promise<readonly ThreadMeta[]> {
+          return new Promise((resolve) => answers.push(resolve));
+        }
+        changeRefused(): Promise<ThreadRefusal> {
+          return Promise.resolve({ reason: "a child still runs" });
+        }
+      }
+      const chat = document.createElement(ELEMENT_TAG) as AgUiChat;
+      const mounted = mount(DRAWER, { "data-threads-url": "" }, chat);
+      chat.conversationStore = new Slow();
+      await mounted;
+      chat.renameThread("t1", "Trip");
+      await tick();
+      chat.openThreads();
+      for (const answer of answers) {
+        answer(ROWS);
+        await tick();
+      }
+      expect(look(chat, DRAWER).rows).toEqual(["Flights", "Hotels"]);
+      expect(drawer(chat, ".drawer-row-refused")?.textContent).toContain("a child still runs");
     });
 
     it("says nothing in <ag-ui-threads> of a rename that a later one replaced", async () => {
