@@ -165,6 +165,8 @@ export class AgUiAnswer extends HTMLElement {
   #abort: AbortController | null = null;
   /** The cancels not yet answered, by {@link #storedUrl}: a POST for the same answer waits for its own. */
   readonly #cancels = new Map<string, Promise<void>>();
+  /** The answers, by {@link #storedUrl}, whose run this asked to cancel: it follows one only to what is stored. */
+  readonly #cut = new Set<string>();
   /** Set between connect and disconnect: before it, the open attribute is only an intent. */
   #ready = false;
 
@@ -529,11 +531,12 @@ export class AgUiAnswer extends HTMLElement {
     this.#draw();
     const subject = encodeURIComponent(this.#subject());
     const eventsUrl = `${this.#answerUrl()}events/?subject=${subject}&after=0`;
+    const cut = this.#cut.has(this.#storedUrl());
     const response = await this.#request(eventsUrl, attempt, {
       method: "GET",
       headers: { Accept: "text/event-stream" },
     });
-    await this.#stream(response, attempt);
+    await this.#stream(response, attempt, cut);
   }
 
   /** Take the answer's fields from a JSON body: the properties read the latest one. */
@@ -547,8 +550,12 @@ export class AgUiAnswer extends HTMLElement {
     this.#canRegenerate = body.can_regenerate !== false;
   }
 
-  /** Draw a run's stream; an open one is a new answer, so the stored body's ids and fields no longer hold. */
-  async #stream(response: Response, attempt: Attempt): Promise<void> {
+  /**
+   * Draw a run's stream; an open one is a new answer, so the stored body's ids and fields no longer hold.
+   * `cut`: a run this asked to cancel. A server may end it as a whole one, with a `RUN_FINISHED`, so it is
+   * an answer only once it is stored, and has failed otherwise.
+   */
+  async #stream(response: Response, attempt: Attempt, cut = false): Promise<void> {
     if (response.ok && this.#current(attempt)) {
       this.#runId = null;
       this.#messageId = null;
@@ -573,22 +580,30 @@ export class AgUiAnswer extends HTMLElement {
       },
       { stallMs: readStallMs(this), signal: attempt.signal },
     );
+    let stored: StoredAnswer | null = null;
+    if (cut) {
+      await closed;
+      stored = await this.#storedAnswer(attempt);
+      if (stored?.run_id !== this.#runId) {
+        throw new Error("the answer's run was cancelled");
+      }
+    }
     this.#show(text, attempt, true);
     await closed;
-    await this.#takeStored(attempt);
+    await this.#takeStored(attempt, stored);
   }
 
   /**
-   * One quiet GET for what only a body carries: the streamed answer's date and
+   * One quiet GET, unless the body is `known`, for what only a body carries: the streamed answer's date and
    * degraded mark, and whether this reader may regenerate. It waits for the
    * response's close, since the server answers `running` until then. Anything
    * but this run's stored answer changes nothing.
    */
-  async #takeStored(attempt: Attempt): Promise<void> {
+  async #takeStored(attempt: Attempt, known: StoredAnswer | null): Promise<void> {
     if (attempt.signal.aborted || this.#runId === null) {
       return;
     }
-    const stored = await this.#storedAnswer(attempt);
+    const stored = known ?? (await this.#storedAnswer(attempt));
     if (attempt.signal.aborted || stored?.run_id !== this.#runId) {
       return;
     }
@@ -880,6 +895,7 @@ export class AgUiAnswer extends HTMLElement {
     if (this.#cancels.has(answer)) {
       return;
     }
+    this.#cut.add(answer);
     const url = `${this.#answerUrl()}cancel/`;
     const body = JSON.stringify({ subject: this.#subject() });
     const ask = async (signal: AbortSignal): Promise<void> => {
