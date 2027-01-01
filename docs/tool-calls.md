@@ -75,7 +75,8 @@ Under `grouped` the row reads, by state:
 | `done` | "Worked through 3 steps" | check |
 | `error` | "Worked through 3 steps", with "1 failed" in the danger colour | error mark |
 
-"N declined" is added as a note whenever a step was declined. While the group is folded, "N
+"N declined" is added as a note whenever a step was declined, and "N not finished" whenever a run
+ended before a step did. While the group is folded, "N
 pre-approved" is added when a reviewer model or a routine approved calls in it with no one asked;
 opened, each of those cards says so itself and the row drops the count. `data-count` carries the number of steps and `data-open` whether the cards are showing; the head is a button with `aria-expanded`.
 
@@ -114,13 +115,36 @@ Parts: `tool-group` (with the state beside it as `tool-group-waiting`, `tool-gro
 `tool-card-repeat` on a repeated step. The focus ring is `--ag-ui-ring` and the disclosure chevron
 `--ag-ui-ico-chevron`. Strings (`strings` / `data-strings`): `toolGroupSteps`,
 `toolGroupWorking`, `toolGroupWorked` (each with `{count}`, always 2 or more), `toolGroupWaiting`,
-`toolGroupFailed`, `toolGroupDeclined`, `toolGroupPreApproved` (each with `{count}`) and
+`toolGroupFailed`, `toolGroupDeclined`, `toolGroupInterrupted`, `toolGroupPreApproved` (each with `{count}`) and
 `toolStepRepeat` (with `{n}`).
 
 ```html
 <!-- Keep per-call cards, as before grouped was the default -->
 <ag-ui-chat endpoint="/agent/" data-tool-display="full"></ag-ui-chat>
 ```
+
+### While a call is being written
+
+A tool call has a name before it has arguments, and a model may take seconds to write them. So the
+card is on screen from the call's start (`TOOL_CALL_START`), with the spinner of a running call and
+*preparing...* as its status, and the same card takes the arguments once they are complete. A row of
+one step says it in its note. In the meantime the card has no arguments to open, `formatToolPayload`
+is not asked about it, and a label filled from the arguments reads as its static one.
+
+A `render_a2ui` call, whose arguments are a whole form, is called *Preparing a form* until it is
+complete. A name you give the tool, with `toolSummaries` or in the `data-tools-url` catalog, is used
+instead.
+
+- A `load_capability` call and a sub-agent's call draw no early card: the first becomes a
+  [notice](skills.md#run-notices-compaction-and-agent-skills), and the second is its panel's to show.
+- A page tool still runs only once its call is complete.
+- A run that stops, fails or ends first settles the card as *not finished*, and a step's row notes
+  it. Such a call has not run, so `ag-ui-run-finished` does not list it.
+
+The card has `data-preparing` and the part `tool-card-preparing` beside `tool-card-pending` (and
+`tool-card-status-preparing`, `tool-card-icon-preparing`). The words are the strings `toolPreparing`
+and `toolPreparingForm`. A client of your own hears the start as the optional
+`AgUiClientHandlers.onToolCallStart`.
 
 ### Where focus goes when a card asks
 

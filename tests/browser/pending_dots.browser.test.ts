@@ -65,7 +65,22 @@ afterEach(() => {
 });
 
 describe("the dots at the foot of an answer longer than the panel", () => {
-  it("are in view while a call after the text streams its arguments, and so is their line", async () => {
+  it("are in view while a call that draws no card streams its arguments, and so is their line", async () => {
+    const live = await start([
+      { type: "TEXT_MESSAGE_START", messageId: "said", role: "assistant" },
+      { type: "TEXT_MESSAGE_CONTENT", messageId: "said", delta: LONG },
+      { type: "TEXT_MESSAGE_END", messageId: "said" },
+      { type: "TOOL_CALL_START", toolCallId: "c1", toolCallName: "load_capability" },
+    ]);
+    await wait(400);
+    expectInView(live, ".pending");
+
+    await wait(30_000);
+    expectInView(live, ".pending");
+    expectInView(live, ".pending-quiet");
+  });
+
+  it("give way to the card of a call being written, which is in view, and come back with the line", async () => {
     const live = await start([
       { type: "TEXT_MESSAGE_START", messageId: "said", role: "assistant" },
       { type: "TEXT_MESSAGE_CONTENT", messageId: "said", delta: LONG },
@@ -73,10 +88,10 @@ describe("the dots at the foot of an answer longer than the panel", () => {
       { type: "TOOL_CALL_START", toolCallId: "c1", toolCallName: "render_form" },
     ]);
     await wait(400);
-    expectInView(live, ".pending");
+    expectInView(live, ".tool-group");
+    expect(live.el.shadowRoot?.querySelector(".pending")).toBeNull();
 
     await wait(30_000);
-    expectInView(live, ".pending");
     expectInView(live, ".pending-quiet");
   });
 

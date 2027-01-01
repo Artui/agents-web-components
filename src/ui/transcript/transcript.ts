@@ -1,10 +1,11 @@
 import {
+  A2UI_RENDER_TOOL,
   MESSAGE_ROLE,
   type ToolGroupDisplayMode,
   X_SUMMARY_KEY,
   X_SUMMARY_TEMPLATE_KEY,
 } from "../../constants.js";
-import type { AgUiToolCall } from "../../core/agui_client.js";
+import type { AgUiToolCall, AgUiToolCallStart } from "../../core/agui_client.js";
 import type { FooterMessage } from "../../core/footer_message.js";
 import type { MessageRole } from "../../core/message_role.js";
 import { skillNameFrom } from "../../skills/skill_name_from.js";
@@ -19,6 +20,7 @@ import { renderRunNotice } from "../progress/run_notice.js";
 import { ThoughtsBlock } from "../progress/thoughts_block.js";
 import {
   ToolCallCard,
+  type ToolCallCardOptions,
   type ToolDisplayMode,
   type ToolPayload,
 } from "../progress/tool_call_card.js";
@@ -620,17 +622,50 @@ export class Transcript {
     this.follow();
   }
 
+  /** Draw the card of a call whose arguments are still being written, unless it has one. */
+  startCard(call: AgUiToolCallStart): void {
+    if (!this.#toolCards.has(call.id)) {
+      this.#drawCard({ ...call, args: {} }, { label: this.#preparingLabel(call) });
+    }
+  }
+
   /**
-   * The card for ``call``, creating and appending it on first sight.
+   * The card for ``call``, creating and appending it on first sight, and filling in one that
+   * {@link startCard} drew.
    *
    * The run's tool-call handler creates the card (pending) during the run; the
    * tool's execution later retrieves the same card to settle it.
    */
   cardFor(call: AgUiToolCall): ToolCallCard {
     const existing = this.#toolCards.get(call.id);
-    if (existing !== undefined) {
-      return existing;
+    if (existing === undefined) {
+      return this.#drawCard(call);
     }
+    if (existing.preparing) {
+      existing.prepared(call.args, this.#labelFor(call), this.#host.argumentDisplays(call.name));
+      this.#refreshWith(existing, call);
+      this.follow();
+    }
+    return existing;
+  }
+
+  /** What a call is called while it is prepared, in place of its name; `null` keeps the name. */
+  #preparingLabel(call: AgUiToolCallStart): string | null {
+    return call.name === A2UI_RENDER_TOOL && this.#givenLabel({ ...call, args: {} }) === null
+      ? this.#host.strings().toolPreparingForm
+      : null;
+  }
+
+  /** Have a late catalog redraw ``card`` as the card of ``call``. */
+  #refreshWith(card: ToolCallCard, call: AgUiToolCall): void {
+    this.#cardsByElement.set(card.element, () => {
+      card.relabel(this.#labelFor(call), this.#preparingLabel(call));
+      card.refreshArguments(this.#host.argumentDisplays(call.name));
+      card.refreshResult();
+    });
+  }
+
+  #drawCard(call: AgUiToolCall, preparing?: ToolCallCardOptions["preparing"]): ToolCallCard {
     const summary = this.#labelFor(call);
     const displays = this.#host.argumentDisplays(call.name);
     const card = new ToolCallCard(call.name, call.args, summary, this.#host.strings(), {
@@ -644,15 +679,12 @@ export class Transcript {
       nestedResult: () => this.#host.nestedResult(),
       metadata: call.metadata,
       locale: this.#host.locale(),
+      ...(preparing === undefined ? {} : { preparing }),
     });
     this.#toolCards.set(call.id, card);
-    this.#cardsByElement.set(card.element, () => {
-      card.relabel(this.#labelFor(call));
-      card.refreshArguments(this.#host.argumentDisplays(call.name));
-      card.refreshResult();
-    });
+    this.#refreshWith(card, call);
     if (groupsToolSteps(this.#host.toolDisplay())) {
-      this.#stepGroup().add(card.element, summary);
+      this.#stepGroup().add(card.element, preparing?.label ?? summary);
     } else {
       this.ensureGroup().appendChild(card.element);
     }
@@ -672,6 +704,11 @@ export class Transcript {
    * schema never reached the browser; then the prettified name.
    */
   #labelFor(call: AgUiToolCall): string {
+    return this.#givenLabel(call) ?? prettifyToolName(call.name);
+  }
+
+  /** The label a tool, the host or the server gives the call; `null` when none does. */
+  #givenLabel(call: AgUiToolCall): string | null {
     const parameters = this.#host.resolveTool(call.name)?.parameters;
     const own = parameters?.[X_SUMMARY_TEMPLATE_KEY];
     const template = typeof own === "string" ? own : this.#host.serverSummaryTemplate(call.name);
@@ -685,9 +722,7 @@ export class Transcript {
     const labelled = parameters?.[X_SUMMARY_KEY];
     return typeof labelled === "string"
       ? labelled
-      : (this.#host.toolSummaries()[call.name] ??
-          this.#host.serverSummary(call.name) ??
-          prettifyToolName(call.name));
+      : (this.#host.toolSummaries()[call.name] ?? this.#host.serverSummary(call.name) ?? null);
   }
 
   /**
