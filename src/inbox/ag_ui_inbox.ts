@@ -948,3 +948,9 @@ function inboxIcon(): SVGSVGElement {
   svg.append(tray, box);
   return svg;
 }
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ag-ui-inbox": AgUiInbox;
+  }
+}

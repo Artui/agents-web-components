@@ -851,3 +851,9 @@ export class AgUiAnswer extends HTMLElement {
     return fetch(url, withCredentials(request, this.credentials ?? undefined));
   }
 }
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ag-ui-answer": AgUiAnswer;
+  }
+}

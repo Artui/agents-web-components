@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **TypeScript knows each element by its tag.** `document.querySelector("ag-ui-chat")` is an `AgUiChat | null` and
+  `document.createElement("ag-ui-chat")` an `AgUiChat`, with no cast, from every npm entry that reaches the class and
+  from the two vendored declaration files.
+
+  A host that declared a tag itself in `HTMLElementTagNameMap`: a declaration that names this package's class still
+  compiles. One that names any other type is now a TS2717 error, and deleting that line fixes it.
+- **The elements in JSX, typed**: the types-only entry `@artooi/agents-web-components/jsx` declares all ten elements for
+  React 19, with their attributes and their `onag-ui-...` events:
+  [The elements in JSX](https://artui.github.io/agents-web-components/install/#the-elements-in-jsx).
+  `@types/react` is a new optional peer dependency, of any version. No other entry needs it.
+
+  Host opt-in: add `import type {} from "@artooi/agents-web-components/jsx"` once. Then delete your own
+  `IntrinsicElements` declarations of these tags, which would be a TS2717 error beside it. Without the import they keep
+  working.
+
 ## [0.86.0] — 2026-12-31
 
 ### Added

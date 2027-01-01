@@ -40,7 +40,9 @@ import * as threads from "../src/threads.js";
 import * as widget from "../src/widget.js";
 
 interface Manifest {
-  readonly exports: Record<string, { readonly types?: string; readonly import: string }>;
+  readonly exports: Record<string, { readonly types?: string; readonly import?: string }>;
+  readonly peerDependencies: Record<string, string>;
+  readonly peerDependenciesMeta: Record<string, { readonly optional?: boolean }>;
   readonly sideEffects: boolean;
 }
 
@@ -360,6 +362,14 @@ describe("the package entries", () => {
 
   it("declares itself free of import side effects", () => {
     expect(MANIFEST.sideEffects).toBe(false);
+  });
+
+  it("publishes ./jsx as types alone, over React types a host need not have", () => {
+    expect(MANIFEST.exports["./jsx"]).toEqual({ types: "./dist/jsx.d.ts" });
+    expect(LIBRARY.entryPoints).not.toContain("src/jsx.ts");
+    // Any version: a range would stop npm installing the package beside React 17 or 18.
+    expect(MANIFEST.peerDependencies).toEqual({ "@types/react": "*" });
+    expect(MANIFEST.peerDependenciesMeta).toEqual({ "@types/react": { optional: true } });
   });
 
   it("publishes each library entry under its own export", () => {

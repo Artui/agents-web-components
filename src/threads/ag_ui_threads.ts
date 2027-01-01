@@ -635,3 +635,9 @@ function make<K extends "button" | "div" | "input" | "li" | "p" | "span" | "ul">
   made.textContent = text;
   return made;
 }
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ag-ui-threads": AgUiThreads;
+  }
+}

@@ -92,3 +92,9 @@ export class AgUiRoutines extends EditorElement<AgUiRoutinesStrings> {
     this.#routines.redraw();
   };
 }
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ag-ui-routines": AgUiRoutines;
+  }
+}

@@ -7240,3 +7240,9 @@ function compactionRemoved(content: unknown): number | null {
 function runOver(status: FollowedStatus): status is "ended" | "failed" {
   return status === "ended" || status === "failed";
 }
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ag-ui-chat": AgUiChat;
+  }
+}

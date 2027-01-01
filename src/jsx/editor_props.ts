@@ -1,0 +1,43 @@
+import type {
+  ROUTINES_CHANGE_EVENT,
+  ROUTINES_OPEN_THREAD_EVENT,
+  SKILL_DRAFT_EVENT,
+  SKILLS_CHANGE_EVENT,
+} from "../constants.js";
+import type { RoutinesChangeDetail } from "../core/events/routines_change_detail.js";
+import type { SkillsChangeDetail } from "../core/events/skills_change_detail.js";
+import type { EditorOpenThreadDetail } from "../ui/standalone/editor_element.js";
+import type { Numeric } from "./attribute_values.js";
+
+/** The attributes every editor element reads, but for `credentials`, which a ref sets. */
+interface EditorAttributes {
+  agents: string;
+  "data-csrf-cookie": string;
+  "data-csrf-header": string;
+  "data-csrf-token": string;
+  for: string;
+}
+
+export interface ConnectorsAttributes extends EditorAttributes {
+  "data-connector-presets": string;
+  "data-connectors-url": string;
+}
+
+export interface RoutinesAttributes extends EditorAttributes {
+  "data-routine-minute-step": Numeric;
+  "data-routines-url": string;
+}
+
+export interface RoutinesEvents {
+  [ROUTINES_CHANGE_EVENT]: RoutinesChangeDetail;
+  [ROUTINES_OPEN_THREAD_EVENT]: EditorOpenThreadDetail;
+}
+
+export interface SkillsAttributes extends EditorAttributes {
+  "data-skill-editor-url": string;
+}
+
+export interface SkillsEvents {
+  [SKILL_DRAFT_EVENT]: null;
+  [SKILLS_CHANGE_EVENT]: SkillsChangeDetail;
+}
