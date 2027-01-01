@@ -2497,12 +2497,12 @@ paths.</p>
 <tr>
 <td><code>AgUiClientConfig</code> / <code>AgUiClientHandlers</code> / <code>AgUiRunInputs</code></td>
 <td>type</td>
-<td>Client config, lifecycle handlers, per-run input providers. The optional <code>AgUiClientHandlers.onRunStarted(runId)</code> hears each round's <code>RUN_STARTED</code>. The optional <code>onTakesUp()</code> says, before any request, that the interaction takes up a run that had started before it. It is called <code>onTakesUp(holder)</code> when a refused start is answered by joining the run that holds the thread, <code>holder</code> being that run's id.</td>
+<td>Client config, lifecycle handlers, per-run input providers. The optional <code>AgUiClientHandlers.onRunStarted(runId)</code> hears each round's <code>RUN_STARTED</code>. The optional <code>onTakesUp()</code> says, before any request, that the interaction takes up a run that had started before it. It is called <code>onTakesUp(holder)</code> when a refused start is answered by joining the run that holds the thread, <code>holder</code> being that run's id. The optional <code>onToolCallStart(call)</code> hears a tool call as it starts, before its arguments; <code>onToolCall</code> follows once they are complete.</td>
 </tr>
 <tr>
-<td><code>AgUiToolCall</code> / <code>ToolExecution</code> / <code>ExecuteTool</code></td>
+<td><code>AgUiToolCall</code> / <code>AgUiToolCallStart</code> / <code>ToolExecution</code> / <code>ExecuteTool</code></td>
 <td>type</td>
-<td>Tool-call shape, execution result, executor signature.</td>
+<td>Tool-call shape, the same without the arguments (<code>AgUiClientHandlers.onToolCallStart</code>), execution result, executor signature.</td>
 </tr>
 <tr>
 <td><code>AgUiMessageIds</code></td>

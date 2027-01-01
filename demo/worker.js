@@ -2,7 +2,7 @@
 (() => {
   // demo:demo:published
   var BASE = "/agents-web-components/demo";
-  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget-changes/index.html", "/scenarios/widget-changes/", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/unloaded-thread/index.html", "/scenarios/unloaded-thread/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/subagent-stop/index.html", "/scenarios/subagent-stop/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/nested-arguments/index.html", "/scenarios/nested-arguments/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/approval-elsewhere/index.html", "/scenarios/approval-elsewhere/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/page-lang.js", "/app/scenarios.js", "/app/state-styles.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-IUXTTBNP.js", "/agents-web-components.chunks/chunk-2BV7PB3X.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-5CDMPMZS.js", "/agents-web-components.chunks/chunk-C2L4NTLV.js", "/agents-web-components.chunks/chunk-CSQ6YAKU.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-FEQJXQSE.js", "/agents-web-components.chunks/chunk-GOCHKGMI.js", "/agents-web-components.chunks/chunk-GUIRY6TA.js", "/agents-web-components.chunks/chunk-HIGFN6EO.js", "/agents-web-components.chunks/chunk-JS3B2WLE.js", "/agents-web-components.chunks/chunk-JTKD7UXF.js", "/agents-web-components.chunks/chunk-M3PT6CL2.js", "/agents-web-components.chunks/chunk-N3AHNUWG.js", "/agents-web-components.chunks/chunk-NVZL24P3.js", "/agents-web-components.chunks/chunk-SY7DRTN2.js", "/agents-web-components.chunks/chunk-TUO4SION.js", "/agents-web-components.chunks/chunk-UR3JGQ5D.js", "/agents-web-components.chunks/chunk-VMGMC3NK.js", "/agents-web-components.chunks/chunk-WTI3HE3K.js", "/agents-web-components.chunks/chunk-XUP42WB4.js", "/agents-web-components.chunks/chunk-YBQYN4LJ.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/chunk-ZFM7RDSA.js", "/agents-web-components.chunks/connectors_panel-GDMW2ORZ.js", "/agents-web-components.chunks/mentions_menu_view-5QCWTAZ5.js", "/agents-web-components.chunks/routines_panel-YRXLP3CF.js", "/agents-web-components.chunks/skill_editor_panel-VDH2FQZY.js", "/agents-web-components.chunks/skills_menu_view-6PB2EOWD.js", "/agents-web-components.chunks/subagent_feed-V4QLWT6C.js", "/agents-web-components.chunks/upload_tray-DXWSVN72.js", "/agents-web-components.chunks/voice_mic-KJTL37LL.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
+  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget-changes/index.html", "/scenarios/widget-changes/", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/unloaded-thread/index.html", "/scenarios/unloaded-thread/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/subagent-stop/index.html", "/scenarios/subagent-stop/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/nested-arguments/index.html", "/scenarios/nested-arguments/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/approval-elsewhere/index.html", "/scenarios/approval-elsewhere/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/page-lang.js", "/app/scenarios.js", "/app/state-styles.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-IUXTTBNP.js", "/agents-web-components.chunks/chunk-2AJGFNET.js", "/agents-web-components.chunks/chunk-2BV7PB3X.js", "/agents-web-components.chunks/chunk-3IHMN6VA.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-7BQBMIDF.js", "/agents-web-components.chunks/chunk-CSQ6YAKU.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-FEQJXQSE.js", "/agents-web-components.chunks/chunk-GCSVKOCS.js", "/agents-web-components.chunks/chunk-GUIRY6TA.js", "/agents-web-components.chunks/chunk-HIGFN6EO.js", "/agents-web-components.chunks/chunk-JS3B2WLE.js", "/agents-web-components.chunks/chunk-JTKD7UXF.js", "/agents-web-components.chunks/chunk-M3PT6CL2.js", "/agents-web-components.chunks/chunk-MYNWMU5Q.js", "/agents-web-components.chunks/chunk-P2SJVYQD.js", "/agents-web-components.chunks/chunk-SZZ5KSIS.js", "/agents-web-components.chunks/chunk-VMGMC3NK.js", "/agents-web-components.chunks/chunk-WTI3HE3K.js", "/agents-web-components.chunks/chunk-YBQYN4LJ.js", "/agents-web-components.chunks/chunk-YMJ2GLUR.js", "/agents-web-components.chunks/chunk-ZFM7RDSA.js", "/agents-web-components.chunks/connectors_panel-3EW5KEHJ.js", "/agents-web-components.chunks/mentions_menu_view-5QCWTAZ5.js", "/agents-web-components.chunks/routines_panel-I4TON6J4.js", "/agents-web-components.chunks/skill_editor_panel-SS2B5SBI.js", "/agents-web-components.chunks/skills_menu_view-6PB2EOWD.js", "/agents-web-components.chunks/subagent_feed-NXA6QMBF.js", "/agents-web-components.chunks/upload_tray-PQ4X3QOE.js", "/agents-web-components.chunks/voice_mic-J3TIQPUM.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
 
   // demo/remote-images.mjs
   var REMOTE_ORIGIN = "https://images.example";
@@ -2868,7 +2868,9 @@ data: ${body3}
     return { ...skill, scopes: to === "shared" && moves === "may-not-share" ? [] : [to] };
   }
   var editorsCapabilitiesDown = false;
-  var editorListsDown = false;
+  var editorLists = "up";
+  var editorWrites = "up";
+  var panelCodeDown = false;
   var EDITOR_LISTS = ["/routines/routines/", "/skills/editor/", "/connectors/available/"];
   function colleaguesSkills() {
     const flags = { userInvocable: true, modelInvocable: true };
@@ -3669,6 +3671,17 @@ data: ${body3}
       }
       emitToolResult(res, call, "3 records");
       await streamText(res, id("msg"), ["The archive ", "answered."]);
+      emit3(res, { type: "RUN_FINISHED", threadId, runId });
+      res.end();
+      return;
+    }
+    if (/\bwrite a call slowly\b/i.test(prompt)) {
+      const call = id("call");
+      await streamText(res, id("msg"), ["Looking for ", "late orders. "]);
+      await streamSlowCall(res, call, "search_orders", { query: "Acme", status: "late", since: "2026-12-01" }, 6e3);
+      await sleep3(1e3);
+      emitToolResult(res, call, "2 orders");
+      await streamText(res, id("msg"), ["Two orders ", "are late."]);
       emit3(res, { type: "RUN_FINISHED", threadId, runId });
       res.end();
       return;
@@ -5492,15 +5505,59 @@ data: ${body3}
     }
     return true;
   }
-  var server = createServer((req, res) => {
+  function editorWrite(req, path) {
+    return req.method !== "GET" && /^\/(routines\/routines|skills\/editor|connectors)\//.test(path) && !path.endsWith("/test/");
+  }
+  function answerLate(res) {
+    for (const name of ["writeHead", "end"]) {
+      const send2 = res[name];
+      res[name] = (...args) => {
+        setTimeout(() => send2.apply(res, args), 4e3);
+        return res;
+      };
+    }
+  }
+  function answerRequest(req, res, waited = false) {
     const path = req.url.split("?")[0];
-    if (req.method === "POST" && (path === "/editor-lists/down/" || path === "/editor-lists/up/")) {
-      editorListsDown = path === "/editor-lists/down/";
+    const lists = req.method === "POST" && /^\/editor-lists\/(up|slow|down)\/$/.exec(path);
+    if (lists) {
+      editorLists = lists[1];
       res.writeHead(204);
       res.end();
       return;
     }
-    if (editorListsDown && req.method === "GET" && EDITOR_LISTS.includes(path)) {
+    const writes = req.method === "POST" && /^\/editor-writes\/(up|slow|refused)\/$/.exec(path);
+    if (writes) {
+      editorWrites = writes[1];
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+    if (editorWrites !== "up" && editorWrite(req, path)) {
+      answerLate(res);
+      if (editorWrites === "refused") {
+        req.resume();
+        res.writeHead(403, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "The server refused this." }));
+        return;
+      }
+    }
+    if (req.method === "POST" && (path === "/panel-code/down/" || path === "/panel-code/up/")) {
+      panelCodeDown = path === "/panel-code/down/";
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+    if (panelCodeDown && /^\/agents-web-components\.chunks\/\w+_panel-/.test(path)) {
+      res.writeHead(503);
+      res.end();
+      return;
+    }
+    if (editorLists === "slow" && !waited && req.method === "GET" && EDITOR_LISTS.includes(path)) {
+      setTimeout(() => answerRequest(req, res, true), 4e3);
+      return;
+    }
+    if (editorLists === "down" && req.method === "GET" && EDITOR_LISTS.includes(path)) {
       res.writeHead(503, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ error: "down" }));
       return;
@@ -5686,7 +5743,8 @@ data: ${body3}
     }
     res.writeHead(404);
     res.end("not found");
-  });
+  }
+  var server = createServer((req, res) => answerRequest(req, res));
   function networkUrls() {
     return Object.values(networkInterfaces()).flat().filter((nic) => nic && nic.family === "IPv4" && !nic.internal).map((nic) => `http://${nic.address}:${PORT}`);
   }

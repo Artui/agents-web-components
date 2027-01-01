@@ -2995,8 +2995,8 @@ request close and sends nothing, so the two never meet.</p>
 <h2 id="while-a-run-goes-on">While a run goes on<a class="headerlink" href="#while-a-run-goes-on" title="Permanent link">&para;</a></h2>
 <p>As long as a run is going, something at the foot of the answer moves: text that streams, the
 reasoning, a tool call's card, or else the three dots (part <code>pending</code>). So the dots show before the
-first token, while a tool call's arguments stream, after a skill is loaded, and between a tool's
-result and what follows. They stay last, below a card, a notice or an activity drawn while they
+first token, while a skill is loaded and after it, and between a tool's result and what follows. A
+tool call's card is there <a href="../tool-calls/#while-a-call-is-being-written">from the call's start</a>. They stay last, below a card, a notice or an activity drawn while they
 show, and an answer with nothing moving at its foot is finished, and has its
 <a href="../messages/#message-actions-copy-retry-feedback">action row</a>. While the chat waits for you, on a confirmation, an
 approval or a question, there are none.</p>

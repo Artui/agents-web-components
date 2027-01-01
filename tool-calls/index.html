@@ -669,6 +669,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#while-a-call-is-being-written" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        While a call is being written
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#where-focus-goes-when-a-card-asks" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2354,6 +2365,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#while-a-call-is-being-written" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        While a call is being written
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#where-focus-goes-when-a-card-asks" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2712,9 +2734,25 @@ mode, as it does in every card mode. Neither button takes focus when the group o
 <td>"Worked through 3 steps", with "1 failed" in the danger colour</td>
 <td>error mark</td>
 </tr>
+<tr>
+<td><code>interrupted</code></td>
+<td>"Worked through 3 steps": none succeeded or failed, and one did not finish</td>
+<td>the card's not-finished mark, muted</td>
+</tr>
+<tr>
+<td><code>declined</code></td>
+<td>"Worked through 3 steps": every one was declined</td>
+<td>the card's declined mark, muted</td>
+</tr>
 </tbody>
 </table>
-<p>"N declined" is added as a note whenever a step was declined. While the group is folded, "N
+<p>The check says a step succeeded, so a row settled on <code>done</code> has at least one that did. The
+marks of <code>interrupted</code> and <code>declined</code> are the ones the card draws, and follow the same
+<a href="../theming/">tokens</a>: <code>--ag-ui-ico-interrupted</code>, or a glyph of your own in
+<code>--ag-ui-tool-icon-interrupted</code>, which wins, in every theme, and for a declined call
+<code>--ag-ui-ico-declined</code>, or <code>--ag-ui-tool-icon-declined</code> under <code>classic</code> and <code>code</code>.</p>
+<p>"N declined" is added as a note whenever a step was declined, and "N not finished" whenever a run
+ended before a step did. While the group is folded, "N
 pre-approved" is added when a reviewer model or a routine approved calls in it with no one asked;
 opened, each of those cards says so itself and the row drops the count. <code>data-count</code> carries the number of steps and <code>data-open</code> whether the cards are showing; the head is a button with <code>aria-expanded</code>.</p>
 <ul>
@@ -2746,18 +2784,40 @@ opened, each of those cards says so itself and the row drops the count. <code>da
   later call joins the group above it, which is also how a restored conversation draws the run.</li>
 </ul>
 <p>Parts: <code>tool-group</code> (with the state beside it as <code>tool-group-waiting</code>, <code>tool-group-running</code>,
-<code>tool-group-done</code> or <code>tool-group-error</code>), <code>tool-group-head</code> (the button), <code>tool-group-icon</code>, <code>tool-group-label</code>,
+<code>tool-group-done</code>, <code>tool-group-error</code>, <code>tool-group-interrupted</code> or <code>tool-group-declined</code>), <code>tool-group-head</code> (the button), <code>tool-group-icon</code>, <code>tool-group-label</code>,
 <code>tool-group-meta</code> (holding one <code>.tool-group-note</code> per note), <code>tool-group-stop</code>, its mark
 <code>tool-group-stop-icon</code> and
 <code>tool-group-stop-error</code> (see <a href="#stopping-a-delegation">Stopping a delegation</a>), <code>tool-group-list</code> (the cards), and
 <code>tool-card-repeat</code> on a repeated step. The focus ring is <code>--ag-ui-ring</code> and the disclosure chevron
 <code>--ag-ui-ico-chevron</code>. Strings (<code>strings</code> / <code>data-strings</code>): <code>toolGroupSteps</code>,
 <code>toolGroupWorking</code>, <code>toolGroupWorked</code> (each with <code>{count}</code>, always 2 or more), <code>toolGroupWaiting</code>,
-<code>toolGroupFailed</code>, <code>toolGroupDeclined</code>, <code>toolGroupPreApproved</code> (each with <code>{count}</code>) and
+<code>toolGroupFailed</code>, <code>toolGroupDeclined</code>, <code>toolGroupInterrupted</code>, <code>toolGroupPreApproved</code> (each with <code>{count}</code>) and
 <code>toolStepRepeat</code> (with <code>{n}</code>).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="cm">&lt;!-- Keep per-call cards, as before grouped was the default --&gt;</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-tool-display</span><span class="o">=</span><span class="s">"full"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
+<h3 id="while-a-call-is-being-written">While a call is being written<a class="headerlink" href="#while-a-call-is-being-written" title="Permanent link">&para;</a></h3>
+<p>A tool call has a name before it has arguments, and a model may take seconds to write them. So the
+card is on screen from the call's start (<code>TOOL_CALL_START</code>), with the spinner of a running call and
+<em>preparing...</em> as its status, and the same card takes the arguments once they are complete. A row of
+one step says it in its note. In the meantime the card has no arguments to open, <code>formatToolPayload</code>
+is not asked about it, and a label filled from the arguments reads as its static one.</p>
+<p>A <code>render_a2ui</code> call, whose arguments are a whole form, is called <em>Preparing a form</em> until it is
+complete. A name you give the tool, with <code>toolSummaries</code> or in the <code>data-tools-url</code> catalog, is used
+instead.</p>
+<ul>
+<li>A <code>load_capability</code> call and a sub-agent's call draw no early card: the first becomes a
+  <a href="../skills/#run-notices-compaction-and-agent-skills">notice</a>, and the second is its panel's to show.</li>
+<li>A page tool still runs only once its call is complete.</li>
+<li>A run that stops, fails or ends first settles the card as <em>not finished</em>, and a step's row notes
+  it. The chat never had the whole call, so <code>ag-ui-run-finished</code> does not list it.</li>
+<li>A call of the same id that starts or completes after that, as when the chat joins again a run the
+  server kept going, takes that card's place.</li>
+</ul>
+<p>The card has <code>data-preparing</code> and the part <code>tool-card-preparing</code> beside <code>tool-card-pending</code> (and
+<code>tool-card-status-preparing</code>, <code>tool-card-icon-preparing</code>). The words are the strings <code>toolPreparing</code>
+and <code>toolPreparingForm</code>. A client of your own hears the start as the optional
+<code>AgUiClientHandlers.onToolCallStart</code>.</p>
 <h3 id="where-focus-goes-when-a-card-asks">Where focus goes when a card asks<a class="headerlink" href="#where-focus-goes-when-a-card-asks" title="Permanent link">&para;</a></h3>
 <p>An approval, a confirmation and an <code>ask_user</code> question are drawn by the run, often while someone is
 still typing. So a card never takes focus from what holds it: the composer, a field, button or link
@@ -3117,7 +3177,7 @@ titles and date formats do not apply in the template.</p>
 runs, then a check / cross / slash / dotted ring on success / error / decline / not finished.
 Re-theme it via custom properties (or the <code>tool-card-icon</code> part): <code>--ag-ui-tool-icon-done</code>,
 <code>--ag-ui-tool-icon-error</code>, <code>--ag-ui-tool-icon-declined</code>, <code>--ag-ui-tool-icon-interrupted</code>
-(quoted-string glyphs) and <code>--ag-ui-tool-spin-duration</code> (spinner
+(quoted-string glyphs; the last is unset, and the dotted ring is the image in <code>--ag-ui-ico-interrupted</code>) and <code>--ag-ui-tool-spin-duration</code> (spinner
 speed; the spin respects <code>prefers-reduced-motion</code>).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-tool-display</span><span class="o">=</span><span class="s">"compact"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>

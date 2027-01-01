@@ -2505,7 +2505,9 @@ Connect, test or turning on, and sends no test.</p>
 </code></pre></div>
 <p>A test, <code>GET</code> and <code>POST</code> of <code>authorize/</code>, and a <code>PATCH</code> that turns the connector on answer <code>409</code> with
 the reason as <code>error</code>, and <strong>neither <code>field</code> nor <code>status</code></strong>: that is how the component tells it from
-the other <code>409</code>s. Removing, turning off, signing out and saving the tool choices are not refused.</p>
+the other <code>409</code>s. Removing, turning off and signing out are not refused. Nor is saving the tool choices,
+unless the save adds an always allow, or a tool in it carries <code>viewUri</code> (<code>null</code> included) or
+<code>"appOnly": true</code>: from django-ag-ui 0.149.0 that is a <code>409</code> too.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="mi">409</span><span class="p">,</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nt">"body"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>

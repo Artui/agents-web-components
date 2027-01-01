@@ -890,6 +890,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#while-a-list-loads-and-when-it-does-not" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        While a list loads, and when it does not
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#while-something-is-saved" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        While something is saved
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#keeping-a-list-fresh" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2069,6 +2091,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#while-a-list-loads-and-when-it-does-not" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        While a list loads, and when it does not
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#while-something-is-saved" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        While something is saved
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#keeping-a-list-fresh" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2192,7 +2236,8 @@ a dialog. Each works alone with only its URL, beside a chat, or under an
   attribute names <code>light</code>, <code>dark</code> or <code>auto</code>.</li>
 <li><strong>Capabilities.</strong> An element bound to a chat (by <code>for</code> or the <code>chat</code> property) that has
   <code>data-capabilities-url</code> reads the chat's <a href="../contract/capabilities/">capabilities document</a> first
-  and draws nothing, and requests nothing, unless it declares the element's surface (<code>routines</code>
+  and requests nothing until then. The element has its title meanwhile, and closes unless the
+  document declares its surface (<code>routines</code>
   for <code>&lt;ag-ui-routines&gt;</code>, <code>skill-editor</code> for <code>&lt;ag-ui-skills&gt;</code>, <code>connectors</code> for
   <code>&lt;ag-ui-connectors&gt;</code>): a chat that hides its Routines button has no bound Routines element
   either. A <code>surfaces</code> that is missing or not an array declares nothing, as for the chat. While the
@@ -2214,6 +2259,103 @@ a dialog. Each works alone with only its URL, beside a chat, or under an
 </ul>
 <p>Neither element is in the main <code>/bundle</code>. Without a build step, load <code>/routines/bundle</code> or
 <code>/skills/bundle</code>; each carries the element and its view, and none of the chat or the provider.</p>
+<h2 id="while-a-list-loads-and-when-it-does-not">While a list loads, and when it does not<a class="headerlink" href="#while-a-list-loads-and-when-it-does-not" title="Permanent link">&para;</a></h2>
+<p>The title is there at once: in each element, and in the chat's own Routines, Skills and Connectors
+panels, which have Back beside it. Back works while the panel loads, and a late answer does not open
+it again. Once the wait has taken 300 ms, a line with the <a href="../theming/#the-spinner">spinner</a> says
+"Loading routines..." (or skills, or connectors).</p>
+<p>A list that fails, or has not come within 60 seconds, says "Routines could not be loaded." in an
+alert, with <strong>Try again</strong> under it. Pressed, the button turns busy, keeps the focus and reads the
+list again. In the chat, the same is said when the panel's own code could not be fetched, and Try
+again fetches it. A browser may keep a failed file as failed until the page is loaded again, and the
+button then fails again.</p>
+<p>Words and looks are the host's to change:</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>String</th>
+<th>Part</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The loading line</td>
+<td><code>routinesLoading</code>, <code>skillsLoading</code>, <code>connectorsLoading</code></td>
+<td><code>editor-loading</code>, and <code>spinner</code> in it</td>
+</tr>
+<tr>
+<td>A list that failed</td>
+<td><code>routinesUnavailable</code>, <code>skillsUnavailable</code>, <code>connectorsUnavailable</code></td>
+<td><code>routine-unavailable</code>, <code>skill-unavailable</code>, <code>connector-unavailable</code></td>
+</tr>
+<tr>
+<td>A panel's code, or a capabilities document, that failed</td>
+<td>the same</td>
+<td><code>editor-unavailable</code></td>
+</tr>
+<tr>
+<td>The button</td>
+<td><code>tryAgain</code></td>
+<td><code>editor-retry</code>, and <code>spinner</code> in it while busy</td>
+</tr>
+</tbody>
+</table>
+<h2 id="while-something-is-saved">While something is saved<a class="headerlink" href="#while-something-is-saved" title="Permanent link">&para;</a></h2>
+<p>A button that writes is busy from the press to the answer: it has the <a href="../theming/#the-spinner">spinner</a>,
+keeps the focus, and pressing it again does nothing. So are Create and Save, a routine's Pause, Resume
+and Run now, a skill's Turn on and Turn off, and a connector's Turn on, Turn off, Sign out, Remove and
+Save. A routine's Delete and a skill's Share say so in a line under their question instead.</p>
+<p>One routine, skill or connector takes one write at a time. Its other buttons that write, or that ask
+before they do, are off until the answer, so a skill cannot be saved while it is turned off or shared. Other rows are free.</p>
+<p>A form that is being written takes no typing until the answer, since what was typed would go when the
+form closes. Accepted, it gives way to the list. Refused, it says why, and is free again with
+everything in it. A form opened while its routine or skill is being written waits too, and is then
+drawn again with what was saved.</p>
+<p><strong>A write has no time limit</strong>, unlike a list. The server may still keep a write the page gave up on, and
+sending it again could then do it twice. So the button stays busy until the server answers or the connection
+fails, and a failed connection frees everything and says that it could not be saved. Meanwhile:</p>
+<ul>
+<li>Back and Cancel work, and so does closing the panel. The write goes on, and the events below still
+  tell of it.</li>
+<li>Coming back does not free the button, in the same element: its row, and its form, are busy until the
+  answer. The list is then read again. What was typed in a form for a <em>new</em> one is gone once it is left,
+  and the next such form is empty and free.</li>
+<li>A refusal that comes once the view is open again is said in its status line, naming the routine, skill
+  or connector. One that comes while the view is closed is not said.</li>
+<li>A connector's own screen, opened again meanwhile, holds its tool choices. An accepted write draws it
+  again with what was saved.</li>
+<li><code>reload()</code>, and another <code>user-key</code> on the chat, start afresh: a write from before them holds nothing,
+  and its refusal is not said. Setting <code>strings</code> on an element is no such start: the list is drawn afresh,
+  and what is being written stays busy.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Attribute</th>
+<th>Part</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A busy button</td>
+<td><code>aria-busy="true"</code>, <code>aria-disabled="true"</code></td>
+<td>its own, and <code>spinner</code> in it</td>
+</tr>
+<tr>
+<td>A button that waits</td>
+<td><code>aria-disabled="true"</code></td>
+<td>its own</td>
+</tr>
+<tr>
+<td>A held form, or a held field</td>
+<td><code>inert</code></td>
+<td><code>editor-held</code></td>
+</tr>
+</tbody>
+</table>
+<p>What is off is drawn at <a href="../theming/#disabled-controls"><code>--ag-ui-disabled-opacity</code></a>.</p>
 <h2 id="keeping-a-list-fresh">Keeping a list fresh<a class="headerlink" href="#keeping-a-list-fresh" title="Permanent link">&para;</a></h2>
 <p><strong><code>refresh()</code></strong>, on <code>&lt;ag-ui-routines&gt;</code>, <code>&lt;ag-ui-skills&gt;</code> and <code>&lt;ag-ui-connectors&gt;</code>, reads the list
 again and draws it in place: the scroll position, the focus and the status line stay. When the read

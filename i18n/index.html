@@ -2708,6 +2708,16 @@ server's own message.</p>
 <td>The chip's button that takes it away. Token: <code>{title}</code>.</td>
 </tr>
 <tr>
+<td><code>toolPreparing</code></td>
+<td><code>preparing...</code></td>
+<td>Status pill, and the note of a row of one step, while the agent writes the call's arguments.</td>
+</tr>
+<tr>
+<td><code>toolPreparingForm</code></td>
+<td><code>Preparing a form</code></td>
+<td>What a <code>render_a2ui</code> call is called while the agent writes it, unless the host names the tool.</td>
+</tr>
+<tr>
 <td><code>toolRunning</code></td>
 <td><code>running...</code></td>
 <td>Status pill while the call runs.</td>
@@ -2836,6 +2846,11 @@ server's own message.</p>
 <td><code>toolGroupDeclined</code></td>
 <td><code>{count} declined</code></td>
 <td>Note on the group's row: steps that were declined. Token: <code>{count}</code>.</td>
+</tr>
+<tr>
+<td><code>toolGroupInterrupted</code></td>
+<td><code>{count} not finished</code></td>
+<td>Note on the group's row: steps that ended without a result nobody refused. Token: <code>{count}</code>.</td>
 </tr>
 <tr>
 <td><code>toolStepRepeat</code></td>
@@ -3148,6 +3163,11 @@ server's own message.</p>
 <td>The back arrow out of a full-panel view.</td>
 </tr>
 <tr>
+<td><code>tryAgain</code></td>
+<td><code>Try again</code></td>
+<td>The button under the line that says such a view could not be loaded.</td>
+</tr>
+<tr>
 <td><code>newSkill</code></td>
 <td><code>New skill</code></td>
 <td>The list view's add button.</td>
@@ -3358,9 +3378,14 @@ server's own message.</p>
 <td>Said by Share or Stop sharing and by Turn off, which are off while the form holds changes.</td>
 </tr>
 <tr>
+<td><code>skillsLoading</code></td>
+<td><code>Loading skills...</code></td>
+<td>Said while the list loads, once that takes a moment.</td>
+</tr>
+<tr>
 <td><code>skillsUnavailable</code></td>
 <td><code>Skills could not be loaded.</code></td>
-<td>Shown when the list will not load.</td>
+<td>Shown when the list, or the panel itself, will not load.</td>
 </tr>
 <tr>
 <td><code>skillSaveFailed</code></td>
@@ -3408,9 +3433,14 @@ server's own message.</p>
 <td>Empty-state text.</td>
 </tr>
 <tr>
+<td><code>routinesLoading</code></td>
+<td><code>Loading routines...</code></td>
+<td>Said while the list loads, once that takes a moment.</td>
+</tr>
+<tr>
 <td><code>routinesUnavailable</code></td>
 <td><code>Routines could not be loaded.</code></td>
-<td>Shown when the list will not load.</td>
+<td>Shown when the list, or the panel itself, will not load.</td>
 </tr>
 <tr>
 <td><code>routineSaveFailed</code></td>
@@ -4013,9 +4043,14 @@ server's own message.</p>
 <td>The connectors panel.</td>
 </tr>
 <tr>
+<td><code>connectorsLoading</code></td>
+<td><code>Loading connectors...</code></td>
+<td>Said while the list loads, once that takes a moment.</td>
+</tr>
+<tr>
 <td><code>connectorsUnavailable</code></td>
 <td><code>Connectors could not be loaded.</code></td>
-<td>The connectors panel.</td>
+<td>Shown when the list, or in a chat the panel itself, will not load.</td>
 </tr>
 <tr>
 <td><code>connectorConnected</code></td>
