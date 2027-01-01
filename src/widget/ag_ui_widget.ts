@@ -276,6 +276,8 @@ export class AgUiWidget extends HTMLElement {
   /** Ends what is heard of the other widgets on the page. */
   #onPage = new AbortController();
   #scheduled = false;
+  /** Whether what is scheduled is no more than what {@link reload} asked for. */
+  #asked = false;
   #offering = false;
   /** Cancels everything the widget on screen, or on its way, asked for; aborted is superseded. */
   #life = new AbortController();
@@ -299,8 +301,14 @@ export class AgUiWidget extends HTMLElement {
   #restarted = false;
   /** Set by a fetch that a refresh of another version caused, until a refresh agrees or differs again. */
   #refetched = false;
-  /** Set where such a refresh found an action or a pin on its way, which the fetch would drop. */
-  #putOff = false;
+  /** Set from a fetch of the widget that was shown until a refresh of the new drawing succeeds. */
+  #redrawn = false;
+  /** What an action or a pin on its way holds back, since the fetch would drop it: a refresh, or the fetch itself. */
+  #putOff: "refresh" | "fetch" | null = null;
+  /** The first leg that told of another version, whose calls are the browser's to make once that one is drawn. */
+  #unfinished: WidgetRefresh | null = null;
+  /** When the server lets the widget be fetched again, where it said so. */
+  #fetchFrom = 0;
   /** What an action or a pin came to before such a fetch, to be said again once the widget is drawn. */
   #outcome: keyof WidgetStrings | null = null;
   /** When the data on the card was read; `null` when none of it was read here. */
@@ -362,6 +370,9 @@ export class AgUiWidget extends HTMLElement {
       });
     });
     this.#retry.addEventListener("click", () => {
+      if (this.#loading === null && this.#heldBack()) {
+        return;
+      }
       // The button goes as the fetch starts, so focus waits on the frame.
       this.#focusFrame();
       if (this.#loading === null) {
@@ -459,6 +470,29 @@ export class AgUiWidget extends HTMLElement {
    */
   refresh(): Promise<void> {
     return this.#refreshNow(true);
+  }
+
+  /**
+   * Fetch the widget again, drawing and data, whenever the last refresh was, and a snapshot
+   * too: what was typed in it goes. Resolves once it is drawn and its data is read, or is to be
+   * read later, or it failed; it never rejects. A load or a refresh on its way is dropped for it. An
+   * action, its question or a pin on its way is answered first, and a try planned after a load
+   * that failed is left to come: then this resolves at once. Where the server said how long to
+   * wait, a refresh waits that long and the fetch does not; told so of the fetch, it waits too.
+   */
+  async reload(): Promise<void> {
+    this.#clock.lift();
+    if (!this.#scheduled) {
+      this.#schedule(true);
+    }
+    // The fetch starts when this task ends, ahead of this.
+    await null;
+    let waited: Promise<void> | null = null;
+    // Another may take the place of the one that was waited for.
+    while (this.#loading !== waited && this.#loading !== null) {
+      waited = this.#loading;
+      await waited;
+    }
   }
 
   /** `leaveTry`: a try planned by itself comes in place of this, as for a page that asks. */
@@ -592,6 +626,7 @@ export class AgUiWidget extends HTMLElement {
     if (name !== BLOCK_REMOTE_IMAGES) {
       // Another widget: nothing of the last one stays, its floor included.
       this.#clock.hold(0);
+      this.#fetchFrom = 0;
     }
     this.#schedule();
   }
@@ -611,8 +646,9 @@ export class AgUiWidget extends HTMLElement {
     );
   }
 
-  /** Fetch once this task ends, so attributes and properties set together count as one change. */
-  #schedule(): void {
+  /** Fetch once this task ends, so attributes and properties set together count as one change, and calls too. */
+  #schedule(asked = false): void {
+    this.#asked = asked;
     if (this.#scheduled) {
       return;
     }
@@ -620,9 +656,42 @@ export class AgUiWidget extends HTMLElement {
     queueMicrotask(() => {
       this.#scheduled = false;
       if (this.isConnected) {
-        void this.#load();
+        void (this.#asked ? this.#reloadNow() : this.#load());
       }
     });
+  }
+
+  /** What {@link reload} asked for, unless something is to be answered first or comes by itself. */
+  #reloadNow(): void {
+    if (this.#busy) {
+      this.#putOff = "fetch";
+    } else if (this.#shown !== null || !this.#clock.retrying) {
+      void this.#fetchAnew();
+    }
+    // Else a load is tried again by itself, which reads what this would.
+  }
+
+  /** Whether an action, its question or a pin is on its way, which a fetch would drop. */
+  get #busy(): boolean {
+    return this.#shown?.gate.held === true || this.#pinning;
+  }
+
+  /** Fetch what the card shows, or was to show, again: it stays as high meanwhile, and its line is said again after. */
+  #fetchAnew(): Promise<void> {
+    const key = this.#message?.key;
+    const settled = key === undefined || key === "refreshed" || UNSETTLED.has(key);
+    const outcome = this.#shown === null ? this.#outcome : settled ? null : key;
+    const unfinished = this.#unfinished;
+    // Lower, the page under it would move, and a browser does not put back what it scrolled to the top.
+    this.#empty(getComputedStyle(this.#frame).height);
+    // The load may answer with what is set here, which until now can be a refresh that waits for the load.
+    this.#reading = Promise.resolve();
+    const loading = this.#load();
+    // Set here, since the load starts with a clear.
+    this.#redrawn = true;
+    this.#outcome = outcome;
+    this.#unfinished = unfinished;
+    return loading;
   }
 
   /** Drop the widget on screen and everything it asked for, and the height kept unless it is `held`. */
@@ -641,7 +710,9 @@ export class AgUiWidget extends HTMLElement {
     this.#owed = [];
     this.#restarted = false;
     this.#refetched = false;
-    this.#putOff = false;
+    this.#redrawn = false;
+    this.#putOff = null;
+    this.#unfinished = null;
     this.#outcome = null;
     this.#readAt = null;
     this.#stale = null;
@@ -671,9 +742,27 @@ export class AgUiWidget extends HTMLElement {
 
   /** `again`: a try made by itself, after one that failed. */
   #load(again = false): Promise<void> {
+    if (!again && this.#heldBack()) {
+      return Promise.resolve();
+    }
     const loading = this.#fetchWidget(again);
     this.#loading = loading;
     return loading;
+  }
+
+  /** Whether the server said to wait before the widget is fetched again: it is, then, by itself. */
+  #heldBack(): boolean {
+    const wait = this.#fetchFrom - performance.now();
+    if (wait <= 0) {
+      return false;
+    }
+    if (!this.#clock.retrying) {
+      this.#clear(this.#held);
+      this.#retry.hidden = false;
+      this.#say("retrying");
+      this.#clock.retry(wait / 1000);
+    }
+    return true;
   }
 
   async #fetchWidget(again: boolean): Promise<void> {
@@ -702,6 +791,9 @@ export class AgUiWidget extends HTMLElement {
       return;
     }
     if (answer.body === null) {
+      if (answer.status === 429 && answer.retryAfter !== null) {
+        this.#fetchFrom = performance.now() + answer.retryAfter * 1000;
+      }
       this.#notLoaded(answer.status);
       return;
     }
@@ -740,7 +832,6 @@ export class AgUiWidget extends HTMLElement {
     this.#retry.hidden = true;
     this.#say(this.#outcome);
     this.#drawFrame();
-    this.#hold(null);
     this.#emit<WidgetLoadedDetail>(WIDGET_LOADED_EVENT, {
       id,
       mode: detail.live ? "live" : "snapshot",
@@ -748,8 +839,32 @@ export class AgUiWidget extends HTMLElement {
     });
     if (!life.signal.aborted) {
       this.#loading = null;
-      await this.#refreshNow();
+      await (this.#finish(shown) ?? this.#readNew(shown));
+      // Not before its data is in, where that is on its way: a fetch may come without.
+      if (!life.signal.aborted) {
+        this.#hold(null);
+      }
     }
+  }
+
+  /** Make the calls that the refresh which told of this version left to the browser, if it did. */
+  #finish(shown: Shown): Promise<void> | null {
+    const first = this.#unfinished;
+    if (first === null || this.#scheduled) {
+      // A fetch that is asked for already makes them.
+      return null;
+    }
+    this.#unfinished = null;
+    return first.version === shown.detail.version ? this.#read(false, first) : null;
+  }
+
+  /** The first refresh of a new drawing. Where it has to wait and a place is empty, the line says until when. */
+  #readNew(shown: Shown): Promise<void> {
+    const { wait } = this.#clock;
+    if (wait > 0 && this.#message === null && this.#refreshable && this.#blank(shown)) {
+      this.#say("refreshSoon", { seconds: Math.ceil(wait / 1000) });
+    }
+    return this.#refreshNow();
   }
 
   /**
@@ -796,30 +911,43 @@ export class AgUiWidget extends HTMLElement {
     void this.#refreshNow();
   }
 
-  /** Start a refresh, in place of one in flight; `acted` when an action that ended `ok` asks for it. */
-  #read(acted = false): Promise<void> {
+  /**
+   * Start a refresh, in place of one in flight; `acted` when an action that ended `ok` asks for it.
+   * `first` is a first leg that is answered already, to go on from.
+   */
+  #read(acted = false, first: WidgetRefresh | null = null): Promise<void> {
     this.#run?.abort();
     this.#run = new AbortController();
     this.#clock.plan(null);
-    this.#reading = this.#readLegs(this.#shown as Shown, this.#run, acted);
+    this.#reading = this.#readLegs(this.#shown as Shown, this.#run, acted, first);
     return this.#reading;
   }
 
-  async #readLegs(shown: Shown, run: AbortController, acted: boolean): Promise<void> {
+  async #readLegs(
+    shown: Shown,
+    run: AbortController,
+    acted: boolean,
+    answered: WidgetRefresh | null,
+  ): Promise<void> {
     const floor = shown.detail.minRefreshSeconds;
-    // From the request, and again from its answer: the server counts from somewhere between.
-    this.#clock.hold(floor);
-    let answer = await inTime(run.signal, (signal) => shown.client.refresh(signal), UNANSWERED);
-    if (this.#run !== run) {
-      return;
+    let answer: WidgetAnswer<WidgetRefresh>;
+    if (answered === null) {
+      // From the request, and again from its answer: the server counts from somewhere between.
+      this.#clock.hold(floor);
+      answer = await inTime(run.signal, (signal) => shown.client.refresh(signal), UNANSWERED);
+      if (this.#run !== run) {
+        return;
+      }
+      this.#clock.hold(floor);
+    } else {
+      answer = { body: answered };
     }
-    this.#clock.hold(floor);
     let second = false;
     const first = answer.body;
     if (isOfAnother(shown, first)) {
-      return this.#updated(shown, false);
+      return this.#updated(shown, first);
     }
-    if (first !== null && (first.calls.length > 0 || first.outcomes.some(isClient))) {
+    if (first !== null && leavesSome(first)) {
       this.#take(shown, first.outcomes);
       const results = await runClientCalls(first.calls, this.#tools, this.#told);
       second = true;
@@ -833,7 +961,7 @@ export class AgUiWidget extends HTMLElement {
         return;
       }
       if (isOfAnother(shown, answer.body)) {
-        return this.#updated(shown, true);
+        return this.#updated(shown, null);
       }
     }
     this.#run = null;
@@ -843,7 +971,8 @@ export class AgUiWidget extends HTMLElement {
     }
     const ended = this.#take(shown, answer.body.outcomes.map(settled));
     this.#restarted = false;
-    const firstSinceUpdate = this.#refetched;
+    const firstOfDrawing = this.#redrawn;
+    this.#redrawn = false;
     this.#refetched = false;
     this.#tries.startOver();
     this.#readAt = ended.ok > 0 ? new Date() : null;
@@ -851,7 +980,7 @@ export class AgUiWidget extends HTMLElement {
     const key = this.#message?.key;
     if (UNSETTLED.has(key)) {
       this.#say("refreshed");
-    } else if (key === "refreshed" || (key === "actionOk" && !acted && !firstSinceUpdate)) {
+    } else if (key === "refreshed" || (key === "actionOk" && !acted && !firstOfDrawing)) {
       // Its own refresh, and a new drawing's first, leave an action's outcome to be read.
       this.#say(null);
     }
@@ -863,35 +992,35 @@ export class AgUiWidget extends HTMLElement {
    * The widget was saved again since it was drawn, so none of the answer is taken: its
    * paths need not be the drawing's. The widget is fetched again, once: where the
    * refresh after that differs too, as from a server that lags, it counts as failed,
-   * and only the one after that may fetch it again.
+   * and only the one after that may fetch it again. `first` is the first leg that said so, or
+   * `null` where the second did.
    */
-  async #updated(shown: Shown, second: boolean): Promise<void> {
+  async #updated(shown: Shown, first: WidgetRefresh | null): Promise<void> {
     this.#run = null;
-    if (shown.gate.held || this.#pinning) {
-      this.#putOff = true;
+    if (this.#busy) {
+      this.#putOff ??= "refresh";
       return;
     }
     if (this.#refetched) {
       this.#refetched = false;
-      this.#notRefreshed(shown, { body: null, status: 200, retryAfter: null }, second);
+      this.#redrawn = false;
+      this.#notRefreshed(shown, { body: null, status: 200, retryAfter: null }, first === null);
       return;
     }
-    const key = this.#message?.key;
-    // Lower, the page under it would move, and a browser does not put back what it scrolled to the top.
-    this.#empty(getComputedStyle(this.#frame).height);
-    // The load may answer with what is set here, which until now is this refresh, waiting for the load.
-    this.#reading = Promise.resolve();
-    const loading = this.#load();
-    // Set here, since the load starts with a clear.
+    const loading = this.#fetchAnew();
     this.#refetched = true;
-    this.#outcome = key === undefined || key === "refreshed" || UNSETTLED.has(key) ? null : key;
+    this.#unfinished = first !== null && leavesSome(first) ? first : null;
     await loading;
   }
 
-  /** Ask for the refresh that waited for an action or a pin to end. */
+  /** Ask for what waited for an action or a pin to end. */
   #resume(): void {
-    if (this.#putOff) {
-      this.#putOff = false;
+    const due = this.#putOff;
+    this.#putOff = null;
+    if (due === "fetch") {
+      // Once this task ends, when the line says what the action or the pin came to.
+      void this.reload();
+    } else if (due === "refresh") {
       this.#clock.plan(0);
     }
   }
@@ -922,7 +1051,7 @@ export class AgUiWidget extends HTMLElement {
     }
     if (answer.status === 429) {
       // No failure: the server read this data for the viewer moments ago. Ask when it says.
-      this.#clock.hold(Math.max(1, answer.retryAfter ?? shown.detail.minRefreshSeconds));
+      this.#clock.hold(Math.max(1, answer.retryAfter ?? shown.detail.minRefreshSeconds), true);
       const key = this.#message?.key;
       if (
         key === "refreshing" ||
@@ -1057,7 +1186,8 @@ export class AgUiWidget extends HTMLElement {
       // The server lets one refresh through after an action, so one in flight, read before it, goes.
       this.#clock.hold(0);
       this.#tries.startOver();
-      if (this.#refreshable) {
+      // A fetch that waited for this reads the data too, and the server lets no second refresh through.
+      if (this.#refreshable && !this.#scheduled) {
         void this.#read(true);
       }
     }
@@ -1478,6 +1608,11 @@ function offersOf({ surfaces }: Shown) {
 function isOfAnother({ detail }: Shown, read: WidgetRefresh | null): boolean {
   const version = read?.version ?? null;
   return version !== null && detail.version !== null && version !== detail.version;
+}
+
+/** Whether a first leg leaves something to the browser. */
+function leavesSome({ calls, outcomes }: WidgetRefresh): boolean {
+  return calls.length > 0 || outcomes.some(isClient);
 }
 
 function isClient({ status }: PathOutcome): boolean {

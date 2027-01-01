@@ -29,6 +29,12 @@ let held: Promise<void>;
 let status: number;
 let fetched: number;
 let printed: string[];
+let snapshot: boolean;
+let floor: number;
+/** Whether a fetch comes without the data, as for a version nobody has read yet: then the card is high for its data. */
+let blank: boolean;
+/** What the answer to a refresh waits for. */
+let heldRead: Promise<void>;
 
 const later = window.setTimeout.bind(window);
 const frames = async (count = 3): Promise<void> => {
@@ -65,7 +71,7 @@ const detail = (): Record<string, unknown> => ({
   id: "1",
   title: `Version ${version}`,
   scope: "personal",
-  mode: "live",
+  mode: snapshot ? "snapshot" : "live",
   pinned: true,
   version,
   catalogId: CATALOG_ID,
@@ -88,13 +94,13 @@ const detail = (): Record<string, unknown> => ({
             text: `Line ${at}`,
           })),
         ],
-        dataModel: { count: 1 },
+        dataModel: { count: blank ? null : 1 },
       },
     },
   ],
-  paths: [{ path: "/count", binding: "bound" }],
+  paths: snapshot ? [] : [{ path: "/count", binding: "bound" }],
   actions: [],
-  minRefreshSeconds: 0,
+  minRefreshSeconds: floor,
 });
 
 interface Page {
@@ -145,6 +151,7 @@ beforeEach(() => {
   status = 200;
   fetched = 0;
   printed = [];
+  [snapshot, floor, blank, heldRead] = [false, 0, false, Promise.resolve()];
   vi.stubGlobal("print", () => {
     const papers = [...document.querySelectorAll("ag-ui-print")];
     printed.push(papers.map((paper) => paper.shadowRoot?.textContent).join("|"));
@@ -156,7 +163,9 @@ beforeEach(() => {
       return new Response(JSON.stringify({ widgets: [{ id, title, scope, mode, pinned }] }));
     }
     if (path.endsWith("refresh/")) {
-      const paths = [{ path: "/count", status: "ok", value: version }];
+      const value = blank ? `${version} `.repeat(9000) : version;
+      const paths = [{ path: "/count", status: "ok", value }];
+      await heldRead;
       return new Response(JSON.stringify({ paths, version }));
     }
     expect(init.method).toBe("GET");
@@ -219,6 +228,79 @@ describe.each([
     expect(title(widget)).toBe("Version 2");
     expect(widget.shadowRoot?.activeElement).toBe(find(widget, "widget"));
     expect([meanwhile, scroller.scrollTop]).toEqual([at, at]);
+  });
+});
+
+describe.each([
+  ["a widget", WIDGET_TAG],
+  ["a card of a list", WIDGETS_TAG],
+])("the scroll position while %s is loaded by reload()", (_, tag) => {
+  const reload = ({ placed }: Page): Promise<void> =>
+    tag === WIDGET_TAG
+      ? (placed as AgUiWidget).reload()
+      : (placed as AgUiWidgets).reload({ widgets: ["1"] });
+
+  it("stays at the end of the page until the data is in, where the fetch has none", async () => {
+    [floor, blank] = [60, true];
+    lines = 1;
+    const page = await open(100, 0, tag);
+    const { scroller, widget } = page;
+    await until(() => widget.offsetHeight > WINDOW);
+    scroller.scrollTop = scroller.scrollHeight;
+    const [at, height] = [scroller.scrollTop, widget.offsetHeight];
+    const stays = async (): Promise<void> => {
+      await frames();
+      expect([scroller.scrollTop, widget.offsetHeight]).toEqual([at, height]);
+    };
+    version = 2;
+    const arrive = holdFetch();
+    let read = (): void => {};
+    heldRead = new Promise((resolve) => (read = resolve));
+    const done = reload(page);
+    await until(() => fetched === 2);
+    expect(find(widget, "surface").childElementCount).toBe(0);
+    await stays();
+    arrive();
+    await until(() => title(widget) === "Version 2");
+    await stays();
+    // Another drops that read, and its end lets nothing go that the newer load keeps.
+    const again = holdFetch();
+    void reload(page);
+    await until(() => fetched === 3);
+    read();
+    heldRead = new Promise((resolve) => (read = resolve));
+    await stays();
+    again();
+    await until(() => title(widget) === "Version 2");
+    await stays();
+    read();
+    await done;
+    await stays();
+    expect(leastHeight(widget)).toBe(NONE);
+  });
+
+  it("stays on a snapshot partly above the view, with the focus on one of its buttons", async () => {
+    snapshot = true;
+    lines = 6;
+    const page = await open(600, 1200, tag);
+    const { scroller, widget } = page;
+    find(widget, "print").focus({ preventScroll: true });
+    scroller.scrollTop = 600;
+    scroller.scrollTop += topOf(widget, scroller) + 60;
+    await frames();
+    const at = scroller.scrollTop;
+    version = 2;
+    const arrive = holdFetch();
+    const done = reload(page);
+    await until(() => fetched === 2);
+    await frames();
+    const meanwhile = scroller.scrollTop;
+    arrive();
+    await done;
+    await frames();
+    expect([title(widget), leastHeight(widget)]).toEqual(["Version 2", NONE]);
+    expect([meanwhile, scroller.scrollTop]).toEqual([at, at]);
+    expect(widget.shadowRoot?.activeElement).toBe(find(widget, "widget"));
   });
 });
 
