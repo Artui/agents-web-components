@@ -150,9 +150,9 @@ export class StorageScope {
     return key === "" ? base : `${base}#${key}`;
   }
 
-  /** The built-in store for a chat given none: the directory entry's, where a provider mounted it. */
-  storeGivenNone(): SessionStorageStore {
-    return this.#agent === null ? new SessionStorageStore() : new AgentStore(this.#agent);
+  /** The built-in store for a chat given none: `agent`'s, where a provider has it mounted on one. */
+  storeGivenNone(agent: string | null): SessionStorageStore {
+    return agent === null ? new SessionStorageStore() : new AgentStore(agent);
   }
 
   /**

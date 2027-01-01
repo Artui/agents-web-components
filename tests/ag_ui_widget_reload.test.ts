@@ -839,6 +839,22 @@ describe("a reload() whose own fetch the server said to wait with", () => {
     expect([title(element), retry.hidden, held(element)]).toEqual(["Version 1", true, false]);
   });
 
+  it("is not carried to the next widget the element is given", async () => {
+    widget("1");
+    widget("2");
+    const element = await mount();
+    await element.reload();
+    await settle();
+    sent = [];
+    instead.set("GET 2/", [refusal()]);
+
+    element.setAttribute("widget-id", "2");
+    await settle();
+    await pass(60);
+
+    expect(sent).toEqual(["GET 2/"]);
+  });
+
   it("is given up where that try is told to wait as well", async () => {
     const element = await refused(refusal(), refusal());
     await pass(30);

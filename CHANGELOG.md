@@ -58,8 +58,10 @@ No host has to opt in.
 
 - **An empty address attribute reads as not set.** `data-threads-url=""` asked the page's own site for conversations,
   and several other `data-…-url` attributes, empty or holding only whitespace, drew their control or sent requests to
-  the page's own address. Every one of them now behaves as if it were absent, and so does a blank address in an entry of
-  the `<ag-ui-agents>` directory. An empty `data-launcher-icon-url` now falls back to `data-icon-url`.
+  the page's own address. Every one of them now behaves as if it were absent. A blank address in an entry of the
+  `<ag-ui-agents>` directory reads as `null` does: for `connectors_url`, `widgets_url` and `mentions_url` the page's own
+  address gives way to it, where an entry without the key keeps it. An empty `data-launcher-icon-url` now falls back to
+  `data-icon-url`.
 - **An inbox opened before it is on the page** listens for nothing on the document until it is attached, and then
   focuses its first row.
 - **Sign in again no longer spins for good** when the server never answers the test of the tools: after a minute the
@@ -70,7 +72,8 @@ No host has to opt in.
 - **A widget's `reload()` called in the same moment as a change of its `widget-id`** tries again once by itself when
   the server says to wait, as a `reload()` alone does.
 - **Taking `conversationStore` away from a chat under `<ag-ui-agents>`** keeps the agent's conversation. The chat took
-  the store of a chat on its own, which showed none of it until the next switch of agent.
+  the store of a chat on its own, which showed none of it until the next switch of agent. This holds where a store of
+  the host's own was in place too, and a chat that has left its provider gets the store of a chat on its own.
 - **A host's `::part()` rule no longer brings back what an element has hidden.** A rule that set `display` on a part
   showed that node even while it was hidden: a thread row's buttons under the delete question, for one. The chat, the
   thread list, the inbox, the answer and the editor elements now keep their hidden parts hidden. The history drawer, the

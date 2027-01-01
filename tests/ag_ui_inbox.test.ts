@@ -426,6 +426,27 @@ describe("<ag-ui-inbox> binding", () => {
   });
 });
 
+/** What is listening on the document and the window for an open panel. */
+function watchListeners(): () => string[] {
+  const held = new Set<string>();
+  for (const [name, target] of [
+    ["document", document],
+    ["window", window],
+  ] as const) {
+    const add = target.addEventListener.bind(target);
+    const remove = target.removeEventListener.bind(target);
+    vi.spyOn(target, "addEventListener").mockImplementation((type, listener, options) => {
+      held.add(`${name} ${type}`);
+      add(type, listener, options);
+    });
+    vi.spyOn(target, "removeEventListener").mockImplementation((type, listener, options) => {
+      held.delete(`${name} ${type}`);
+      remove(type, listener, options);
+    });
+  }
+  return () => [...held].filter((one) => /pointerdown|resize/.test(one)).sort();
+}
+
 describe("<ag-ui-inbox> badge", () => {
   async function mounted(): Promise<{ home: AgUiAgents; element: AgUiInbox }> {
     serve();
@@ -455,6 +476,20 @@ describe("<ag-ui-inbox> badge", () => {
     badge(element).click();
     badge(element).click();
     expect(element.open).toBe(false);
+  });
+
+  it("takes no listener and no focus as it closes", async () => {
+    const { element } = await mounted();
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    const listening = watchListeners();
+    element.open = true;
+    outside.focus();
+
+    element.open = false;
+
+    expect(listening()).toEqual([]);
+    expect(document.activeElement).toBe(outside);
   });
 
   it("moves focus between rows with the arrow keys, wrapping, and ignores other keys", async () => {
@@ -571,27 +606,6 @@ describe("<ag-ui-inbox> badge", () => {
 });
 
 describe("<ag-ui-inbox> opened off the page", () => {
-  /** What is listening on the document and the window for an open panel. */
-  function watchListeners(): () => string[] {
-    const held = new Set<string>();
-    for (const [name, target] of [
-      ["document", document],
-      ["window", window],
-    ] as const) {
-      const add = target.addEventListener.bind(target);
-      const remove = target.removeEventListener.bind(target);
-      vi.spyOn(target, "addEventListener").mockImplementation((type, listener, options) => {
-        held.add(`${name} ${type}`);
-        add(type, listener, options);
-      });
-      vi.spyOn(target, "removeEventListener").mockImplementation((type, listener, options) => {
-        held.delete(`${name} ${type}`);
-        remove(type, listener, options);
-      });
-    }
-    return () => [...held].filter((one) => /pointerdown|resize/.test(one)).sort();
-  }
-
   afterEach(() => vi.restoreAllMocks());
 
   it("leaves nothing listening on the document or the window while never attached", () => {

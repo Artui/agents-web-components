@@ -23,7 +23,7 @@ import {
   writeCredentials,
 } from "../core/utils.js";
 import { type MaybeAsync, whenReady } from "../core/when_ready.js";
-import { AgentStore } from "./agent_store.js";
+import { AgentStore, MOUNTED_AGENT, type MountedChat } from "./agent_store.js";
 import type {
   AgentChangeDetail,
   AgentEntry,
@@ -366,6 +366,8 @@ export class AgUiAgents extends HTMLElement {
   #remount(chat: AgentsChat, entry: AgentEntry): void {
     const parent = chat.parentNode;
     const next = chat.nextSibling;
+    // Left on the chat whatever store it holds, so that taking a host's store away finds the entry.
+    (chat as MountedChat)[MOUNTED_AGENT] = () => (this.chat === chat ? this.agent : null);
     chat.remove();
     for (const [key, attribute] of CHAT_ATTRIBUTES) {
       const value = entry[key];
