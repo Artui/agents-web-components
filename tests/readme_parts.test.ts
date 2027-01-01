@@ -160,10 +160,9 @@ const DYNAMIC: Record<string, readonly string[]> = {
   // tool_step_group #refresh -- the group's state, beside its base part.
   tool_step_group: [
     "tool-group",
-    ...["waiting", "held", "running", "done", "error"].flatMap((state) => [
-      `tool-group-${state}`,
-      `tool-group-icon-${state}`,
-    ]),
+    ...["waiting", "held", "running", "done", "error", "interrupted", "declined"].flatMap(
+      (state) => [`tool-group-${state}`, `tool-group-icon-${state}`],
+    ),
   ],
   // subagent_panel #nameStates and #recordStep -- what the panel, its line and a step are drawn as.
   subagent_panel: ["subagent", "subagent-status"]

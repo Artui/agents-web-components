@@ -10,7 +10,7 @@ import { nameState } from "../name_state.js";
 import type { UiStrings } from "../ui_strings.js";
 
 /** What a group says about itself, read by the shadow CSS from `data-state`. */
-type GroupState = "waiting" | "running" | "done" | "error";
+type GroupState = "waiting" | "running" | "done" | "error" | "interrupted" | "declined";
 
 /** The statuses a step is still open in. */
 const OPEN_STATUSES: ReadonlySet<string> = new Set([
@@ -432,6 +432,7 @@ export class ToolStepGroup {
     const failed = count(TOOL_CALL_STATUS.ERROR);
     const declined = count(TOOL_CALL_STATUS.DECLINED);
     const deferred = count(TOOL_CALL_STATUS.DEFERRED);
+    const interrupted = count(TOOL_CALL_STATUS.INTERRUPTED);
     // A step is waiting on the user when its approval is pending on the server,
     // or when a question or confirmation is open on it. The second kind keeps
     // its status at running, so it is read off its own flag.
@@ -465,6 +466,9 @@ export class ToolStepGroup {
       state = "running";
     } else if (failed > 0) {
       state = "error";
+    } else if (count(TOOL_CALL_STATUS.DONE) === 0 && interrupted + declined > 0) {
+      // A check says it worked, and here nothing did.
+      state = interrupted > 0 ? "interrupted" : "declined";
     }
     this.element.setAttribute("data-state", state);
     // The state is also a part, because `::part()` takes no attribute selector;
@@ -516,7 +520,6 @@ export class ToolStepGroup {
     if (declined > 0) {
       notes.push(fillUiString(strings.toolGroupDeclined, { count: declined }));
     }
-    const interrupted = count(TOOL_CALL_STATUS.INTERRUPTED);
     if (interrupted > 0) {
       notes.push(fillUiString(strings.toolGroupInterrupted, { count: interrupted }));
     }
