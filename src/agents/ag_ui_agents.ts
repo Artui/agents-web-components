@@ -16,6 +16,7 @@ import { ThreadsWatch } from "../core/threads_watch.js";
 import {
   isSafeMethod,
   readCredentials,
+  reflectAttribute,
   retryUnauthorized,
   withCredentials,
   writeCredentials,
@@ -162,7 +163,7 @@ export class AgUiAgents extends HTMLElement {
   }
 
   set agent(id: string) {
-    this.setAttribute("agent", id);
+    reflectAttribute(this, "agent", id);
   }
 
   /** The chat this provider mounts: the one set here, else the first `<ag-ui-chat>` inside it. */
@@ -186,7 +187,7 @@ export class AgUiAgents extends HTMLElement {
   }
 
   set retryUnauthorized(value: boolean) {
-    this.toggleAttribute("data-retry-unauthorized", value);
+    this.toggleAttribute("data-retry-unauthorized", Boolean(value));
   }
 
   /** The cookie policy of the directory and inbox requests, as on `<ag-ui-chat>`. */

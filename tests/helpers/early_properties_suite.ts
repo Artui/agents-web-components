@@ -240,7 +240,7 @@ function drawn(node: Node): string {
 }
 
 /** What there is to see of `el`: a property of it, its attributes and what it draws. */
-function seen(el: Element, name: string): unknown {
+function seen(el: Element, name: string) {
   return {
     value: Reflect.get(el, name),
     attributes: Object.fromEntries([...el.attributes].map((at) => [at.name, at.value])),
@@ -323,6 +323,36 @@ export function testEarlyProperties(): void {
         expect(Object.hasOwn(el, name)).toBe(false);
         expect(seen(el, name)).toEqual(seen(after, name));
         expect(seen(el, name)).not.toEqual(seen(plain, name));
+      });
+
+      const taken = Object.entries(row.setters).flatMap(([name, value]) =>
+        [undefined, null].map((gone) => [name, gone, value] as const),
+      );
+
+      // React 19 assigns undefined to the property of a prop that goes away.
+      it.each(taken)("gives %s back when it is set to %s", (name, gone, value) => {
+        const el = made(tag, row.markup);
+        document.body.append(el);
+        const markup = () =>
+          Object.fromEntries([...el.attributes].map((at) => [at.name, at.value]));
+        const before = markup();
+        Object.assign(el, { [name]: value });
+        const written = markup();
+        Object.assign(el, { [name]: gone });
+        // What the property wrote goes with it, over the markup's own value too.
+        const untouched = Object.entries(row.markup).filter(
+          ([attribute]) => before[attribute] === written[attribute],
+        );
+        const never = made(tag, Object.fromEntries(untouched));
+        document.body.append(never);
+        // Not what is drawn or where it sits, which keep what has happened, as does the side
+        // maximizing resized from.
+        const left = (of: Element) => {
+          const { value, attributes } = seen(of, name);
+          const { style: _style, "data-resize-anchor": _anchor, ...rest } = attributes;
+          return { value, attributes: rest };
+        };
+        expect(left(el)).toEqual(left(never));
       });
 
       it("connects, and says so, when the page wrote over what it only reads", () => {
