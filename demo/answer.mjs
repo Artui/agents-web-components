@@ -16,11 +16,20 @@
 // django-ag-ui's heartbeat comments, as a dead run behind a live connection
 // does. Like django-ag-ui 0.104.0, the dead regenerate keeps the stored answer.
 // A stored body names the run and the message that wrote it, so the page's GET
-// after a stream takes its date.
+// after a stream takes its date. Subject "49" has runs that outlive their request, and the
+// cancel route that ends them: detached-answers.mjs.
 import RECORDED from "../tests/fixtures/answers.json" with { type: "json" };
+import {
+  cancelDetached,
+  DETACHED_SUBJECT,
+  detachedRunning,
+  followDetached,
+  startDetached,
+} from "./detached-answers.mjs";
 
 const ANSWER = "/answers/answers/explain-event/";
 const EVENTS = `${ANSWER}events/`;
+const CANCEL = `${ANSWER}cancel/`;
 const STEP_MS = 120;
 const HEARTBEAT = ": django-ag-ui heartbeat\n\n";
 const HEARTBEAT_MS = 1000;
@@ -85,12 +94,18 @@ function body(req) {
 }
 
 export function answerRoute(req, res, path) {
+  if (path === CANCEL && req.method === "POST") {
+    void body(req).then((asked) => cancelDetached(res, asked.subject));
+    return true;
+  }
   if (path === ANSWER && req.method === "GET") {
     const subject = new URL(req.url, "http://demo").searchParams.get("subject");
     const answer = () => send(
       res,
       subject === "running"
         ? RECORDED.sharedGetRunning
+        : subject === DETACHED_SUBJECT && detachedRunning() !== null
+          ? detachedRunning()
         : stored.has(subject)
           ? withStored(RECORDED.getDone, stored.get(subject))
           : RECORDED.get404,
@@ -103,6 +118,9 @@ export function answerRoute(req, res, path) {
       const fresh = !stored.has(asked.subject);
       if (asked.subject === "46" || (asked.subject === "47" && asked.regenerate === true)) {
         stall(res, RECORDED.postRegenerate);
+      } else if (asked.subject === DETACHED_SUBJECT && (fresh || asked.regenerate === true)) {
+        const captured = asked.regenerate === true ? RECORDED.postRegenerate : RECORDED.postStream;
+        startDetached(res, captured, (run) => stored.set(asked.subject, writtenBy(run)));
       } else if (asked.subject === "48" && !refused) {
         refused = true;
         res.writeHead(500).end();
@@ -120,6 +138,10 @@ export function answerRoute(req, res, path) {
   }
   if (path === EVENTS && req.method === "GET") {
     const subject = new URL(req.url, "http://demo").searchParams.get("subject");
+    if (subject === DETACHED_SUBJECT) {
+      followDetached(res);
+      return true;
+    }
     void trickle(res, subject === "running" ? RECORDED.sharedEventsReplay : RECORDED.eventsReplay);
     return true;
   }
