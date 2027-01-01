@@ -2,6 +2,7 @@ import { fillUiString } from "../ui/fill_ui_string.js";
 import { renderConnectorProvenance } from "../ui/progress/connector_provenance.js";
 import type { UiStrings } from "../ui/ui_strings.js";
 import type { McpAppConnector } from "./types.js";
+import { viewPart } from "./view_part.js";
 
 /**
  * The lines drawn above a connector's view, outside its frame and in the
@@ -15,9 +16,7 @@ export function renderViewProvenance(
   refused: readonly string[],
   strings: UiStrings,
 ): HTMLElement {
-  const box = document.createElement("div");
-  box.className = "mcp-app-view-provenance";
-  box.setAttribute("part", "mcp-app-provenance");
+  const box = viewPart("div", "provenance");
   const line = renderConnectorProvenance(
     { connector },
     {
@@ -27,9 +26,7 @@ export function renderViewProvenance(
   ) as HTMLElement;
   box.append(line);
   if (refused.length > 0) {
-    const note = document.createElement("div");
-    note.className = "mcp-app-view-refused";
-    note.setAttribute("part", "mcp-app-refused");
+    const note = viewPart("div", "refused");
     note.textContent = fillUiString(strings.connectorViewRefusedDomains, {
       domains: refused.join(", "),
     });
