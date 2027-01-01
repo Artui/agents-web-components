@@ -673,13 +673,18 @@ describe("when it is decided", () => {
     el.setCollapsed(true);
     el.setAttribute("data-newcomer", "false");
     el.setAttribute("data-welcome-text", "I find orders.");
+    // The table is resolved as the chat connects, so a new one comes with a move.
+    el.strings = { greetingNoName: "Good day" };
+    document.body.append(el);
     await settle();
 
+    expect(texts(el, ".welcome-hello")).toEqual([HELLO]);
     expect(el.welcomeShown?.newcomer).toBe(true);
     expect(told.length).toBe(1);
 
     el.setCollapsed(false);
     await settle();
+    expect(texts(el, ".welcome-hello")).toEqual(["Good day"]);
     expect(texts(el, ".welcome-text")).toEqual(["I find orders."]);
     expect(facts(el)).toEqual([]);
     expect(told.map((each) => each.newcomer)).toEqual([true, false]);
