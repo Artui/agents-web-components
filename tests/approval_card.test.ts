@@ -7,6 +7,7 @@ import {
 } from "../src/tools/parse_argument_displays.js";
 import { fillUiString } from "../src/ui/fill_ui_string.js";
 import { requestApproval } from "../src/ui/interrupts/approval_card.js";
+import type { PayloadDisplay } from "../src/ui/progress/readable_payload.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 import recorded from "./fixtures/connectors.json";
 import { ASKED_VALUES } from "./helpers/asked_values.js";
@@ -1266,5 +1267,107 @@ describe("requestApproval's Edit form, over keys that read alike", () => {
     card.querySelector<HTMLButtonElement>(".approval-btn--approve")?.click();
 
     expect(card.querySelector(".approval-error")?.textContent).toContain('"user_id"');
+  });
+});
+
+describe("editing a call nested too deep to send back", () => {
+  /** `levels` objects, one in another, around a word that has to be read. */
+  const within = (levels: number): Record<string, unknown> => {
+    let value: unknown = "the last one";
+    for (let level = 0; level < levels; level += 1) {
+      value = { next: value };
+    }
+    return value as Record<string, unknown>;
+  };
+  const HIDDEN: ArgumentDisplays = new Map<string, ArgumentDisplay>([["next", { hidden: true }]]);
+
+  function open(args: Record<string, unknown>, displays?: ArgumentDisplays) {
+    const node = host();
+    const onEdit = vi.fn();
+    let redraw: (display: PayloadDisplay) => void = () => {};
+    const decision = requestApproval(
+      node,
+      { toolName: "file_folder", args },
+      {
+        onEdit,
+        ...(displays === undefined ? {} : { display: { arguments: displays } }),
+        onDrawn: (handed) => {
+          redraw = handed;
+        },
+      },
+    );
+    const one = <T extends HTMLElement>(selector: string) => node.querySelector(selector) as T;
+    const field = one<HTMLTextAreaElement>(".approval-args");
+    const click = (selector: string) => one<HTMLButtonElement>(selector).click();
+    const modes = () => node.querySelectorAll(".approval-mode, .approval-fields").length;
+    return { node, one, field, click, modes, decision, onEdit, redraw: () => redraw };
+  }
+
+  it("offers an editor for five hundred levels, and none for one more", () => {
+    expect(open(within(500)).modes()).toBe(1);
+
+    const past = open(within(501));
+    expect(past.modes()).toBe(0);
+    expect(past.field.hidden).toBe(true);
+    expect(past.one(".approval-edit").textContent).toContain("the last one");
+  });
+
+  it("approves such a call as it came", async () => {
+    const card = open(within(501));
+    card.click(".approval-btn--approve");
+    await expect(card.decision).resolves.toBe(true);
+    expect(card.onEdit).not.toHaveBeenCalled();
+  });
+
+  it("shows it read-only where there is nothing to list", async () => {
+    const card = open(within(501), HIDDEN);
+    expect(card.field.hidden).toBe(false);
+    expect(card.field.readOnly).toBe(true);
+    expect(open(within(500), HIDDEN).field.readOnly).toBe(false);
+
+    card.click(".approval-btn--approve");
+    await expect(card.decision).resolves.toBe(true);
+    expect(card.onEdit).not.toHaveBeenCalled();
+  });
+
+  it("builds no form over the flat arguments beside a hidden one that is too deep", () => {
+    const displays: ArgumentDisplays = new Map<string, ArgumentDisplay>([
+      ["deep", { hidden: true }],
+      ["name", { title: "Name" }],
+    ]);
+    expect(open({ name: "a", deep: within(500) }, displays).modes()).toBe(0);
+    expect(open({ name: "a", deep: within(499) }, displays).modes()).toBe(3);
+  });
+
+  it("brings no editor back when the displays arrive", () => {
+    const displays: ArgumentDisplays = new Map<string, ArgumentDisplay>([
+      ["deep", { hidden: true }],
+      ["name", { title: "Name" }],
+    ]);
+    const listed = open({ name: "a", deep: within(500) });
+    listed.redraw()({ arguments: displays });
+    expect(listed.one(".approval-edit").textContent).toContain("Name");
+    expect(listed.modes()).toBe(0);
+
+    const emptied = open(within(501));
+    emptied.redraw()({ arguments: HIDDEN });
+    expect(emptied.field.hidden).toBe(false);
+    expect(emptied.field.readOnly).toBe(true);
+    expect(emptied.modes()).toBe(0);
+  });
+
+  it("refuses a typed edit that deep, and takes one within it", async () => {
+    const card = open({ id: 7 });
+    card.click(".approval-mode--json");
+    card.field.value = JSON.stringify(within(501));
+    card.click(".approval-btn--approve");
+    expect(card.one(".approval-error").textContent).toBe(DEFAULT_UI_STRINGS.approvalArgsInvalid);
+    expect(card.node.querySelector("[data-resolved]")).toBeNull();
+    expect(card.onEdit).not.toHaveBeenCalled();
+
+    card.field.value = JSON.stringify(within(500));
+    card.click(".approval-btn--approve");
+    await expect(card.decision).resolves.toBe(true);
+    expect(card.onEdit).toHaveBeenCalledWith(within(500));
   });
 });

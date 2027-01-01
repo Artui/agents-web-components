@@ -82,7 +82,8 @@ No host has to opt in.
   `ReferenceError: MutationObserver is not defined`. Drawing a surface still takes a page.
 - A call with a hundred thousand arguments or more in one object, or thousands of levels deep, made its card throw before
   it was drawn, so the person was never asked. Both are drawn now. Past a hundred levels, View raw and Edit as JSON write
-  the call on one line.
+  the call on one line. Past five hundred the approval card offers no edit, and refuses one typed that deep: it said
+  "approved" and sent nothing.
 - Safari stood still for about twenty seconds on a list of fifty thousand arguments or values. Lists of a thousand or
   more are laid out row by row, which takes it about four.
 

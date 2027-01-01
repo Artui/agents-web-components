@@ -140,7 +140,7 @@ describe("a card that asks, past the levels it opens", () => {
     },
   );
 
-  it("gives the exact call of one that deep to View raw and to Edit as JSON", () => {
+  it("gives the exact call of one that deep to View raw, and offers no edit of it", () => {
     const host = document.createElement("div");
     void requestConfirmation(host, { toolName: "t", args: within(20_000, 1) });
     host.querySelector<HTMLButtonElement>(".tool-call-raw-toggle")?.click();
@@ -148,7 +148,7 @@ describe("a card that asks, past the levels it opens", () => {
     expect(host.querySelector(".confirm-args")?.textContent).toBe(text);
 
     void requestApproval(host, { toolName: "t", args: within(20_000, 1) }, { onEdit: () => {} });
-    expect(host.querySelector<HTMLTextAreaElement>(".approval-args")?.value).toBe(text);
+    expect(host.querySelector(".approval-mode")).toBeNull();
   });
 });
 
