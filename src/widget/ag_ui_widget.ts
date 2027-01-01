@@ -23,6 +23,7 @@ import {
   WIDGET_SHARED_EVENT,
 } from "../constants.js";
 import { earlyProperties } from "../core/early_properties.js";
+import type { Managed } from "../core/managed.js";
 import { readUrl } from "../core/read_url.js";
 import { inTime } from "../core/utils.js";
 import type { MaybeAsync } from "../core/when_ready.js";
@@ -39,6 +40,7 @@ import { applyOutcomes } from "./apply_outcomes.js";
 import { consentCard } from "./consent_card.js";
 import { ExportControl } from "./export_control.js";
 import { ON_PAPER } from "./on_paper.js";
+import { MANAGED_MARK } from "./pass_slot.js";
 import { placeButtons } from "./place_buttons.js";
 import type { PrintAllText } from "./print_all_text.js";
 import { printOnPaper } from "./print_on_paper.js";
@@ -76,6 +78,7 @@ import {
   pointerTokens,
   requestAs,
   UNANSWERED,
+  write,
 } from "./utils.js";
 import { WidgetClient } from "./widget_client.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
@@ -195,6 +198,9 @@ interface Place {
  * Pin stands beside the title and the other buttons under the surface, unless
  * `data-header-buttons` names, by their parts, the ones that stand beside the title.
  *
+ * A widget that someone made for others to use says who manages it, in the slot `managed-mark`,
+ * which a page may fill with a logo.
+ *
  * With `block-remote-images` its surface loads no image from another origin, as
  * `blockRemoteImages` of `registerA2ui`.
  *
@@ -248,6 +254,9 @@ export class AgUiWidget extends HTMLElement {
   readonly #refresh = button("refresh");
   readonly #print = button("print");
   readonly #chatAbout = button("chat-about");
+  /** Who manages the widget: the words, or the page's own content in the slot of the part's name. */
+  readonly #managed = part("div", MANAGED_MARK);
+  readonly #managedSlot = document.createElement("slot");
   readonly #saved = part("time", "saved");
   readonly #surface = part("div", "surface");
   readonly #asking = document.createElement("div");
@@ -343,6 +352,9 @@ export class AgUiWidget extends HTMLElement {
     this.#pinIcon.innerHTML = ICON_PIN;
     this.#pin.append(this.#pinIcon, this.#pinLabel);
     this.#header.append(this.#title);
+    this.#managedSlot.name = MANAGED_MARK;
+    this.#managedSlot.addEventListener("slotchange", () => this.#drawManaged());
+    this.#managed.append(this.#managedSlot);
     this.#footer.append(this.#pin, this.#refresh, this.#print, this.#chatAbout);
     this.#frame.append(
       this.#header,
@@ -440,6 +452,11 @@ export class AgUiWidget extends HTMLElement {
    */
   get shared(): boolean | null {
     return this.#shown === null ? null : (this.#heardShared ?? this.#shown.detail.shared);
+  }
+
+  /** Who manages the widget, as its fetch said; `null` for an ordinary one, and while none is shown. */
+  get managed(): Managed | null {
+    return structuredClone(this.#shown?.detail.managed ?? null);
   }
 
   /**
@@ -1417,6 +1434,23 @@ export class AgUiWidget extends HTMLElement {
     }
   }
 
+  /** Under the title: taken out and not hidden, since a host's `::part()` could lay a hidden one out. */
+  #drawManaged(): void {
+    const managed = this.#shown?.detail.managed ?? null;
+    write(
+      this.#managedSlot,
+      managed && fillUiString(this.#strings.managedBy, { name: managed.by }),
+    );
+    if (managed === null) {
+      this.#managed.remove();
+    } else if (!this.#managed.isConnected) {
+      this.#header.after(this.#managed);
+    }
+    this.#managed.hidden =
+      this.#managedSlot.textContent?.trim() === "" &&
+      this.#managedSlot.assignedElements({ flatten: true }).length === 0;
+  }
+
   /** What stands around the surface: the title, the buttons, the saved line and the frozen paths. */
   #drawFrame(): void {
     const strings = this.#strings;
@@ -1435,6 +1469,7 @@ export class AgUiWidget extends HTMLElement {
     this.#retry.textContent = strings.retry;
     this.#withheld.textContent = strings.withheld;
     this.#unread.textContent = strings.unread;
+    this.#drawManaged();
     const savedAt = detail === undefined || detail.live ? null : detail.savedAt;
     this.#saved.hidden = savedAt === null;
     this.#saved.dateTime = savedAt ?? "";

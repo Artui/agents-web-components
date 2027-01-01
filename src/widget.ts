@@ -25,6 +25,7 @@ export {
   WIDGETS_TAG,
 } from "./constants.js";
 export type { LinkDetail } from "./core/events/link_detail.js";
+export type { Managed, ManagedLink } from "./core/managed.js";
 export type { ClientTool } from "./tools/client_tool_registry.js";
 export type { ArgumentDisplay, ArgumentDisplays } from "./tools/parse_argument_displays.js";
 export type { WidgetInclude, WidgetReference } from "./ui/place/widget_reference.js";

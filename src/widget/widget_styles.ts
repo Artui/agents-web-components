@@ -199,6 +199,7 @@ const HOST_STYLES = `
   overflow-x: auto;
   overflow-wrap: normal;
 }
+.managed-mark,
 .saved,
 .frozen,
 .question-status,

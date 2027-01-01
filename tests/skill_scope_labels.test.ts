@@ -37,7 +37,7 @@ describe("a host's scope labels reach the skill editor", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) =>
-        Response.json(url === EDITOR ? { skills: [PERSONAL, SHARED, TEAM] } : []),
+        Response.json(url.startsWith(EDITOR) ? { skills: [PERSONAL, SHARED, TEAM] } : []),
       ),
     );
   });

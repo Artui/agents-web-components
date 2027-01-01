@@ -1047,6 +1047,15 @@ export const SKILL_DRAFT_EVENT = "ag-ui-skill-draft";
 export const SKILLS_CHANGE_EVENT = "ag-ui-skills-change";
 
 /**
+ * Copy as my own was pressed on a skill the person may only read. Fired by `<ag-ui-skills>`, and
+ * by a chat for its own panel. `detail` is {@link SkillCopyDetail}.
+ *
+ * Cancelable: unless a host calls `preventDefault()` the new-skill form opens with the
+ * event's `draft`, which a listener may change first. Nothing is saved before the person saves.
+ */
+export const SKILL_COPY_EVENT = "ag-ui-skill-copy";
+
+/**
  * A routine's last result was picked in `<ag-ui-routines>`, to open the thread
  * it ran in. `detail` is {@link EditorOpenThreadDetail}.
  *

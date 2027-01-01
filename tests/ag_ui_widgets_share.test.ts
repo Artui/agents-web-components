@@ -119,7 +119,7 @@ afterEach(() => {
 
 describe("sharing a widget from the list", () => {
   it("is recorded from the releases the script names, in the contract's shapes", () => {
-    expect([recorded.djangoAgUi, recorded.djangoSpecAgents]).toEqual(["0.120.0", "0.64.0"]);
+    expect([recorded.djangoAgUi, recorded.djangoSpecAgents]).toEqual(["0.151.0", "0.82.0"]);
     for (const { body } of [A.list, A.listShared, A.listUnseen]) {
       expect(validateBody("widgets.schema.json", "list", body).errors).toEqual([]);
     }

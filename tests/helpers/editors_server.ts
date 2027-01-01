@@ -39,11 +39,13 @@ export class EditorsServer {
   install(): void {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: string, init: RequestInit = {}) => {
+      vi.fn(async (asked: string, init: RequestInit = {}) => {
+        // Known by its path: only the skills are asked for the ones the person may only read.
+        const input = asked.replace("?include=readonly", "");
         const method = init.method ?? "GET";
         this.seen.push(`${method} ${input}`);
         // Answered as of now: what is written while an answer is held is not in it.
-        const answer = this.#answer(method, input, init);
+        const answer = this.#answer(method, input, init, input !== asked);
         const held = this.held.get(method);
         if (held !== undefined && !input.endsWith("/runs/")) {
           await new Promise<void>((resolve) => held.push(resolve));
@@ -67,7 +69,7 @@ export class EditorsServer {
     return this.seen.filter((one) => one === `GET ${url}`).length;
   }
 
-  #answer(method: string, url: string, init: RequestInit): Response | null {
+  #answer(method: string, url: string, init: RequestInit, all: boolean): Response | null {
     const refused = this.refuse.get(method);
     if (refused !== undefined) {
       return refused === 0 ? null : json(refused, { error: "No." });
@@ -84,7 +86,8 @@ export class EditorsServer {
     }
     if (method === "GET") {
       const key = base === "/r/" ? "routines" : base === "/s/" ? "skills" : "connectors";
-      return json(200, { [key]: rows, grantable: [], canDelete: true });
+      const sent = all || base !== "/s/" ? rows : rows.filter((row) => row["editable"] !== false);
+      return json(200, { [key]: sent, grantable: [], canDelete: true });
     }
     if (method === "DELETE" && url.endsWith("/authorize/")) {
       this.lists[base] = rows.map((row) =>

@@ -3,10 +3,10 @@
 
 Every body is written by the released ``WidgetsView``, mounted by ``AGUIServer`` over a real
 widget model, whose policy shows a shared widget to everyone and a personal one to its saver.
-The refused save is of a surface its own chat drew, whose title no recipe could read again.
+The widget a vendor sent is read over a policy that defines ``managed``. The refused save is of a surface its own chat drew, whose title no recipe could read again.
 Run it from the repository root::
 
-    uv run --no-project --with 'django-ag-ui[a2ui,harness]==0.120.0' --with 'django-spec-agents==0.64.0' \
+    uv run --no-project --with 'django-ag-ui[a2ui,harness]==0.151.0' --with 'django-spec-agents==0.82.0' \
         python scripts/record_widget_sharing_fixture.py
 """
 
@@ -44,6 +44,8 @@ from django.test import AsyncRequestFactory, RequestFactory  # noqa: E402
 from django_spec_agents.contrib.store.default_step_store import DefaultStepStore  # noqa: E402
 from django_spec_agents.registry.decorator import tool  # noqa: E402
 from django_spec_agents.registry.tool_registry import ToolRegistry  # noqa: E402
+from django_spec_agents.types.managed import Managed  # noqa: E402
+from django_spec_agents.types.managed_link import ManagedLink  # noqa: E402
 from django_spec_agents.widgets.abstract_widget import AbstractWidget  # noqa: E402
 from django_spec_agents.widgets.abstract_widget_pin import AbstractWidgetPin  # noqa: E402
 from django_spec_agents.widgets.types.widget_policy import WidgetPolicy  # noqa: E402
@@ -100,6 +102,16 @@ class Policy(WidgetPolicy[Widget]):
 
     def keeps_viewer(self, request: Any, widget: Widget) -> bool:
         return widget.saved_by_id is not None
+
+    def managed(self, request: Any, widget: Widget) -> Managed | None:
+        if "sent" not in widget.title:
+            return None
+        return Managed(
+            by="Northwind",
+            reason="Customer Success keeps it up to date.",
+            link=ManagedLink(url="https://help.example/templates", label="About templates"),
+            custom={"templateId": "renewals-2"},
+        )
 
 
 def registry() -> ToolRegistry:
@@ -300,6 +312,12 @@ def main() -> None:
     answers["listUnseen"] = answer()
     answers["notFound"] = move("Team pipeline", "shared")
     answers["saveFrozenRefused"] = async_to_sync(refused_save)(ana)
+    sent = Widget.objects.create(
+        title="Renewals, sent and locked", scope="shared", catalog_id=CATALOG, **live(status="paid")
+    )
+    Widget.objects.filter(pk=sent.pk).update(created_at=NOON, saved_at=NOON)
+    answers["listManaged"] = answer()
+    answers["fetchManaged"] = answer(widget_id=str(sent.pk))
     record = {
         "recordedBy": "record_widget_sharing_fixture.py",
         "djangoAgUi": version("django-ag-ui"),

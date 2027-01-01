@@ -1,10 +1,12 @@
 import type {
   ROUTINES_CHANGE_EVENT,
   ROUTINES_OPEN_THREAD_EVENT,
+  SKILL_COPY_EVENT,
   SKILL_DRAFT_EVENT,
   SKILLS_CHANGE_EVENT,
 } from "../constants.js";
 import type { RoutinesChangeDetail } from "../core/events/routines_change_detail.js";
+import type { SkillCopyDetail } from "../core/events/skill_copy_detail.js";
 import type { SkillsChangeDetail } from "../core/events/skills_change_detail.js";
 import type { EditorOpenThreadDetail } from "../ui/standalone/editor_element.js";
 import type { Numeric } from "./attribute_values.js";
@@ -39,6 +41,7 @@ export interface SkillsAttributes extends EditorAttributes {
 }
 
 export interface SkillsEvents {
+  [SKILL_COPY_EVENT]: SkillCopyDetail;
   [SKILL_DRAFT_EVENT]: null;
   [SKILLS_CHANGE_EVENT]: SkillsChangeDetail;
 }

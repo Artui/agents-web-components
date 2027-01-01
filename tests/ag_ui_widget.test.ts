@@ -2311,6 +2311,7 @@ describe("WidgetClient", () => {
       unbound: [],
       minRefreshSeconds: 60,
       version: null,
+      managed: null,
     });
   });
 

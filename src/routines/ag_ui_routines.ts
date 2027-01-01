@@ -1,6 +1,7 @@
 import { ROUTINES_OPEN_THREAD_EVENT, RUN_FINISHED_EVENT, THREAD_EVENT } from "../constants.js";
 import type { OpenEditorDetail } from "../core/events/open_editor_detail.js";
 import { RoutinesClient } from "../ui/routines/routines_client.js";
+import { ROUTINES_STYLES } from "../ui/routines/routines_styles.js";
 import { RoutinesView } from "../ui/routines/routines_view.js";
 import { EditorElement } from "../ui/standalone/editor_element.js";
 import { DEFAULT_AG_UI_ROUTINES_STRINGS } from "./routines_element_strings.js";
@@ -30,6 +31,10 @@ export class AgUiRoutines extends EditorElement<AgUiRoutinesStrings> {
 
   constructor() {
     super(DEFAULT_AG_UI_ROUTINES_STRINGS);
+    const root = this.shadowRoot as ShadowRoot;
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(ROUTINES_STYLES);
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
     this.#routines = new RoutinesView({
       view: this.view,
       element: this,

@@ -37,7 +37,7 @@ either way, and win a name both hold.
 | `prompt` | string, optional | Text the chat fills from the page's skill context and sends. Absent, a pick sends the bare `/name` for the agent to resolve, and the wording never reaches the browser. |
 | `sendImmediately` | boolean, optional | `false` pre-fills the composer instead of sending. Absent means send. Read only with a `prompt`. |
 | `chip` | boolean, optional | Also show the skill as a chip; the palette shows every skill. |
-| `managed` | object, optional | Who manages the skill: `{"by": "Northwind"}`, in the shape [the skill editor](skill-editor.md#who-manages-a-row) states. It changes nothing about picking the skill. No element shows it yet. |
+| `managed` | object, optional | Who manages the skill: `{"by": "Northwind"}`, in the shape [the skill editor](skill-editor.md#who-manages-a-row) states. It changes nothing about picking the skill. The palette does not show it; the skill editor does. |
 
 An entry without a string `name` and `title`, or with a `prompt` that is not a string, is dropped.
 

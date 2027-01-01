@@ -107,6 +107,7 @@ export const DEFAULT_WIDGET_STRINGS: WidgetStrings = {
   unsharing: "Taking it back...",
   shareFrozenPath: "It cannot be shared: some of its data stays as it was saved.",
   sharedMark: "Shared",
+  managedBy: "Managed by {name}",
   shareForbidden: "You may not share this widget.",
   unshareForbidden: "You may not stop sharing this widget.",
   shareFailed: "Could not share the widget.",

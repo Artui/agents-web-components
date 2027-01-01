@@ -181,7 +181,8 @@ flag alone, never by `managed` or by an empty `scopes`.
   nothing secret, since the caller has read the text.
 - **The list may hold two skills of one name**, the original and the caller's copy. `id` tells them apart.
 
-No element of this package asks for these skills yet, so each still shows only the ones the caller may write.
+`<ag-ui-skills>` and the chat's own panel ask for these skills, and open each read only. A server that answers the
+query with 400, 404 or 405 is asked again for the plain list.
 
 ## Who manages a row
 
@@ -234,7 +235,8 @@ team keeps for its customers. Only `by` is required in it:
   server's, and nothing secret belongs in it. An unknown key anywhere else is valid too, but an element may drop
   it, and a later release of this contract may give it a meaning.
 
-No element shows `managed` yet or hands it to the page.
+`<ag-ui-skills>` and the chat's own panel show `by` on the row, and `reason` and `link` where a skill opens read
+only. They hand `managed` to the page in `ag-ui-skills-loaded`, and `<ag-ui-skills>` in its `skills` too.
 
 ## Scopes
 
