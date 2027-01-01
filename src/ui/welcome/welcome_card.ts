@@ -8,12 +8,14 @@ import type { WelcomeWords } from "./welcome_words.js";
  */
 export class WelcomeCard {
   readonly element: HTMLElement = document.createElement("div");
-  readonly #slot: HTMLSlotElement = document.createElement("slot");
+  readonly #slot: HTMLSlotElement;
 
   constructor() {
+    const slot = document.createElement("slot");
+    slot.name = "welcome";
+    this.#slot = slot;
     this.element.className = "welcome";
-    this.#slot.name = "welcome";
-    this.element.append(this.#slot);
+    this.element.append(slot);
   }
 
   /** Draw `words`, each as text. `newcomer` names the card's state in its part. */

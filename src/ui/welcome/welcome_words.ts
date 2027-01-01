@@ -18,6 +18,8 @@ export interface WelcomeReader {
   readonly description: string | null;
   /** Whether the chat has the chip that names the page and stops sharing it. */
   readonly place: boolean;
+  /** Whether the chat asks for an OK in cards of its own. */
+  readonly approvals: boolean;
 }
 
 /**
@@ -27,13 +29,13 @@ export interface WelcomeReader {
 export function welcomeWords(
   element: Element,
   strings: UiStrings,
-  { newcomer, description, place }: WelcomeReader,
+  { newcomer, description, place, approvals }: WelcomeReader,
 ): WelcomeWords {
   const text = element.getAttribute("data-welcome-text")?.trim() || description?.trim();
   return {
     hello: hello(element, strings),
     text: text || null,
-    facts: newcomer ? (hostFacts(element) ?? ownFacts(strings, place)) : [],
+    facts: newcomer ? (hostFacts(element) ?? ownFacts(strings, { place, approvals })) : [],
   };
 }
 
@@ -45,8 +47,10 @@ function hostFacts(element: Element): readonly string[] | null {
     : null;
 }
 
-/** An approval card and Stop are in every chat. The page is told of only where the chip is. */
-function ownFacts(strings: UiStrings, place: boolean): readonly string[] {
-  const { welcomePlace, welcomeApproval, welcomeStop } = strings;
-  return [...(place ? [welcomePlace] : []), welcomeApproval, welcomeStop];
+/** A line for each control this chat has. Every chat has Stop, which is its Send button. */
+function ownFacts(
+  { welcomePlace, welcomeApproval, welcomeStop }: UiStrings,
+  { place, approvals }: Pick<WelcomeReader, "place" | "approvals">,
+): readonly string[] {
+  return [...(place ? [welcomePlace] : []), ...(approvals ? [welcomeApproval] : []), welcomeStop];
 }

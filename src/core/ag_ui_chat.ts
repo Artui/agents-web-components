@@ -1332,6 +1332,7 @@ export class AgUiChat extends HTMLElement {
       return typeof identity?.description === "string" ? identity.description : null;
     },
     hasPlace: () => !this.#place.element.hidden,
+    hasApprovalCards: () => this.approvalRenderer == null && this.confirmationRenderer == null,
     redraw: () => {
       this.#redrawOffered();
       if (this.#welcome.nodes.length > 0) {
@@ -1769,6 +1770,7 @@ export class AgUiChat extends HTMLElement {
         }
       },
       continuationEnded: () => this.#flushQueued(),
+      loadingEnded: () => this.#welcome.sync(),
       leaveThread: () => {
         this.#leaveThread();
         this.#dropConversation();
@@ -1928,7 +1930,6 @@ export class AgUiChat extends HTMLElement {
       "data-welcome-facts",
       "data-newcomer",
       "collapsed",
-      "data-restoring",
       "maxlength",
       ...CONNECT_TIME_ATTRIBUTES,
     ];
@@ -1962,7 +1963,7 @@ export class AgUiChat extends HTMLElement {
       return;
     }
     // Whether an empty conversation is on view: no welcome is decided before it is.
-    if (name === "collapsed" || name === "data-restoring") {
+    if (name === "collapsed") {
       this.#welcome.sync();
       return;
     }

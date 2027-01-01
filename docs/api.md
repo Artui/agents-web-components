@@ -24,6 +24,7 @@ paths.
 | `DockWidthDetail` | type | `detail` shape of the `ag-ui-dock-width` event (`{ width, side }`). |
 | `ThreadTitleDetail` | type | `detail` shape of the `ag-ui-thread-title` event (`{ threadId, title }`). |
 | `UnreadDetail` | type | `detail` shape of the `ag-ui-unread` event (`{ unread, threadIds }`). |
+| `WelcomeDetail` | type | `detail` shape of the `ag-ui-welcome` event, and of `chat.welcomeShown` (`{ form, newcomer }`). |
 | `ThreadsChangeDetail` | type | `detail` shape of the `ag-ui-threads-change` event (`{ threads }`). |
 | `OpenEditorDetail` | type | `detail` shape of the `ag-ui-open-editor` event (`{ editor, fromConversation, connectorId? }`). |
 | `CapabilitiesErrorDetail` | type | `detail` shape of the `ag-ui-capabilities-error` event (`{ url, status }`). |
@@ -271,6 +272,7 @@ paths.
 | `DOCK_WIDTH_EVENT` | The docked panel's width CustomEvent name (`ag-ui-dock-width`). |
 | `UNREAD_EVENT` | The unread-count CustomEvent name (`ag-ui-unread`). |
 | `THEME_EVENT` | The theme-change CustomEvent name (`ag-ui-theme`), `detail` `{ scheme }`. |
+| `WELCOME_EVENT` | The welcome-shown CustomEvent name (`ag-ui-welcome`); see [Knowing what was shown](welcome.md#knowing-what-was-shown). |
 | `RUN_STARTED_EVENT` | The interaction-started CustomEvent name (`ag-ui-run-started`), with `RunStartedDetail`; see [Host seams](host-seams.md#host-seams-the-spa-story). |
 | `RUN_FINISHED_EVENT` | The interaction-finished CustomEvent name (`ag-ui-run-finished`). |
 | `MISSED_CALLS_EVENT` | The CustomEvent name for calls that no interaction-finished event lists as run (`ag-ui-missed-calls`); see [Host seams](host-seams.md#host-seams-the-spa-story). |

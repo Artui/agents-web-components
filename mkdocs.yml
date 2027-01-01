@@ -85,6 +85,7 @@ nav:
       - Core concepts: concepts.md
   - The chat:
       - Header, collapse and resizing: header-and-panel.md
+      - Welcoming a new person: welcome.md
       - Messages: messages.md
       - Tool calls and sub-agents: tool-calls.md
       - What the server draws: server-pushed-ui.md

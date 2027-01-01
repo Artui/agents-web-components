@@ -147,6 +147,18 @@ describe("what the card says", () => {
     expect(facts(el)).toEqual([PLACE, APPROVAL, STOP]);
   });
 
+  it.each(["approvalRenderer", "confirmationRenderer"] as const)(
+    "says nothing of a card that asks where the host has its own %s",
+    async (renderer) => {
+      const el = mount({}, (chat) => {
+        chat[renderer] = async () => true;
+      });
+      await settle();
+
+      expect(facts(el)).toEqual([STOP]);
+    },
+  );
+
   it("promises nowhere that the agent asks before it changes anything", () => {
     for (const line of [PLACE, APPROVAL, STOP]) {
       expect(line).not.toMatch(/before|always|never|chang/i);

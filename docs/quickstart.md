@@ -149,6 +149,10 @@ another origin, add `credentials="include"` too; see
 | `data-narrow` | — | **Written by the element, not by you.** Present while the width is at or below `data-small-viewport-breakpoint`, whatever `data-small-viewport` says. Width only: a styling hook for your own phone rules, e.g. `ag-ui-chat:not([data-narrow]) ~ main { margin-right: 420px }`. |
 | `data-paste-attach` | — | When to turn a long text paste into an attachment instead of composer text: absent for the 5000-character default, `off` to never, or a positive number of characters. Only acts where `data-attachments-url` (or a custom `uploadHandler`) gives it somewhere to go. |
 | `data-starters` | — | JSON array of prompts offered on an empty transcript, e.g. `'["Summarise this page"]'`. Fallback content for `slot="empty"`, so slotting your own replaces them. Shares the four-prompt and 120-character limits with the suggestion chips a run pushes. Observed: a change, or setting the `starters` property (`chat.starters = ["…"]`, `null` for none), redraws the empty state. |
+| `data-welcome` | — | `card` shows a card in the empty conversation that says what the agent does. Any other value draws nothing and logs a console warning. Off by default. Live. See [Welcoming a new person](welcome.md). |
+| `data-welcome-text` | — | The card's sentence on what the agent does. Without it, the server's `identity.description` from the capabilities document. Live. |
+| `data-welcome-facts` | — | JSON array of the lines a new person sees on the card, in place of the chat's own; `[]` for none. Live. See [What the card says](welcome.md#what-the-card-says). |
+| `data-newcomer` | — | `true` or `false` says whether the person is new, in place of the chat asking the conversation list. Set it on a page without `data-threads-url`. Live. See [Who is new](welcome.md#who-is-new). |
 | `maxlength` | `maxLength` | The most characters one message from the composer may hold; unset (`-1`), the default, is no limit. As on a textarea, typing and paste stop at it, and a counter beside Send appears from four fifths of it. Text a script places past it stays in the box and is not sent until it fits. `sendMessage()` is not limited. Live. See [Limiting and focusing the composer](header-and-panel.md#limiting-and-focusing-the-composer). |
 | `data-autofocus` | — | Present to move focus into the composer whenever the panel opens, and on connect when it mounts open. Without it, opening leaves focus where it was. Read at each open. See [Limiting and focusing the composer](header-and-panel.md#limiting-and-focusing-the-composer). |
 | `data-start-open` | — | Mount the panel open on a first visit. The corner placements otherwise rest at their launcher, the way every corner chat does; a stored choice wins over both. The placements that place themselves are unaffected. |
@@ -199,7 +203,8 @@ below, but is not observed, so a late write is inert and says nothing.
 
 **Live attributes.** Written at any time, before or after the element connects, and acted on
 either way: `title-text`, `placement`, `collapse-to`, `anchor`, `anchor-side`, `maximized`, `data-side`, `data-small-viewport`, `data-small-viewport-breakpoint`, `data-sheet-detents`, `data-sheet-dismissible`, `data-sheet-undimmed`, `data-threads-search`, `data-thread-status`, `data-poll-runs`, `data-poll-interval`, `credentials`, `user-key`,
-`user-name`, `data-tool-group-display`, `data-collapse-icon`, `data-hidden-controls`, `theme`, `data-starters`, `maxlength`.
+`user-name`, `data-tool-group-display`, `data-collapse-icon`, `data-hidden-controls`, `theme`, `data-starters`,
+`data-welcome`, `data-welcome-text`, `data-welcome-facts`, `data-newcomer`, `collapsed`, `maxlength`.
 
 **Connect-time attributes.** Read once, while the element connects, to decide what chrome exists at
 all — the tray, the mic, the skills menu, the header mark. Writing one afterwards has **no effect**;
@@ -224,7 +229,7 @@ element after the fact.
 `autoInjectPageMap`, `getPlace`, `conversationStore`, `uploadHandler`, `transcribeHandler`, `navigationResult`,
 `skillContext`, `toolSummaries`, `formatToolPayload`, `formatRunError`, `renderMessageFooter`, `disposeMessageFooter`, `messageActions`,
 `formatRelativeTime`, `formatAgentName`, `strings`, `draft`, `starters`, `maxLength`,
-`resolvePageTarget`, `sharedState`, `anchor` (an element, which wins over the attribute's selector), `extraStyles` ([unstable](theming.md#d-extrastyles-the-last-mile)), plus the read-only `unread`, `unhandledActivityTypes`, `threadId`, `threadTitle`, `tabs`, `running`, `asking`, `barHeight`, `dockWidth`, `uiStrings`, `colorScheme` and `locale`, and
+`resolvePageTarget`, `sharedState`, `anchor` (an element, which wins over the attribute's selector), `extraStyles` ([unstable](theming.md#d-extrastyles-the-last-mile)), plus the read-only `unread`, `unhandledActivityTypes`, `threadId`, `threadTitle`, `tabs`, `running`, `asking`, `barHeight`, `dockWidth`, `welcomeShown` ([what the welcome shows](welcome.md#knowing-what-was-shown)), `uiStrings`, `colorScheme` and `locale`, and
 the attribute mirrors `endpoint` / `userKey` / `userName` / `toolDisplay` / `toolGroupDisplay` / `collapsed` /
 `maximized` / `credentials` / `detachRuns` / `retryUnauthorized` / `retryUnauthorizedRun`.
 

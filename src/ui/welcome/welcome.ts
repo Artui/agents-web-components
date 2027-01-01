@@ -29,6 +29,8 @@ export interface WelcomeHost {
   readonly description: () => Promise<string | null>;
   /** Whether the chat names the page beside the composer. */
   readonly hasPlace: () => boolean;
+  /** Whether the chat asks for an OK in cards of its own, not in what the host gave it instead. */
+  readonly hasApprovalCards: () => boolean;
   /** Put {@link Welcome.nodes} in the empty state again. */
   readonly redraw: () => void;
   readonly shown: (detail: WelcomeDetail) => void;
@@ -41,6 +43,7 @@ interface Decision {
   readonly newcomer: boolean;
   readonly description: string | null;
   readonly place: boolean;
+  readonly approvals: boolean;
 }
 
 /** A decision being made, by `until` on the page's clock whatever is asked again meanwhile. */
@@ -65,6 +68,7 @@ export class Welcome {
   #pending: Pending | null = null;
   #told: Decision | null = null;
   #drawn = false;
+  #waiting = false;
   #scheduled = false;
   #stale = false;
 
@@ -94,7 +98,7 @@ export class Welcome {
    */
   sync(words = false): void {
     this.#stale ||= words;
-    if (this.#scheduled || (this.#form() === null && this.#decision === null && !this.#waiting())) {
+    if (this.#scheduled || (this.#form() === null && this.#decision === null && !this.#waiting)) {
       return;
     }
     this.#scheduled = true;
@@ -117,10 +121,6 @@ export class Welcome {
     return fills(element, "empty") ? null : welcomeForm(element.getAttribute("data-welcome"));
   }
 
-  #waiting(): boolean {
-    return this.#host.emptyWrap().hasAttribute("data-waiting");
-  }
-
   #settle(): void {
     const form = this.#form();
     const thread = this.#host.threadId();
@@ -135,7 +135,8 @@ export class Welcome {
       }
     }
     this.#draw();
-    this.#host.emptyWrap().toggleAttribute("data-waiting", form !== null && !this.#drawn);
+    this.#waiting = form !== null && !this.#drawn;
+    this.#host.emptyWrap().toggleAttribute("data-waiting", this.#waiting);
     this.#tell();
   }
 
@@ -169,7 +170,8 @@ export class Welcome {
     if (this.#host.ready() && this.#host.threadId() === thread) {
       const newcomer = saidNewcomer(element) ?? listed;
       const place = this.#host.hasPlace();
-      this.#decision = { thread, form, newcomer, description, place };
+      const approvals = this.#host.hasApprovalCards();
+      this.#decision = { thread, form, newcomer, description, place, approvals };
       this.#stale = true;
       this.#settle();
     }
@@ -222,5 +224,5 @@ function detailOf({ form, newcomer }: Decision): WelcomeDetail {
 
 /** Whether the host put a child of `element` in the slot `name`. */
 function fills(element: HTMLElement, name: string): boolean {
-  return [...element.children].some((child) => child.getAttribute("slot") === name);
+  return [...element.children].some((child) => child.slot === name);
 }

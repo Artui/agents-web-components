@@ -90,7 +90,8 @@ export function createStickToBottom({
   };
 
   const onScroll = (): void => {
-    isFollowing = atBottom();
+    // Scrolling what is read from its top leaves no conversation behind.
+    isFollowing = startsAtTop() || atBottom();
     if (isFollowing) {
       setMissed(false);
     }

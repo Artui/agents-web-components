@@ -74,7 +74,7 @@ export interface UiStrings extends ConnectorsStrings {
   greetingNoName: string;
   /** On the start card (`data-welcome`), for a new person, where the place chip names the page. */
   welcomePlace: string;
-  /** On the start card, for a new person: what happens when a step needs an OK. */
+  /** On the start card, for a new person, where the chat asks for an OK in cards of its own. */
   welcomeApproval: string;
   /** On the start card, for a new person: what Stop does and does not do. */
   welcomeStop: string;

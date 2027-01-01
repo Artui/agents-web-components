@@ -198,6 +198,44 @@ describe("teardown and resize", () => {
     }
   });
 
+  it("leaves a list that is read from its top where it is, until it no longer is", () => {
+    const observed: Array<() => void> = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          observed.push(callback);
+        }
+        observe(): void {}
+        disconnect(): void {}
+      },
+    );
+    try {
+      const viewport = makeViewport();
+      let top = true;
+      const scroller = createStickToBottom({
+        viewport,
+        onMissedContent: () => {},
+        startsAtTop: () => top,
+      });
+
+      scroller.follow();
+      scroller.jump();
+      observed[0]?.();
+      expect(viewport.scrollTop).toBe(0);
+
+      // Scrolled by the reader, it still has no foot they have left.
+      scrollTo(viewport, 60);
+      expect(scroller.following()).toBe(true);
+
+      top = false;
+      scroller.follow();
+      expect(viewport.scrollTop).toBe(1000);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("does not re-pin on resize while the reader is away", () => {
     const observed: Array<() => void> = [];
     vi.stubGlobal(
