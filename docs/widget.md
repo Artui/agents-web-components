@@ -896,7 +896,7 @@ list without `pinned` does neither: there, the Pin button only changes.
 | The list | What the viewer sees |
 | --- | --- |
 | Is on its way for the first time | "Loading the widgets..." |
-| Has nothing on it | "No pinned widgets yet.", or "No widgets yet." without `pinned`; [your own content](#your-own-content-on-an-empty-list) where you give some |
+| Has nothing on it | "No pinned widgets yet.", or without `pinned` "No widgets yet." and [how one is made](#the-sentence-on-a-list-with-nothing-on-it); [your own content](#your-own-content-on-an-empty-list) where you give some |
 | Is refused, `401` | "Your sign-in has expired. Sign in again to see these widgets." and Try again; the cards go |
 | Is refused, `403` | "You may not see these widgets." and Try again; the cards go |
 | Got no answer, or a `502`, `503` or `504` | "Could not load the widgets. Trying again..." and Try again while the list [tries by itself](#when-the-server-does-not-answer), then as the next row; the cards that were there stay |
@@ -916,6 +916,18 @@ taking back `unshare`, `unsharePrompt`, `unshareWho`, `unsharing`, `unshareForbi
 `unshared`; for both `shareCancel` and `shareGone`; `shareFrozenPath` for a widget that cannot be shared, and
 `sharedMark` for one that is, where an empty text leaves the word out. The two prompts, `shared`, `unshared` and `shareGone`
 take `{title}`.
+
+### The sentence on a list with nothing on it
+
+Without `pinned` it reads: No widgets yet. Where an answer in the chat has a "Save as a widget" button, use it
+to make one. It says "where" because the list cannot tell whether a chat offers [the save](#saving-a-widget). The
+button's label in it is the default of the chat's `saveOpen`, which the list does not read: a page that
+renames the button, or has none, gives the list its own `noWidgets`:
+
+```js
+registerA2ui(chat, { strings: { saveOpen: "Keep this" } });
+list.strings = { noWidgets: 'No widgets yet. Use "Keep this" under an answer to make one.' };
+```
 
 ### Your own content on an empty list
 

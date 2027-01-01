@@ -3,6 +3,7 @@ import { WIDGET_TAG, WIDGETS_TAG } from "../src/constants.js";
 import type { AgUiWidget } from "../src/widget/ag_ui_widget.js";
 import type { AgUiWidgets } from "../src/widget/ag_ui_widgets.js";
 import { defineWidgets } from "../src/widget/define_widgets.js";
+import { DEFAULT_WIDGET_STRINGS } from "../src/widget/widget_strings.js";
 import recorded from "./fixtures/widget_sharing.json";
 import widgets from "./fixtures/widgets.json";
 
@@ -351,7 +352,7 @@ describe("the other lists of the page", () => {
     agree(one, "1", "delete");
     await settle();
     expect([one, same].map(ids)).toEqual([[], []]);
-    expect(find(same, "widgets-empty").textContent).toBe("No widgets yet.");
+    expect(find(same, "widgets-empty").textContent).toBe(DEFAULT_WIDGET_STRINGS.noWidgets);
     // It is read out once, by the list it was deleted from.
     const read = [one, same].map((each) => each.shadowRoot?.querySelector(".heard")?.textContent);
     expect(read).toEqual(["Open invoices is deleted.", ""]);

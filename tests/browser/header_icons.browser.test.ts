@@ -100,6 +100,18 @@ describe("header control icons (real browser)", () => {
     );
   });
 
+  it("marks Continue a run as play from a stop bar, not as an arrow turning back", () => {
+    const paths = [
+      ...glyph(button(mount(), "checkpoints")).querySelectorAll<SVGPathElement>("path"),
+    ];
+    const [bar, play] = paths.map((path) => path.getBBox());
+
+    expect(paths).toHaveLength(2);
+    expect(bar?.width).toBe(0);
+    expect(play?.x).toBeGreaterThan(bar?.x ?? 24);
+    expect(paths[1]?.getAttribute("d")).toMatch(/z$/);
+  });
+
   it("swaps the maximize control to the restore mark and back", () => {
     const el = mount();
     const control = button(el, "maximize");
