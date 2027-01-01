@@ -981,6 +981,20 @@ function mount(pathname, restart) {
 
   // ── The welcome ──────────────────────────────────────────────────────────────
 
+  // Kept over a reload, which the message outlives.
+  if (on("welcome")) {
+    $("wl-form").value = sessionStorage.getItem("demo:welcome") ?? "card";
+    chat.setAttribute("data-welcome", $("wl-form").value);
+    // The words of the message as a run carries them: the host could send others, or none.
+    chat.getWelcomeContext = (entry) => {
+      $("wl-told").textContent = entry.value;
+      return entry;
+    };
+  }
+  bind("wl-form", "data-welcome");
+  $("wl-form").addEventListener("change", (event) => {
+    sessionStorage.setItem("demo:welcome", event.target.value);
+  }, { signal });
   // All four are live. An empty data-newcomer leaves it to the conversation list, which is
   // asked once for each conversation: New chat asks again.
   bindOptional("wl-newcomer", "data-newcomer");

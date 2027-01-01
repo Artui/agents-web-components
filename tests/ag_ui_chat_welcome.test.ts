@@ -111,7 +111,7 @@ describe("without data-welcome", () => {
     expect(told).toEqual([]);
   });
 
-  it.each(["message", "", "Card"])("draws nothing for %j, and says so", async (value) => {
+  it.each(["banner", "", "Card"])("draws nothing for %j, and says so", async (value) => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const el = mount({ ...THREADS, "data-welcome": value });
     await settle();

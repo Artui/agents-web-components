@@ -65,9 +65,9 @@ export const UNREAD_EVENT = "ag-ui-unread";
 export const THEME_EVENT = "ag-ui-theme";
 
 /**
- * The welcome that `data-welcome` turns on is on view in an empty conversation: once for each, and
- * again when the page then changes `data-newcomer`. `detail` is {@link WelcomeDetail}, which
- * `chat.welcomeShown` holds for a page that listens later.
+ * The welcome that `data-welcome` turns on is on view in a conversation that was opened empty: once
+ * for each, and again when the page then changes `data-newcomer`. `detail` is {@link WelcomeDetail},
+ * which `chat.welcomeShown` holds for a page that listens later.
  */
 export const WELCOME_EVENT = "ag-ui-welcome";
 
@@ -429,6 +429,13 @@ export const PLACE_CONTEXT = "place";
  * is about. Its value is JSON, `{id, title, include}`, never the widget's data.
  */
 export const WIDGET_CONTEXT = "widget";
+
+/**
+ * The description of the context entry carrying what the ready-made message says. The model reads
+ * it, and django-ag-ui cuts a description at 120 characters.
+ */
+export const WELCOME_CONTEXT =
+  "Ready-made text shown above this chat, written by the site and not by you. The user may be answering it.";
 
 /** What of a widget a reference can include, in the order the chip offers them. */
 export const WIDGET_INCLUDES = ["both", "widget", "data"] as const;

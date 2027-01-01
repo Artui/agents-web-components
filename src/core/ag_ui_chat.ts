@@ -612,6 +612,14 @@ export class AgUiChat extends HTMLElement {
   getPlace: (() => Place | null) | null = null;
 
   /**
+   * What each run is told of the ready-made message (`data-welcome="message"`), which the person may
+   * answer. Given the entry the chat would send, whose `value` is what the message says on screen
+   * without the person's name, it returns the one to send, or `null` for none. Asked before every
+   * round while the message is on view. Unset, the chat's own entry is sent.
+   */
+  getWelcomeContext: ((entry: Context) => Context | null) | null = null;
+
+  /**
    * Persistence for the conversation + navigation checkpoint. Defaults to
    * per-tab `sessionStorage` so the chat survives full page reloads; inject a
    * server-backed store for cross-tab/device durability. One assigned while the
@@ -1310,18 +1318,14 @@ export class AgUiChat extends HTMLElement {
       this.#transcript.follow();
     },
   });
-  /** The welcome an empty conversation shows with `data-welcome`. */
+  /** The welcome that `data-welcome` turns on: the card, or the message ahead of a conversation. */
   readonly #welcome = new Welcome({
     element: this,
     emptyWrap: () => this.#emptyWrap,
     strings: () => this.#strings,
-    ready: () =>
-      this.#connected &&
-      // A placement with no collapsed state is open whatever the attribute says.
-      (this.#surface().collapseTo === null || !this.collapsed) &&
-      // A load holds it from its start, as a send does, through a Stop too.
-      this.#sending === null &&
-      this.#transcript.isEmpty(),
+    ready: () => this.#conversationOnView() && this.#transcript.isEmpty(),
+    open: () => this.#onView(),
+    onView: () => this.#conversationOnView(),
     threadId: () => this.#history.threadId,
     connection: () => this.#connection.signal,
     store: () => this.conversationStore,
@@ -1339,6 +1343,7 @@ export class AgUiChat extends HTMLElement {
         this.#messages.scrollTop = 0;
       }
     },
+    lead: (row, draw) => this.#transcript.lead(row, draw),
     shown: (detail) => this.#emit<WelcomeDetail>(WELCOME_EVENT, detail),
   });
   /** The assistant answer currently streaming into the transcript. */
@@ -1973,7 +1978,7 @@ export class AgUiChat extends HTMLElement {
       if (value !== null && welcomeForm(value) === null) {
         console.warn(
           `<ag-ui-chat>: data-welcome="${value}" names no form of the welcome, so none is drawn. ` +
-            'The one there is is "card".',
+            'The two there are are "card" and "message".',
         );
       }
       this.#welcome.sync(true);
@@ -3086,8 +3091,9 @@ export class AgUiChat extends HTMLElement {
 
   /**
    * What the welcome of `data-welcome` shows in the conversation on screen: its form, and whether
-   * the person is new. `null` without the attribute, in a conversation that was not opened empty,
-   * and until it is drawn, which {@link WELCOME_EVENT} says.
+   * the person is new. `null` without the attribute and until it is drawn, which {@link
+   * WELCOME_EVENT} says for a conversation that was opened empty. The card has none in any other.
+   * The message has none in a conversation that a routine or another conversation started.
    */
   get welcomeShown(): WelcomeDetail | null {
     return this.#welcome.shown;
@@ -4157,9 +4163,9 @@ export class AgUiChat extends HTMLElement {
 
   /**
    * A round's context: the host's, then its registered providers', then the
-   * place, then the widget the conversation is about. A withheld place
-   * withholds the page map too, so it is filtered out of whatever the host
-   * returned.
+   * place, then the widget the conversation is about, then the ready-made
+   * message above it. A withheld place withholds the page map too, so it is
+   * filtered out of whatever the host returned.
    */
   #roundContext(): Context[] {
     const context = [
@@ -4169,7 +4175,11 @@ export class AgUiChat extends HTMLElement {
     const kept = this.#place.withheld
       ? context.filter((entry) => entry.description !== PAGE_MAP_CONTEXT)
       : context;
-    return [...kept, ...this.#place.context(), ...this.#reference.context()];
+    const welcome = this.#welcome.context().flatMap((entry) => {
+      const told = this.getWelcomeContext == null ? entry : this.getWelcomeContext(entry);
+      return told === null ? [] : [told];
+    });
+    return [...kept, ...this.#place.context(), ...this.#reference.context(), ...welcome];
   }
 
   /**
@@ -6166,6 +6176,9 @@ export class AgUiChat extends HTMLElement {
     if (seen.length > 0) {
       this.#unreadChanged(seen);
     }
+    if (reason === "fork" || reason === "rescope") {
+      this.#welcome.goOn(threadId);
+    }
     // The chip always names the live page, whichever conversation is on screen.
     this.refreshPlace();
     this.#titleMessages = this.#history.restored;
@@ -6447,6 +6460,17 @@ export class AgUiChat extends HTMLElement {
       this.#flushQueued();
     }
     this.#welcome.sync();
+  }
+
+  /** Whether the chat is in the page and open: a placement with no collapsed state always is. */
+  #onView(): boolean {
+    return this.#connected && (this.#surface().collapseTo === null || !this.collapsed);
+  }
+
+  /** {@link #onView}, with the conversation loaded, and no send of it short of its run. */
+  #conversationOnView(): boolean {
+    // A load holds it from its start, as a send does, through a Stop too.
+    return this.#onView() && this.#sending === null && !this.#history.unloaded;
   }
 
   /**

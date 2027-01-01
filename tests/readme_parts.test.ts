@@ -61,8 +61,8 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "mcp-app-provenance",
     "mcp-app-refused",
   ],
-  // welcome_card line(tag, name, …) — the lines of the start card.
-  welcome_card: ["welcome-hello", "welcome-text", "welcome-facts", "welcome-fact"],
+  // welcome_lines line(tag, name, …) — what the welcome says, in either form.
+  welcome_lines: ["welcome-hello", "welcome-text", "welcome-facts", "welcome-fact"],
   // panel_view fail({ part }) — each view and element names the line that says what did not come.
   panel_view: [
     "skill-unavailable",

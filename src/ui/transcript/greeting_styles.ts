@@ -18,7 +18,8 @@ export const GREETING_STYLES: string = `
    composer centred beneath it until the conversation has something in it.
 
    On by default for the page placement, where a conversation is the whole
-   route; data-greeting="off" turns it off there. An embedded panel opts in
+   route; data-greeting="off" turns it off there, and so does the ready-made
+   message of data-welcome, which says hello itself. An embedded panel opts in
    with any other data-greeting value. No other placement has it: a panel
    opened from a launcher is already mid-task, and a greeting in a corner
    panel costs space and says little.
@@ -29,8 +30,8 @@ export const GREETING_STYLES: string = `
   display: none;
 }
 
-:host([placement="page"]:not([data-greeting="off"])) .greeting,
-:host([placement="embedded"][data-greeting]:not([data-greeting="off"])) .greeting {
+:host([placement="page"]:not([data-greeting="off"], [data-welcome="message"])) .greeting,
+:host([placement="embedded"][data-greeting]:not([data-greeting="off"], [data-welcome="message"])) .greeting {
   display: block;
   margin-block-end: calc(var(--_space) * 2);
   font-family: var(--_greeting-font);
@@ -59,8 +60,8 @@ export const GREETING_STYLES: string = `
    same as the transcript's; nothing here writes the flex shorthand, because
    this selector is the more specific of the two and a shorthand would win
    over the growth. */
-:host([placement="page"]:not([data-greeting="off"])) .chat::after,
-:host([placement="embedded"][data-greeting]:not([data-greeting="off"])) .chat::after {
+:host([placement="page"]:not([data-greeting="off"], [data-welcome="message"])) .chat::after,
+:host([placement="embedded"][data-greeting]:not([data-greeting="off"], [data-welcome="message"])) .chat::after {
   content: "";
 }
 
@@ -92,8 +93,8 @@ export const GREETING_STYLES: string = `
 
 /* The rule over the composer separates it from a transcript. Over nothing it
    is a line drawn across the middle of the page. */
-:host([placement="page"][data-empty]:not([data-greeting="off"]):not([data-restoring])) .input-row,
-:host([placement="embedded"][data-greeting][data-empty]:not([data-greeting="off"]):not([data-restoring])) .input-row {
+:host([placement="page"][data-empty]:not([data-greeting="off"], [data-welcome="message"]):not([data-restoring])) .input-row,
+:host([placement="embedded"][data-greeting][data-empty]:not([data-greeting="off"], [data-welcome="message"]):not([data-restoring])) .input-row {
   border-block-start-color: transparent;
 }
 
@@ -140,16 +141,16 @@ export const GREETING_STYLES: string = `
    data-empty from one expression -- and that is exactly why: a rule holding
    because of how a method in another file happens to be written is a rule
    holding by luck. */
-:host([data-narrow][placement="page"][data-empty]:not([data-greeting="off"]):not([data-restoring]):not([data-small-viewport="off"])) .empty:not([hidden]),
-:host([data-narrow][placement="embedded"][data-greeting][data-empty]:not([data-greeting="off"]):not([data-restoring]):not([data-small-viewport="off"])) .empty:not([hidden]) {
+:host([data-narrow][placement="page"][data-empty]:not([data-greeting="off"], [data-welcome="message"]):not([data-restoring]):not([data-small-viewport="off"])) .empty:not([hidden]),
+:host([data-narrow][placement="embedded"][data-greeting][data-empty]:not([data-greeting="off"], [data-welcome="message"]):not([data-restoring]):not([data-small-viewport="off"])) .empty:not([hidden]) {
   margin: 0;
   flex: 1;
   display: flex;
   flex-direction: column;
 }
 
-:host([data-narrow][placement="page"][data-empty]:not([data-greeting="off"]):not([data-restoring]):not([data-small-viewport="off"])) .greeting,
-:host([data-narrow][placement="embedded"][data-greeting][data-empty]:not([data-greeting="off"]):not([data-restoring]):not([data-small-viewport="off"])) .greeting {
+:host([data-narrow][placement="page"][data-empty]:not([data-greeting="off"], [data-welcome="message"]):not([data-restoring]):not([data-small-viewport="off"])) .greeting,
+:host([data-narrow][placement="embedded"][data-greeting][data-empty]:not([data-greeting="off"], [data-welcome="message"]):not([data-restoring]):not([data-small-viewport="off"])) .greeting {
   margin-block: auto;
 }
 
