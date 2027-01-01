@@ -5,6 +5,7 @@ import { fillUiString } from "../fill_ui_string.js";
 import { FocusTrap } from "../shell/focus_trap.js";
 import { textButton } from "../shell/text_button.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
+import { ListNotice } from "./list_notice.js";
 import { markdownToText } from "./markdown_to_text.js";
 import { nestThreads, type ThreadNode } from "./nest_threads.js";
 import { type RelativeTimeFormatter, relativeTime } from "./relative_time.js";
@@ -42,8 +43,8 @@ export interface ThreadDrawerCallbacks {
 
 /**
  * The chat-history drawer: a slide-over listing the user's threads (title,
- * relative time, preview), with select / new / rename / delete actions and an
- * empty state. Pure DOM, like {@link SkillsMenu}: the host appends
+ * relative time, preview), with select / new / rename / delete actions, and a
+ * line of its own for a list that is empty, still to come, or could not be read. Pure DOM, like {@link SkillsMenu}: the host appends
  * {@link element}, toggles it, feeds rows via {@link setThreads}, and acts on
  * the callbacks.
  *
@@ -65,6 +66,12 @@ export class ThreadDrawer {
   #formatRelativeTime: () => RelativeTimeFormatter | null = () => null;
   #strings: UiStrings;
   #threads: readonly ThreadMeta[] = [];
+  /** Says over the rows that they are being read, or could not be. */
+  readonly #notice = new ListNotice();
+  /** Reads the list again, while it is known to have failed. */
+  #again: (() => Promise<void>) | null = null;
+  /** The change last refused, said at its row until the next one or a close. */
+  #refused: { readonly threadId: string; readonly line: HTMLElement } | null = null;
   #activeId = "";
   /** Dismisses the list without starting a new conversation. */
   #closeButton: HTMLButtonElement;
@@ -141,7 +148,7 @@ export class ThreadDrawer {
     this.#list.className = "drawer-list";
     this.#list.setAttribute("part", "drawer-list");
 
-    this.#panel.append(header, this.#filter, this.#list);
+    this.#panel.append(header, this.#filter, this.#notice.element, this.#list);
     this.element.append(backdrop, this.#panel);
   }
 
@@ -174,6 +181,7 @@ export class ThreadDrawer {
     this.#closeButton.setAttribute("aria-label", strings.closeHistory);
     this.#filter.placeholder = strings.searchConversations;
     this.#filter.setAttribute("aria-label", strings.searchConversations);
+    this.#drawFailure();
     this.#renderList();
   }
 
@@ -198,6 +206,7 @@ export class ThreadDrawer {
       return;
     }
     this.element.hidden = true;
+    this.#forgetRefused();
     this.#followTimes();
     this.#focusTrap.restore();
   }
@@ -236,11 +245,69 @@ export class ThreadDrawer {
     this.#renderList();
   }
 
-  /** Render the rows (or the empty state), highlighting the active thread. */
-  setThreads(threads: readonly ThreadMeta[], activeId: string): void {
+  /** The list is being read: without rows, say so once it takes a moment, and not that there are none. */
+  setLoading(): void {
+    if (this.#threads.length === 0) {
+      this.#notice.loading(this.#strings.threadsLoading);
+      this.#renderList();
+    }
+  }
+
+  /**
+   * Render the rows (or the empty state), highlighting the active thread. With `again` the list
+   * could not be read and these are the rows still known: a line over them says so, and its button
+   * calls `again`, which must not reject.
+   */
+  setThreads(
+    threads: readonly ThreadMeta[],
+    activeId: string,
+    again: (() => Promise<void>) | null = null,
+  ): void {
     this.#threads = threads;
     this.#activeId = activeId;
+    this.#again = again;
+    if (again === null) {
+      this.#notice.clear(this.#newButton);
+    }
+    this.#drawFailure();
     this.#renderList();
+  }
+
+  #drawFailure(): void {
+    if (this.#again !== null) {
+      const { threadsUnavailable, threadsOutdated, tryAgain } = this.#strings;
+      this.#notice.failed(
+        this.#threads.length === 0 ? threadsUnavailable : threadsOutdated,
+        tryAgain,
+        this.#again,
+      );
+    }
+  }
+
+  /** Say under `threadId`'s row that its rename or delete was refused, in the server's words if it gave any. */
+  setRefused(threadId: string, change: "rename" | "delete", reason: string | null): void {
+    const strings = this.#strings;
+    const line = document.createElement("div");
+    line.className = "drawer-row-refused";
+    line.setAttribute("part", "drawer-row-refused");
+    line.setAttribute("role", "alert");
+    if (reason === null) {
+      line.textContent =
+        change === "rename" ? strings.threadRenameFailed : strings.threadDeleteFailed;
+    } else {
+      line.textContent = fillUiString(
+        change === "rename" ? strings.threadRenameRefused : strings.threadDeleteRefused,
+        { reason },
+      );
+    }
+    this.#forgetRefused();
+    this.#refused = { threadId, line };
+    this.#renderList();
+  }
+
+  #forgetRefused(): void {
+    this.#refused?.line.remove();
+    this.#refused = null;
   }
 
   #renderList(): void {
@@ -263,7 +330,18 @@ export class ThreadDrawer {
       this.#filter.value = "";
       this.#query = "";
     }
-    const shown = this.#matching();
+    this.#drawRows(this.#matching());
+    const refused = this.#refused?.line;
+    // Its row is not listed, or the filter leaves it out.
+    if (refused !== undefined && !this.#list.contains(refused)) {
+      this.#list.prepend(refused);
+    }
+  }
+
+  #drawRows(shown: readonly ThreadMeta[]): void {
+    if (this.#threads.length === 0 && this.#notice.pending) {
+      return;
+    }
     if (shown.length === 0) {
       const empty = document.createElement("div");
       empty.className = "drawer-empty";
@@ -300,6 +378,9 @@ export class ThreadDrawer {
    */
   #renderTree(node: ThreadNode, into: HTMLElement, child: boolean): void {
     into.appendChild(this.#renderRow(node.row, child));
+    if (node.row.threadId === this.#refused?.threadId) {
+      into.appendChild(this.#refused.line);
+    }
     if (node.children.length === 0) {
       return;
     }
@@ -427,6 +508,7 @@ export class ThreadDrawer {
 
   /** Swap a row for an inline rename input; Enter/blur commits, Escape cancels. */
   #startRename(row: HTMLDivElement, meta: ThreadMeta): void {
+    this.#forgetRefused();
     const input = document.createElement("input");
     input.type = "text";
     input.className = "drawer-rename-input";
@@ -474,6 +556,7 @@ export class ThreadDrawer {
 
   /** Swap a row for an inline "Delete? [Delete] [Cancel]" confirm. */
   #confirmDelete(row: HTMLDivElement, meta: ThreadMeta): void {
+    this.#forgetRefused();
     const confirm = document.createElement("div");
     confirm.className = "drawer-confirm";
     confirm.setAttribute("part", "drawer-confirm");

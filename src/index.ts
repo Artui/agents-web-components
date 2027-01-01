@@ -104,6 +104,7 @@ export {
   SessionStorageStore,
   type ThreadMeta,
   type ThreadParent,
+  type ThreadRefusal,
   type ThreadRoutine,
   type ThreadStatus,
   type ThreadsTransport,

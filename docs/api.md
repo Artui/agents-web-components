@@ -153,13 +153,14 @@ paths.
 | `TabsDetail` | type | `ag-ui-tabs` event detail (`{ tabs, reason }`). |
 | `ThreadMeta` | type | A thread-drawer row (`{ threadId, title, updatedAt, preview, unread?, status?, reason?, interrupts?, parent?, routine? }`, `routine` `{ id, name }` on a thread a routine started); see [Thread status](threads.md#thread-status), [Child sessions](tool-calls.md#child-sessions) and [Routines](skills.md#routines). |
 | `ThreadParent` | type | A child thread's parent, as `ThreadMeta.parent` names it (`{ threadId, scope }`, `scope` `null` in an unscoped store). |
+| `ThreadRefusal` | type | Why a store did not keep a rename or a delete, as its `changeRefused` answers (`{ reason }`, `null` without one); see [A list that could not be read](durability.md#a-list-that-could-not-be-read). |
 | `ThreadRoutine` | type | The routine that started a thread, as `ThreadMeta.routine` names it (`{ id, name }`). |
 | `ThreadStatus` | type | A thread's run status as the server lists it: `idle`, `running`, `waiting` or `failed`. |
 | `ThreadsTransport` | type | How `watchThreads` follows the list: `poll` or `stream`. |
 | `NavigationCheckpoint` | type | The pre-reload checkpoint marker. |
 | `ContinueRecord` | type | What a run left that offers Continue, for a reload: `{ ending, turn, results }`, `ending` `{ limit }` or `{ error }`. See [Continue after a reload](concepts.md#continue-after-a-reload). |
 | `ForkRecord` | type | What the tab keeps of a fork whose earlier turns are not read yet: `{ run, first }`. |
-| `RunIndex` | class | Reads a `data-runs-url` run index and derives its resume / fork endpoints. |
+| `RunIndex` | class | Reads a `data-runs-url` run index and derives its resume / fork endpoints. `listFailed()` tells a list that could not be read from an empty one. |
 | `RunRow` | type | One run index row (`{ run_id, thread_id, parent_run_id, started_at, continuable, preview? }`). |
 | `CheckpointMenu` | class | The *Continue a run* panel. |
 | `CheckpointVerb` | type | `"resume" \| "fork"`. |

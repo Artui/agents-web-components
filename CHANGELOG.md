@@ -62,6 +62,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The conversation lists tell loading and failed from empty.** The history drawer said *No conversations yet.* until
+  its list arrived and when it could not be read, and *Continue a run* said *Nothing to continue yet.* for any failure.
+  Now each says that it is loading, once that takes a moment, or that it could not be loaded, with Try again. A failed
+  refresh keeps the rows there were.
+- **A rename or a delete that the server refuses is put back, and says why.** The status was ignored, so a conversation
+  that was not deleted left the list and came back after a reload. Its row now returns with the server's `error` under it.
+  A delete answered `404` still counts as made.
+
+  Nothing to opt into with `data-threads-url` and `data-runs-url`. A store of your own joins in with two optional methods,
+  `listFailed()` and `changeRefused(threadId)` (type `ThreadRefusal`), and behaves as before without them. A
+  `RunIndex` you call yourself still resolves `[]` on a failure, which its new `listFailed()` tells from an empty list.
+  While the server cannot be read, `RemoteConversationStore.listThreads()` now resolves the last list it read, and this tab's own only
+  before any. A page that translates the strings owes `threadsLoading`, `threadsUnavailable`, `threadsOutdated`,
+  `threadRenameFailed`, `threadRenameRefused`, `threadDeleteFailed`, `threadDeleteRefused`, `checkpointsLoading`,
+  `checkpointsUnavailable` and `checkpointsOutdated`. The new parts are `list-notice` and `drawer-row-refused`, and a
+  failed list draws the `load-failure` parts:
+  [A list that could not be read](https://artui.github.io/agents-web-components/durability/#a-list-that-could-not-be-read).
 - **Routines, Skills and Connectors open at once.** The chat went blank until the list answered, and the elements took up
   no room until then. Now the title is there from the start, in the chat with Back beside it, and after 300 ms a line
   says "Loading routines..." (or skills, or connectors). Back works meanwhile, and a late answer does not open the panel

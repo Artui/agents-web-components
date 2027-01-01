@@ -140,3 +140,20 @@ describe("RunIndex with an async header source", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+describe("listFailed", () => {
+  it.each([
+    ["a refusal", async () => ({ ok: false, json: async () => ({ runs: [] }) })],
+    ["no JSON", async () => ({ ok: true, json: async () => JSON.parse("<h1>") })],
+    ["no answer", () => Promise.reject(new TypeError("offline"))],
+  ])("tells %s from having no runs, until a list comes", async (_what, answer) => {
+    const index = new RunIndex("/agent/runs/");
+    expect(index.listFailed()).toBe(false);
+    vi.stubGlobal("fetch", vi.fn(answer));
+    expect(await index.list()).toEqual([]);
+    expect(index.listFailed()).toBe(true);
+    mockFetch({});
+    expect(await index.list()).toEqual([]);
+    expect(index.listFailed()).toBe(false);
+  });
+});

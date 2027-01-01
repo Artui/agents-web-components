@@ -3,6 +3,7 @@ import type { RunRow } from "../../core/run_index.js";
 import { FocusTrap } from "../shell/focus_trap.js";
 import { textButton } from "../shell/text_button.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
+import { ListNotice } from "./list_notice.js";
 import { type RelativeTimeFormatter, relativeTime } from "./relative_time.js";
 
 /** How the host continues a picked run. */
@@ -55,6 +56,10 @@ export class CheckpointMenu {
   #strings: UiStrings;
   #runs: readonly RunRow[] = [];
   #resumable: string | null = null;
+  /** Says over the rows that they are being read, or could not be. */
+  readonly #notice = new ListNotice();
+  /** Reads the runs again, while they are known to have failed. */
+  #again: (() => Promise<void>) | null = null;
 
   constructor(
     onPick: (runId: string, verb: CheckpointVerb) => void,
@@ -88,7 +93,7 @@ export class CheckpointMenu {
     this.#list.className = "checkpoints-list";
     this.#list.setAttribute("part", "checkpoints-list");
 
-    this.element.append(header, this.#list);
+    this.element.append(header, this.#notice.element, this.#list);
     this.element.addEventListener("keydown", (event) => this.#onKeydown(event));
   }
 
@@ -100,7 +105,38 @@ export class CheckpointMenu {
   setRuns(runs: readonly RunRow[], resumable: string | null = null): void {
     this.#runs = runs;
     this.#resumable = resumable;
+    this.#again = null;
+    this.#notice.clear(this.element);
     this.#render();
+  }
+
+  /** The runs are being read: without rows, say so once it takes a moment, and not that there are none. */
+  setLoading(): void {
+    if (this.#runs.length === 0) {
+      this.#notice.loading(this.#strings.checkpointsLoading);
+      this.#render();
+    }
+  }
+
+  /**
+   * The runs could not be read: the rows there are stay, under a line that says so, whose button
+   * calls `again`, which must not reject.
+   */
+  setFailed(again: () => Promise<void>): void {
+    this.#again = again;
+    this.#drawFailure();
+    this.#render();
+  }
+
+  #drawFailure(): void {
+    if (this.#again !== null) {
+      const { checkpointsUnavailable, checkpointsOutdated, tryAgain } = this.#strings;
+      this.#notice.failed(
+        this.#runs.length === 0 ? checkpointsUnavailable : checkpointsOutdated,
+        tryAgain,
+        this.#again,
+      );
+    }
   }
 
   /** Re-localize a panel built before the host's strings resolved. */
@@ -127,6 +163,7 @@ export class CheckpointMenu {
     this.#strings = strings;
     this.element.setAttribute("aria-label", strings.checkpoints);
     this.#heading.textContent = strings.checkpoints;
+    this.#drawFailure();
     this.#render();
   }
 
@@ -186,6 +223,9 @@ export class CheckpointMenu {
 
   #drawList(): void {
     this.#list.replaceChildren();
+    if (this.#runs.length === 0 && this.#notice.pending) {
+      return;
+    }
     if (this.#runs.length === 0) {
       const empty = document.createElement("div");
       empty.className = "checkpoints-empty";

@@ -131,6 +131,57 @@ class MyServerBackedStore {
 A store without `loadFailed` is taken at its word, as before: `null` is an empty conversation. So is
 one whose `loadMessages` rejects: the chat does not block what is sent after it.
 
+### A list that could not be read
+
+The history drawer and *Continue a run* tell a list that is still to come and one that could not be read from one that
+is empty. While the list is on its way the drawer says so, once that takes a moment. When it could not be read, a line
+with **Try again** says that, over the rows that are still known: a failed refresh takes no row away.
+
+A rename or a delete shows at once. When the server refuses it, or does not answer, the row is put back as it was, with
+a line under it that gives the reason in the JSON body's `error`, if there is one. A delete answered `404` is not a
+refusal: the conversation is gone.
+
+`RemoteConversationStore`, which `data-threads-url` builds, does all of this. **A store of your own** takes part through
+two optional methods:
+
+```js
+class MyServerBackedStore {
+  #rows = [];
+  #listFailed = false;
+  #changes = new Map();
+
+  async listThreads() {
+    const response = await fetch("/history/").catch(() => null);
+    this.#listFailed = !response?.ok;
+    if (!this.#listFailed) this.#rows = await response.json();
+    return this.#rows; // After a failure, the rows still known.
+  }
+
+  // Asked as each listThreads resolves.
+  listFailed() {
+    return this.#listFailed;
+  }
+
+  clear(threadId) {
+    this.#changes.set(threadId, this.#delete(threadId));
+  }
+
+  // Asked right after each clear and renameThread. It must not reject.
+  changeRefused(threadId) {
+    return this.#changes.get(threadId) ?? Promise.resolve(null);
+  }
+
+  async #delete(threadId) {
+    const response = await fetch(`/history/${threadId}/`, { method: "DELETE" }).catch(() => null);
+    return response?.ok ? null : { reason: null }; // Or what the server said.
+  }
+  // ...
+}
+```
+
+A store without them is taken at its word, as before: the list it returns is the list, and a change it was asked for is
+made. `RunIndex` has `listFailed()` too: its `list()` still resolves `[]` when the runs could not be read.
+
 ### Who the stored conversation belongs to (`user-key`)
 
 `sessionStorage` is scoped to a tab, not to a session. It survives every same-tab navigation,
