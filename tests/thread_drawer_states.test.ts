@@ -140,6 +140,52 @@ describe("the drawer's three states", () => {
     expect(find("drawer-row-refused")).toBeNull();
   });
 
+  it("keeps a rename and a delete question open through a redraw, and ends each once", () => {
+    const renamed = vi.fn();
+    const deleted = vi.fn();
+    const own = new ThreadDrawer({
+      onSelect: vi.fn(),
+      onNew: vi.fn(),
+      onRename: renamed,
+      onDelete: deleted,
+    });
+    drawer.element.replaceWith(own.element);
+    drawer = own;
+    drawer.open();
+    drawer.setThreads(ROWS, "");
+    press("drawer-row-delete");
+    press("drawer-row-rename");
+    const field = find("drawer-rename-input") as HTMLInputElement;
+    field.value = "Hot";
+    drawer.setThreads(ROWS, "");
+    expect(rows()).toEqual([]);
+    expect(find("drawer-rename-input")).toBe(field);
+
+    press("drawer-confirm-yes");
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect(deleted.mock.calls).toEqual([["t1"]]);
+    expect(renamed.mock.calls).toEqual([["t2", "Hot"]]);
+    drawer.setThreads(ROWS, "");
+    expect(rows()).toEqual(["Flights", "Hotels"]);
+  });
+
+  it("drops what was open in a row with the row, and a delete question with a close too", () => {
+    drawer.setThreads(ROWS, "");
+    press("drawer-row-delete");
+    press("drawer-row-rename");
+    drawer.setThreads([], "");
+    drawer.setThreads(ROWS, "");
+    expect(rows()).toEqual(["Flights", "Hotels"]);
+
+    press("drawer-row-delete");
+    drawer.close();
+    drawer.open();
+    drawer.setThreads(ROWS, "");
+    expect(rows()).toEqual(["Flights", "Hotels"]);
+  });
+
   it("holds one refusal at a time", () => {
     drawer.setThreads(ROWS, "");
     drawer.setRefused("t1", "delete", null);
@@ -535,6 +581,67 @@ describe("the lists of a chat, through their elements", () => {
     },
   );
 
+  it("draws no late runs of the last person's in a panel closed since", async () => {
+    const list = LISTS["Continue a run"];
+    const chat = await mount(list, { "user-key": "ann" });
+    const release = server.hold();
+    chat.openCheckpoints();
+    await tick();
+    chat.openThreads();
+    server.gate = Promise.resolve();
+    chat.setAttribute("user-key", "bob");
+    await tick();
+    release();
+    await tick();
+    expect(look(chat, list).rows).toEqual([]);
+  });
+
+  it("keeps the rows of <ag-ui-threads> when the same key is set again", async () => {
+    const chat = await mount(RAIL, { "user-key": "ann" });
+    const release = server.hold();
+    chat.setAttribute("user-key", "ann");
+    await tick();
+    expect(look(chat, RAIL).rows).toEqual(["Flights", "Hotels"]);
+    release();
+  });
+
+  it("asks a chat off the page for no list, whose store is still the last person's", async () => {
+    const chat = await mount(RAIL, { "user-key": "ann" });
+    chat.remove();
+    chat.setAttribute("user-key", "bob");
+    await tick();
+    expect(look(chat, RAIL).rows).toEqual([]);
+  });
+
+  it("does not say that it loads over the rows it has, when the chat is given another store", async () => {
+    const chat = await mount(RAIL);
+    const release = server.hold();
+    chat.conversationStore = new RemoteConversationStore("/threads/");
+    RAIL.read();
+    await tick(1000);
+    expect(look(chat, RAIL)).toMatchObject({ rows: ["Flights", "Hotels"], says: null });
+    release();
+  });
+
+  it("keeps Try again busy through a redraw of <ag-ui-threads>, and takes new words at once", async () => {
+    const chat = await mount(RAIL);
+    const list = document.querySelector(THREADS_TAG) as AgUiThreads;
+    server.refuse = DOWN;
+    RAIL.read();
+    await tick();
+    const release = server.hold();
+    const retry = look(chat, RAIL).retry;
+    retry?.click();
+    list.shadowRoot?.querySelector<HTMLElement>(".delete")?.click();
+    list.variant = "pills";
+    expect(look(chat, RAIL).retry).toBe(retry);
+    expect(retry?.getAttribute("aria-busy")).toBe("true");
+    list.strings = { outdated: "Veraltet." };
+    expect(look(chat, RAIL).says).toBe("Veraltet.");
+    release();
+    await tick();
+  });
+
   it("shows none of one store's runs under another whose runs cannot be read", async () => {
     const list = LISTS["Continue a run"];
     const chat = await mount(list);
@@ -584,6 +691,111 @@ describe("the lists of a chat, through their elements", () => {
       const line = drawer(chat, ".drawer-row-refused");
       expect(line?.textContent).toBe("This conversation could not be deleted: a child still runs");
       expect(line?.previousElementSibling?.textContent).toContain("Flights");
+    });
+
+    it("reads it out in the drawer only for a change asked for there", async () => {
+      const chat = await mount(DRAWER);
+      chat.openThreads();
+      await tick();
+      const line = () => drawer(chat, ".drawer-row-refused");
+      for (const ask of [
+        () => chat.deleteThread("t1"),
+        () => chat.renameThread("t1", "Trip"),
+      ] as const) {
+        ask();
+        await tick();
+        expect(line()?.textContent).toContain("a child still runs");
+        expect(line()?.hasAttribute("role")).toBe(false);
+      }
+      drawer(chat, ".drawer-row-rename")?.click();
+      const field = drawer(chat, ".drawer-rename-input") as HTMLInputElement;
+      field.value = "Trip";
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+      await tick();
+      expect(line()?.getAttribute("role")).toBe("alert");
+      drawer(chat, ".drawer-row-delete")?.click();
+      drawer(chat, ".drawer-confirm-yes")?.click();
+      await tick();
+      expect(line()?.getAttribute("role")).toBe("alert");
+    });
+
+    /** Keep the writes from being answered until the function returned is called. */
+    function holdWrites(): () => void {
+      let release = (): void => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+        if (init?.method !== undefined) {
+          await held;
+        }
+        return server.fetch(url, init);
+      });
+      return release;
+    }
+
+    it.each([
+      ["a delete of the conversation on screen", "t1", ["Hotels"]],
+      ["a delete of another", "t2", ["Flights"]],
+      ["a rename", "t2", ["Flights", "Trip"]],
+    ])("puts back in <ag-ui-threads> %s asked for elsewhere", async (what, threadId, meanwhile) => {
+      const chat = await mount(RAIL);
+      await chat.switchThread("t1");
+      await tick();
+      const fetched = vi.spyOn(server, "fetch");
+      for (const _time of ["once", "and again"]) {
+        const answer = holdWrites();
+        if (what === "a rename") {
+          chat.renameThread(threadId, "Trip");
+        } else {
+          chat.deleteThread(threadId);
+        }
+        RAIL.read();
+        await tick();
+        expect(look(chat, RAIL).rows).toEqual(meanwhile);
+        fetched.mockClear();
+        answer();
+        await tick();
+        expect(look(chat, RAIL).rows).toEqual(["Flights", "Hotels"]);
+        // Said where it was asked for, and read once by each list.
+        expect(rail(".refused")).toBeNull();
+        expect(fetched.mock.calls.filter(([, init]) => init?.method === undefined)).toHaveLength(2);
+      }
+    });
+
+    it("puts it back while the list cannot be read either, and still says so", async () => {
+      const chat = await mount(RAIL);
+      await chat.switchThread("t1");
+      await tick();
+      const answer = holdWrites();
+      server.refuse = DOWN;
+      chat.deleteThread("t1");
+      await tick();
+      expect(look(chat, RAIL).rows).toEqual(["Hotels"]);
+      answer();
+      await tick();
+      expect(look(chat, RAIL)).toMatchObject({
+        rows: ["Flights", "Hotels"],
+        says: "May be out of date. The list could not be refreshed.",
+      });
+    });
+
+    it("reads no list again for a store the chat has left meanwhile", async () => {
+      const chat = await mount(RAIL);
+      await chat.switchThread("t1");
+      await tick();
+      const answer = holdWrites();
+      chat.deleteThread("t1");
+      await tick();
+      const own = new SessionStorageStore("own");
+      chat.conversationStore = own;
+      RAIL.read();
+      await tick();
+      const listed = vi.spyOn(own, "listThreads");
+      answer();
+      await tick();
+      // The drawer's own.
+      expect(listed).toHaveBeenCalledTimes(1);
     });
 
     it("puts a title back in the drawer, the header and the tabs", async () => {
@@ -735,6 +947,7 @@ describe("the lists of a chat, through their elements", () => {
       await tick();
       expect(look(chat, RAIL).rows).toEqual(["Flights", "Hotels"]);
       expect(rail(".refused")?.textContent).toBe("This conversation could not be renamed.");
+      expect(rail(".refused")?.getAttribute("role")).toBe("alert");
 
       rail(".rename")?.click();
       expect(rail(".refused")).toBeNull();

@@ -130,9 +130,9 @@ describe("the disabled opacity", () => {
   it.each([
     ["", "0.5"],
     ["--ag-ui-disabled-opacity: 0.8", "0.8"],
-  ])("under %j dims the chat's Send and its mic alike", (style, opacity) => {
+  ])("under %j dims the chat's Send and its paperclip alike", (style, opacity) => {
     const { root } = line(style);
-    for (const name of ["send", "voice-btn"]) {
+    for (const name of ["send", "attach-btn"]) {
       const button = document.createElement("button");
       button.className = name;
       button.disabled = true;

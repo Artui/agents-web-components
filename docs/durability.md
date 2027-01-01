@@ -149,8 +149,9 @@ could not be read from one that is empty. While a first list is on its way they 
 it could not be read, a line with **Try again** says that, over the rows that are still known: a failed refresh takes no
 row away.
 
-A rename or a delete shows at once. When the server refuses it, or does not answer, the row is put back as it was, with
-a line under it that gives the reason in the JSON body's `error`, if there is one. A delete answered `404` is not a
+A rename or a delete shows at once. When the server refuses it, or does not answer, the row is put back as it was in
+both lists of conversations. A line under it gives the reason in the JSON body's `error`, if there is one: in the drawer
+for every change, and in `<ag-ui-threads>` for one made there. It is read out only in the list the change was made in. A delete answered `404` is not a
 refusal: the conversation is gone.
 
 `RemoteConversationStore`, which `data-threads-url` builds, does all of this. **A store of your own** takes part through
@@ -178,7 +179,8 @@ class MyServerBackedStore {
     this.#changes.set(threadId, this.#delete(threadId));
   }
 
-  // Asked right after each clear and renameThread. It must not reject.
+  // Asked right after each clear and renameThread, and by <ag-ui-threads> of a row that
+  // left its list or got another title. It must not reject.
   changeRefused(threadId) {
     return this.#changes.get(threadId) ?? Promise.resolve(null);
   }

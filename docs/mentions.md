@@ -45,7 +45,7 @@ to a screen reader (`aria-activedescendant`), and a key an input method is compo
   stop a run in progress. A search that is out for 300 milliseconds with no rows to keep is said in the menu, with the
   [spinner](theming.md#the-spinner) (the string `mentionsSearching`).
 - **When focus leaves the field** the menu closes, and an answer that lands afterwards opens nothing.
-- **With no match** the menu says so (the string `mentionsNone`).
+- **With no match** the menu says so (the string `mentionsNone`), and closes if a host emptied that string.
 - **When a search fails** the menu says so (the string `mentionsFailed`), and the next one is asked as the person
   types on.
 - **A line in the menu that says one of these three** is no option: no key chooses it, so Enter sends the message and the
@@ -60,6 +60,7 @@ it, so the person can type on:
 - **Closing punctuation** typed right after that space replaces it: `@Ana Silva` and `?` give `@Ana Silva?`. That is a
   comma, a full stop, a question mark, a closing bracket and the like, in any script, and an apostrophe. A straight
   double quote is not one, as it may open a quotation, and neither is a character that is one of your triggers.
+- **A space** typed right after it is that space, and not a second one.
 - **A space that is there already** is used, with the caret put after it, and none is added. Neither that space nor one the
   person typed is ever replaced.
 - **No space is added** in front of closing punctuation, or where a `maxlength` would leave no room for a mark after it.

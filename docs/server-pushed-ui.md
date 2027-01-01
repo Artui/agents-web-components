@@ -873,10 +873,10 @@ inherits the host page's CSP, so a host with a strict `script-src` sets a proxy.
 
 While it loads, a box of the frame's first height (320px) holds its place, and after 300 ms it says
 "Loading the app view..." (string `mcpAppLoading`, part `mcp-app-loading`). The box is there from the
-start of the read, and stays over the frame until the app sends `ui/notifications/initialized`, or
-`ui/notifications/size-changed` or `ui/request-display-mode` if one of them comes first. Clicks go
-through it to the app. An app may paint and never say so, so the box goes five seconds after the
-frame is placed in any case. A view with a notice in its place has no box.
+start of the read. Once the frame is placed it is one line under the frame, where it covers nothing of the
+app, until the app sends `ui/notifications/initialized`, or `ui/notifications/size-changed` or
+`ui/request-display-mode` if one of them comes first. An app may paint and never say so, so the box goes
+five seconds after the frame is placed in any case. A view with a notice in its place has no box.
 
 The package ships a proxy page, `@artooi/agents-web-components/mcp-apps/sandbox-proxy.html`
 (`dist/sandbox-proxy.html`): one static file with its script inline. Serve it as is on a

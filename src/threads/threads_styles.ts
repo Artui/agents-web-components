@@ -94,9 +94,14 @@ button {
   font: inherit;
   cursor: pointer;
 }
-button:focus-visible {
+button:focus-visible,
+.empty:focus-visible {
   outline: 2px solid var(--_ring);
   outline-offset: -2px;
+}
+/* Takes the focus where a strip has no pill to give it to, and has no size to draw it round. */
+.list-notice:focus {
+  outline: none;
 }
 .row {
   display: flex;

@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ELEMENT_TAG } from "../src/constants.js";
+import {
+  CONNECTORS_CHANGED_CUSTOM_NAME,
+  CUSTOM_AGENT_EVENT,
+  ELEMENT_TAG,
+} from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import { EDITOR_URLS, EditorsServer } from "./helpers/editors_server.js";
@@ -381,5 +385,20 @@ describe("the connectors' list on the way back from another screen", () => {
     at.part("editor-retry").click();
     await settle();
     expect(at.title()).toBe("Linear");
+  });
+
+  it("stays on the list when a later refresh is the first to have the connector asked for", async () => {
+    const { chat, at } = inChat(PANELS[2]);
+    chat.openConnectors("9");
+    await settle();
+    expect(at.title()).toBe("Connectors");
+    const rows = server.lists["/c/"] ?? [];
+    server.lists["/c/"] = [...rows, { ...rows[0], id: "9", name: "Notion" }];
+    // As a run that saved a connector says it, which has an open list read again.
+    const detail = { name: CONNECTORS_CHANGED_CUSTOM_NAME, value: null };
+    chat.dispatchEvent(new CustomEvent(CUSTOM_AGENT_EVENT, { detail }));
+    await settle();
+    expect(at.title()).toBe("Connectors");
+    expect(at.names()).toContain("Notion");
   });
 });

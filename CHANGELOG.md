@@ -9,31 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **`data-hidden-controls` on `<ag-ui-chat>`** lists the controls the header leaves out: `skills`, `routines`,
-  `connectors`, `history`, `checkpoints`, `new`, `theme`, `maximize`, `collapse` and `make-routine`. Each is then in
-  neither the row nor the More menu, and its method still does what it did. The attribute is live, and another word is
-  ignored with a console warning. `HEADER_CONTROLS` exports the names and `HeaderControl` is their type:
-  [Leaving controls out of the header](https://artui.github.io/agents-web-components/header-and-panel/#leaving-controls-out-of-the-header).
-
-  Host opt-in: set the attribute. Without it the header has the controls it had.
-- **TypeScript knows each element by its tag.** `document.querySelector("ag-ui-chat")` is an `AgUiChat | null` and
-  `document.createElement("ag-ui-chat")` an `AgUiChat`, with no cast, from every npm entry that reaches the class and
-  from the two vendored declaration files.
-
-  A host that declared a tag itself in `HTMLElementTagNameMap`: a declaration that names this package's class still
-  compiles. One that names any other type is now a TS2717 error, and deleting that line fixes it.
-
-  With or without such a declaration, annotating a looked-up element with a type of your own that disagrees with the
-  class is now a TS2322 error, and casting it to one can be a TS2352 error, as with a hand-written interface whose
-  `routeMap` is mutable: use the package's class, or go through `unknown`.
-- **The elements in JSX, typed**: the types-only entry `@artooi/agents-web-components/jsx` declares all ten elements for
-  React 19, with their attributes and their `onag-ui-...` events:
-  [The elements in JSX](https://artui.github.io/agents-web-components/install/#the-elements-in-jsx).
-  `@types/react` is a new optional peer dependency, of any version. No other entry needs it.
-
-  Host opt-in: add `import type {} from "@artooi/agents-web-components/jsx"` once. Then delete your own
-  `IntrinsicElements` declarations of these tags, which would be a TS2717 error beside it. Without the import they keep
-  working.
 - **`data-cancel-on-stop` on `<ag-ui-answer>`: Stop also cancels the run on the server.** Stop only closed the element's
   request, which does not end a run that outlives it, so a stopped answer was still paid for. With the attribute it also
   POSTs the subject to `answers/<skill>/cancel/`. A refused or failed cancel shows nothing, and a run that completes
@@ -53,34 +28,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: call it, for example on `ag-ui-invalidate`. Nothing calls it for you, and `reload()` on the list without
   an argument does what it did.
 
+### Fixed
+
+- **The page stays where it is scrolled while an open widget is updated.** When a refresh of `<ag-ui-widget>`, or of a
+  card in `<ag-ui-widgets>`, found the widget saved again, the card shrank until the new drawing was in, and a page
+  scrolled near its end jumped, at worst to the top. With the focus in the card the page also scrolled to the card. Now
+  the emptied card keeps its height until the new drawing is in or the card says that the load failed, and it takes the
+  focus without scrolling:
+  [When the widget was updated](https://artui.github.io/agents-web-components/widget/#when-the-widget-was-updated).
+
+  Nothing to opt into. Meanwhile the part `widget` has an inline `min-height`, which wins over one your styles give it.
+- **An updated widget has the data your page holds at once.** After an update, what a widget reads with a tool that you
+  registered on it stayed empty until the next refresh the server allows, by default a minute. The element now asks that
+  tool as soon as the new drawing is in, with no more refreshes than before. Where data has to wait all the same, the
+  card says "It refreshes again in 12 seconds." in place of empty places with no line.
+
+  Nothing to opt into.
+- **A widget whose fetch is answered `429` with `Retry-After` is not fetched again before that time.** Try again,
+  `refresh()` and a changed `catalog` fetched at once. Now the card says "Could not load the widget. Trying again..."
+  and the fetch is made when the time is over. Another `widget-id` is fetched at once.
+
+  Nothing to opt into.
+- **Closing a connector's sign-in window ends the spinner.** The waiting screen went on turning after the window was
+  closed, beside the line of a sign-in that had failed, and beside the line of a blocked popup. Once the list is read
+  and holds no sign-in, the spinner goes and a line says that the window seems to be closed; a reported failure ends the
+  spinner too, and a blocked popup has none. Under any of those lines, and under a sign-in that could not be checked, the
+  heading *Waiting for ...* and the sentence saying the panel carries on by itself are hidden too, for a screen reader as
+  well; the bar still says which connector this is, and all of it comes back when Open again opens a window. The panel
+  goes on listening, so a sign-in in a popup the browser cut off still completes:
+  [Connectors](https://artui.github.io/agents-web-components/connectors/).
+
+  A **Sign in again** also said *Signed in* when its test could not be made or was refused, and the chat dropped its
+  Connect row. Now only a test that lists the tools does. While the test cannot be made, the panel goes on waiting and,
+  once the popup reads closed, says that the sign-in could not be checked. A test the URL policy refuses shows the
+  connector's screen with the server's reason.
+
+  Nothing to opt into. A host that translates the connectors panel adds the strings `connectorWindowClosed` and
+  `connectorUnchecked`; until then they read in English.
+
+## [0.89.0] — 2027-01-01
+
 ### Changed
 
-- **A tool call's card is there from the call's start**, before its arguments are written, in every `data-tool-display`
-  mode. It says *preparing...*, and the same card takes the arguments once they are complete. A `render_a2ui` call reads
-  *Preparing a form* until then, unless `toolSummaries` or the `data-tools-url` catalog names the tool. A run that ends
-  first settles the card as *not finished*, and `ag-ui-run-finished` does not list that call. The row of a step group
-  now notes *1 not finished* for any call a run's end left open, where it had only its check mark. A skill's load and a
-  sub-agent's call draw no early card, and a page tool still runs only once its call is complete. New: the strings
-  `toolPreparing`, `toolPreparingForm` and `toolGroupInterrupted`, the parts `tool-card-preparing`, `tool-card-status-preparing` and
-  `tool-card-icon-preparing`, the optional `AgUiClientHandlers.onToolCallStart` and its type `AgUiToolCallStart`:
-  [While a call is being written](https://artui.github.io/agents-web-components/tool-calls/#while-a-call-is-being-written).
-
-  Nothing to opt into. A page that translates the strings owes the three new ones. The three dots no longer show while a
-  call's arguments stream, since its card does.
-- **A host's faint accent or red is readable as text and as an icon in every element.** 0.79.0 did this for the chat,
-  the answer and the editors. `<ag-ui-threads>`, `<ag-ui-inbox>`, `<ag-ui-widget>`, `<ag-ui-widgets>` and the error
-  messages of an A2UI surface still wrote in the colour as you gave it. Once you set `--ag-ui-accent` or
-  `--ag-ui-danger`, a host will notice a darker shade of it on a light panel, and a lighter one on a dark panel, on:
-
-  - a conversation's mark (running, failed, unread) and *Delete* under the pointer in the thread list;
-  - *destructive* and an answer that failed in the inbox;
-  - *View raw*, *Delete* with its line, and a failed refresh, delete, share or action on a widget;
-  - a field's error and a Save that failed on an A2UI surface.
-
-  Host opt-in: none. A colour clearly deep enough for a light panel, or light enough for a dark one, is drawn as you gave
-  it, and so are fills, other lines and checkboxes. The limits are the chat's:
-  [The accent and the status colours as text](https://artui.github.io/agents-web-components/theming/#the-accent-and-the-status-colours-as-text).
-  If you gave one of these parts a colour of its own to make it readable, you can drop that rule; until you do, it wins.
 - **Saved widgets and answers show when they are waiting, and a failed answer can be tried again.**
 
   - *Loading the widget...*, *Loading the answer...* and the widget list's loading line have the shared spinner and come
@@ -111,8 +100,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `RemoteConversationStore` you assigned yourself forgets them too. Any other store that outlives the change has to do
   so itself. The first `user-key` of a page clears nothing.
 - **A rename or a delete that the server refuses is put back, and says why.** The status was ignored, so a conversation
-  that was not deleted left the list and came back after a reload. Its row now returns with the server's `error` under it,
-  in the drawer and in `<ag-ui-threads>`. A delete answered `404` still counts as made.
+  that was not deleted left the list and came back after a reload. Its row now returns, in the drawer and in
+  `<ag-ui-threads>`, whichever of them it was changed in. The server's `error` is under it in the drawer, and in
+  `<ag-ui-threads>` for a change made there. A delete answered `404` still counts as made.
 
   Nothing to opt into with `data-threads-url` and `data-runs-url`. A store of your own joins in with two optional methods,
   `listFailed()` and `changeRefused(threadId)` (type `ThreadRefusal`), and behaves as before without them. A
@@ -126,25 +116,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tryAgain`, `renameFailed`, `renameRefused`, `deleteFailed` and `deleteRefused`. The new parts are `list-notice`,
   `drawer-row-refused` and, on `<ag-ui-threads>`, `row-refused`; a failed list draws the `load-failure` parts:
   [A list that could not be read](https://artui.github.io/agents-web-components/durability/#a-list-that-could-not-be-read).
-- **The page stays where it is scrolled while an open widget is updated.** When a refresh of `<ag-ui-widget>`, or of a
-  card in `<ag-ui-widgets>`, found the widget saved again, the card shrank until the new drawing was in, and a page
-  scrolled near its end jumped, at worst to the top. With the focus in the card the page also scrolled to the card. Now
-  the emptied card keeps its height until the new drawing is in or the card says that the load failed, and it takes the
-  focus without scrolling:
-  [When the widget was updated](https://artui.github.io/agents-web-components/widget/#when-the-widget-was-updated).
-
-  Nothing to opt into. Meanwhile the part `widget` has an inline `min-height`, which wins over one your styles give it.
-- **An updated widget has the data your page holds at once.** After an update, what a widget reads with a tool that you
-  registered on it stayed empty until the next refresh the server allows, by default a minute. The element now asks that
-  tool as soon as the new drawing is in, with no more refreshes than before. Where data has to wait all the same, the
-  card says "It refreshes again in 12 seconds." in place of empty places with no line.
-
-  Nothing to opt into.
-- **A widget whose fetch is answered `429` with `Retry-After` is not fetched again before that time.** Try again,
-  `refresh()` and a changed `catalog` fetched at once. Now the card says "Could not load the widget. Trying again..."
-  and the fetch is made when the time is over. Another `widget-id` is fetched at once.
-
-  Nothing to opt into.
+- **The history drawer keeps what you are doing in a row when its list is read again.** A rename being typed was sent
+  half typed in Chromium, and a delete question went. Both now stay, with the focus and the selection. Nothing to opt
+  into.
 - **Opening a conversation shows that it is loading.** A slow load, after a pick, a page load or `reload()`, left the
   transcript blank. After 300 ms it now says "Loading conversation..." at its top, until the messages are drawn or the
   line that it could not be loaded is. The row picked in `<ag-ui-threads>` has a spinner for as long:
@@ -154,6 +128,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   until then they read in English. The new parts are `conversation-loading` and `row-opening`. Starter prompts and your
   `empty` slot are now hidden while a conversation loads, as the greeting was, and all three stay hidden until the
   approvals its run waits for are read too, where the greeting used to show for that moment.
+- **An MCP App says that it is loading.** Its place was empty while the view was read, and then a blank frame until the app
+  drew. Now a box as high as the frame is there from the start of the read, and after 300 ms it says "Loading the app
+  view...". Once the frame is there the line stands under it until the app runs, and for an app that never says that it
+  runs it goes after five seconds: [MCP Apps views](https://artui.github.io/agents-web-components/server-pushed-ui/#mcp-apps-views).
+
+  Host opt-in: none. The words are the new string `mcpAppLoading`, and the box is the new part `mcp-app-loading`.
+- **Voice input says why it failed, and shows that it is working.** A failure changed only the microphone's tooltip, and a
+  refused microphone read "Transcription failed". The line over the composer now says it and a screen reader hears it,
+  with words of its own for a microphone that was refused, is missing or cannot record (the string
+  `microphoneUnavailable`). While a clip is transcribed the spinner turns in the button, which was dimmed, and the button
+  keeps the focus: it is `aria-disabled` and no longer `disabled`. The line also says that a recording stopped at its
+  two-minute limit. What your `transcribeHandler` throws was the
+  microphone's tooltip, and is now a warning in the console: the page says `transcriptionFailed`. The `error` of your
+  endpoint's answer is text on the page, so word it for the person: [Voice input](https://artui.github.io/agents-web-components/theming/#voice-input).
+- **The mentions menu says that it is searching, and that it found nothing.** A slow first search showed nothing, and one
+  that found nothing closed the menu. After 300 ms the menu says "Searching...", and "No matches" where there are none (the
+  strings `mentionsSearching` and `mentionsNone`, the part `mention-note`). Enter still sends the message over either
+  line. Escape closes it first, and stops a run only when pressed again.
+
+  Host opt-in: none for either. A table in `strings` or `data-strings` has three new keys to translate.
+- **A name chosen in the mentions menu is followed by a space**, so typing on does not run into it: `@ana`, Enter and "in"
+  gave "@Ana Silvain". Closing punctuation typed right after takes the place of that space ("@Ana Silva?"), also after Undo
+  and Redo, while a space the person typed or that was already there is kept. A space typed right after the name is the
+  one already there, and not a second. Backspace takes out the space first and the
+  whole mention next. The space is in neither the reference nor the message sent:
+  [A chosen mention](https://artui.github.io/agents-web-components/mentions/#a-chosen-mention).
+
+  Host opt-in: none. A test of yours that reads the composer after a choice finds the space there.
+
+## [0.88.0] — 2027-01-01
+
+### Changed
+
+- **A tool call's card is there from the call's start**, before its arguments are written, in every `data-tool-display`
+  mode. It says *preparing...*, and the same card takes the arguments once they are complete. A `render_a2ui` call reads
+  *Preparing a form* until then, unless `toolSummaries` or the `data-tools-url` catalog names the tool. A run that ends
+  first settles the card as *not finished*, and `ag-ui-run-finished` does not list that call. The row of a step group
+  now notes *1 not finished* for any call a run's end left open, where it had only its check mark. A skill's load and a
+  sub-agent's call draw no early card, and a page tool still runs only once its call is complete. New: the strings
+  `toolPreparing`, `toolPreparingForm` and `toolGroupInterrupted`, the parts `tool-card-preparing`, `tool-card-status-preparing` and
+  `tool-card-icon-preparing`, the optional `AgUiClientHandlers.onToolCallStart` and its type `AgUiToolCallStart`:
+  [While a call is being written](https://artui.github.io/agents-web-components/tool-calls/#while-a-call-is-being-written).
+
+  Nothing to opt into. A page that translates the strings owes the three new ones. The three dots no longer show while a
+  call's arguments stream, since its card does.
+
+### Fixed
+
 - **Routines, Skills and Connectors open at once.** The chat went blank until the list answered, and the elements took up
   no room until then. Now the title is there from the start, in the chat with Back beside it, and after 300 ms a line
   says "Loading routines..." (or skills, or connectors). Back works meanwhile, and a late answer does not open the panel
@@ -167,26 +189,83 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `connectorsLoading`, and on the chat `tryAgain`; until then they read in English. The new line is the part
   `editor-loading`, and `editor-unavailable` and `editor-retry` are now drawn by the chat too. `closeRoutines()`,
   `closeSkillEditor()` and `closeConnectors()` no longer cancel the opening of one of the other two panels.
-- **An MCP App says that it is loading.** Its place was empty while the view was read, and then a blank frame until the app
-  drew. Now a box as high as the frame is there from the start of the read, and after 300 ms it says "Loading the app
-  view..." until the app runs. Clicks go through it, and for an app that never says that it runs it goes after five
-  seconds: [MCP Apps views](https://artui.github.io/agents-web-components/server-pushed-ui/#mcp-apps-views).
-
-  Host opt-in: none. The words are the new string `mcpAppLoading`, and the box is the new part `mcp-app-loading`.
 - **A button that writes in the editors is busy until the answer, and sends once.** Two presses of Create made two
   routines, skills or connectors. Create, Save, Pause, Resume, Run now, Turn on, Turn off, Sign out and Remove now have
   the spinner and keep the focus, and the other buttons of the same routine, skill or connector wait, so a skill cannot
-  be saved while it is turned off or shared. Closing the panel and coming back does not free them: only the answer does,
-  or a connection that fails. A write still has no time limit:
+  be saved while it is turned off or shared. Closing the panel and coming back does not free them, and neither does
+  setting `strings` on an editor element: only the answer does, or a connection that fails. A refusal, or a lost
+  connection, that lands once the panel is open again is said in its status line, by name; it was said nowhere, so the
+  write looked saved. A write still has no time limit:
   [While something is saved](https://artui.github.io/agents-web-components/editors/#while-something-is-saved).
 - **Nothing typed after Save is lost.** The form closed on the answer with whatever was typed meanwhile. It now takes no
   typing until then, and a refusal gives it back as it was. A form opened while its routine or skill was being written
-  is drawn again with what was saved; its Save put the old values back.
+  is drawn again with what was saved; its Save put the old values back. So is a connector's screen, whose tool choices
+  are held while it is written: a tool just turned on showed off, and Save turned it off again.
 
   Nothing to opt into, in either. A host that styles a busy or waiting button by `aria-disabled` or `aria-busy` now finds
   them on these buttons, and a held form or field is the new part `editor-held`, drawn at `--ag-ui-disabled-opacity`.
 - **An approval card's Always allow gives the server's reason** for a connector that may not be used (a `409`), where it
   said only that it was not saved. Nothing to opt into.
+- **A folded step group in which no step succeeded no longer shows the green check.** A row whose steps had all
+  settled, none of them failed and none successful, now draws the mark the tool card draws, muted: not finished when
+  any step did not finish, else declined. A row with one success or a failure is as it was.
+
+  Host opt-in: none. A host that matched these rows by `data-state="done"` or the parts `tool-group-done` and
+  `tool-group-icon-done` now finds `interrupted` or `declined` in their place.
+- **The mark of what did not finish is plain to see**, on a tool card, a step group and a sub-agent's task. It was a
+  dotted circle from whichever font had one, small and faint. It is now drawn, as large and as heavy as the declined
+  mark. Nothing to opt into: a glyph set in `--ag-ui-tool-icon-interrupted` is drawn in its place, as before, and the new
+  `--ag-ui-ico-interrupted` takes an image of your own.
+
+## [0.87.0] — 2027-01-01
+
+### Added
+
+- **`data-hidden-controls` on `<ag-ui-chat>`** lists the controls the header leaves out: `skills`, `routines`,
+  `connectors`, `history`, `checkpoints`, `new`, `theme`, `maximize`, `collapse` and `make-routine`. Each is then in
+  neither the row nor the More menu, and its method still does what it did. The attribute is live, and another word is
+  ignored with a console warning. `HEADER_CONTROLS` exports the names and `HeaderControl` is their type:
+  [Leaving controls out of the header](https://artui.github.io/agents-web-components/header-and-panel/#leaving-controls-out-of-the-header).
+
+  Host opt-in: set the attribute. Without it the header has the controls it had.
+- **TypeScript knows each element by its tag.** `document.querySelector("ag-ui-chat")` is an `AgUiChat | null` and
+  `document.createElement("ag-ui-chat")` an `AgUiChat`, with no cast, from every npm entry that reaches the class and
+  from the two vendored declaration files.
+
+  A host that declared a tag itself in `HTMLElementTagNameMap`: a declaration that names this package's class still
+  compiles. One that names any other type is now a TS2717 error, and deleting that line fixes it.
+
+  With or without such a declaration, annotating a looked-up element with a type of your own that disagrees with the
+  class is now a TS2322 error, and casting it to one can be a TS2352 error, as with a hand-written interface whose
+  `routeMap` is mutable: use the package's class, or go through `unknown`.
+- **The elements in JSX, typed**: the types-only entry `@artooi/agents-web-components/jsx` declares all ten elements for
+  React 19, with their attributes and their `onag-ui-...` events:
+  [The elements in JSX](https://artui.github.io/agents-web-components/install/#the-elements-in-jsx).
+  `@types/react` is a new optional peer dependency, of any version. No other entry needs it.
+
+  Host opt-in: add `import type {} from "@artooi/agents-web-components/jsx"` once. Then delete your own
+  `IntrinsicElements` declarations of these tags, which would be a TS2717 error beside it. Without the import they keep
+  working.
+
+### Changed
+
+- **A host's faint accent or red is readable as text and as an icon in every element.** 0.79.0 did this for the chat,
+  the answer and the editors. `<ag-ui-threads>`, `<ag-ui-inbox>`, `<ag-ui-widget>`, `<ag-ui-widgets>` and the error
+  messages of an A2UI surface still wrote in the colour as you gave it. Once you set `--ag-ui-accent` or
+  `--ag-ui-danger`, a host will notice a darker shade of it on a light panel, and a lighter one on a dark panel, on:
+
+  - a conversation's mark (running, failed, unread) and *Delete* under the pointer in the thread list;
+  - *destructive* and an answer that failed in the inbox;
+  - *View raw*, *Delete* with its line, and a failed refresh, delete, share or action on a widget;
+  - a field's error and a Save that failed on an A2UI surface.
+
+  Host opt-in: none. A colour clearly deep enough for a light panel, or light enough for a dark one, is drawn as you gave
+  it, and so are fills, other lines and checkboxes. The limits are the chat's:
+  [The accent and the status colours as text](https://artui.github.io/agents-web-components/theming/#the-accent-and-the-status-colours-as-text).
+  If you gave one of these parts a colour of its own to make it readable, you can drop that rule; until you do, it wins.
+
+### Fixed
+
 - **Setting `credentials` on `<ag-ui-agents>`, `<ag-ui-routines>`, `<ag-ui-skills>` and `<ag-ui-connectors>`**
   writes the attribute, as on `<ag-ui-chat>`, where it threw: the property had no setter, so
   `<ag-ui-agents credentials="include">` in React 19 failed. `null` or `undefined` removes the attribute, and another
@@ -234,53 +313,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none. `--ag-ui-control-radius` now sets the corner of the three, and the tokens that sized their text
   still do. The string has not changed: a page that wants normal letters back sets `text-transform: none` on the part
   `code-copy`.
-- **A folded step group in which no step succeeded no longer shows the green check.** A row whose steps had all
-  settled, none of them failed and none successful, now draws the mark the tool card draws, muted: not finished when
-  any step did not finish, else declined. A row with one success or a failure is as it was.
-- **The mark of what did not finish is plain to see**, on a tool card, a step group and a sub-agent's task. It was a
-  dotted circle from whichever font had one, small and faint. It is now drawn, as large and as heavy as the declined
-  mark. Nothing to opt into: a glyph set in `--ag-ui-tool-icon-interrupted` is drawn in its place, as before, and the new
-  `--ag-ui-ico-interrupted` takes an image of your own.
-
-  Host opt-in: none. A host that matched these rows by `data-state="done"` or the parts `tool-group-done` and
-  `tool-group-icon-done` now finds `interrupted` or `declined` in their place.
-- **Voice input says why it failed, and shows that it is working.** A failure changed only the microphone's tooltip, and a
-  refused microphone read "Transcription failed". The line over the composer now says it and a screen reader hears it,
-  with words of its own for a microphone that was refused, is missing or cannot record (the string
-  `microphoneUnavailable`). While a clip is transcribed the spinner turns in the button, which was dimmed, and the button
-  keeps the focus: it is `aria-disabled` and no longer `disabled`. The line also says that a recording stopped at its
-  two-minute limit. An error your `transcribeHandler` throws is now text on
-  the page, so word it for the person. A `TypeError`, which is what `fetch` throws when nothing answers, is said as
-  `transcriptionFailed`: [Voice input](https://artui.github.io/agents-web-components/theming/#voice-input).
-- **The mentions menu says that it is searching, and that it found nothing.** A slow first search showed nothing, and one
-  that found nothing closed the menu. After 300 ms the menu says "Searching...", and "No matches" where there are none (the
-  strings `mentionsSearching` and `mentionsNone`, the part `mention-note`). Enter still sends the message over either
-  line. Escape closes it first, and stops a run only when pressed again.
-
-  Host opt-in: none for either. A table in `strings` or `data-strings` has three new keys to translate.
-- **A name chosen in the mentions menu is followed by a space**, so typing on does not run into it: `@ana`, Enter and "in"
-  gave "@Ana Silvain". Closing punctuation typed right after takes the place of that space ("@Ana Silva?"), also after Undo
-  and Redo, while a space the person typed or that was already there is kept. Backspace takes out the space first and the
-  whole mention next. The space is in neither the reference nor the message sent:
-  [A chosen mention](https://artui.github.io/agents-web-components/mentions/#a-chosen-mention).
-
-  Host opt-in: none. A test of yours that reads the composer after a choice finds the space there.
-- **Closing a connector's sign-in window ends the spinner.** The waiting screen went on turning after the window was
-  closed, beside the line of a sign-in that had failed, and beside the line of a blocked popup. Once the list is read
-  and holds no sign-in, the spinner goes and a line says that the window seems to be closed; a reported failure ends the
-  spinner too, and a blocked popup has none. Under any of those lines, and under a sign-in that could not be checked, the
-  heading *Waiting for ...* and the sentence saying the panel carries on by itself are hidden too, for a screen reader as
-  well; the bar still says which connector this is, and all of it comes back when Open again opens a window. The panel
-  goes on listening, so a sign-in in a popup the browser cut off still completes:
-  [Connectors](https://artui.github.io/agents-web-components/connectors/).
-
-  A **Sign in again** also said *Signed in* when its test could not be made or was refused, and the chat dropped its
-  Connect row. Now only a test that lists the tools does. While the test cannot be made, the panel goes on waiting and,
-  once the popup reads closed, says that the sign-in could not be checked. A test the URL policy refuses shows the
-  connector's screen with the server's reason.
-
-  Nothing to opt into. A host that translates the connectors panel adds the strings `connectorWindowClosed` and
-  `connectorUnchecked`; until then they read in English.
 
 ## [0.86.0] — 2026-12-31
 
@@ -5344,7 +5376,10 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.86.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.89.0...HEAD
+[0.89.0]: https://github.com/Artui/agents-web-components/compare/v0.88.0...v0.89.0
+[0.88.0]: https://github.com/Artui/agents-web-components/compare/v0.87.0...v0.88.0
+[0.87.0]: https://github.com/Artui/agents-web-components/compare/v0.86.0...v0.87.0
 [0.86.0]: https://github.com/Artui/agents-web-components/compare/v0.85.0...v0.86.0
 [0.85.0]: https://github.com/Artui/agents-web-components/compare/v0.84.0...v0.85.0
 [0.84.0]: https://github.com/Artui/agents-web-components/compare/v0.83.0...v0.84.0

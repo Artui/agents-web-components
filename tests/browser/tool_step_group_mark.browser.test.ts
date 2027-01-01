@@ -157,6 +157,8 @@ describe.each(THEMES)("the folded row of one call, under theme '%s'", (theme) =>
       expect(glyph.content).toBe('"!"');
       expect(glyph.maskImage).toBe("none");
       expect(isClear(glyph.backgroundColor)).toBe(true);
+      // The box is filled whatever is drawn, so the glyph is put in its middle.
+      expect([glyph.alignItems, glyph.justifyContent]).toEqual(["center", "center"]);
     }
   });
 

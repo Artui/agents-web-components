@@ -138,7 +138,13 @@ fails, and a failed connection frees everything and says that it could not be sa
 - Coming back does not free the button, in the same element: its row, and its form, are busy until the
   answer. The list is then read again. What was typed in a form for a *new* one is gone once it is left,
   and the next such form is empty and free.
-- `reload()`, and another `user-key` on the chat, start afresh: a write from before them holds nothing.
+- A refusal that comes once the view is open again is said in its status line, naming the routine, skill
+  or connector. One that comes while the view is closed is not said.
+- A connector's own screen, opened again meanwhile, holds its tool choices. An accepted write draws it
+  again with what was saved.
+- `reload()`, and another `user-key` on the chat, start afresh: a write from before them holds nothing,
+  and its refusal is not said. Setting `strings` on an element is no such start: the list is drawn afresh,
+  and what is being written stays busy.
 
 | What | Attribute | Part |
 | --- | --- | --- |

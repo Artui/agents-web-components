@@ -132,7 +132,7 @@ describe("a view's loading box", () => {
     expect(box(node)?.querySelectorAll("[part='spinner']")).toHaveLength(1);
   });
 
-  it("is the same box over the frame, until the app says it is initialized", async () => {
+  it("is the same box under the frame, until the app says it is initialized", async () => {
     const read = reading();
     const connect = vi.fn((_channel: McpAppViewChannel) => () => undefined);
     const node = shown(services(read.route), view(), connect);
@@ -144,7 +144,7 @@ describe("a view's loading box", () => {
     const frame = node.querySelector("iframe");
     expect(waiting).not.toBeNull();
     expect(box(node)).toBe(waiting);
-    expect(waiting?.nextElementSibling).toBe(frame);
+    expect(waiting?.previousElementSibling).toBe(frame);
     expect(waiting?.textContent).toBe(TEXT);
 
     connect.mock.calls[0]?.[0].ready();
@@ -195,7 +195,9 @@ describe("a view's loading box", () => {
     expect(named?.getAttribute("part")).toBe("mcp-app-provenance");
     await read.answer();
 
-    expect(box(node)?.previousElementSibling?.textContent).toBe(named?.textContent);
+    expect(node.querySelector("iframe")?.previousElementSibling?.textContent).toBe(
+      named?.textContent,
+    );
     expect(node.querySelectorAll("[part='mcp-app-provenance']")).toHaveLength(1);
   });
 

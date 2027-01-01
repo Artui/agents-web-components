@@ -46,6 +46,13 @@ export class AddedSpaces {
     this.#at = this.#steps.length - 1;
   }
 
+  /** The person typed the added space at `index` too: it is theirs from now on. */
+  claim(index: number): void {
+    this.#steps = this.#steps.map((step, at) =>
+      at === this.#at ? { ...step, spaces: step.spaces.filter((space) => space !== index) } : step,
+    );
+  }
+
   undone(text: string): void {
     const earlier = this.#steps.slice(0, Math.max(0, this.#at)).map((step) => step.text);
     this.#at = earlier.lastIndexOf(text);

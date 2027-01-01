@@ -3,6 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { ELEMENT_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { defineChat } from "../../src/core/define_chat.js";
+import type { UiStrings } from "../../src/ui/ui_strings.js";
 import { makeFakeAgent } from "../helpers/fake_agent.js";
 import { MentionsServer, mentionsAnswer } from "../helpers/mentions_server.js";
 
@@ -21,8 +22,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function mount() {
+async function mount(strings: Partial<UiStrings> = {}) {
   const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+  el.strings = strings;
   el.setAttribute("endpoint", "/agent/");
   el.setAttribute("data-mentions-url", "/agent/mentions/");
   el.setAttribute("placement", "inline");
@@ -486,6 +488,16 @@ it.each([
   expect(server.searches).toHaveLength(1);
   release();
   await page.viewport(1280, 800);
+});
+
+it("closes when a search found nothing and the host emptied the string for it", async () => {
+  const { palette } = await mount({ mentionsNone: "" });
+  let answer: (response: Response) => void = () => {};
+  server.next.push(() => new Promise((resolve) => (answer = resolve)));
+  await userEvent.keyboard("@zzz");
+  await vi.waitFor(() => expect(palette.textContent).toBe("Searching..."));
+  answer(Response.json([]));
+  await vi.waitFor(() => expect(palette.hidden).toBe(true));
 });
 
 it("leaves Escape to the run once the row that says No matches is closed", async () => {
@@ -1076,7 +1088,22 @@ it("never takes out a space that was there, or that the person typed", async () 
   input.select();
   await pick(opened, "Ask @ana");
   await userEvent.keyboard(" ?");
-  expect(input.value).toBe("Ask @Ana Silva  ?");
+  expect(input.value).toBe("Ask @Ana Silva ?");
+});
+
+it("takes the first space typed after a name as the one it added", async () => {
+  const { input, opened } = await mount();
+  await pick(opened, "Ask @ana");
+  await userEvent.keyboard(" ");
+  expect(field(input)).toEqual(["Ask @Ana Silva ", 15, 15]);
+  await userEvent.keyboard("in");
+  expect(input.value).toBe("Ask @Ana Silva in");
+
+  // A second one is a second one.
+  input.select();
+  await pick(opened, "Ask @ana");
+  await userEvent.keyboard("  in");
+  expect(input.value).toBe("Ask @Ana Silva  in");
 });
 
 it("leaves a space the page wrote", async () => {

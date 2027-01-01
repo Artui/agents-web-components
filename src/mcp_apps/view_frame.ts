@@ -55,7 +55,7 @@ export type McpAppViewConnect = (
   services: McpAppsServices,
 ) => () => void;
 
-/** The frame's height until its app says another, which the sheet gives the loading box too. */
+/** The frame's height until its app says another, which the sheet gives the loading box in the read. */
 const FRAME_HEIGHT = "320px";
 
 function noop(): void {}
@@ -256,7 +256,7 @@ async function openView(
     }
     navigated();
   });
-  loading.element.after(iframe);
+  loading.element.before(iframe);
   loading.framed();
   disconnect = connect(
     {

@@ -197,11 +197,16 @@ nothing.
 ### A write answered late
 
 Save, Save and connect, a preset's token, Turn on, Turn off, Sign out and Remove are all seen to when
-the answer comes after the person left the screen that sent it. No other screen is replaced. A
+the answer comes after the person left the screen that sent it. No other screen is replaced, though
+the same connector's screen, opened since, is drawn again with what an accepted write saved. A
 refusal is said in the status line and names the connector (`connectorRefusedElsewhere`), unless the
 row it was pressed on is on screen again. An accepted write is in the list on the way back, or is read
 into the list on screen, which then says what was done. A preset's token is still sent after its
 connector is saved, and Save and connect closes the popup it opened blank once the form is left.
+
+Once the panel was closed and opened again, a refusal always names the connector, an accepted write is
+drawn without a line of its own, and a preset's token is not sent. While the panel is closed, and after
+`reload()` or a new `user-key`, nothing is said.
 Nothing to opt into. An approval card's Always allow is answered on the card, as before.
 
 ### The tools a connector's view calls
