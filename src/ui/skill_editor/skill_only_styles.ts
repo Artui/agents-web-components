@@ -27,6 +27,12 @@ export const SKILL_ONLY_STYLES: string = `
   overflow-wrap: anywhere;
 }
 
+/* An image fits a narrow panel, and has room from the lines around it. */
+.skill-managed ::slotted(*) {
+  max-width: 100%;
+  margin-block: 3px;
+}
+
 .skill-view-notice {
   display: grid;
   gap: 4px;
@@ -39,7 +45,7 @@ export const SKILL_ONLY_STYLES: string = `
 
 .skill-view-notice a {
   justify-self: start;
-  color: var(--_accent-text);
+  color: inherit;
 }
 
 .skill-view-notice .skill-managed {

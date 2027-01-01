@@ -160,13 +160,13 @@ const BUTTON_REFUSED =
   'The button "send_reminders" would stop working once shared: a shared widget fixes [\'to\'] to a value the tool\'s schema does not list. Saving the widget again as shared, from the chat, may bind the button another way.';
 /** When each widget was saved, newest first, as the list has them. */
 const CREATED = {
+  renewals: "2026-12-20T09:00:00+00:00",
   invoices: "2026-12-07T09:00:00+00:00",
   reminders: "2026-12-03T11:00:00+00:00",
   november: "2026-11-30T16:30:00+00:00",
   images: "2026-11-12T10:15:00+00:00",
   months: "2026-11-05T08:30:00+00:00",
   october: "2026-10-31T17:00:00+00:00",
-  renewals: "2026-10-20T09:00:00+00:00",
 };
 /** The snapshots of the same surface as "invoices", and who saved each. */
 const SNAPSHOTS = {

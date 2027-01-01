@@ -210,6 +210,10 @@ const HOST_STYLES = `
   color: var(--_ink-3);
   font-size: var(--_text-sm);
 }
+/* Nearer the title, whose line the buttons beside it make taller. */
+.managed-mark {
+  margin-top: calc(var(--_space) / -2);
+}
 .surface:empty,
 .asking:empty {
   display: none;
