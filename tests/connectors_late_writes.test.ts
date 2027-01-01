@@ -411,6 +411,38 @@ describe("a member's Sign out, answered after its row or screen was left", () =>
   });
 });
 
+describe.each([
+  ["its row", false],
+  ["its screen", true],
+])("a member's Sign out on %s", (_, onScreen) => {
+  const DELETE = "DELETE /c/1/authorize/";
+  const action = (at: MountedEditor) => at.part("connector-action");
+
+  it("is busy until a refusal, and sent once however often it is pressed", async () => {
+    const member = { editable: false, tools: [], appTools: [], unavailableReason: null };
+    rows = [{ ...GITHUB, ...member }];
+    refused.set(DELETE, 403);
+    hold(DELETE);
+    const at = await mounted();
+    if (onScreen) {
+      await open(at, "1");
+    }
+    action(at).focus();
+    action(at).click();
+    action(at).click();
+    await settleEditor();
+    expect(times(DELETE)).toBe(1);
+    expect(action(at).getAttribute("aria-busy")).toBe("true");
+    expect((at.el.shadowRoot as ShadowRoot).activeElement).toBe(action(at));
+    await release(DELETE);
+    expect(action(at).getAttribute("aria-busy")).not.toBe("true");
+    expect(at.status()).toBe("No.");
+    action(at).click();
+    await settleEditor();
+    expect(times(DELETE)).toBe(2);
+  });
+});
+
 describe("the add form, answered after it was left", () => {
   const POST = "POST /c/";
 

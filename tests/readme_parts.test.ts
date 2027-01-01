@@ -53,6 +53,13 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "collapse-button",
     "more-button",
   ],
+  // panel_view fail({ part }) — each view and element names the line that says what did not come.
+  panel_view: [
+    "skill-unavailable",
+    "routine-unavailable",
+    "connector-unavailable",
+    "editor-unavailable",
+  ],
   // waiting_mark waitingMark(control, name, …) — a collapsed chat that waits for the person.
   waiting_mark: [
     "launcher-waiting",
@@ -325,7 +332,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * which is the point. `helper` counts the templates that reach one through the
  * inbox's `made()` or the thread list's `make()`.
  */
-const RUNTIME_ASSEMBLED = { template: 37, variable: 11, helper: 3 };
+const RUNTIME_ASSEMBLED = { template: 37, variable: 12, helper: 3 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

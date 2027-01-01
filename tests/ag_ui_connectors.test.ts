@@ -2793,19 +2793,43 @@ describe("<ag-ui-connectors>", () => {
       expect(status(el)).toBe("Signed out of Linear");
     });
 
-    it("holds Sign out until the last of two writes answers", async () => {
+    it.each([
+      ["Turn off", "PATCH /c/1/", ["Remove", "Sign out", "Test again", "Save"]],
+      ["Save", "PUT /c/1/", ["Remove", "Turn off", "Sign out", "Test again"]],
+      ["Sign out", "DELETE /c/1/authorize/", ["Remove", "Turn off", "Test again", "Save"]],
+    ])("shows %s as busy until the answer, and sends nothing else", async (text, key, others) => {
       const el = await screen(PERSONAL);
-      const answerSave = hold("PUT /c/1/");
-      const answerToggle = hold("PATCH /c/1/");
-      byText(el, "Save").click();
-      byText(el, "Turn off").click();
-      answerToggle();
+      replies.set(key, A.notFound);
+      const answer = hold(key);
+      const busy = () =>
+        [text, ...others].filter((one) => byText(el, one).getAttribute("aria-busy") === "true");
+      byText(el, text).click();
+      expect(busy()).toEqual([text]);
+      expect(byText(el, text).querySelector("[part='spinner']")).not.toBeNull();
+      for (const one of [text, ...others]) {
+        expect(waits(el, one), one).toBe("true");
+        byText(el, one).click();
+      }
       await flush();
-      await reopen(el);
-      expect(waits(el, "Sign out")).toBe("true");
-      answerSave();
+      expect(writes().filter((one) => !one.endsWith("/test/"))).toEqual([key]);
+      expect(tested()).toBe(1);
+      answer();
       await flush();
-      expect(waits(el, "Sign out")).toBe("false");
+      expect(busy()).toEqual([]);
+      for (const one of [text, ...others]) {
+        expect(waits(el, one), one).toBe("false");
+      }
+    });
+
+    it("shows the Sign out that a question asks for as busy", async () => {
+      const el = await screen(SHARED);
+      const answer = hold("DELETE /c/1/authorize/");
+      q<HTMLButtonElement>(el, OUT).click();
+      q<HTMLButtonElement>(el, AGREE).click();
+      expect(q(el, AGREE).getAttribute("aria-busy")).toBe("true");
+      expect(q(el, OUT).getAttribute("aria-busy")).toBe("false");
+      answer();
+      await flush();
     });
 
     it("holds an open question's Sign out, and not its Cancel, while a write is unanswered", async () => {

@@ -7,6 +7,10 @@ import type {
   SkillEditorList,
   SkillEditorResult,
 } from "../../skills/skill_editor_client.js";
+import { BusyButton } from "../busy/busy_button.js";
+import { RowWrites } from "../busy/row_writes.js";
+import { showWrite } from "../busy/show_write.js";
+import type { WriteButton } from "../busy/write_button.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { headerButton } from "../shell/header_button.js";
 import type { PanelScreen, PanelView } from "../shell/panel_view.js";
@@ -33,6 +37,9 @@ export interface SkillEditorHost {
   /** Leave the editor for the conversation. */
   readonly onClose: () => void;
 }
+
+/** What a skill's row and its form write. */
+type SkillWrite = "save" | "enabled" | "move";
 
 const BLANK: EditorSkillDraft = {
   name: "",
@@ -73,6 +80,7 @@ export class SkillEditor {
   /** The form on screen when its move landed: whichever read is newest may draw over it. */
   #moved: HTMLFormElement | null = null;
   #client: SkillEditorClient | null = null;
+  #writes = new RowWrites<SkillWrite>();
 
   constructor(host: SkillEditorHost) {
     this.#host = host;
@@ -91,6 +99,7 @@ export class SkillEditor {
   /** Open on the list, loaded fresh through `client`, one made for this opening. */
   open(client: SkillEditorClient): void {
     this.#client = client;
+    this.#writes = new RowWrites();
     this.#screen = "list";
     this.#drawn = false;
     this.#owed = false;
@@ -127,6 +136,7 @@ export class SkillEditor {
     this.#drawn = false;
     this.#skills = [];
     this.#moved = null;
+    this.#writes = new RowWrites();
     this.#client = null;
     this.#screen = "closed";
   }
@@ -256,6 +266,8 @@ export class SkillEditor {
       turnOn.addEventListener("click", () => {
         void this.#setEnabled(skill, true, null);
       });
+      const button = new BusyButton(turnOn);
+      this.#writes.show(skill.id, (now) => showWrite([{ button, sends: "enabled" }], now));
       row.append(turnOn);
     }
     return row;
@@ -331,6 +343,19 @@ export class SkillEditor {
         }
       },
     );
+    const buttons: WriteButton<SkillWrite>[] = [{ button: new BusyButton(save), sends: "save" }];
+    if (turnOff !== null) {
+      buttons.push({ button: new BusyButton(turnOff), sends: "enabled" });
+    }
+    // What is typed while a write is on its way would be lost with the form.
+    this.#writes.show(skill?.id ?? form, (now) => {
+      showWrite(buttons, now);
+      if (now === "save") {
+        // A held field would drop the focus that Enter was pressed in.
+        save.focus();
+      }
+      form.hold(now !== undefined, now === "move");
+    });
     const cancel = editorButton("skill-cancel", strings.cancel, "ghost");
     cancel.addEventListener("click", () => this.back());
     save.addEventListener("click", () => {
@@ -384,8 +409,7 @@ export class SkillEditor {
   ): Promise<void> {
     const client = this.#client as SkillEditorClient;
     form.clearErrors();
-    form.hold(true);
-    const result = await client.move(skill.id, kind.to);
+    const result = await this.#writes.send(skill.id, "move", client.move(skill.id, kind.to));
     if (result.ok) {
       this.#tell(skill.id, kind.to === "shared" ? "shared" : "unshared");
     }
@@ -394,7 +418,6 @@ export class SkillEditor {
     }
     const strings = this.#host.strings();
     if (!result.ok) {
-      form.hold(false);
       move.refused();
       const message = result.message ?? strings[kind.failed];
       this.#refused(form, skill.name, message, result.field ?? "scope");
@@ -405,7 +428,7 @@ export class SkillEditor {
     if (form.form.isConnected) {
       this.#moved = form.form;
     }
-    await this.#reads.read();
+    await this.#writes.send(skill.id, "move", this.#reads.read());
     if (client === this.#client) {
       this.#host.view.announce(fillUiString(strings[kind.done], { name: skill.name }));
     }
@@ -414,7 +437,8 @@ export class SkillEditor {
   async #save(skill: EditorSkill | null, form: SkillForm): Promise<void> {
     const draft = form.read();
     const client = this.#client as SkillEditorClient;
-    const result = await (skill === null ? client.create(draft) : client.update(skill.id, draft));
+    const write = skill === null ? client.create(draft) : client.update(skill.id, draft);
+    const result = await this.#writes.send(skill?.id ?? form, "save", write);
     const here = client === this.#client;
     if (!result.ok) {
       if (here) {
@@ -433,14 +457,12 @@ export class SkillEditor {
   /** Turn a skill on or off, from its `form` or, without one, from its row. */
   async #setEnabled(skill: EditorSkill, enabled: boolean, form: SkillForm | null): Promise<void> {
     const client = this.#client as SkillEditorClient;
-    // What is typed while this is on its way would be lost with the form.
-    form?.hold(true);
-    const result = await client.setEnabled(skill.id, enabled);
+    const write = client.setEnabled(skill.id, enabled);
+    const result = await this.#writes.send(skill.id, "enabled", write);
     const here = client === this.#client;
     const strings = this.#host.strings();
     if (!result.ok) {
       if (here) {
-        form?.hold(false);
         const message = result.message ?? strings.skillSaveFailed;
         this.#refused(form, skill.name, message, result.field);
       }

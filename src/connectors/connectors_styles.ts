@@ -255,12 +255,6 @@ export const CONNECTORS_STYLES: string = `
   margin-top: 12px;
 }
 
-.connector-sign-out[aria-disabled="true"],
-.connector-write[aria-disabled="true"],
-.connector-question .skill-editor-btn[aria-disabled="true"] {
-  opacity: var(--_disabled-opacity);
-  cursor: default;
-}
 /* The control clips what is outside it, so the focus ring is drawn on the fill. */
 @media (forced-colors: active) {
   .connector-seg-btn[aria-pressed="true"] {${FORCED_CHOSEN}

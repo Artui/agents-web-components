@@ -108,33 +108,15 @@ describe("the form while Turn off is on its way", () => {
   });
 });
 
-describe("the form while more than one write is out", () => {
+describe("the form after a write of it was sent", () => {
   async function opened(): Promise<MountedEditor> {
     const at = await open(true);
     server.held.set("PATCH", []);
     return at;
   }
 
-  function turnOff(at: MountedEditor): void {
-    at.part("skill-turn-off").click();
-  }
-
-  function share(at: MountedEditor): void {
-    at.part("skill-share").click();
-    at.part("skill-share-agree").click();
-  }
-
-  /** Send a write that the server refuses, or with `status` 0 never answers. */
-  async function refused(send: () => void, status = 403): Promise<void> {
-    server.refuse.set("PATCH", status);
-    send();
-    await settleEditor();
-    server.refuse.delete("PATCH");
-  }
-
-  /** Answer one of the writes still out, counted in the order they were sent. */
-  async function answer(index = 0): Promise<void> {
-    server.held.get("PATCH")?.splice(index, 1)[0]?.();
+  async function answer(): Promise<void> {
+    server.release("PATCH");
     await settleEditor();
   }
 
@@ -142,61 +124,60 @@ describe("the form while more than one write is out", () => {
     return at.part("skill-body-input").closest("[inert]") !== null;
   }
 
-  it("stays held when Share is refused with Turn off out", async () => {
-    const at = await opened();
-    turnOff(at);
-    await refused(() => share(at));
-    await answer(1);
-    expect(at.part("skill-share-question").hidden).toBe(true);
-    expect(held(at)).toBe(true);
-    await answer();
-    expect(at.title()).toBe("Skills");
-  });
-
-  it("stays held when Turn off is refused with Share out", async () => {
-    const at = await opened();
-    share(at);
-    await refused(() => turnOff(at));
-    await answer(1);
-    expect(at.part("skill-form-error").textContent).toBe("No.");
-    expect(held(at)).toBe(true);
-    await answer();
-    expect(at.title()).toBe("Skills");
-  });
-
-  it("stays held when the first of two presses of Turn off is refused", async () => {
-    const at = await opened();
-    await refused(() => turnOff(at));
-    turnOff(at);
-    await answer();
-    expect(at.part("skill-form-error").textContent).toBe("No.");
-    expect(held(at)).toBe(true);
-    await answer();
-    expect(at.title()).toBe("Skills");
-  });
-
   it.each([
-    ["refused", 403],
-    ["never answered", 0],
-  ])("comes free once the last of two writes is %s", async (_, status) => {
+    ["Turn off is refused", ["skill-turn-off"], 403],
+    ["Turn off is never answered", ["skill-turn-off"], 0],
+    ["Share is refused", ["skill-share", "skill-share-agree"], 403],
+    ["Share is never answered", ["skill-share", "skill-share-agree"], 0],
+  ])("comes free once %s", async (_, presses, status) => {
+    server.refuse.set("PATCH", status);
     const at = await opened();
-    await refused(() => turnOff(at), status);
-    await refused(() => share(at), status);
-    await answer();
+    for (const name of presses) {
+      at.part(name).click();
+    }
+    await settleEditor();
     expect(held(at)).toBe(true);
     await answer();
     expect(held(at)).toBe(false);
+    expect(at.part("skill-share-question").hidden).toBe(true);
+  });
+
+  it("is held when the skill is opened again before the answer, and free once it came", async () => {
+    server.refuse.set("PATCH", 403);
+    const at = await opened();
+    at.part("skill-turn-off").click();
+    at.part("back-button").click();
+    at.inRow("1", "skill-row-button").click();
+    expect(held(at)).toBe(true);
+    at.part("skill-save").click();
+    await settleEditor();
+    expect(server.seen.filter((one) => one.startsWith("PUT"))).toEqual([]);
+    await answer();
+    expect(held(at)).toBe(false);
+    expect(at.status()).toBe("/daily-digest: No.");
   });
 
   it("is not held when the skill is opened again after a close", async () => {
     const at = await opened();
-    turnOff(at);
+    at.part("skill-turn-off").click();
     at.el.reload();
     await settleEditor();
     at.inRow("1", "skill-row-button").click();
     expect(held(at)).toBe(false);
     await answer();
     expect(held(at)).toBe(false);
+  });
+
+  it("stays held after a Share that was kept, until the list is read", async () => {
+    const at = await opened();
+    at.part("skill-share").click();
+    at.part("skill-share-agree").click();
+    server.held.set("GET", []);
+    await answer();
+    expect(held(at)).toBe(true);
+    server.release("GET");
+    await settleEditor();
+    expect(at.title()).toBe("Skills");
   });
 });
 
