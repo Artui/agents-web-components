@@ -104,6 +104,7 @@
       <strong>Editor elements</strong>
       <nav>
         <a href="/editors/" id="nav-bound">Beside a chat</a>
+        <a href="/editors/?panel" id="nav-panel">In the chat too</a>
         <a href="/editors/?down" id="nav-down">Capabilities unread</a>
         <a href="/editors/?alone" id="nav-alone">Alone</a>
         <a href="/editors/?alone&amp;narrow" id="nav-narrow">Alone, 240px wide</a>
@@ -122,7 +123,15 @@
         <p class="try">
           <button type="button" id="elsewhere">Add one of each elsewhere</button>
           <button type="button" id="refresh">Call refresh() on all three</button>
-          <label><input type="checkbox" id="lists-down" /> Their lists cannot be read</label>
+          <label>Their lists
+            <select id="lists">
+              <option value="up">answer at once</option>
+              <option value="slow">take 4 seconds</option>
+              <option value="down">cannot be read</option>
+            </select></label>
+          <button type="button" id="reopen">Open all three again</button>
+          <label id="code" hidden><input type="checkbox" id="code-down" /> The code of the chat's panels cannot be
+            read</label>
           <label><input type="checkbox" id="on-change" /> Call refresh() from each change event</label>
           <br />Heard: <output id="heard">no change event yet</output>
         </p>
