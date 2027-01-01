@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.92.0] — 2027-01-01
+
 ### Added
 
 - **`data-welcome="message"`: the welcome as a message that stays.** It says what the start card says, as the first
@@ -41,7 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   waiting on an approval, the confirmation, and the consent cards of a widget and of an embedded view opened three
   levels of fields and three lists inside one another; a fourth read "Fields (3)", and its content was only under View
   raw. They now open every level. A value inside more than twenty objects and lists is written out as JSON in its
-  place, so nothing is left out. Other tool cards and results still open three levels, where nothing is decided:
+  place, so no level is left out. Other tool cards and results still open three levels, where nothing is decided:
   [Nested objects and lists](https://artui.github.io/agents-web-components/tool-calls/#nested-objects-and-lists).
 
   Nothing to opt in to, and no setting: a page that could set the depth could hide what is approved. New part
@@ -5558,7 +5560,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.91.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.92.0...HEAD
+[0.92.0]: https://github.com/Artui/agents-web-components/compare/v0.91.0...v0.92.0
 [0.91.0]: https://github.com/Artui/agents-web-components/compare/v0.90.0...v0.91.0
 [0.90.0]: https://github.com/Artui/agents-web-components/compare/v0.89.0...v0.90.0
 [0.89.0]: https://github.com/Artui/agents-web-components/compare/v0.88.0...v0.89.0
