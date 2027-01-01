@@ -216,6 +216,20 @@ describe("a low panel", () => {
     expect(sees(".jump-latest")).toBe(false);
   });
 
+  it("stays at the foot of a tall empty state without data-welcome", async () => {
+    await page.viewport(1100, 820);
+    const { el, find } = await mount({ ...low, attributes: { "data-welcome": "message" } });
+    const tall = document.createElement("div");
+    tall.slot = "empty";
+    tall.style.height = "600px";
+    el.append(tall);
+    el.scrollToLatest();
+
+    const list = find(".messages");
+    expect(list.scrollTop).toBeGreaterThan(100);
+    expect(list.scrollHeight - list.scrollTop - list.clientHeight).toBeLessThanOrEqual(4);
+  });
+
   it("follows the conversation from its first message, wherever the card was scrolled to", async () => {
     await page.viewport(1100, 820);
     const { el, find, shown } = await mount(low);

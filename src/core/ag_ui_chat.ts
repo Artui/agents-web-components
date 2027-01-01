@@ -1319,7 +1319,7 @@ export class AgUiChat extends HTMLElement {
       this.#connected &&
       // A placement with no collapsed state is open whatever the attribute says.
       (this.#surface().collapseTo === null || !this.collapsed) &&
-      !this.hasAttribute("data-restoring") &&
+      // A load holds it from its start, as a send does, through a Stop too.
       this.#sending === null &&
       this.#transcript.isEmpty(),
     threadId: () => this.#history.threadId,
@@ -1770,7 +1770,6 @@ export class AgUiChat extends HTMLElement {
         }
       },
       continuationEnded: () => this.#flushQueued(),
-      loadingEnded: () => this.#welcome.sync(),
       leaveThread: () => {
         this.#leaveThread();
         this.#dropConversation();

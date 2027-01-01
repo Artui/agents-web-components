@@ -177,8 +177,6 @@ const INTERNAL_ATTRIBUTES = new Set([
   "aria-label",
   // The element's own stamp for its stylesheet, read to skip a frame that changes nothing.
   "data-fills-window",
-  // The element's own stamp while a conversation loads, read before a welcome is decided.
-  "data-restoring",
   // Stamped on a tool-call card by the card itself, read back to find it again.
   "data-tool-name",
   // A card's and a delegation row's own disclosure state, read back on toggle.

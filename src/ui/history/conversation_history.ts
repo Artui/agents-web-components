@@ -127,8 +127,6 @@ export interface ConversationHistoryHost {
    * with nothing left to release it.
    */
   readonly continuationEnded: () => void;
-  /** The conversation on screen is no longer held back while its store answers. */
-  readonly loadingEnded: () => void;
   /**
    * Clear the conversation on screen for a fork about to replace it, keeping
    * the composer, its recall and its attachments.
@@ -1647,7 +1645,6 @@ export class ConversationHistory {
   #endRestoring(): void {
     this.#host.element.removeAttribute("data-restoring");
     this.#sayLoaded();
-    this.#host.loadingEnded();
   }
 
   /** Say that the conversation is loading, where there is nothing on screen yet. */

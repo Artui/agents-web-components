@@ -167,7 +167,7 @@ export class Welcome {
       return;
     }
     this.#pending = null;
-    if (this.#host.ready() && this.#host.threadId() === thread) {
+    if (this.#host.ready()) {
       const newcomer = saidNewcomer(element) ?? listed;
       const place = this.#host.hasPlace();
       const approvals = this.#host.hasApprovalCards();

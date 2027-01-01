@@ -1,8 +1,10 @@
 /** The start card of `data-welcome`: who is shown what, when it is decided, and what it asks for. */
 
+import type { Message } from "@ag-ui/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ELEMENT_TAG, WELCOME_EVENT } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
+import type { ClientConversationStore } from "../src/core/conversation_store.js";
 import { defineChat } from "../src/core/define_chat.js";
 import type { WelcomeDetail } from "../src/core/events/welcome_detail.js";
 import { MemoryStore } from "../src/core/memory_store.js";
@@ -412,6 +414,90 @@ describe("when it is decided", () => {
     expect(find(el, ".message")).not.toBeNull();
     expect(list).not.toHaveBeenCalled();
     expect(told).toEqual([]);
+  });
+
+  it("asks nothing before the chat is in the page, where the half second starts", async () => {
+    const land = held("/threads/");
+    const el = document.createElement(ELEMENT_TAG) as AgUiChat;
+    el.setAttribute("data-threads-url", "/threads/");
+    el.setAttribute("data-start-open", "");
+    el.setAttribute("data-welcome", "card");
+    await settle(600);
+    expect(asked).toEqual([]);
+
+    document.body.append(el);
+    await settle();
+    land(listed());
+    await settle();
+    expect(el.welcomeShown?.newcomer).toBe(true);
+  });
+
+  describe("with a conversation that is slow to load", () => {
+    /** A chat whose conversation is out until `land` gives its messages. */
+    function slow() {
+      const store: ClientConversationStore = new MemoryStore();
+      let land = (_: readonly Message[]): void => {};
+      store.loadMessages = () =>
+        new Promise((resolve) => {
+          land = (messages) => resolve([...messages]);
+        });
+      const list = vi.spyOn(store, "listThreads");
+      const el = mount({}, (chat) => {
+        chat.conversationStore = store;
+      });
+      return { el, store, list, land: (given: readonly Message[]) => land(given) };
+    }
+
+    it("asks once it has landed empty, and not before, though Stop was pressed", async () => {
+      const { el, list, land } = slow();
+      await el.stop();
+      el.setAttribute("data-welcome-text", "I find orders.");
+      await settle();
+      expect(list).not.toHaveBeenCalled();
+
+      land([]);
+      await settle();
+      expect(list).toHaveBeenCalled();
+      expect(el.welcomeShown?.newcomer).toBe(true);
+    });
+
+    it("has the whole half second again where the chat was out of the page meanwhile", async () => {
+      const { el, store, list, land } = slow();
+      await settle();
+      el.remove();
+      land([]);
+      await settle(600);
+      expect(list).not.toHaveBeenCalled();
+
+      store.loadMessages = async () => [];
+      list.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve([]), 50)));
+      document.body.append(el);
+      await settle(100);
+      expect(el.welcomeShown?.newcomer).toBe(true);
+    });
+
+    it("asks nothing where a message waits for it", async () => {
+      const { el, list, land } = slow();
+      await settle();
+      void el.sendMessage("Which orders are late?");
+      await settle();
+      land([]);
+      await settle();
+
+      expect(find(el, ".message--user")).not.toBeNull();
+      expect(list).not.toHaveBeenCalled();
+      expect(told).toEqual([]);
+    });
+
+    it("draws nothing over a conversation that did not load", async () => {
+      const { el, store, land } = slow();
+      store.loadFailed = () => true;
+      land([]);
+      await settle();
+
+      expect(el.hasAttribute("data-empty")).toBe(false);
+      expect(told).toEqual([]);
+    });
   });
 
   it("draws nothing of a wait that a message ended", async () => {
