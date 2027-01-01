@@ -289,8 +289,15 @@ export class MentionsMenuView {
     return note;
   }
 
-  /** Say `text` in the menu. What it says already is not announced again at each pause in typing. */
+  /**
+   * Say `text` in the menu, which closes for a string a host emptied. What it says already is not
+   * announced again at each pause in typing.
+   */
   #say(text: string): void {
+    if (text === "") {
+      this.#list.close();
+      return;
+    }
     if (this.#palette.textContent === text) {
       return;
     }

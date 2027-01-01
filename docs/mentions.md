@@ -45,7 +45,7 @@ to a screen reader (`aria-activedescendant`), and a key an input method is compo
   stop a run in progress. A search that is out for 300 milliseconds with no rows to keep is said in the menu, with the
   [spinner](theming.md#the-spinner) (the string `mentionsSearching`).
 - **When focus leaves the field** the menu closes, and an answer that lands afterwards opens nothing.
-- **With no match** the menu says so (the string `mentionsNone`).
+- **With no match** the menu says so (the string `mentionsNone`), and closes if a host emptied that string.
 - **When a search fails** the menu says so (the string `mentionsFailed`), and the next one is asked as the person
   types on.
 - **A line in the menu that says one of these three** is no option: no key chooses it, so Enter sends the message and the
