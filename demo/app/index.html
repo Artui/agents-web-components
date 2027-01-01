@@ -1347,7 +1347,13 @@
               <strong>A provider page that sends COOP.</strong> Tick it and connect: the popup is cut
               off, so its callback cannot post to it. Put the popup beside this window and press Allow
               in it: the panel lands on the tools screen without a click back into the page. Deny shows
-              the line that it was not connected.
+              the line that it was not connected. The popup reads closed at once, so the spinner is
+              gone and a line says that the window seems to be closed while you are still in it.
+            </li>
+            <li>
+              <strong>Closing the sign-in window.</strong> With COOP unticked, press Connect and close
+              the popup without answering: the spinner goes, a line says the window seems to be
+              closed, and Open again brings both back. Deny also ends the spinner.
             </li>
           </ul>
         </div>

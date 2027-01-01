@@ -122,8 +122,10 @@ export class ConnectorsView {
   #waiting: Waiting | null = null;
   /** The add form's popup, opened blank inside the click, until a Connect takes it over. */
   #blank: Window | null = null;
-  /** The waiting screen's alert line, which a blocked popup or a failed callback fills. */
+  /** The waiting screen's alert line: a popup blocked or closed, or a failed callback. */
   #line: HTMLElement | null = null;
+  /** That screen's spinner, off it once the wait has something to say instead. */
+  #ring: HTMLElement | null = null;
   /** The approval cards' Always allow writes, one after another: each reads the entry the last wrote. */
   #writes: Promise<unknown> = Promise.resolve();
   /** The connector whose screen is showing. */
@@ -962,6 +964,7 @@ export class ConnectorsView {
       waiting.popup = window.open(this.#api.authorizeUrl(entry.id), POPUP_NAME, POPUP_FEATURES);
       line.textContent = strings.connectorBlocked;
       line.hidden = waiting.popup !== null;
+      wrap.prepend(ring);
       this.#watch();
     });
     const cancel = button("skill-editor-btn skill-editor-btn--ghost", strings.connectorCancel);
@@ -978,6 +981,7 @@ export class ConnectorsView {
       buttons,
     );
     this.#line = line;
+    this.#ring = ring;
     this.#host.view.show({ title: fill(strings.connectorConnectTitle, entry), body: [wrap] });
   }
 
@@ -1026,6 +1030,24 @@ export class ConnectorsView {
       line.textContent = text;
       line.hidden = false;
     }
+    (this.#ring as HTMLElement).remove();
+  }
+
+  /**
+   * After a read that found no sign-in. A popup the browser cut off reads closed too, so the wait
+   * goes on and the words allow for it. A line already showing stays.
+   */
+  #sayClosed(): void {
+    const { entry, popup } = this.#waiting as Waiting;
+    if (popup?.closed !== true) {
+      return;
+    }
+    const line = this.#line as HTMLElement;
+    if (line.hidden) {
+      line.textContent = fill(this.#strings.connectorWindowClosed, entry);
+      line.hidden = false;
+    }
+    (this.#ring as HTMLElement).remove();
   }
 
   #signedIn(entry: ListedConnector): void {
@@ -1077,6 +1099,8 @@ export class ConnectorsView {
         this.#signedIn(entry);
       } else if (entry !== undefined && entry.unavailableReason !== null) {
         this.#showEntry(entry, this.#strings.connectorCannotBeUsed);
+      } else if (answer.ok) {
+        this.#sayClosed();
       }
     });
   };
@@ -1094,6 +1118,8 @@ export class ConnectorsView {
         this.#host.onSignedIn?.(id);
         this.#tests.set(id, test);
         this.#showDetail(entry, fill(this.#strings.connectorSignedIn, entry));
+      } else {
+        this.#sayClosed();
       }
     });
   }
