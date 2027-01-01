@@ -215,8 +215,6 @@ describe("a hidden node under a host's ::part() rule", () => {
     document.body.append(element);
     if (tag === ELEMENT_TAG) {
       adoptLazyStyles(shadow(element));
-      // The bar's place chip has its rule only while the chat is collapsed to the bar.
-      element.setAttribute("data-collapsed-to", "bar");
     }
 
     const shown = nodes.filter(([classes, part = classes, within]) => {

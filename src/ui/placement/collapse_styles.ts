@@ -263,7 +263,7 @@ export const COLLAPSE_STYLES: string = `
   line-height: 1.2;
 }
 
-:host([data-collapsed-to="bar"]) .bar-place[hidden],
+.bar-place[hidden],
 :host([data-collapsed-to="bar"]) .bar-place .place-detail[hidden] {
   display: none !important;
 }
