@@ -74,6 +74,13 @@ Under `grouped` the row reads, by state:
 | `waiting` | "3 steps", with "1 waiting for you" (the ones not answered yet), or "waiting for the others" when the rest are in another group | accent dot |
 | `done` | "Worked through 3 steps" | check |
 | `error` | "Worked through 3 steps", with "1 failed" in the danger colour | error mark |
+| `interrupted` | "Worked through 3 steps": none succeeded or failed, and one did not finish | the card's not-finished mark, muted |
+| `declined` | "Worked through 3 steps": every one was declined | the card's declined mark, muted |
+
+The check says a step succeeded, so a row settled on `done` has at least one that did. The
+marks of `interrupted` and `declined` are the ones the card draws, and follow the same
+[tokens](theming.md): `--ag-ui-tool-icon-interrupted` in every theme, and for a declined call
+`--ag-ui-ico-declined`, or `--ag-ui-tool-icon-declined` under `classic` and `code`.
 
 "N declined" is added as a note whenever a step was declined, and "N not finished" whenever a run
 ended before a step did. While the group is folded, "N
@@ -108,7 +115,7 @@ opened, each of those cards says so itself and the row drops the count. `data-co
   later call joins the group above it, which is also how a restored conversation draws the run.
 
 Parts: `tool-group` (with the state beside it as `tool-group-waiting`, `tool-group-running`,
-`tool-group-done` or `tool-group-error`), `tool-group-head` (the button), `tool-group-icon`, `tool-group-label`,
+`tool-group-done`, `tool-group-error`, `tool-group-interrupted` or `tool-group-declined`), `tool-group-head` (the button), `tool-group-icon`, `tool-group-label`,
 `tool-group-meta` (holding one `.tool-group-note` per note), `tool-group-stop`, its mark
 `tool-group-stop-icon` and
 `tool-group-stop-error` (see [Stopping a delegation](#stopping-a-delegation)), `tool-group-list` (the cards), and

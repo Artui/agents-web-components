@@ -3,6 +3,14 @@ import { cdp } from "vitest/browser";
 import { DISPLAY_STYLES } from "../../src/a2ui/display/display_styles.js";
 import { type AgUiAnswer, ANSWER_TAG, defineAnswer } from "../../src/answer.js";
 import { defineChat } from "../../src/core/define_chat.js";
+import { viewConsent } from "../../src/mcp_apps/view_consent.js";
+import { requestApproval } from "../../src/ui/interrupts/approval_card.js";
+import { requestConfirmation } from "../../src/ui/interrupts/confirmation_card.js";
+import { ToolCallCard } from "../../src/ui/progress/tool_call_card.js";
+import { DEFAULT_UI_STRINGS } from "../../src/ui/ui_strings.js";
+import { consentCard } from "../../src/widget/consent_card.js";
+import { DEFAULT_WIDGET_STRINGS } from "../../src/widget/widget_strings.js";
+import { WIDGET_STYLES } from "../../src/widget/widget_styles.js";
 import recorded from "../fixtures/answers.json";
 import { chat, drawer } from "../helpers/chat_controls.js";
 import { all, colour, one } from "../helpers/control_looks.js";
@@ -331,6 +339,145 @@ describe.each(["ltr", "rtl"] as const)("on a page that is %s", (dir) => {
     const pre = one(el, ".message--assistant pre");
     const first = leftOf(inside(pre, "code"), 0) - pre.getBoundingClientRect().left;
     expect.soft(first).toBeCloseTo(11, 0);
+  });
+
+  /** Each call's arguments in these cards. */
+  const ASKED = { flag: "--force" } as const;
+
+  const drawnDirection = (el: Element): string => getComputedStyle(el).direction;
+
+  /** A shadow root of its own, holding one sheet. */
+  function sheeted(styles: string, markup = ""): ShadowRoot {
+    const host = document.createElement("div");
+    host.style.width = "240px";
+    document.body.append(host);
+    const root = host.attachShadow({ mode: "open" });
+    root.innerHTML = `<style>${styles}</style>${markup}`;
+    return root;
+  }
+
+  /** The first brace of a raw payload is at the left of it. */
+  function expectFromLeft(body: HTMLElement, name: string): void {
+    expect.soft(drawnDirection(body), name).toBe("ltr");
+    expect.soft(leftOf(body, 0) - body.getBoundingClientRect().left, name).toBeLessThan(12);
+  }
+
+  it("a tool card's raw payload reads from the left, and its list does not", () => {
+    const el = chat({});
+    const card = new ToolCallCard("deploy", ASKED);
+    one(el, ".messages").append(card.element);
+    card.settle("done", JSON.stringify(ASKED));
+    inside(card.element, ".tool-call-toggle").click();
+    for (const kind of ["args", "result"]) {
+      const body = inside(card.element, `.tool-call-${kind}`);
+      expect.soft(drawnDirection(body), `${kind} list`).toBe(dir);
+      inside(card.element, `.tool-call-section--${kind} .tool-call-raw-toggle`).click();
+      expectFromLeft(body, kind);
+    }
+    // A result that is not JSON may be a sentence, which nothing here tells from code.
+    const said = new ToolCallCard("deploy", {});
+    one(el, ".messages").append(said.element);
+    said.settle("done", "Deployed.");
+    expect.soft(drawnDirection(inside(said.element, ".tool-call-result"))).toBe(dir);
+  });
+
+  it("the exact call a card asks about reads from the left, and its prose does not", () => {
+    const el = chat({});
+    const messages = one(el, ".messages");
+    void requestConfirmation(messages, { toolName: "deploy", args: ASKED, message: "Deploy?" });
+    const args = one(el, ".confirm-args");
+    expect.soft(drawnDirection(args), "list").toBe(dir);
+    one(el, ".confirm > .tool-call-raw-toggle").click();
+    expectFromLeft(args, "confirmation");
+    expect.soft(drawnDirection(one(el, ".confirm-body"))).toBe(dir);
+
+    void requestApproval(
+      messages,
+      { toolName: "deploy", args: ASKED, message: "Deploy?" },
+      { onEdit: () => {}, formatPayload: () => "Deploy with force" },
+    );
+    const drawn = one(el, ".approval .tool-call-args");
+    expect.soft(drawnDirection(drawn), "host").toBe(dir);
+    one(el, ".approval .tool-call-raw-toggle").click();
+    expectFromLeft(drawn, "approval");
+    one(el, ".approval-modes button").click();
+    expect.soft(drawnDirection(one(el, ".approval-args"))).toBe("ltr");
+    expect.soft(drawnDirection(one(el, ".approval-body"))).toBe(dir);
+
+    // A view's message is words, in the box that holds a call's arguments.
+    const asker = (): HTMLElement => {
+      const stage = document.createElement("div");
+      messages.append(stage);
+      return stage;
+    };
+    const detail = (stage: HTMLElement): string => drawnDirection(inside(stage, ".confirm-args"));
+    const [words, address] = [asker(), asker()];
+    const consent = (stage: HTMLElement) =>
+      viewConsent(
+        stage,
+        () => DEFAULT_UI_STRINGS,
+        () => "en",
+      );
+    void consent(words).ask({ method: "ui/message", text: "Deploy it." });
+    void consent(address).ask({
+      method: "ui/open-link",
+      url: "https://example.com/rates/",
+      connector: { name: "Rates", host: "example.com" },
+    });
+    expect.soft(detail(words), "message").toBe(dir);
+    expect.soft(detail(address), "link").toBe("ltr");
+  });
+
+  it("the widget's consent payload reads from the left, and its list does not", () => {
+    const root = sheeted(WIDGET_STYLES);
+    const url = `https://example.com/${"rates".repeat(20)}`;
+    const consent = { prompt: "Deploy?", tool: "deploy", arguments: { url } };
+    root.append(consentCard(consent as never, DEFAULT_WIDGET_STRINGS, () => {}));
+    const [args, prompt, toggle] = [".consent-arguments", ".consent-prompt", "button"].map(
+      (each) => root.querySelector(each) as HTMLElement,
+    ) as [HTMLElement, HTMLElement, HTMLElement];
+    expect.soft(drawnDirection(args), "list").toBe(dir);
+    toggle.click();
+    expectFromLeft(args, "consent");
+    if (dir === "rtl") {
+      expect.soft(args.scrollWidth).toBeLessThanOrEqual(args.clientWidth);
+    }
+    expect.soft(drawnDirection(prompt)).toBe(dir);
+  });
+
+  it("code in an A2UI text reads from the left, and a long line stays in reach", () => {
+    const long = `npm run build -- ${"--watch ".repeat(20)}`;
+    const root = sheeted(
+      DISPLAY_STYLES,
+      `<div part="a2ui-text"><p><code>--force</code></p><pre><code>${long}</code></pre></div>`,
+    );
+    const [inline, pre] = ["p code", "pre"].map(
+      (each) => root.querySelector(each) as HTMLElement,
+    ) as [HTMLElement, HTMLElement];
+    expect.soft(drawnDirection(pre)).toBe("ltr");
+    expect.soft(leftOf(inline, 0)).toBeLessThan(leftOf(inline, "--force".length - 1));
+    // Past the right edge of a page that scrolls to the left, nothing reaches it.
+    if (dir === "rtl") {
+      expect.soft(pre.scrollWidth).toBeLessThanOrEqual(pre.clientWidth);
+    } else {
+      expect.soft(getComputedStyle(pre).whiteSpace).toBe("pre");
+    }
+  });
+
+  it("a command in a skill's row and in the empty editor keeps its slash first", async () => {
+    const el = chat({});
+    const row = stand(el, "skill-item", "skill-item-title");
+    row.innerHTML = '<code class="skill-item-token">/weekly-report</code> Weekly';
+    vi.stubGlobal("fetch", placesFetch);
+    const skills = await editor("skills");
+    const empty = document.createElement("div");
+    empty.className = "skill-empty";
+    // After words of the page's language, where a slash is pulled to their side.
+    empty.innerHTML = "<p>\u05d4\u05e7\u05dc\u05d3\u05d5 <code>/weekly-report</code></p>";
+    one(skills, ".skill-row").parentElement?.before(empty);
+    for (const token of [inside(row, "code"), one(skills, ".skill-empty code")]) {
+      expect.soft(leftOf(token, 0), token.className).toBeLessThan(leftOf(token, 1));
+    }
   });
 
   it("Copy is clear of the code, with a mouse and with a finger", async () => {
