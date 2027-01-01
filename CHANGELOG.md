@@ -83,9 +83,15 @@ No host has to opt in.
   conversation added one that stayed until the chat left the page.
 - **`registerA2ui` can be called without a DOM**, in server rendering or a test under Node. It threw
   `ReferenceError: MutationObserver is not defined`. Drawing a surface still takes a page.
+- **An embedded view is asked about its next call after one that cannot be shown.** A `tools/call` whose arguments hold
+  themselves drew no card and stayed in line, so every later request failed, and one behind another card was never
+  answered.
 - A call with a hundred thousand arguments or more in one object, or thousands of levels deep, made its card throw before
   it was drawn, so the person was never asked. Both are drawn now. Past a hundred levels, View raw and Edit as JSON write
-  the call on one line.
+  the call on one line. Past five hundred the approval card offers no edit, and refuses one typed that deep: it said
+  "approved" and sent nothing.
+- A result whose row title is an object thousands of levels deep made its card throw as the call settled. The title is
+  written out like any other deep value.
 - Safari stood still for about twenty seconds on a list of fifty thousand arguments or values. Lists of a thousand or
   more are laid out row by row, which takes it about four.
 

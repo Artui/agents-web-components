@@ -4181,7 +4181,8 @@ export class AgUiChat extends HTMLElement {
       : context;
     const welcome = this.#welcome.context().flatMap((entry) => {
       const told = this.getWelcomeContext == null ? entry : this.getWelcomeContext(entry);
-      return told === null ? [] : [told];
+      // `== null`: a page in plain JavaScript can return nothing at all.
+      return told == null ? [] : [told];
     });
     return [...kept, ...this.#place.context(), ...this.#reference.context(), ...welcome];
   }
@@ -6180,7 +6181,7 @@ export class AgUiChat extends HTMLElement {
     if (seen.length > 0) {
       this.#unreadChanged(seen);
     }
-    if (reason === "fork" || reason === "rescope") {
+    if (reason === "fork") {
       this.#welcome.goOn(threadId);
     }
     // The chip always names the live page, whichever conversation is on screen.

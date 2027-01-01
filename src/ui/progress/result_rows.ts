@@ -1,6 +1,7 @@
 import type { ResultDisplay } from "../../tools/parse_result_display.js";
 import type { UiStrings } from "../ui_strings.js";
 import { type PayloadDisplay, renderReadablePayload } from "./readable_payload.js";
+import { writeJson } from "./write_json.js";
 
 /** The role a field names a row by; its value becomes the row's title. */
 const LABEL_ROLE = "label";
@@ -21,7 +22,7 @@ function writeTitle(value: unknown): string {
   if (value === null || value === undefined) {
     return "";
   }
-  return typeof value === "object" ? JSON.stringify(value) : String(value);
+  return typeof value === "object" ? writeJson(value) : String(value);
 }
 
 /** One row: its label as the title, then every other non-handle field, kinded ones first. */

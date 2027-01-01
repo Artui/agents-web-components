@@ -1,5 +1,6 @@
 import type { AbstractAgent, AgentSubscriber } from "@ag-ui/client";
 import { type ContentPart, EventType, type Interrupt } from "@ag-ui/core";
+import { writeJson } from "../../src/ui/progress/write_json.js";
 
 /**
  * The payload an AG-UI activity event carries.
@@ -200,7 +201,7 @@ function emitter(s: AgentSubscriber, state: EmitState, agent: FakeAgentInternals
         event: { type: EventType.TOOL_CALL_START, toolCallId, toolCallName },
       }),
     toolCall: (toolCallId, toolCallName, toolCallArgs) => {
-      agent.appendToolCall(toolCallId, toolCallName, JSON.stringify(toolCallArgs));
+      agent.appendToolCall(toolCallId, toolCallName, writeJson(toolCallArgs));
       dispatch(s, "onToolCallEndEvent", {
         event: { type: EventType.TOOL_CALL_END, toolCallId },
         toolCallName,

@@ -1,7 +1,9 @@
 import type { AlwaysAllowOutcome } from "../../connectors/types.js";
+import type { ArgumentDisplays } from "../../tools/parse_argument_displays.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { renderConnectorProvenance } from "../progress/connector_provenance.js";
 import { drawHostPayload } from "../progress/draw_host_payload.js";
+import { isDeeper } from "../progress/is_deeper.js";
 import { rawPayloadToggle } from "../progress/raw_payload_toggle.js";
 import { type PayloadDisplay, renderReadablePayload } from "../progress/readable_payload.js";
 import type { ToolPayloadFormatter } from "../progress/tool_call_card.js";
@@ -12,6 +14,12 @@ import { type ApprovalFields, buildApprovalFields } from "./approval_fields.js";
 import { escapeUnseen } from "./escape_unseen.js";
 import { focusWhenFree } from "./focus_when_free.js";
 import type { RedrawableCard } from "./redrawable_card.js";
+
+/**
+ * The deepest arguments a card offers to edit. The client copies what is sent with
+ * `structuredClone`, which runs out of stack a few thousand levels down.
+ */
+const MAX_EDITABLE_DEPTH = 500;
 
 /** What the inline approval card displays for one server-side-tool interrupt. */
 export interface ApprovalRequest {
@@ -60,6 +68,9 @@ export interface ApprovalOptions {
    * agent's own `approveWithEdits` capability, and a card that let a user
    * rewrite arguments a server will discard is worse than one that does not
    * offer to.
+   *
+   * A call nested more than 500 levels is listed but not offered for editing, and an edit that
+   * deep is refused: it could not be sent.
    */
   onEdit?: (args: Record<string, unknown>) => void;
   /**
@@ -433,6 +444,9 @@ function replaceFields(
  * A redraw under another projection keeps what the person typed: the JSON field is
  * not touched, and an edited field moves under its new label. A field now hidden is
  * dropped, edit and all, and its argument goes back as it came.
+ *
+ * Arguments past {@link MAX_EDITABLE_DEPTH} get neither way of editing, and a JSON field shown
+ * at once is read-only.
  */
 function buildEditor(
   request: ApprovalRequest,
@@ -445,6 +459,7 @@ function buildEditor(
     return null;
   }
   const original = writeJson(args, 2);
+  const tooDeep = isDeeper(args, MAX_EDITABLE_DEPTH);
   const root = document.createElement("div");
   root.className = "approval-edit";
   root.setAttribute("part", "approval-edit");
@@ -455,6 +470,7 @@ function buildEditor(
   field.setAttribute("aria-label", strings.approvalEditArgs);
   field.rows = Math.min(10, original.split("\n").length);
   field.value = original;
+  field.readOnly = tooDeep;
 
   const error = document.createElement("div");
   error.className = "approval-error";
@@ -477,6 +493,9 @@ function buildEditor(
     }
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
       return refuse(error, strings.approvalArgsNotAnObject, field);
+    }
+    if (isDeeper(parsed, MAX_EDITABLE_DEPTH)) {
+      return refuse(error, strings.approvalArgsInvalid, field);
     }
     error.hidden = true;
     onEdit(parsed as Record<string, unknown>);
@@ -516,7 +535,7 @@ function buildEditor(
     focus();
   };
   editJson.addEventListener("click", () => open(field, () => field.focus(), commitJson));
-  root.append(list, modes, field, error);
+  root.append(list, ...(tooDeep ? [] : [modes]), field, error);
 
   let form: ApprovalFields | null = null;
   const offerFields = (next: ApprovalFields | null): void => {
@@ -543,7 +562,7 @@ function buildEditor(
       );
     }
     error.hidden = true;
-    if (writeJson(read.args) !== writeJson(args)) {
+    if (JSON.stringify(read.args) !== JSON.stringify(args)) {
       onEdit(read.args);
     }
     return true;
@@ -552,7 +571,10 @@ function buildEditor(
     const offered = form as ApprovalFields;
     open(offered.root, offered.focus, commitFields);
   });
-  offerFields(buildApprovalFields(args, display?.arguments, strings));
+  // A hidden argument gets no field, so a form can be built over a call that is too deep.
+  const fieldsFor = (displays: ArgumentDisplays | undefined): ApprovalFields | null =>
+    tooDeep ? null : buildApprovalFields(args, displays, strings);
+  offerFields(fieldsFor(display?.arguments));
   let drawn = markup(list, form);
 
   /** Move what was typed in the open form `shown` into one built under `displays`. */
@@ -576,7 +598,7 @@ function buildEditor(
     // Only the built-in list reads a projection, so what the host drew stays. Arguments that
     // listed once list again, if only as an empty list.
     const nextList = hostDrawn ?? (drawList(next) as HTMLElement);
-    const fresh = buildApprovalFields(args, next.arguments, strings);
+    const fresh = fieldsFor(next.arguments);
     const nextDrawn = markup(nextList, fresh);
     if (nextDrawn === drawn) {
       return;

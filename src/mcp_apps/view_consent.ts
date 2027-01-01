@@ -29,7 +29,10 @@ export type McpAppConsentRequest =
 
 /** What asks the user, beside one view, whether it may act: see {@link viewConsent}. */
 export interface McpAppViewConsent {
-  /** Resolves `true` once the user allows `request`, `false` once they decline or the view goes. */
+  /**
+   * Resolves `true` once the user allows `request`, `false` once they decline or the view goes.
+   * Rejects where no card can be drawn of it, as for arguments that hold themselves.
+   */
   ask(request: McpAppConsentRequest): Promise<boolean>;
   /** Declines every request still waiting and removes its card, and still takes new ones. */
   reset(): void;
@@ -42,6 +45,7 @@ type ToolRequest = Extract<McpAppConsentRequest, { method: "tools/call" }>;
 interface Pending {
   readonly request: McpAppConsentRequest;
   readonly resolve: (allowed: boolean) => void;
+  readonly reject: (error: unknown) => void;
 }
 
 function button(
@@ -151,22 +155,28 @@ export function viewConsent(
   let disposed = false;
 
   const next = (): void => {
-    const head = queue[0];
-    if (head === undefined) {
-      return;
-    }
-    const node = card(head.request, strings(), locale(), format, (allowed) => {
-      if (shown !== node) {
+    for (let head = queue[0]; head !== undefined; head = queue[0]) {
+      const { resolve, reject, request } = head;
+      try {
+        const node = card(request, strings(), locale(), format, (allowed) => {
+          if (shown !== node) {
+            return;
+          }
+          node.remove();
+          shown = null;
+          queue.shift();
+          resolve(allowed);
+          next();
+        });
+        shown = node;
+        stage.append(node);
         return;
+      } catch (error) {
+        // Left in the queue it would hold back every request after it.
+        queue.shift();
+        reject(error);
       }
-      node.remove();
-      shown = null;
-      queue.shift();
-      head.resolve(allowed);
-      next();
-    });
-    shown = node;
-    stage.append(node);
+    }
   };
 
   const reset = (): void => {
@@ -179,12 +189,12 @@ export function viewConsent(
 
   return {
     ask(request) {
-      return new Promise((resolve) => {
+      return new Promise((resolve, reject) => {
         if (disposed) {
           resolve(false);
           return;
         }
-        queue.push({ request, resolve });
+        queue.push({ request, resolve, reject });
         if (shown === null) {
           next();
         }

@@ -591,6 +591,29 @@ describe("hostBridge", () => {
     expect(fixture.posted[1]).toMatchObject({ result: { content: [] } });
   });
 
+  it.each([
+    ["first in line", []],
+    ["behind another card", ["first"]],
+  ])("answers a call it cannot ask about, %s, and asks the next", async (_case, ahead) => {
+    const fixture = connected();
+    const held: Record<string, unknown> = {};
+    held["self"] = held;
+
+    for (const name of ahead) {
+      request(fixture, name, "tools/call", { name });
+    }
+    request(fixture, "cycle", "tools/call", { name: "forecast", arguments: held });
+    request(fixture, "after", "tools/call", { name: "after" });
+    await answered(fixture);
+
+    const ids = fixture.posted.map((message) => message["id"]);
+    expect(ids).toEqual([...ahead, "cycle", "after"]);
+    expect(fixture.posted[ahead.length]).toMatchObject({
+      error: { message: "A value that holds itself has no JSON." },
+    });
+    expect(fixture.posted.at(-1)).toMatchObject({ result: { content: [] } });
+  });
+
   it("refuses an allowed request when the view went stored while the card waited", async () => {
     const fixture = connected();
 

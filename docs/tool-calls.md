@@ -897,7 +897,8 @@ the resume payload **only when something actually changed**, so a server can tel
 already sent. A host's [`formatToolPayload`](#on-a-card-that-asks) may draw the call in the list's place,
 with View raw above it; the two ways to edit stay. Unparseable JSON, or JSON that is not an object, keeps the card
 open with the reason on it rather than approving the original behind the user's
-back.
+back. A call nested more than 500 levels deep is listed with Approve and Deny and neither way of editing it (a field
+shown at once is read-only), and an edit typed that deep is refused as unparseable JSON is: it could not be sent.
 
 Only offered for an interrupt naming a tool call this component holds a card
 for — the card is where the arguments still are.
