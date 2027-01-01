@@ -1007,8 +1007,8 @@ chat creates, so a new one cannot ship undocumented.
 | `subtitle` | A line under the title, clipped with an ellipsis rather than widening the header. Takes no space when empty. |
 | `header-actions` | Extra controls between the title and the built-in buttons. |
 | `greeting` | The greeting's text, above the empty state, where the [greeting layout](#the-greeting-on-an-empty-page) is on. Replaces the text only; `empty` and the starters still render beneath it. |
-| `welcome` | The words on the [start card](welcome.md#your-own-words-and-your-own-look), with `data-welcome`. The card and the starters under it stay. |
-| `empty` | The empty-state shown before any message. Replaces the starters and the [welcome](welcome.md). |
+| `welcome` | The words of the [welcome](welcome.md#your-own-words-and-your-own-look), with `data-welcome`. The card or message around them and the starters under it stay. |
+| `empty` | The empty-state shown before any message. Replaces the starters and the start card of the [welcome](welcome.md). |
 | `pending` | The indicator at the foot of the answer, shown while a run goes on with nothing else moving there: before the first token, between a tool result and the next round, while a call's arguments stream, and under a call or reasoning still moving once the run has sent nothing for 30 seconds. Replaces the whole built-in indicator, bubble included, so `::part(pending)` no longer shows, and nor does the "Still working" line it gains after 30 quiet seconds. The screen-reader announcement is unchanged, but the built-in indicator's own label goes with it, so give a loader that is only a graphic an `aria-label` or text of its own. |
 | `above-composer` | Directly above the composer, below the skill chips, hint, queued turns and attachment tray. Takes no space when empty, and moves with the composer in the [greeting layout](#the-greeting-on-an-empty-page). |
 | `footer` | Below the composer. |
@@ -1137,7 +1137,7 @@ phone it starts at the foot, for the reason below.
   restores the plain layout there. `embedded` opts in with `data-greeting` (any value but `off`),
   for an app shell that gives the panel a page-sized box. The corner placements and the sidebar
   never show it: a panel opened from a launcher is already mid-task. To say more than hello, in any
-  placement, see [Welcoming a new person](welcome.md).
+  placement, see [Welcoming a new person](welcome.md). With `data-welcome="message"` the greeting is off everywhere.
 - **On a phone** the composer stays at the foot, the starters (or your own `empty` content) sit
   against it, and the greeting takes the middle of what they leave — the middle of the
   transcript when there are none. Centring is a shape for a screen with room to spare; at

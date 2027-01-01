@@ -1978,7 +1978,7 @@ export class AgUiChat extends HTMLElement {
       if (value !== null && welcomeForm(value) === null) {
         console.warn(
           `<ag-ui-chat>: data-welcome="${value}" names no form of the welcome, so none is drawn. ` +
-            'The two there are are "card" and "message".',
+            'Its forms are "card" and "message".',
         );
       }
       this.#welcome.sync(true);

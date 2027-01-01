@@ -72,11 +72,11 @@ export interface UiStrings extends ConnectorsStrings {
   greeting: string;
   /** The same greeting when the host named nobody: no `user-name`, or a blank one. */
   greetingNoName: string;
-  /** On the start card (`data-welcome`), for a new person, where the place chip names the page. */
+  /** In the welcome (`data-welcome`), for a new person, where the place chip names the page. */
   welcomePlace: string;
-  /** On the start card, for a new person, where the chat asks for an OK in cards of its own. */
+  /** In the welcome, for a new person, where the chat asks for an OK in cards of its own. */
   welcomeApproval: string;
-  /** On the start card, for a new person: what Stop does and does not do. */
+  /** In the welcome, for a new person: what Stop does and does not do. */
   welcomeStop: string;
   /** On the ready-made message (`data-welcome="message"`), over its words: that the agent did not write it. */
   welcomeMark: string;

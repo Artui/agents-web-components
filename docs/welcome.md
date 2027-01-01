@@ -1,7 +1,15 @@
 # Welcoming a new person
 
-A person who opens the chat for the first time sees an empty panel. With `data-welcome="card"` they see a card that
-says what the agent does, in words that are ready before any model is asked. It is off without the attribute.
+A person who opens the chat for the first time sees an empty panel. With `data-welcome` they see what the agent does,
+in words that are ready before any model is asked. It is off without the attribute, and has two forms:
+
+| `data-welcome` | What the person sees | When it suits |
+| --- | --- | --- |
+| `card` | A card in the empty conversation. It leaves with the first message. | The words are an introduction: read once, then in the way. |
+| `message` | A message at the top of every conversation, marked Ready-made. It stays. | The words invite an answer, such as a question or a numbered choice, or should be there to read again. |
+
+Both say the same things to the same people. What only the message does is under [The message](#the-message). Any other
+value draws nothing and logs a console warning.
 
 ```html
 <ag-ui-chat
@@ -14,13 +22,13 @@ says what the agent does, in words that are ready before any model is asked. It 
 ></ag-ui-chat>
 ```
 
-`card` is the only form there is. `message`, or any other value, draws nothing and logs a console warning.
-
 ## What the card says
+
+The message says the same.
 
 | Line | Who sees it | Where it comes from |
 | --- | --- | --- |
-| Hello | everyone | `user-name`, in the strings `greeting` and `greetingNoName`. Left out where the [greeting](theming.md#the-greeting-on-an-empty-page) already says it. |
+| Hello | everyone | `user-name`, in the strings `greeting` and `greetingNoName`. Left out of the card where the [greeting](theming.md#the-greeting-on-an-empty-page) already says it. |
 | One sentence on what the agent does | everyone | `data-welcome-text`, else `identity.description` of the [capabilities document](contract/capabilities.md), else no line. |
 | What to know about this chat | a new person | `data-welcome-facts`, else the lines below. |
 
@@ -52,7 +60,8 @@ To translate or reword the chat's lines instead, use the strings `welcomePlace`,
 A person is new while the conversation on screen is the only one they have. Conversations that a routine started, and
 those that another conversation started, do not count. Somebody who deletes all their conversations is new again.
 
-To decide it yourself, set `data-newcomer="true"` or `data-newcomer="false"`. The chat then does not ask for the list.
+To decide it yourself, set `data-newcomer="true"` or `data-newcomer="false"`. The chat then does not ask for the list,
+except with `data-welcome="message"` when a saved conversation opens, to learn who started it.
 
 **Without a list on the server, set `data-newcomer`.** With no `data-threads-url` the chat knows only the
 conversations of this browser tab, so everybody is new in every new tab.
@@ -66,7 +75,8 @@ lasts half a second at most, and a list that answers later, fails or cannot be r
 Nothing is drawn again after that, so the page does not move under the person. Your page can still change the card: all
 four attributes and `user-name` are live. A change made while the chat is collapsed or its conversation has
 messages is drawn when an empty conversation is next on view, and `ag-ui-welcome` and `welcomeShown` keep saying what
-the person was told until then. If your page gets its credentials late, call `reload()`, which decides again.
+the person was told until then. The message is always on view in an open chat, so there a change is drawn at once, and
+the next run is told the new words. If your page gets its credentials late, call `reload()`, which decides again.
 
 ### In a panel as tall as its content
 
@@ -84,12 +94,63 @@ reach the message box. Two things help:
 ag-ui-chat { --ag-ui-height: 480px; } /* or this, without a box */
 ```
 
+## The message
+
+```html
+<ag-ui-chat
+  endpoint="/agent/"
+  data-threads-url="/agent/threads/"
+  data-welcome="message"
+  data-welcome-text="I can find an order, or draft a reply to a customer. Which one?"
+></ag-ui-chat>
+```
+
+It is the first thing in the conversation, above the starters and later above the replies. It is there again after a
+reload, in a second tab and in every conversation the person opens. It looks like an answer, with two differences: the
+mark `Ready-made` over its words, which a screen reader reads first, and no Copy, Retry or rating.
+
+- **It is drawn, not stored.** Your server never receives it as a message, it is in no export, and no conversation is
+  listed before the person writes. An older conversation therefore shows today's words, not the ones it began with.
+- **Not in a conversation that a routine or another conversation started.** The person did not open that one. The chat
+  learns it from the list, so a list that fails, or takes longer than half a second, gives the short message there too.
+- **It says hello itself.** The centred [greeting](theming.md#the-greeting-on-an-empty-page) of a page is off with this
+  form, and the message box is at the foot from the start.
+- **`slot="empty"` does not replace it.** That slot takes the place of the starters, under the message.
+
+### What the model is told
+
+The person may answer the message, so each run is told of it while it is on view. It goes as an entry of the run's
+`context`, never as a message:
+
+```json
+{
+  "description": "Ready-made text shown above this chat, written by the site and not by you. The user may be answering it.",
+  "value": "Hello there\nI can find an order, or draft a reply to a customer. Which one?"
+}
+```
+
+The `value` is what the message says on screen at that moment, your own words in `slot="welcome"` included. One thing
+differs: the hello is the one without a name, since `user-name` is never sent. A name you write into the slot yourself
+is sent with the rest. Keep the words short, because every turn carries them.
+
+**Your server has to pass the context on.** django-ag-ui does, unless its `CLIENT_CONTEXT` setting is off. Without it
+the model does not know what "the second one" is.
+
+To say it in your own way, or not at all, set `getWelcomeContext`. It is given the entry and returns the one to send, or
+`null` for none:
+
+```js
+chat.getWelcomeContext = ({ value }) => ({ description: "Our opening message to the customer", value });
+```
+
 ## Your own words, and your own look
 
-- **`slot="welcome"`** replaces everything inside the card, for every person. The card, the starters under it and the
-  timing stay. `slot="empty"` replaces the card as it replaces the starters: none is drawn, and nothing is asked for it.
-- **Parts**: `welcome` (the card, with `welcome-newcomer` beside it for a new person), `welcome-hello`, `welcome-text`,
-  `welcome-facts` (the list) and `welcome-fact` (each line).
+- **`slot="welcome"`** replaces the words, for every person. The card or the message around them, the starters under it
+  and the timing stay, and so does the message's mark. `slot="empty"` replaces the card as it replaces the starters:
+  none is drawn, and nothing is asked for it.
+- **Parts**: `welcome` (the card) or `welcome-message` (the message, beside the parts every answer has), each with
+  `welcome-newcomer` beside it for a new person. In both, `welcome-hello`, `welcome-text`, `welcome-facts` (the list) and
+  `welcome-fact` (each line). `welcome-mark` is the message's mark, and the string `welcomeMark` its words.
 
 ```html
 <ag-ui-chat endpoint="/agent/" data-welcome="card">
@@ -100,8 +161,9 @@ ag-ui-chat { --ag-ui-height: 480px; } /* or this, without a box */
 ## Knowing what was shown
 
 `ag-ui-welcome` fires once for each empty conversation, when its welcome is shown, with
-`{ form: "card", newcomer: boolean }`. It fires again if your page then changes `data-newcomer`. For a page that listens
-later, `chat.welcomeShown` holds the same object, or `null` while there is none.
+`{ form: "card" | "message", newcomer: boolean }`. It fires again if your page then changes `data-newcomer`, and not when
+a saved conversation is opened with the message above it. For a page that listens later, `chat.welcomeShown` holds the
+same object, or `null` while there is none.
 
 ```js
 chat.addEventListener("ag-ui-welcome", ({ detail }) => {
