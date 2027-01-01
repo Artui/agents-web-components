@@ -454,6 +454,26 @@ export const MESSAGE_ACTIONS = {
 } as const;
 
 /**
+ * The controls of the chat's header, by the names `data-hidden-controls` leaves
+ * them out by. Each is the control's class after `header-btn--`.
+ */
+export const HEADER_CONTROLS = [
+  "skills",
+  "routines",
+  "connectors",
+  "history",
+  "checkpoints",
+  "new",
+  "theme",
+  "maximize",
+  "collapse",
+  "make-routine",
+] as const;
+
+/** One of {@link HEADER_CONTROLS}. */
+export type HeaderControl = (typeof HEADER_CONTROLS)[number];
+
+/**
  * Lifecycle status of a rendered tool-call card. A card opens as `PENDING`
  * while the call runs, then settles to `DONE`, `ERROR`, `DECLINED` or
  * `INTERRUPTED`.

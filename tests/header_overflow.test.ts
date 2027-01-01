@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { headerButton } from "../src/ui/shell/header_button.js";
 import { HeaderOverflow } from "../src/ui/shell/header_overflow.js";
 
@@ -100,10 +100,26 @@ describe("HeaderOverflow", () => {
 
   it("keeps a fixed control the element took out of the row out of it", () => {
     const r = rig(FULL, MOVABLE);
-    r.b["maximize"]?.remove();
-    r.overflow.fit();
+    r.overflow.offer(r.b["maximize"] as HTMLButtonElement, false);
 
     expect(inRow(r)).toEqual(["history", "checkpoints", "new", "more", "collapse"]);
+
+    r.overflow.offer(r.b["maximize"] as HTMLButtonElement, true);
+    expect(inRow(r)).toEqual(["history", "new", "more", "maximize", "collapse"]);
+  });
+
+  it("puts More last when the host left both window controls out", () => {
+    const r = rig(
+      ["skills", "history", "checkpoints", "new", "extra", "theme", "maximize", "collapse"],
+      MOVABLE,
+    );
+    r.overflow.leaveOut([r.b["maximize"], r.b["collapse"]] as HTMLButtonElement[]);
+
+    expect(inRow(r)).toEqual(["history", "checkpoints", "new", "extra", "more"]);
+    expect(inMenu(r)).toEqual(["skills", "theme"]);
+
+    r.overflow.leaveOut([]);
+    expect(inRow(r)).toEqual(["new", "extra", "more", "maximize", "collapse"]);
   });
 
   it("moves more out while the laid-out row overflows, and brings them back when it fits", () => {
@@ -273,11 +289,25 @@ describe("HeaderOverflow", () => {
     expect(r.overflow.open).toBe(false);
   });
 
+  it("drops an item a style has hidden as the menu opens, until its connection ends", () => {
+    const r = rig(FULL, MOVABLE);
+    const skills = r.b["skills"] as HTMLButtonElement;
+    skills.style.display = "none";
+    r.overflow.show(false);
+    expect(inMenu(r)).toEqual(["checkpoints", "theme"]);
+
+    r.abort.abort();
+    skills.style.display = "";
+    r.overflow.show(false);
+    expect(inMenu(r)).toEqual(["checkpoints", "theme"]);
+  });
+
   it("fits when reading the focused node throws, and keeps an open menu open across an unchanged offer", () => {
     const r = rig(FULL, MOVABLE);
-    r.controls.getRootNode = () => {
+    // Once: happy-dom reads a computed style through the same method.
+    vi.spyOn(r.controls, "getRootNode").mockImplementationOnce(() => {
       throw new TypeError("focus is in another tree");
-    };
+    });
     expect(() => r.overflow.fit()).not.toThrow();
 
     const make = headerButton("make-routine", "make", "<svg></svg>");
@@ -288,15 +318,16 @@ describe("HeaderOverflow", () => {
       controls: offered.controls,
       row: [...offered.controls.children] as HTMLButtonElement[],
       movable: [],
-      menuOnly: make,
+      menuOnly: [make],
+      unoffered: [make],
       label: "More",
       signal: offered.abort.signal,
     });
-    withMake.offer(true);
+    withMake.offer(make, true);
     withMake.show(false);
-    withMake.offer(true);
+    withMake.offer(make, true);
     expect(withMake.open).toBe(true);
-    withMake.offer(false);
+    withMake.offer(make, false);
     expect(withMake.menu.contains(make)).toBe(false);
   });
 });

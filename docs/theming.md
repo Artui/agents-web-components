@@ -970,9 +970,12 @@ component sets, so a new one cannot ship undocumented.
 > The built-in buttons call exactly these methods, so the two routes cannot drift. If you only want
 > to restyle the header, prefer `::part(header)` styling or the `header-actions` slot over hiding it.
 >
-> To drop single controls instead, hide their parts:
+> To drop single controls instead, name them in
+> [`data-hidden-controls`](header-and-panel.md#leaving-controls-out-of-the-header)
+> (`data-hidden-controls="history new"`), or hide their parts:
 > `ag-ui-chat::part(history-button), ag-ui-chat::part(new-button) { display: none }`.
-> `display: none` removes them from the accessibility tree and the tab order as well.
+> `display: none` removes them from the accessibility tree and the tab order as well, and the
+> [More menu](header-and-panel.md#the-header-row-and-its-more-menu) never holds a control a rule hides.
 
 To draw your own icon in a part that holds one, leave the built-in one undrawn and paint yours
 through a CSS mask:
