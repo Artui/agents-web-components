@@ -574,3 +574,15 @@ describe("ToolCallCard — argument displays", () => {
     ]);
   });
 });
+
+describe("ToolCallCard with a result thousands of levels deep", () => {
+  it("settles, and View raw gives the whole of it", () => {
+    const text = `${'{"next":'.repeat(8_000)}1${"}".repeat(8_000)}`;
+    const card = new ToolCallCard("read_tree", {});
+    card.settle("done", text);
+    rawToggle(card)?.click();
+
+    expect(card.element.getAttribute("data-status")).toBe("done");
+    expect(result(card)?.textContent).toContain(text);
+  });
+});
