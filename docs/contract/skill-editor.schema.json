@@ -21,12 +21,44 @@
           "description": "The scopes this caller may move the skill to, [] for none. Absent when the server offers no move.",
           "type": "array",
           "items": { "type": "string" }
+        },
+        "editable": {
+          "description": "false: the caller may read the skill and not write it. Only in the answer to GET <url>?include=readonly. Absent, the caller may write it.",
+          "type": "boolean"
+        },
+        "copyable": {
+          "description": "Whether an element offers the caller a copy of a skill with editable false. Absent, it does.",
+          "type": "boolean"
+        },
+        "managed": {
+          "description": "Who manages the row, as skill-editor.md says under Who manages a row. A label: it locks nothing. Absent for an ordinary row.",
+          "type": "object",
+          "required": ["by"],
+          "properties": {
+            "by": { "type": "string", "minLength": 1 },
+            "reason": { "type": "string" },
+            "link": {
+              "description": "Where to read more. An element opens it only when the person picks it, and only an absolute http or https URL.",
+              "type": "object",
+              "required": ["url", "label"],
+              "properties": {
+                "url": { "type": "string", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://" },
+                "label": { "type": "string", "minLength": 1 }
+              },
+              "additionalProperties": true
+            },
+            "custom": {
+              "description": "The app's own keys, kept as served for the page and never drawn.",
+              "type": "object"
+            }
+          },
+          "additionalProperties": true
         }
       },
       "additionalProperties": true
     },
     "list": {
-      "description": "GET <url>: every skill the caller may write, disabled ones included.",
+      "description": "GET <url>: every skill the caller may write, disabled ones included. With ?include=readonly, also those the caller may only read, each with editable false.",
       "type": "object",
       "required": ["skills"],
       "properties": {

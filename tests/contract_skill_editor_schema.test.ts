@@ -86,11 +86,20 @@ describe("the optional scope keys", () => {
 
 describe("the contract page's examples", () => {
   const page = readFileSync("docs/contract/skill-editor.md", "utf8");
-  const examples = [...page.matchAll(/```json\n([\s\S]*?)```/g)].map(
-    (match) => JSON.parse(match[1] as string) as unknown,
+  const shown = [...page.matchAll(/(?:<!-- def: (\w+) -->\n)?```json\n([\s\S]*?)```/g)].map(
+    (match) => ({ def: match[1], body: JSON.parse(match[2] as string) as unknown }),
   );
+  const examples = shown.filter((each) => each.def === undefined).map((each) => each.body);
 
-  it("are each a recorded answer, or the recorded event", () => {
+  it("validate as the $defs entry they are marked with, where no server has sent them yet", () => {
+    const marked = shown.filter((each) => each.def !== undefined);
+    expect(marked.map((each) => each.def)).toEqual(["list", "skill"]);
+    for (const { def, body } of marked) {
+      expect(validatorFor(schema)(def as string, body)).toBeNull();
+    }
+  });
+
+  it("are each a recorded answer, or the recorded event, where they have no mark", () => {
     const quoted = [...Object.values(answers), recorded.skillsChanged];
     expect(examples).toHaveLength(15);
     for (const example of examples) {

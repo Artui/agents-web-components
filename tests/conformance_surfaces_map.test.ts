@@ -26,7 +26,10 @@ const MAP = routeMap();
 // contract_widgets_schema.test.ts fails the day another source file names their gate.
 // The skill's move shares its method and path with the toggle, so its key names its body too.
 const MOVE = "skill-editor PATCH {skill}/ scope";
-const AHEAD: ReadonlySet<string> = new Set(["widgets GET ?scope=personal"]);
+const AHEAD: ReadonlySet<string> = new Set([
+  "widgets GET ?scope=personal",
+  "skill-editor GET ?include=readonly",
+]);
 
 function keyOf(name: string, route: Route): string {
   const key = `${name} ${route.method} ${route.path}`;
