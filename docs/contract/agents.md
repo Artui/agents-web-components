@@ -7,6 +7,11 @@ django-ag-ui's `AgentsDirectory` ([its profile](django-ag-ui-profile.md)) and go
 `aguistore` directory, and split into what the component **requires** and what a server **adds**.
 How a host uses the provider is on [Agents and the inbox](../agents.md).
 
+**An agent here is a mount**: a configuration a developer set up in code, with its own run endpoint. The
+agents people create and name, which run on such a configuration, are
+[named agents](named-agents.md), a surface of their own. [The two side by
+side](named-agents.md#not-the-agents-directory).
+
 The django-ag-ui examples are quoted from `tests/fixtures/agents_directory.json`, recorded by
 `scripts/record_agents_directory_fixture.py` against django-ag-ui installed from PyPI over three
 mounts (`helper` with a run and step store, `plain` with a run store, `bare` with none), with
@@ -79,6 +84,13 @@ django-ag-ui sends every key, `null` for a route it does not mount (`capabilitie
 go-services sends every key but `capabilities_url`, `connectors_url`, `widgets_url` and
 `mentions_url`. No URL key is required, and `widgets_url` and `mentions_url` are optional
 additions, so the contract version does not change with them.
+
+### The named agents URL
+
+`named_agents_url` is optional: a string, or `null` where the mount does not serve its
+[named agents](named-agents.md). **The provider does not read it yet**, and it fills no attribute, since no
+element reads that surface. A server may send it already. Like the three keys above that an older server may
+not send, it belongs in every entry or in none.
 
 ### `capabilities`
 
