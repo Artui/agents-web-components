@@ -59,13 +59,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A folded step group in which no step succeeded no longer shows the green check.** A row whose steps had all
   settled, none of them failed and none successful, now draws the mark the tool card draws, muted: not finished when
   any step did not finish, else declined. A row with one success or a failure is as it was.
+
+  Host opt-in: none. A host that matched these rows by `data-state="done"` or the parts `tool-group-done` and
+  `tool-group-icon-done` now finds `interrupted` or `declined` in their place.
 - **The mark of what did not finish is plain to see**, on a tool card, a step group and a sub-agent's task. It was a
   dotted circle from whichever font had one, small and faint. It is now drawn, as large and as heavy as the declined
   mark. Nothing to opt into: a glyph set in `--ag-ui-tool-icon-interrupted` is drawn in its place, as before, and the new
   `--ag-ui-ico-interrupted` takes an image of your own.
-
-  Host opt-in: none. A host that matched these rows by `data-state="done"` or the parts `tool-group-done` and
-  `tool-group-icon-done` now finds `interrupted` or `declined` in their place.
 
 ## [0.87.0] — 2027-01-01
 
