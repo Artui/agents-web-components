@@ -3744,7 +3744,7 @@ export class AgUiChat extends HTMLElement {
     }
     if (readUrl(this, "data-widgets-url") !== null && this.#declares("widgets")) {
       const page = readUrl(this, "data-widgets-page");
-      // The host's page may come from its data: only a web address is made a link.
+      // The host's page may come from its data: no script address is made a link.
       features.set("widgets", page && httpUrl(page, document.baseURI) ? page : null);
     }
     if (this.#connectorsUrl() !== null) {

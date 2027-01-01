@@ -36,7 +36,8 @@ agent at a time.
   provider that borrows another's chat through `chat` keeps it on its own agent until `chat` is
   set to something else; then the provider that is on the page and still has the chat
   mounts it again, which ends a run in flight too. Each of these mounts fires `ag-ui-agent-change` on the provider that made
-  it. A chat that no provider has mounted yet, added after the directory was listed, is mounted by
+  it. Before you take such a provider off the page, set its `chat` to `null`: removal alone gives the chat back
+  only at a later event, such as the next listing. A chat that no provider has mounted yet, added after the directory was listed, is mounted by
   the next switch or listing. One provider inside another is not supported, since which agent the
   chat talks to then depends on how it got there.
 - **Switching agents is a remount.** The chat is mounted on the entry **`agent`** names (the
