@@ -93,6 +93,11 @@ const HOST_STYLES = `
   background: var(--_bg);
   overflow-wrap: anywhere;
 }
+/* While the height is kept, what is in the card moves and the card does not, so the browser may keep the page
+   in place by the card alone. By a line in it, the page went down with that line once the widget was drawn. */
+.widget[data-held] > * {
+  overflow-anchor: none;
+}
 .widget:focus,
 .consent:focus {
   outline: none;
@@ -399,6 +404,10 @@ const HOST_STYLES = `
   .print-wait,
   span.busy-spinner {
     display: none;
+  }
+  /* The height kept for a widget on its way keeps the page from scrolling, and paper does not. */
+  .widget[data-held] {
+    min-height: 0 !important;
   }
 }
 @media (pointer: coarse) {

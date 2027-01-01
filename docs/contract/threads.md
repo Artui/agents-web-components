@@ -7,7 +7,9 @@ that server **adds**. Any server that keeps to the first part works.
 
 Every example below is quoted from `tests/fixtures/thread_status.json`, recorded by
 `scripts/record_thread_status_fixture.py` against django-ag-ui installed from PyPI, with
-timestamps, ids and ETags replaced by stable stand-ins (`etag-1`, `id-2`, times in order).
+timestamps, ids and ETags replaced by stable stand-ins (`etag-1`, `id-2`, times in order). Those of
+[a run that met the round limit](#a-run-that-met-the-round-limit) are from
+`tests/fixtures/round_limit.json`, which `scripts/record_round_limit_fixture.py` records the same way.
 
 ## Routes
 
@@ -17,8 +19,9 @@ URL-encoded. Every request carries the host's [headers and credentials](../authe
 | Route | Answers | Required by the component |
 | --- | --- | --- |
 | `GET <url>` | `200 {"threads": [row, ...]}` | yes: the conversation list |
-| `GET <url><id>/` | `200 {"thread_id", "messages": [...], "guides_offered"?: [...]}`; `404 {"error": "not found"}` | yes: opening a thread |
+| `GET <url><id>/` | `200 {"thread_id", "messages": [...], "guides_offered"?: [...], "stopped"?: {...}}`; `404 {"error": "not found"}` | yes: opening a thread |
 | `PATCH <url><id>/` with `{"title"}` | `200 {"thread_id", "title"}`; `400` on an empty title; `404` | rename |
+| `PATCH <url><id>/` with `{"stopped", "results"}` | `200 {"thread_id", "stopped"}`; `400`, `404` or `409` when it is not taken | optional: [a run that met the round limit](#a-run-that-met-the-round-limit) |
 | `DELETE <url><id>/` | `204`; a server may answer `409` when cancelling a child session fails | delete |
 | `POST <url><id>/read/` | `204`, or `404` | only beside a run store (see [thread status](#thread-status-keys)) |
 | `GET <url><id>/children/` | `200 {"children": [...]}`, `404` | optional |
@@ -188,7 +191,8 @@ with content type `application/json`.
 camelCase, in order. A server may also carry `"guides_offered": [...]`, the
 names of the guides the thread's runs offered, first seen first; the component reads them before
 drawing the messages, so a `load_capability` call for one reads as reading that guide. The key
-is optional: without it every load reads as a skill. A missing thread, and another user's
+is optional: without it every load reads as a skill. So is `"stopped": {...}`, which says that the thread
+stands at [the page's round limit](#a-run-that-met-the-round-limit). A missing thread, and another user's
 thread, are the same answer:
 
 ```json
@@ -352,6 +356,98 @@ An empty or blank title is `400`, a missing thread `404`:
 ```
 
 `DELETE` answers `204` with no body.
+
+## A run that met the round limit
+
+A page answers its own tools' calls with the next run, and stops after a number of such rounds
+(`data-max-tool-rounds`). No run carries the results of the last round, so the page sends them on their
+own, with why it stopped. **Taking them is optional.** A server that does lets **Continue** be offered
+[in any tab and on any device](../concepts.md#continue-after-a-reload); with one that does not, it is
+offered after a reload of the same tab only.
+
+`PATCH <url><id>/`, with the host's headers and credentials:
+
+```json
+{
+  "stopped": {
+    "run_id": "r3",
+    "reason": "round-limit",
+    "limit": 3
+  },
+  "results": [
+    {
+      "id": "page-status",
+      "role": "tool",
+      "toolCallId": "status",
+      "content": "\"filled\""
+    },
+    {
+      "id": "page-featured",
+      "role": "tool",
+      "toolCallId": "featured",
+      "content": "User declined the action.",
+      "error": "denied"
+    }
+  ]
+}
+```
+
+| Key | What the chat sends |
+| --- | --- |
+| `stopped.run_id` | The `runId` of the last run's `RUN_STARTED`: the run that left the calls open. |
+| `stopped.reason` | `round-limit`, the only one there is. |
+| `stopped.limit` | The page's limit, a whole number above 0. |
+| `results` | The AG-UI tool messages of the calls that run left to the page. `error` is how a call ended if it did not succeed: `failed`, `denied` or `interrupted`. There is no `metadata`. |
+
+```json
+{
+  "status": 200,
+  "body": {
+    "thread_id": "t4",
+    "stopped": {
+      "run_id": "r3",
+      "reason": "round-limit",
+      "limit": 3
+    }
+  }
+}
+```
+
+From then on `GET <url><id>/` has the results among its `messages`, each with its `error`, and the same
+`stopped` beside them. Leave `stopped` out again once the thread's next run starts, however that run
+ends. The chat offers **Continue** on a thread with a `stopped` whose `reason` is `round-limit`, unless a
+run of it goes on or waits on an approval. It ignores any other reason. Without a `limit` it names its own. On any tool
+message it reads an `error` as how the call ended, if its `metadata` has no `outcome`: one of the three
+words above, and any other text as `failed`.
+
+What the chat does with each answer:
+
+| Answer | Meaning | The chat |
+| --- | --- | --- |
+| `200` with `stopped` | Stored. The same request sent again answers the same. | Drops its own record. |
+| `400` | The server does not take a stop, or a result is for a call that run did not leave open (django-ag-ui then names them in `calls`). | Keeps the results in the tab, and does not send them again. |
+| `404` | The caller has no such thread. | The same. |
+| `409` | `run_id` is not the thread's last run, or that run goes on, failed, or waits on a person. | The same. |
+| anything else, or nothing within ten seconds | It may pass. | Keeps the results in the tab. Sends them again if **Continue** fails before its run starts. |
+
+The refusal of an earlier run, as recorded:
+
+```json
+{
+  "status": 409,
+  "body": {
+    "error": "the thread does not end on that run",
+    "thread_id": "t4"
+  }
+}
+```
+
+The chat holds the next run of the thread until the answer, for ten seconds at most (not that of an
+`agentFactory` agent without `fetch`), since a run that starts first could be stored without the
+results. Store nothing of a request you refuse.
+
+Beside a run store such a thread can still be listed as `waiting`, with an entry in `interrupts` for each
+call left to the page, as django-ag-ui does. The chat goes by the thread's own `stopped`.
 
 ## Reading a thread
 

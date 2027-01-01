@@ -7,6 +7,85 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.90.0] — 2027-01-01
+
+### Added
+
+- **`data-cancel-on-stop` on `<ag-ui-answer>`: Stop also cancels the run on the server.** Stop only closed the element's
+  request, which does not end a run that outlives it, so a stopped answer was still paid for. With the attribute it also
+  POSTs the subject to `answers/<skill>/cancel/`. A refused or failed cancel shows nothing, and a run that completes
+  before it acts on the cancel still stores its answer. Asked again while a cancelled run is ending, the element shows
+  that run's text only where it was stored, and otherwise fails with Try again:
+  [Cancelling the run too](https://artui.github.io/agents-web-components/answer/#cancelling-the-run-too).
+
+  Host opt-in: set the attribute where the mount serves that route, which django-ag-ui 0.141.0 and later does under
+  `AnswersServer(detach=True)`. Without it Stop sends nothing, as before. For a server, the route is an optional part of
+  [the answers contract](https://artui.github.io/agents-web-components/contract/answers/#cancel).
+
+- **`reload()` on `<ag-ui-widget>`** fetches the widget again at once, drawing and data, when your page knows that it
+  was saved again. It does so inside `minRefreshSeconds`, and for a snapshot, where `refresh()` waits or does nothing.
+  On `<ag-ui-widgets>` the `reload()` you have takes `{ widgets }`, the ids of the cards to load again or `"all"`.
+  Where the server told a refresh to wait with `Retry-After`, the data waits and the widget does not. Where it tells the
+  fetch itself to wait, the card says "Could not load the widget. Trying again..." and the fetch is made once more when
+  the time is over. What is typed in the card is lost: [Loading a widget again](https://artui.github.io/agents-web-components/widget/#loading-a-widget-again).
+
+  Host opt-in: call it, for example on `ag-ui-invalidate`. Nothing calls it for you, and `reload()` on the list without
+  an argument does what it did.
+
+- **Continue after the round limit works in another tab and on another device.** At `data-max-tool-rounds` the chat now
+  sends a server that keeps the threads the results of the last round and says that it stopped there. Whoever opens the
+  conversation then finds the cards as they ended and **Continue**, after a reload with `data-threads-cache="false"` too,
+  and no page tool runs again. Before, only the same tab offered it, and elsewhere those calls came back as not finished.
+  The next run (not that of an `agentFactory` agent without `fetch`), and this page opening the conversation again, wait
+  for the server's answer, for ten seconds at most. In any thread, a stored result with an `error` and no outcome now
+  reads as failed after a reload, unless the `error` is itself an outcome word.
+
+  Host opt-in: none. It follows `data-threads-url` and needs django-ag-ui 0.145.0 or later. Three cases stay with the tab
+  the run was in, as before: no server history, a server that does not take the request, which an older django-ag-ui
+  answers with a `400`, and a continued run that failed after it started, which no other tab or device offers to
+  continue:
+  [Continue after a reload](https://artui.github.io/agents-web-components/concepts/#continue-after-a-reload). For a server,
+  the request is an optional part of
+  [the threads contract](https://artui.github.io/agents-web-components/contract/threads/#a-run-that-met-the-round-limit).
+
+### Fixed
+
+- **The page stays where it is scrolled while an open widget is updated.** When a refresh of `<ag-ui-widget>`, or of a
+  card in `<ag-ui-widgets>`, found the widget saved again, the card shrank until the new drawing was in, and a page
+  scrolled near its end jumped, at worst to the top. With the focus in the card the page also scrolled to the card. Now
+  the emptied card keeps its height until the new drawing is in or the card says that the load failed, it takes the
+  focus without scrolling, and the browser's scroll anchoring does not follow what moves inside it meanwhile:
+  [When the widget was updated](https://artui.github.io/agents-web-components/widget/#when-the-widget-was-updated).
+
+  Nothing to opt into. Meanwhile the part `widget` has an inline `min-height`, which wins over one your styles give it.
+- **An updated widget has the data your page holds at once.** After an update, what a widget reads with a tool that you
+  registered on it stayed empty until the next refresh the server allows, by default a minute. The element now asks that
+  tool as soon as the new drawing is in, with no more refreshes than before. Where data has to wait all the same, the
+  card says "It refreshes again in 12 seconds." in place of empty places with no line.
+
+  Nothing to opt into.
+- **A widget whose fetch is answered `429` with `Retry-After` is not fetched again before that time.** Try again,
+  `refresh()` and a changed `catalog` fetched at once. Now, asked by one of them meanwhile, the card says "Could not load
+  the widget. Trying again..." and the fetch is made when the time is over. Another `widget-id` is fetched at once.
+
+  Nothing to opt into.
+- **Closing a connector's sign-in window ends the spinner.** The waiting screen went on turning after the window was
+  closed, beside the line of a sign-in that had failed, and beside the line of a blocked popup. Once the list is read
+  and holds no sign-in, the spinner goes and a line says that the window seems to be closed; a reported failure ends the
+  spinner too, and a blocked popup has none. Under any of those lines, and under a sign-in that could not be checked, the
+  heading *Waiting for ...* and the sentence saying the panel carries on by itself are hidden too, for a screen reader as
+  well; the bar still says which connector this is, and all of it comes back when Open again opens a window. The panel
+  goes on listening, so a sign-in in a popup the browser cut off still completes:
+  [Connectors](https://artui.github.io/agents-web-components/connectors/).
+
+  A **Sign in again** also said *Signed in* when its test could not be made or was refused, and the chat dropped its
+  Connect row. Now only a test that lists the tools does. While the test cannot be made, the panel goes on waiting and,
+  once the popup reads closed, says that the sign-in could not be checked. A test the URL policy refuses shows the
+  connector's screen with the server's reason.
+
+  Nothing to opt into. A host that translates the connectors panel adds the strings `connectorWindowClosed` and
+  `connectorUnchecked`; until then they read in English.
+
 ## [0.89.0] — 2027-01-01
 
 ### Changed
@@ -5317,7 +5396,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.89.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.90.0...HEAD
+[0.90.0]: https://github.com/Artui/agents-web-components/compare/v0.89.0...v0.90.0
 [0.89.0]: https://github.com/Artui/agents-web-components/compare/v0.88.0...v0.89.0
 [0.88.0]: https://github.com/Artui/agents-web-components/compare/v0.87.0...v0.88.0
 [0.87.0]: https://github.com/Artui/agents-web-components/compare/v0.86.0...v0.87.0

@@ -9,7 +9,7 @@ and nothing else, and the history drawer comes back empty because its request wa
 | Request | Endpoint | Transport |
 | --- | --- | --- |
 | The agent run | `endpoint` | `fetch` (SSE), via `agentFactory` |
-| Thread index / a thread's messages / rename / delete | `data-threads-url` | `fetch` |
+| Thread index / a thread's messages / rename / delete / its stop at the round limit | `data-threads-url` | `fetch` |
 | Tool-label catalog | `data-tools-url` | `fetch` |
 | Skill catalog | `data-skills-url` | `fetch` |
 | The mentions' triggers and searches | `data-mentions-url` | `fetch` |
@@ -90,8 +90,8 @@ refuses with `401` goes once more, after awaiting `getHeaders` again, so a host 
 It is **off by default**, so nothing changes until a host sets it, and it is read at each request.
 Only requests that are safe to send twice retry: the tool and skill catalogs, the run index, the
 capabilities document, the thread list and each thread's detail, the thread watch (poll and stream), the run log a reattach
-replays and probes, a thread's rename, delete and read mark, and a `GET` or `HEAD` through
-`request()`. **Under this attribute the agent run `POST`, uploads, transcription, Stop's
+replays and probes, a thread's rename, delete and read mark, the stop it is told at the round limit,
+and a `GET` or `HEAD` through `request()`. **Under this attribute the agent run `POST`, uploads, transcription, Stop's
 `cancel/`, a task's steer, answer and cancel, and any other write through `request()` are sent
 once.** A second `401` is the answer, handled as a `401` is without the opt-in.
 

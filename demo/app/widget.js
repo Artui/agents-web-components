@@ -235,6 +235,21 @@ document.getElementById("pinned").addEventListener("change", ({ target }) => {
   offerEmpty();
 });
 document.getElementById("reload").addEventListener("click", () => list.reload());
+document
+  .getElementById("reload-all")
+  .addEventListener("click", () => list.reload({ widgets: "all" }));
+// What a page does that hears that a widget was saved again, as on "ag-ui-invalidate".
+for (const button of document.querySelectorAll(".save-and-load")) {
+  const id = button.dataset.of;
+  button.addEventListener("click", async () => {
+    await send(`/widgets/${id}/`, { headers: { "X-Demo-Update": "1" } });
+    note(`the server saved the widget ${id} again`);
+    list.reload({ widgets: [id] });
+    for (const widget of document.querySelectorAll(`ag-ui-widget[widget-id="${id}"]`)) {
+      widget.reload();
+    }
+  });
+}
 // Another URL is another list, so the cards go and it is read as on a page that was just opened.
 document.getElementById("anew").addEventListener("click", () => {
   const url = list.getAttribute("data-widgets-url");

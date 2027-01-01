@@ -1,0 +1,24 @@
+{
+  "generator": "scripts/record_answer_fixtures.py",
+  "djangoAgUi": "0.150.0",
+  "post409": {
+    "status": 409,
+    "content_type": "application/json",
+    "body": "{\"error\": \"the answer is being generated\", \"thread_id\": \"ans-14efa02016ce5f337beec54e618f820f140d6cc4\"}"
+  },
+  "cancel202": {
+    "status": 202,
+    "content_type": "application/json",
+    "body": "{\"thread_id\": \"ans-14efa02016ce5f337beec54e618f820f140d6cc4\", \"cancel_requested\": true}"
+  },
+  "cancelledStream": {
+    "status": 200,
+    "content_type": "text/event-stream",
+    "body": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":1798820415763,\"threadId\":\"ans-14efa02016ce5f337beec54e618f820f140d6cc4\",\"runId\":\"d27ae248fbf34c0ebcba3271835907d3\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":1798820415768,\"messageId\":\"ce23548b-98db-4560-a483-ffd74d1d4b74\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1798820415770,\"messageId\":\"ce23548b-98db-4560-a483-ffd74d1d4b74\",\"delta\":\"**Event \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1798820415770,\"messageId\":\"ce23548b-98db-4560-a483-ffd74d1d4b74\",\"delta\":\"42** \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1798820415770,\"messageId\":\"ce23548b-98db-4560-a483-ffd74d1d4b74\",\"delta\":\"was \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1798820415770,\"messageId\":\"ce23548b-98db-4560-a483-ffd74d1d4b74\",\"delta\":\"*cut \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1798820415771,\"messageId\":\"ce23548b-98db-4560-a483-ffd74d1d4b74\",\"delta\":\"short*.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::stream_fn\"},\"messageId\":\"ce23548b-98db-4560-a483-ffd74d1d4b74\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":1798820425777,\"threadId\":\"ans-14efa02016ce5f337beec54e618f820f140d6cc4\",\"runId\":\"d27ae248fbf34c0ebcba3271835907d3\"}\n\n"
+  },
+  "get404": {
+    "status": 404,
+    "content_type": "application/json",
+    "body": "{\"error\": \"no such answer\"}"
+  }
+}

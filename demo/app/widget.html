@@ -118,6 +118,8 @@
           <li>
             <strong>An update.</strong> Under Charts, press Save it again on the server: the card still shows the
             old one. Press its Refresh, and it is loaded again, under a new title and without its first chart.
+            Tick "Answer everything after four seconds" under Live first, and the card stands empty at the height it
+            had: what is below it stays where it is, and the page is not scrolled, until the new one is in.
           </li>
           <li>
             <strong>Delete.</strong> A card in the list has a Delete button, and the cards below it do
@@ -279,6 +281,14 @@
             the same widget there.
           </li>
           <li>
+            <strong>Loading a widget again.</strong> Press Refresh on the live widget and then Save it again
+            and load it, within 5 seconds: the new title is there at once, in the list too, by
+            <code>reload()</code>. One of the two cards reads new data at once as well. Where the server
+            had told the other to wait, that one says when it reads its own. The same button at the
+            shared snapshot works, which Refresh never could. Load every card again does it for the
+            whole list.
+          </li>
+          <li>
             <strong>The floor.</strong> Mount again puts a new element in place of the live one. Within
             5 seconds of a refresh the server answers its first one with a 429, and it asks again when
             it may.
@@ -290,6 +300,7 @@
         <div class="controls">
           <label class="check"><input type="checkbox" id="pinned" checked /> Only the pinned ones</label>
           <button type="button" id="reload">Read the list again</button>
+          <button type="button" id="reload-all">Load every card again</button>
           <button type="button" id="anew">Start the list anew</button>
           <label
             >The list is answered
@@ -370,6 +381,7 @@
           </label>
           <label class="check"><input type="checkbox" id="slow" /> Answer everything after four seconds</label>
           <button type="button" id="again">Mount again</button>
+          <button type="button" class="save-and-load" data-of="invoices">Save it again and load it</button>
         </div>
         <ag-ui-widget
           id="live"
@@ -381,6 +393,9 @@
       </section>
       <section>
         <h2>A shared snapshot</h2>
+        <div class="controls">
+          <button type="button" class="save-and-load" data-of="november">Save it again and load it</button>
+        </div>
         <ag-ui-widget data-widgets-url="/widgets/" widget-id="november"></ag-ui-widget>
         <h2>One that was deleted</h2>
         <ag-ui-widget data-widgets-url="/widgets/" widget-id="gone"></ag-ui-widget>

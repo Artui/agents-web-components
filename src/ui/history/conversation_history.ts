@@ -19,7 +19,11 @@ import type { ThreadDetail } from "../../core/events/thread_detail.js";
 import { type MentionRef, messageMentions } from "../../core/mention.js";
 import type { MessageRole } from "../../core/message_role.js";
 import { mintThread } from "../../core/mint_thread.js";
-import { RemoteConversationStore, SERVER_MESSAGES } from "../../core/remote_conversation_store.js";
+import {
+  RemoteConversationStore,
+  SERVER_MESSAGES,
+  STOPPED_AT,
+} from "../../core/remote_conversation_store.js";
 import { RunIndex } from "../../core/run_index.js";
 import { toolStatusFromOutcome } from "../../core/tool_outcome.js";
 import { turnsBefore } from "../../core/turns_before.js";
@@ -227,6 +231,10 @@ export interface ConversationHistoryHost {
   readonly nowLoaded: () => void;
   /** Offer Continue for a run an earlier page left, under the conversation just drawn. */
   readonly offerContinue: (ending: ContinueRecord["ending"]) => void;
+  /** What ends once the server has answered the last stop it was told of in the thread, if any. */
+  readonly stopTold: (threadId: string) => Promise<unknown> | undefined;
+  /** How many rounds of page tools one send may take in this chat. */
+  readonly roundLimit: () => number;
   /** A thread was deleted, so whatever the element kept about it goes too. */
   readonly threadDeleted: (threadId: string) => void;
 }
@@ -1389,6 +1397,16 @@ export class ConversationHistory {
       let failed: boolean;
       let answered: readonly Interrupt[] | null = NO_APPROVALS;
       try {
+        // Read before then, the history has neither the results nor the stop.
+        const told = this.#host.stopTold(threadId);
+        if (told !== undefined) {
+          await told;
+          // Left meanwhile, so the read would ask with whatever headers hold now.
+          if (!this.#restoring(generation)) {
+            this.#forgetStopped(store, threadId, checkpoint);
+            return;
+          }
+        }
         messages = await (inPlace === undefined
           ? store.loadMessages(threadId)
           : this.#loadAnew(store, threadId));
@@ -1458,6 +1476,8 @@ export class ConversationHistory {
       this.#restoreFork(threadId, messages ?? []);
       // Before any message is drawn, so a stored load of an offered guide reads as one.
       this.#offerStoredGuides(threadId, store.guidesOffered?.(threadId) ?? null);
+      const stopped =
+        store instanceof RemoteConversationStore ? store[STOPPED_AT](threadId) : undefined;
       const left = messages === null ? null : this.#leftToContinue(store, threadId, messages);
       if (messages !== null) {
         const unfinished = this.#host.strings().callNotFinished;
@@ -1529,7 +1549,12 @@ export class ConversationHistory {
         this.#drawUnloaded();
       } else if (checkpoint === null && !running) {
         this.#noticeIfRunUnfinished(threadId, messages);
-        if (left !== null && !unknown && approvals.length === 0 && !this.#goesOn(threadId)) {
+        if (stopped !== undefined) {
+          // Whatever the list says: a thread that stopped so is listed as waiting, on the page.
+          if (approvals.length === 0) {
+            this.#host.offerContinue({ limit: stopped ?? this.#host.roundLimit() });
+          }
+        } else if (left !== null && !unknown && approvals.length === 0 && !this.#goesOn(threadId)) {
           this.#host.offerContinue(left.ending);
         }
       }

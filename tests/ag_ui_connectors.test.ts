@@ -635,7 +635,6 @@ describe("<ag-ui-connectors>", () => {
         await tick();
         expect(lists()).toBe(before + 1);
         expect(title(el)).toBe("Connect Linear");
-        expect(q(el, ".connector-wait [role=alert]").hidden).toBe(true);
         window.dispatchEvent(new Event("focus"));
         await flush();
         expect(lists()).toBe(before + 2);
@@ -722,6 +721,439 @@ describe("<ag-ui-connectors>", () => {
         expect(lists()).toBe(after);
         expect(vi.getTimerCount()).toBe(0);
       });
+
+      const ring = (el: Element): number => all(el, ".connector-wait .connector-spinner").length;
+      const line = (el: Element): HTMLElement => q(el, ".connector-wait [role=alert]");
+      const closeLast = (): void => {
+        (popups.at(-1) as { closed: boolean }).closed = true;
+      };
+
+      async function connecting(): Promise<AgUiConnectors> {
+        const el = await mounted();
+        await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+        return el;
+      }
+
+      /** What the callback's channel hears, by hand. */
+      function hearChannel(): (data: unknown) => void {
+        let say = (_: unknown): void => undefined;
+        vi.stubGlobal(
+          "BroadcastChannel",
+          class {
+            close(): void {}
+            addEventListener(_: string, listener: (event: unknown) => void): void {
+              say = (data) => listener({ data });
+            }
+          },
+        );
+        return (data) => say(data);
+      }
+
+      it("stops the spinner and says so once the window closed with no sign-in", async () => {
+        const el = await connecting();
+        expect(ring(el)).toBe(1);
+        closeLast();
+        await tick();
+        expect(ring(el)).toBe(0);
+        expect(line(el).hidden).toBe(false);
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorWindowClosed);
+        expect(byText(el, "Open again")).toBeDefined();
+        expect(byText(el, "Cancel")).toBeDefined();
+      });
+
+      it("says it once, and still completes a sign-in that finishes after the popup read closed", async () => {
+        const el = await connecting();
+        const says = vi.spyOn(line(el), "textContent", "set");
+        closeLast();
+        await tick();
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(says).toHaveBeenCalledTimes(1);
+        (rows[0] as Record<string, unknown>)["authorized"] = true;
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(title(el)).toBe("Linear");
+        expect(status(el)).toBe("Signed in to Linear; choose its tools");
+      });
+
+      it("starts the spinner again and clears the line on Open again", async () => {
+        const el = await connecting();
+        closeLast();
+        await tick();
+        byText(el, "Open again").click();
+        expect(ring(el)).toBe(1);
+        expect(line(el).hidden).toBe(true);
+        closeLast();
+        await tick();
+        expect(ring(el)).toBe(0);
+        expect(line(el).hidden).toBe(false);
+      });
+
+      it("says nothing of a closed window for a read that answers after Open again", async () => {
+        const el = await connecting();
+        closeLast();
+        vi.advanceTimersByTime(500);
+        byText(el, "Open again").click();
+        await flush();
+        expect(ring(el)).toBe(1);
+        expect(line(el).hidden).toBe(true);
+      });
+
+      it("stops the spinner on a reported failure, whose line stays when the window closes", async () => {
+        const el = await connecting();
+        post(FAILED);
+        expect(ring(el)).toBe(0);
+        closeLast();
+        await tick();
+        expect(line(el).textContent).toBe(
+          "Linear was not connected. Open again to retry, or cancel.",
+        );
+        byText(el, "Open again").click();
+        expect(ring(el)).toBe(1);
+        expect(line(el).hidden).toBe(true);
+      });
+
+      it("gives a failure the channel reports after the popup read closed its own line", async () => {
+        const say = hearChannel();
+        const el = await connecting();
+        closeLast();
+        await tick();
+        say(FAILED);
+        expect(line(el).textContent).toBe(
+          "Linear was not connected. Open again to retry, or cancel.",
+        );
+        expect(ring(el)).toBe(0);
+      });
+
+      it("claims nothing by a list it cannot read", async () => {
+        const el = await connecting();
+        replies.set(`GET ${URL_BASE}available/`, { status: 500, body: null });
+        closeLast();
+        await tick();
+        expect(ring(el)).toBe(1);
+        expect(line(el).hidden).toBe(true);
+        replies.delete(`GET ${URL_BASE}available/`);
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(ring(el)).toBe(0);
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorWindowClosed);
+      });
+
+      it("shows no spinner for a blocked popup until Open again opens a window", async () => {
+        blocked = true;
+        const el = await connecting();
+        expect(ring(el)).toBe(0);
+        byText(el, "Open again").click();
+        expect(ring(el)).toBe(0);
+        blocked = false;
+        byText(el, "Open again").click();
+        expect(ring(el)).toBe(1);
+        expect(line(el).hidden).toBe(true);
+      });
+
+      it("takes the spinner away when the popup Open again asks for is blocked", async () => {
+        const el = await connecting();
+        blocked = true;
+        byText(el, "Open again").click();
+        expect(ring(el)).toBe(0);
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorBlocked);
+      });
+
+      it.each([
+        ["still open", false],
+        ["blocked", true],
+      ])("claims no closed window while the popup is %s", async (_, isBlocked) => {
+        const say = hearChannel();
+        blocked = isBlocked;
+        const el = await connecting();
+        const before = lists();
+        say(OK);
+        await flush();
+        expect(lists()).toBe(before + 1);
+        expect(ring(el)).toBe(isBlocked ? 0 : 1);
+        expect(line(el).hidden).toBe(!isBlocked);
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorBlocked);
+      });
+
+      const DOWN: Reply = {
+        status: 502,
+        body: { error: "The server did not list its tools.", status: "unreachable" },
+      };
+      const REFUSAL: Reply = {
+        status: 422,
+        body: { error: "Resolves to a private address.", status: "refused" },
+      };
+      const NOT_CONNECTED = "Linear was not connected. Open again to retry, or cancel.";
+
+      async function signingInAgain(): Promise<AgUiConnectors> {
+        rows = [VIEWED];
+        tests.set("1", VIEWS.needsSignInTest);
+        const el = await mounted();
+        byText(el, "Connect").click();
+        return el;
+      }
+      const focus = async (): Promise<void> => {
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+      };
+      const testsMade = (): number => seen.filter((one) => one.url === "/c/1/test/").length;
+
+      it.each([
+        ["the connector's server is down", DOWN],
+        ["our own request fails", { status: 500, body: null }],
+      ])("says a Sign in again could not be checked where %s", async (_, reply) => {
+        const el = await signingInAgain();
+        tests.set("1", reply);
+        closeLast();
+        await tick();
+        expect(title(el)).toBe("Connect Linear");
+        expect(status(el)).toBe("");
+        expect(ring(el)).toBe(0);
+        expect(line(el).hidden).toBe(false);
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorUnchecked);
+      });
+
+      it("says it once, and completes when the next read finds the tools", async () => {
+        const el = await signingInAgain();
+        const says = vi.spyOn(line(el), "textContent", "set");
+        tests.set("1", DOWN);
+        closeLast();
+        await tick();
+        await focus();
+        expect(says).toHaveBeenCalledTimes(1);
+        tests.set("1", VIEWS.viewApproved);
+        await focus();
+        expect(title(el)).toBe("Linear");
+        expect(status(el)).toBe("Signed in to Linear; choose its tools");
+      });
+
+      it("shows the line of the newest read, unchecked or closed", async () => {
+        const el = await signingInAgain();
+        tests.set("1", DOWN);
+        closeLast();
+        await tick();
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorUnchecked);
+        tests.set("1", VIEWS.needsSignInTest);
+        await focus();
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorWindowClosed);
+        tests.set("1", DOWN);
+        await focus();
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorUnchecked);
+        expect(title(el)).toBe("Connect Linear");
+      });
+
+      it("keeps a reported failure's line over a read that could not check", async () => {
+        const el = await signingInAgain();
+        post(FAILED);
+        tests.set("1", DOWN);
+        closeLast();
+        await tick();
+        expect(line(el).textContent).toBe(NOT_CONNECTED);
+        expect(ring(el)).toBe(0);
+      });
+
+      it("changes nothing by a test that cannot be made while the popup reads open", async () => {
+        const say = hearChannel();
+        const el = await signingInAgain();
+        tests.set("1", DOWN);
+        const before = testsMade();
+        say(OK);
+        await flush();
+        expect(testsMade()).toBe(before + 1);
+        expect(title(el)).toBe("Connect Linear");
+        expect(ring(el)).toBe(1);
+        expect(line(el).hidden).toBe(true);
+      });
+
+      it.each([
+        ["still needs a sign-in", VIEWS.needsSignInTest],
+        ["cannot be listed", DOWN],
+        ["is refused", REFUSAL],
+      ])("claims no sign-in for the popup's own message where the test %s", async (_, reply) => {
+        const el = await signingInAgain();
+        tests.set("1", reply);
+        const before = testsMade();
+        post(OK);
+        await flush();
+        expect(testsMade()).toBe(before + 1);
+        expect(status(el)).not.toContain("Signed in");
+      });
+
+      it("tests once for the message and for the close and the focus that follow it", async () => {
+        const el = await signingInAgain();
+        const before = testsMade();
+        tests.set("1", VIEWS.viewApproved);
+        post(OK);
+        closeLast();
+        vi.advanceTimersByTime(1000);
+        window.dispatchEvent(new Event("focus"));
+        await flush();
+        expect(testsMade()).toBe(before + 1);
+        expect(status(el)).toBe("Signed in to Linear; choose its tools");
+      });
+
+      it("tests once where the channel's report is followed by the close", async () => {
+        const say = hearChannel();
+        const el = await signingInAgain();
+        const before = testsMade();
+        tests.set("1", DOWN);
+        say(OK);
+        closeLast();
+        vi.advanceTimersByTime(1000);
+        await flush();
+        expect(testsMade()).toBe(before + 1);
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorUnchecked);
+      });
+
+      it("tests again on focus, once the test for the message has answered", async () => {
+        const el = await signingInAgain();
+        tests.set("1", DOWN);
+        post(OK);
+        closeLast();
+        await tick();
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorUnchecked);
+        tests.set("1", VIEWS.viewApproved);
+        await focus();
+        expect(title(el)).toBe("Linear");
+      });
+
+      it("tests for a message that comes while a test of a close is on its way", async () => {
+        await signingInAgain();
+        const before = testsMade();
+        closeLast();
+        vi.advanceTimersByTime(1000);
+        post(OK);
+        await flush();
+        expect(testsMade()).toBe(before + 2);
+      });
+
+      it("tests for the message of another window opened while a test is on its way", async () => {
+        const el = await signingInAgain();
+        const before = testsMade();
+        post(OK);
+        byText(el, "Open again").click();
+        post(OK);
+        await flush();
+        expect(testsMade()).toBe(before + 2);
+      });
+
+      it("shows a refused connector's screen with the reason, claiming no sign-in", async () => {
+        const el = await signingInAgain();
+        tests.set("1", REFUSAL);
+        closeLast();
+        await tick();
+        expect(title(el)).toBe("Linear");
+        expect(status(el)).toBe(DEFAULT_CONNECTORS_STRINGS.connectorRefused);
+        expect(q(el, ".connector-notice.connector-reason").textContent).toBe(
+          "Resolves to a private address.",
+        );
+        // The wait is over.
+        const made = testsMade();
+        await focus();
+        expect(testsMade()).toBe(made);
+      });
+
+      it("completes a plain Connect by the list, its server down or not", async () => {
+        tests.set("1", DOWN);
+        const el = await connecting();
+        (rows[0] as Record<string, unknown>)["authorized"] = true;
+        closeLast();
+        await tick();
+        await tick();
+        expect(status(el)).toBe("Signed in to Linear; choose its tools");
+      });
+
+      it("stops the spinner of a Sign in again whose test still asks for one", async () => {
+        rows = [VIEWED];
+        tests.set("1", VIEWS.needsSignInTest);
+        const el = await mounted();
+        byText(el, "Connect").click();
+        closeLast();
+        await tick();
+        expect(ring(el)).toBe(0);
+        expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorWindowClosed);
+      });
+
+      /** Whether the heading and the sentence that say a sign-in is under way are hidden. */
+      const underWayHidden = (el: Element) =>
+        all(el, ".connector-wait h3, .connector-wait h3 + p").map(
+          (node) => (node as HTMLElement).hidden,
+        );
+
+      it.each([
+        [
+          "the popup was blocked",
+          "connectorBlocked",
+          async (): Promise<AgUiConnectors> => {
+            blocked = true;
+            return connecting();
+          },
+        ],
+        [
+          "the window seems closed",
+          "connectorWindowClosed",
+          async (): Promise<AgUiConnectors> => {
+            const el = await connecting();
+            expect(underWayHidden(el)).toEqual([false, false]);
+            closeLast();
+            await tick();
+            return el;
+          },
+        ],
+        [
+          "the sign-in could not be checked",
+          "connectorUnchecked",
+          async (): Promise<AgUiConnectors> => {
+            const el = await signingInAgain();
+            expect(underWayHidden(el)).toEqual([false, false]);
+            tests.set("1", DOWN);
+            closeLast();
+            await tick();
+            return el;
+          },
+        ],
+        [
+          "the sign-in reported a failure",
+          "connectorNotConnected",
+          async (): Promise<AgUiConnectors> => {
+            const el = await connecting();
+            expect(underWayHidden(el)).toEqual([false, false]);
+            post(FAILED);
+            await flush();
+            return el;
+          },
+        ],
+      ] as const)(
+        "hides the heading and sentence while %s, until Open again opens a window",
+        async (_, key, reach) => {
+          const el = await reach();
+          expect(line(el).textContent).toBe(
+            DEFAULT_CONNECTORS_STRINGS[key].replace("{name}", "Linear"),
+          );
+          expect(underWayHidden(el)).toEqual([true, true]);
+          blocked = true;
+          byText(el, "Open again").click();
+          expect(underWayHidden(el)).toEqual([true, true]);
+          expect(ring(el)).toBe(0);
+          blocked = false;
+          byText(el, "Open again").click();
+          expect(underWayHidden(el)).toEqual([false, false]);
+          expect(ring(el)).toBe(1);
+        },
+      );
+    });
+
+    it("signs in by the message alone where no test said the credential is no good", async () => {
+      replies.set(`POST ${URL_BASE}`, {
+        status: 201,
+        body: { ...A.created.body, authorized: true },
+      });
+      tests.set("1", { status: 502, body: { error: "x", status: "unreachable" } });
+      const el = await mounted();
+      await addConnector(el, "Linear", "https://mcp.linear.app/mcp");
+      post(OK);
+      await flush();
+      expect(title(el)).toBe("Linear");
     });
 
     it("says a refused sign-in, and keeps waiting for another try", async () => {

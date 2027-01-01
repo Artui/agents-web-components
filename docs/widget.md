@@ -87,6 +87,7 @@ server nothing and keeps the focus.
 | Method | What it does |
 | --- | --- |
 | `refresh()` | Reads the data again. Returns a promise that resolves once the new data is drawn or the refresh has failed; it does not reject. While the widget is still loading, it resolves once the load and the refresh that follows it are done. |
+| `reload()` | Fetches the widget itself again at once, drawing and data, a snapshot too. Returns a promise; it does not reject. See [Loading a widget again](#loading-a-widget-again). |
 | `print()` | Opens the browser's print dialog for this widget alone. See [Printing](#printing). |
 | `registerTool(tool)` | Gives the widget a tool your page holds. See [Data the page holds](#data-the-page-holds). |
 
@@ -95,6 +96,59 @@ server's limit allows it. On a widget that could not be loaded it loads it again
 and on a widget with nothing to refresh, it does nothing. While the element is
 [trying again by itself](#when-the-server-does-not-answer), the Try again and Refresh buttons ask at
 once, in place of the try that waits; `refresh()` leaves that try to come and resolves at once.
+
+### Loading a widget again
+
+`refresh()` reads the data of the widget that is drawn, when the server's limit allows it. `reload()` is for when
+you know that the widget itself changed: it fetches the widget whatever `minRefreshSeconds` says, and a live one
+then reads its data at once. A [list](#a-list-of-widgets) does the same for the cards you name.
+
+| | `refresh()` | `reload()` |
+| --- | --- | --- |
+| Use it when | The data may have moved | The widget was saved again |
+| Inside the server's limit | Waits for it | Fetches at once |
+| A snapshot | Does nothing | Fetches it |
+| Text typed in the card | Stays, unless the widget was updated | Is lost |
+
+With django-ag-ui 0.149.0 or later, the page that holds the chat gets an
+[`ag-ui-invalidate`](host-seams.md) event after the chat updated a widget. Its keys are `widgets` and
+`widgets/<id>`:
+
+```js
+chat.addEventListener("ag-ui-invalidate", ({ detail: { keys } }) => {
+  if (!keys.includes("widgets")) return;
+  const ids = keys.filter((key) => key.startsWith("widgets/")).map((key) => key.slice("widgets/".length));
+  for (const list of document.querySelectorAll("ag-ui-widgets")) list.reload({ widgets: ids });
+  for (const widget of document.querySelectorAll("ag-ui-widget")) {
+    if (ids.includes(widget.getAttribute("widget-id"))) widget.reload();
+  }
+});
+```
+
+An id is unique within one widgets mount. A page with two mounts looks only at the elements of the chat that
+sent the event.
+
+Call it when something changed, never on a timer: the server does not limit this fetch, and each call takes what
+was typed. For data that moves by itself there is [`refresh-seconds`](#refreshing).
+
+The card empties and is drawn anew, as [after an update](#when-the-widget-was-updated): it keeps its height, the
+page does not scroll, focus that was in the card goes to the card, and `ag-ui-widget-loaded` is sent again. The
+promise resolves once the widget is drawn and its data is read, or the load failed. Some calls wait:
+
+- **The server told a refresh to wait** with `Retry-After`. The widget is fetched and drawn at once, its data is
+  read when the wait is over, and the promise does not wait for that. Until then a place with no data is empty,
+  and the card says "It refreshes again in 12 seconds.".
+- **The server told the fetch itself to wait.** The card says "Could not load the widget. Trying again..." and the
+  fetch is made when the wait is over. Try again waits too. The promise resolves at once. That is so whether the server
+  said it before the call or in answer to it. The try is made once: told to wait again, the card says "Could not load
+  the widget.", with Try again.
+- **An action, its question or a pin is on its way.** That is answered first, and then the widget is fetched. The
+  line that says what came of it stays. The promise resolves at once.
+- **A try at a failed load is planned.** It is left to come, since it fetches the widget too. The promise resolves
+  at once.
+
+A load or a refresh that is on its way is dropped for the new one, and several calls in one task make one fetch.
+In a listener of `ag-ui-widget-loaded` a call each time would never end.
 
 ## Refreshing
 
@@ -125,6 +179,14 @@ read. Focus that was in the card goes to the card itself, and `ag-ui-widget-load
 action or a pin is on its way, or the card asks for a consent, this waits until that is answered, and the
 line that says what came of it stays.
 
+Data that [the page holds](#data-the-page-holds) is not in that load. The element asks the page's tools for it once
+the new form is drawn, as the second half of the refresh that found the update, so the server's limit is not
+met again.
+
+The emptied card keeps the height it had until the new drawing and its data are in, so the page stays scrolled where it was. It
+keeps it while the load is tried again too, and lets it go once the card says that the load failed. A new
+drawing that is shorter makes the card shorter.
+
 If the refresh after that reads another version than the one loaded, as when the widget was saved once more
 meanwhile, or from a server whose copies lag behind, the card keeps what it shows and says "Could not
 refresh. This is the data read Nov 30, 2026, 5:30 PM.". It does not load the widget again for that refresh. What comes next
@@ -140,9 +202,10 @@ depends on [`refresh-seconds`](#refreshing):
 This needs a server that sends [`version`](contract/widgets.md#when-the-widget-was-updated). From one that
 does not, a refresh is drawn as it always was. Two things do not follow an update by themselves:
 
-- A snapshot is never refreshed, so its open card shows the new form when the page loads it again.
-- `reload()` on a [list](#a-list-of-widgets) keeps the card of a widget that is still listed. The card
-  follows at its own next refresh.
+- A snapshot is never refreshed, so its open card shows the new form when the page
+  [loads it again](#loading-a-widget-again).
+- `reload()` on a [list](#a-list-of-widgets) keeps the card of a widget that is still listed, unless the call
+  names it. The card follows at its own next refresh.
 
 ### When the server does not answer
 
@@ -623,10 +686,11 @@ A page whose code runs after the list was drawn has missed its [event](#what-the
 | Method | What it does |
 | --- | --- |
 | `reload()` | Reads the list again. Returns a promise that resolves once it is drawn, has failed, or a newer read took its place; it does not reject. While a [try by itself](#when-the-server-does-not-answer) waits, it sends nothing and resolves at once. |
+| `reload({ widgets })` | The same, and [loads the widgets again](#loading-a-widget-again) whose ids are in the array `widgets`, or every one with `"all"`. An id that is not on the list is ignored. The promise waits for these too. |
 | `registerTool(tool)` | Gives every card a tool your page holds. See [Data the page holds](#data-the-page-holds). |
 
-A reload keeps the card of every widget still listed, with what is typed in it and the focus on it. It
-does not refresh those cards: each refreshes by itself, as one widget does. Every card sends its own
+A `reload()` that names no widget keeps the card of every widget still listed, with what is typed in it and the
+focus on it. It does not refresh those cards: each refreshes by itself, as one widget does. Every card sends its own
 requests, so a long list is many of them.
 
 ### Printing the list

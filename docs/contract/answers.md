@@ -11,7 +11,7 @@ Every example is quoted from `tests/fixtures/answers.json`, recorded by
 `scripts/record_answer_fixtures.py` against django-ag-ui from PyPI.
 `tests/contract_answers_schema.test.ts` validates each JSON body against the schema and shows the
 element draws each stored answer. The consumer is `AgUiAnswer` in
-`src/answer/ag_ui_answer.ts` (its `#load`, `#post`, `#settle` and `#follow`).
+`src/answer/ag_ui_answer.ts` (its `#load`, `#post`, `#settle`, `#follow` and `#cancelRun`).
 
 ## Routes
 
@@ -25,6 +25,7 @@ element draws each stored answer. The consumer is `AgUiAnswer` in
 | `POST <base>answers/<skill>/` with `{"subject"}` | `200` an AG-UI event stream that writes the answer, or `200` the stored answer; `409` while one is being written | `$defs/answer`, `$defs/busy` |
 | `POST` with `{"subject", "regenerate": true}` | `200` an event stream that writes it again; `403` when the caller may not | `$defs/error` |
 | `GET <base>answers/<skill>/events/?subject=<subject>&after=0` | `200` the AG-UI event stream of the run writing the answer, replayed from the start | AG-UI's own |
+| `POST <base>answers/<skill>/cancel/` with `{"subject"}`, optional | `202` once the cancel is recorded; `403` when the caller may not; `404` with no run in progress | [Cancel](#cancel); `$defs/error` |
 
 A `400` (no `subject`) and a `404` (unknown skill or subject, or a subject the caller may not
 read) are `{"error": "..."}`. The streams are AG-UI event streams; the element reads `RUN_STARTED`'s `threadId` and `runId`
@@ -46,6 +47,35 @@ cut short fails it.
    whose `run_id` is not the streamed run's, changes nothing, and the element does not ask again.
 
 Regenerate is step 2 with `"regenerate": true`. Any other status fails the element.
+
+## Cancel
+
+`POST <base>answers/<skill>/cancel/` with `{"subject": "<subject>"}` asks the server to stop the run
+that is writing the answer. **The route is optional.** A server needs it only if its runs outlive their request;
+one that ends the run when the request closes does not serve it, and still conforms. Nothing announces it: a
+host that knows its server has it sets `data-cancel-on-stop` on the element, and without that the element never asks.
+
+With it, the element sends one such `POST` when the reader stops an answer (the Stop control or `stop()`),
+after closing its own request, with the headers, CSRF token and credentials of the answer's `POST`. It reads no answer:
+
+| Status | Meaning |
+| --- | --- |
+| `202` | The cancel is recorded. django-ag-ui's body is `{"thread_id": "...", "cancel_requested": true}`. |
+| `400` | The body names no `subject`. |
+| `403` | The answer is shared and this caller may not cancel it. |
+| `404` | An unknown skill, a subject the caller may not read, no run in progress, or a server without the route. |
+
+**A `202` does not promise that nothing is stored.** The run acts on the cancel when it next checks
+(django-ag-ui: within about ten seconds) and then stores nothing, so a previous answer stays. A run that
+completes before that still stores its answer. `GET` the answer to learn how it ended.
+
+A server may end a cancelled run's stream with a plain `RUN_FINISHED`, as django-ag-ui 0.150.0 does. So when the element
+follows a run after asking for a cancel, it shows the text as the answer only if the `GET` sent once the stream has
+closed gives that run's `run_id`, and fails otherwise.
+
+The request names an answer and not a run, so it stops whichever run is writing that answer when it arrives. Record the
+cancel before answering: the element holds its next `POST` for the same answer until this one is answered, or has gone
+60 seconds without an answer, so that a late cancel does not end the newer run.
 
 ## The answer body
 
@@ -108,4 +138,5 @@ Every other refusal is `{"error": "..."}` alone: `404 {"error": "no such answer"
 | Key or behaviour | Read by |
 | --- | --- |
 | `run_id`, `message_id` | the element's host API (`runId`, `messageId`); django-ag-ui sends them from 0.102.0; an older server leaves them out |
+| `answers/<skill>/cancel/` | the element under `data-cancel-on-stop`; django-ag-ui serves it from 0.141.0 on a mount with `detach=True` |
 | a live `events/` stream that holds the connection while the run writes | the element reads it to its end either way |
