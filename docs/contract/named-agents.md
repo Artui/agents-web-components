@@ -17,6 +17,8 @@ The surface sits beside the [levels](index.md#levels), as [mentions](mentions.md
 it never changes the level a server reaches, and a server without it conforms as before. A server that
 serves it names it `named-agents` in the `surfaces` of its [capabilities document](capabilities.md).
 
+A server serves the surface only where it stores all three texts, `name`, `description` and `instructions`.
+
 ## Not the agents directory
 
 The [agents directory](agents.md) also answers `{"agents": [...]}`, and lists something else:
@@ -336,22 +338,29 @@ A `400` with no `field`, to a `PATCH` that holds both keys:
 
 The kit's `named-agents` surface, under `--data-named-agents-url`, reads the list. It fails a list that does not
 match the schema, and one where two rows share an `id` or a `handle`. The schema also holds the rules between
-keys: a `paused` row without its reason, `limits` sent to a caller who may not write, and a row whose limits may
-be set without `limits`, `ownTools` or the list's `grantable`.
+keys: a `paused` row without its reason, an `on` or `off` row with one, `limits` sent to a caller who may not
+write, and a row whose limits may be set without `limits`, `ownTools` or the list's `grantable`.
 
 The rest writes, so it runs only under [`--writes`](conformance.md#what---writes-changes-on-the-server):
 
 - **Where the list does not say `canCreate: true`**, it sends one create, which must be refused: `403`, `404` or
   `405`.
 - **Where it does**, the kit creates an agent named `agui-conformance`, turns it off, replaces its texts while it
-  is off, sends its own limits back and turns it on. Each answer must be the row. The create must hold the texts
-  sent, `canWrite: true` and no `ownTools`, and the replace must hold its texts and leave the `state` alone.
-  Turning it on may answer the `409` with `needs_sponsor` instead. If the row has no `canSetLimits: true`, the
+  is off, sends its own limits back and turns it on. Each answer must be the row, except that the create and
+  turning it on may answer the `409` with `needs_sponsor` instead. A create that does made no agent, so the
+  kit sends nothing more.
+- **The create** must hold the texts sent, `canWrite: true` and no `ownTools`. Its `id` must be none the list
+  held: where it is one, the kit sends nothing more, since that agent is not its own.
+- **After each later write** the `id` and the `handle` must be the ones the create answered. The replace must
+  hold its texts and leave the `state`, `ownTools` and `limits` as they were. The limits answer must hold the
+  amounts and the tools sent. Amounts are compared as numbers, so `"0.5"` is `"0.5000"`, and `null` is only
+  `null`. A key that both rows leave out is the same in both. If the row has no `canSetLimits: true`, the
   limits must be refused with a `403`.
 - **Then it sends requests the contract refuses**, and checks the status and the body of each: a name of 121
   characters (`400`, `field: "name"`), a `PATCH` with both keys and one with neither (`400`), a write that is not
   JSON (`415`), and a `PATCH` to an id no agent has (`404`).
-- **Last, it turns the agent off again.**
+- **Last, it turns the agent off again.** The row must still hold the texts of the replace, since a refused
+  write changes nothing.
 
 The agent stays on the server, turned off, because no route deletes it. So does the account it acts as, where
 the server makes one.

@@ -167,9 +167,9 @@ The answer is [the list](#the-list) with those skills added, each with `editable
 offers Edit on every skill it gets, and it does not ask. An element reads a skill as read only by that
 flag alone, never by `managed` or by an empty `scopes`.
 
-- **A server without this part** ignores the parameter and answers the plain list, or answers `404` or
-  `405`. A client that gets either of those reads the plain list instead. Any other value of `include` adds
-  nothing.
+- **A server without this part** ignores the parameter and answers the plain list, or answers `400`, `404` or
+  `405`, as one that refuses a parameter it does not know does. A client that gets one of those reads the plain
+  list instead. Any other value of `include` adds nothing.
 - **Whoever is sent a skill can read it**, its `body` included: a read-only skill has all seven required keys.
   A server leaves out a skill whose text the caller should not see. It may leave out a disabled one too.
 - **Every write to it is refused**, a `PUT` or either `PATCH`, with `403` or `404`, whatever the list said.
@@ -448,8 +448,8 @@ sign-in (`401`), a caller who may not write the skill (`403`), and the cap on en
 
 ## The conformance kit
 
-The [kit](conformance.md) reads the list, then asks for it again with `?include=readonly`, where a `404` or a
-`405` reads `absent`. It fails a server whose plain list holds a skill with `editable: false`. It tries no write
+The [kit](conformance.md) reads the list, then asks for it again with `?include=readonly`, where a `400`, a
+`404` or a `405` reads `absent`: the server does not offer it. It fails a server whose plain list holds a skill with `editable: false`. It tries no write
 on a read-only skill, because it writes only to the one it created.
 
 ## The event
