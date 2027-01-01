@@ -487,6 +487,11 @@ export const TOKEN_STYLES: string = `
   --_ico-chevron: var(--ag-ui-ico-chevron, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3.5l4.5 4.5L6 12.5'/%3E%3C/svg%3E"));
 }
 
+/* A triangle does not turn with the direction of the text, so the closed one is its mirror. */
+:host(:dir(rtl)) {
+  --_disclosure-collapsed: var(--ag-ui-disclosure-collapsed, "◂");
+}
+
 /* The colour drawn on the accent, from the accent's own luminance: white on
    an accent darker than WCAG relative luminance 0.179, black on a lighter
    one. That is the crossover where the two give the same contrast, so the

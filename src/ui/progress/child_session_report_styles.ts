@@ -94,6 +94,22 @@ export const CHILD_SESSION_REPORT_STYLES: string = `
   opacity: 1;
 }
 
+/* As in an answer: code reads from the left, below Copy on a right-to-left page. */
+.child-report-body :is(pre, code) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.child-report-body pre.has-copy:dir(rtl) {
+  padding-top: calc(1.2em + 12px);
+}
+
+@media (hover: none) {
+  .child-report-body pre.has-copy:dir(rtl) {
+    padding-top: calc(var(--_control-size-md) + 6px);
+  }
+}
+
 .child-report-body blockquote {
   margin-inline: 0;
   padding-inline-start: 10px;
