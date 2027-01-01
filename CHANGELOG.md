@@ -132,8 +132,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `closeSkillEditor()` and `closeConnectors()` no longer cancel the opening of one of the other two panels.
 - **An MCP App says that it is loading.** Its place was empty while the view was read, and then a blank frame until the app
   drew. Now a box as high as the frame is there from the start of the read, and after 300 ms it says "Loading the app
-  view..." until the app runs. Clicks go through it, and for an app that never says that it runs it goes after five
-  seconds: [MCP Apps views](https://artui.github.io/agents-web-components/server-pushed-ui/#mcp-apps-views).
+  view...". Once the frame is there the line stands under it until the app runs, and for an app that never says that it
+  runs it goes after five seconds: [MCP Apps views](https://artui.github.io/agents-web-components/server-pushed-ui/#mcp-apps-views).
 
   Host opt-in: none. The words are the new string `mcpAppLoading`, and the box is the new part `mcp-app-loading`.
 - **A button that writes in the editors is busy until the answer, and sends once.** Two presses of Create made two

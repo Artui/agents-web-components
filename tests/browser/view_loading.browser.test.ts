@@ -6,8 +6,8 @@ import { registerMcpApps } from "../../src/mcp_apps.js";
 import { type Emit, makeFakeAgent } from "../helpers/fake_agent.js";
 
 /**
- * Where the loading box of an MCP App view is, what it looks like and what it lets through, in a
- * chat with a real frame: happy-dom lays nothing out and hits nothing.
+ * Where the loading box of an MCP App view is and what it looks like, in a chat with a real frame:
+ * happy-dom lays nothing out.
  */
 
 const LOADING = ".mcp-app-view-loading";
@@ -109,44 +109,24 @@ describe("a view's loading box", () => {
       },
     ],
   ])(
-    "is where the frame will be, and as high, in the read and after it: %s",
+    "is where the frame will be, and as high, in the read, and a line under it after: %s",
     async (_n, activity) => {
       const { root, answer } = drawn("light", activity);
       const line = await until(() => root.querySelector<HTMLElement>(`${LOADING} > p`), "the line");
       const box = line.parentElement as HTMLElement;
       const stage = box.parentElement as HTMLElement;
-      const reading = [placeOf(box), placeOf(line), stage.offsetHeight];
-
-      answer();
-      const frame = await until(() => root.querySelector<HTMLIFrameElement>(FRAME), "the frame");
-
+      const reading = placeOf(box);
       expect(box.offsetHeight).toBe(320);
-      expect([placeOf(box), placeOf(line), stage.offsetHeight]).toEqual(reading);
-      expect(placeOf(frame)).toEqual(placeOf(box));
-    },
-  );
 
-  it.each(["light", "dark"])(
-    "is readable over the frame in %s, and lets a click through",
-    async (theme) => {
-      const { root, answer } = drawn(theme);
       answer();
       const frame = await until(() => root.querySelector<HTMLIFrameElement>(FRAME), "the frame");
-      const line = await until(() => root.querySelector<HTMLElement>(`${LOADING} > p`), "the line");
-      line.scrollIntoView({ block: "center" });
-      const at = line.getBoundingClientRect();
-      const middle = [at.left + at.width / 2, at.top + at.height / 2] as const;
 
-      expect(root.elementFromPoint(...middle)).toBe(frame);
-      // With clicks let in, the line is what is hit: it is drawn over the frame.
-      line.style.pointerEvents = "auto";
-      expect(root.elementFromPoint(...middle)).toBe(line);
-      expect(getComputedStyle(line).backgroundColor).toBe(
-        getComputedStyle(root.querySelector(".chat") as HTMLElement).backgroundColor,
-      );
-      expect(getComputedStyle(line.parentElement as HTMLElement).backgroundColor).toBe(
-        "rgba(0, 0, 0, 0)",
-      );
+      expect(placeOf(frame)).toEqual(reading);
+      expect(line.parentElement).toBe(box);
+      expect(box.getBoundingClientRect().top).toBe(frame.getBoundingClientRect().bottom);
+      expect(box.offsetHeight).toBe(line.offsetHeight);
+      expect(box.offsetHeight).toBeLessThan(40);
+      expect(stage.getBoundingClientRect().bottom).toBe(box.getBoundingClientRect().bottom);
     },
   );
 
