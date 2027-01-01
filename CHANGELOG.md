@@ -36,13 +36,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A tool call's card is there from the call's start**, before its arguments are written, in every `data-tool-display`
   mode. It says *preparing...*, and the same card takes the arguments once they are complete. A `render_a2ui` call reads
   *Preparing a form* until then, unless `toolSummaries` or the `data-tools-url` catalog names the tool. A run that ends
-  first settles the card as *not finished*, and `ag-ui-run-finished` does not list that call. A skill's load and a
+  first settles the card as *not finished*, and `ag-ui-run-finished` does not list that call. The row of a step group
+  now notes *1 not finished* for any call a run's end left open, where it had only its check mark. A skill's load and a
   sub-agent's call draw no early card, and a page tool still runs only once its call is complete. New: the strings
-  `toolPreparing` and `toolPreparingForm`, the parts `tool-card-preparing`, `tool-card-status-preparing` and
+  `toolPreparing`, `toolPreparingForm` and `toolGroupInterrupted`, the parts `tool-card-preparing`, `tool-card-status-preparing` and
   `tool-card-icon-preparing`, the optional `AgUiClientHandlers.onToolCallStart` and its type `AgUiToolCallStart`:
   [While a call is being written](https://artui.github.io/agents-web-components/tool-calls/#while-a-call-is-being-written).
 
-  Nothing to opt into. A page that translates the strings owes the two new ones. The three dots no longer show while a
+  Nothing to opt into. A page that translates the strings owes the three new ones. The three dots no longer show while a
   call's arguments stream, since its card does.
 - **A host's faint accent or red is readable as text and as an icon in every element.** 0.79.0 did this for the chat,
   the answer and the editors. `<ag-ui-threads>`, `<ag-ui-inbox>`, `<ag-ui-widget>`, `<ag-ui-widgets>` and the error

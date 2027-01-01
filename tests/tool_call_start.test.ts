@@ -307,6 +307,7 @@ describe("a run that ends before the call is written", () => {
     expect(card(live).hasAttribute("data-preparing")).toBe(false);
     expect(text(live, ".tool-call-status")).toBe("◌ not finished");
     expect(text(live, ".tool-group-label")).toBe("Render a2ui");
+    expect(text(live, ".tool-group-meta")).toBe("1 not finished");
     expect(all(live, '[data-state="running"], .pending')).toHaveLength(0);
     expect(finished.map(({ tools }) => tools)).toEqual([[]]);
     expect(missed).not.toHaveBeenCalled();

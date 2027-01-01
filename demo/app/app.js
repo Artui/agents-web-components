@@ -70,6 +70,7 @@ const DE = {
   toolDeferred: "wartet auf dich",
   toolHeld: "wartet auf die anderen",
   toolGroupWaiting: "wartet auf dich: {count}",
+  toolGroupInterrupted: "nicht abgeschlossen: {count}",
   chatWaiting: "Wartet auf dich",
   toolDone: "✓ fertig",
   confirm: "Bestätigen",

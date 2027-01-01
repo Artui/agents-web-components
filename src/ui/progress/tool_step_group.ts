@@ -516,6 +516,10 @@ export class ToolStepGroup {
     if (declined > 0) {
       notes.push(fillUiString(strings.toolGroupDeclined, { count: declined }));
     }
+    const interrupted = count(TOOL_CALL_STATUS.INTERRUPTED);
+    if (interrupted > 0) {
+      notes.push(fillUiString(strings.toolGroupInterrupted, { count: interrupted }));
+    }
     const elements = notes.map((text) => this.#note(text));
     // Of the folded row alone, as the pre-approved count is: opened, the card says it.
     if (steps.some((step) => step.element.hasAttribute("data-stopping"))) {

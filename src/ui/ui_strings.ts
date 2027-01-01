@@ -334,6 +334,8 @@ export interface UiStrings extends ConnectorsStrings {
   toolGroupFailed: string;
   /** Note on the group's row: steps that were declined. Token: `{count}`. */
   toolGroupDeclined: string;
+  /** Note on the group's row: steps that ended without a result nobody refused. Token: `{count}`. */
+  toolGroupInterrupted: string;
   /**
    * Set after a step's label when an earlier step in its group has the same
    * one, so two "Fill field" steps read "Fill field" and "Fill field (2)".
@@ -1049,6 +1051,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   toolGroupWaiting: "{count} waiting for you",
   toolGroupFailed: "{count} failed",
   toolGroupDeclined: "{count} declined",
+  toolGroupInterrupted: "{count} not finished",
   toolStepRepeat: "({n})",
 
   subAgentWorking: "Working...",
