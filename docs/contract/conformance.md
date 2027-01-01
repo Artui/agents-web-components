@@ -102,7 +102,7 @@ Some of what it creates stays behind, because no route deletes it:
   account it acts as, where the server makes one. It is named `agui-conformance` and may use no tool unasked.
   It stays as the server created it when the answer to the create does not match the schema, since the kit then
   does not know its id, or when it holds an id the list already held. A create answered with the `409` of
-  `needs_sponsor` makes none.
+  `needs_steward` makes none.
 - **One attachment**, uploaded as a small text file, unless the server refuses its type (below).
 - **One forked thread**, when the threads surface is not configured or the delete of it fails.
 - **A real firing of that routine.** The routine's "run now" route starts it, as the button in the

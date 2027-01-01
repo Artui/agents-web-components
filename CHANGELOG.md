@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Named agents contract: a `sponsor` is now a `steward`.** The row's key `sponsor` is `steward`, the code
+  `needs_sponsor` of the `409` is `needs_steward`, and the schema's `needsSponsor` definition is `needsSteward`.
+  The old names are gone, with no alias: [Named agents](https://artui.github.io/agents-web-components/contract/named-agents/).
+  A server built against the 0.91.0 contract renames both the key and the code. An element's host owes nothing.
+
 ## [0.92.0] — 2027-01-01
 
 ### Added

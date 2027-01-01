@@ -56,10 +56,10 @@ function judged(ctx: ProbeContext, route: Route, judge: Judge): Promise<RouteRes
 }
 
 /** As `judged`, or the `409` of nobody to answer for the agent: nothing was made or changed. */
-function sponsored(ctx: ProbeContext, route: Route, judge: Judge): Promise<RouteResult> {
+function stewarded(ctx: ProbeContext, route: Route, judge: Judge): Promise<RouteResult> {
   return ctx.route({ ...route, optional: false }, (sent, answer) =>
     answer.status === 409
-      ? ctx.check({ ...sent, def: "needsSponsor", status: [409], capture: {} }, answer)
+      ? ctx.check({ ...sent, def: "needsSteward", status: [409], capture: {} }, answer)
       : held(ctx, sent, answer, judge),
   );
 }
@@ -217,7 +217,7 @@ async function walk(ctx: ProbeContext, routes: Routes, made: Body | null): Promi
     first,
     edit,
     await limited(ctx, limits, row, same),
-    await sponsored(ctx, on, all(isOn, same)),
+    await stewarded(ctx, on, all(isOn, same)),
     ...(await refusals(ctx, put, off)),
     // Last, so that whatever the requests above did, the agent the kit leaves behind is off.
     labelled(await judged(ctx, off, all(isOff, same, ...texts)), "at the end"),
@@ -254,7 +254,7 @@ export const namedAgentsProbe: Probe = async (ctx) => {
   ctx.vars.delete("agent");
   let made: Body | null = null;
   const created = offered
-    ? await sponsored(ctx, create, (body) => {
+    ? await stewarded(ctx, create, (body) => {
         made = body;
         return newAgent(json(create))(body);
       })
