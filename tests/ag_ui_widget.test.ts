@@ -1472,11 +1472,41 @@ describe("a widget that was updated since it was drawn", () => {
     expect([title(element), component(element, "budget")]).toEqual(["New", "100"]);
   });
 
-  it("sends no second leg for a first leg of another version, and runs no tool for it", async () => {
+  it("runs no tool for a first leg of another version until that one is drawn", async () => {
     const handler = vi.fn(() => 1);
     const calls = [{ id: "c1", tool: "read_rate", args: {} }];
     serve({
       "GET 1/": [drawn(1, "Old"), drawn(2, "New")],
+      "POST 1/refresh/": [
+        of(2, read([{ path: "/rate", status: "client" }], calls)),
+        of(2, ALL_READ),
+      ],
+    });
+    const load = hold("GET 1/");
+    const element = mount("1");
+    element.registerTool(tool("read_rate", { handler }));
+    await settle();
+    const fetchedAgain = hold("GET 1/");
+    load();
+    await settle();
+    expect([fetches(), refreshes()]).toEqual([2, 1]);
+    expect(handler).not.toHaveBeenCalled();
+    fetchedAgain();
+    await settle();
+    // Its second leg is no refresh of its own to the server.
+    expect(sent.at(-1)).toEqual({
+      route: "POST 1/refresh/",
+      body: { clientResults: { c1: 1 } },
+    });
+    expect([fetches(), refreshes(), handler.mock.calls.length]).toEqual([2, 2, 1]);
+    expect(component(element, "budget")).toBe("901");
+  });
+
+  it("runs none either where the fetch is of a third version", async () => {
+    const handler = vi.fn(() => 1);
+    const calls = [{ id: "c1", tool: "read_rate", args: {} }];
+    serve({
+      "GET 1/": [drawn(1, "Old"), drawn(3, "New")],
       "POST 1/refresh/": [of(2, read([{ path: "/rate", status: "client" }], calls))],
     });
     const element = mount("1");

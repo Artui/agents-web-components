@@ -12,6 +12,8 @@ const MAX_DELAY_MS = 2_147_483_647;
 export class RefreshClock {
   readonly #due: () => void;
   #floor = 0;
+  /** Whether the server set the floor, and not the element by its own count. */
+  #told = false;
   #at: number | null = null;
   #retrying = false;
   #timer: ReturnType<typeof setTimeout> | undefined;
@@ -25,9 +27,17 @@ export class RefreshClock {
     return Math.max(0, this.#floor - performance.now());
   }
 
-  /** Let no refresh be asked for `seconds` from now; `0` lets one through at once. */
-  hold(seconds: number): void {
+  /** Let no refresh be asked for `seconds` from now, `told` when the server said so; `0` lets one through at once. */
+  hold(seconds: number, told = false): void {
     this.#floor = performance.now() + seconds * 1000;
+    this.#told = told;
+  }
+
+  /** Let a refresh through at once, unless the server itself said how long to wait. */
+  lift(): void {
+    if (!this.#told) {
+      this.#floor = 0;
+    }
   }
 
   /** Ask in `seconds`, or as soon as the floor lets it, in place of what was planned; `null` plans none. */

@@ -28,7 +28,8 @@
 //
 // "months" is live and holds charts alone: its amounts change at each read, and /budget is refused.
 // It says its version. A fetch of it with X-Demo-Update saves it again first: under another title
-// from then on, and without its first chart or with it again.
+// from then on, and without its first chart or with it again. The same header gives "invoices" and
+// "november" another title, and lets the next refresh of "invoices" through.
 //
 // "reminders" is live, its two paths bound: the invoices of "invoices" still waiting, a button, and
 // the page's own Table of who owes what, with text that a file for a spreadsheet has to be careful of.
@@ -177,6 +178,8 @@ const CHANNELS = ["stable", "beta"];
 let savedCount = 0;
 let monthReads = 0;
 let monthsVersion = 1;
+/** How often the other widgets were saved, by id, where it was more than once. */
+const editions = new Map();
 /** Each save's body by its saveKey, and the widget it made, or no id while it runs. */
 const saveKeys = new Map();
 const LOST_SAVE_MS = 8000;
@@ -374,11 +377,12 @@ function widget(id, host) {
     return remindersWidget();
   }
   const snapshot = SNAPSHOTS[id];
+  const edition = editions.get(id) ?? 1;
   const surfaceId = `widget-${id}`;
   const { catalogId } = HOST_CATALOG;
   return {
     id,
-    title: snapshot ? snapshot.title : "Open invoices",
+    title: `${snapshot?.title ?? "Open invoices"}${edition > 1 ? `, edition ${edition}` : ""}`,
     scope: moved.get(id) ?? snapshot?.scope ?? "personal",
     mode: snapshot ? "snapshot" : "live",
     ...(snapshot ? { savedAt: CREATED[id], savedBy: snapshot.savedBy } : {}),
@@ -679,6 +683,7 @@ function answerRoute(req, res, path) {
       deleted.clear();
       moved.clear();
       monthsVersion = 1;
+      editions.clear();
     }
     const only = new URLSearchParams(req.url.split("?")[1]).get("pinned") === "1";
     json(res, 200, {
@@ -708,6 +713,9 @@ function answerRoute(req, res, path) {
   } else if (req.method === "GET" && route === undefined) {
     if (id === "months" && req.headers["x-demo-update"] !== undefined) {
       monthsVersion += 1;
+    } else if (req.headers["x-demo-update"] !== undefined) {
+      editions.set(id, (editions.get(id) ?? 1) + 1);
+      refreshedAt = 0;
     }
     json(res, 200, widget(id, req.headers.host));
   } else if (req.method === "DELETE" && route === undefined) {
