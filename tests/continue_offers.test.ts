@@ -2,6 +2,7 @@ import type { Message } from "@ag-ui/core";
 import { describe, expect, it } from "vitest";
 import { ContinueOffers } from "../src/core/continue_offers.js";
 import type { ContinueRecord } from "../src/core/conversation_store.js";
+import type { RoundStop } from "../src/core/remote_conversation_store.js";
 import { keptContinue } from "../src/ui/history/kept_continue.js";
 import { calls } from "./helpers/reloaded_chat.js";
 
@@ -28,6 +29,7 @@ function left(
     (kept) => {
       record = kept;
     },
+    () => Promise.resolve(true),
   );
   if (sent !== undefined) {
     offers.requested();
@@ -69,6 +71,48 @@ describe("what a run leaves to go on from", () => {
     expect(kept(record)).toEqual(["c2"]);
     expect(record.turn).toEqual(["asks-c2"]);
     expect(keptContinue(record, [...twice, ...own])).toEqual(record);
+  });
+});
+
+describe("what the server is told of a run at the limit", () => {
+  const outcome = (id: string, word: string): Message => ({
+    ...result(id),
+    metadata: { outcome: word, answered_by: "person" },
+  });
+  const round = [asks, calls("c1"), calls("c2"), calls("c3"), result("c1")];
+
+  /** What is told of a run over `messages`, whose start the server gave as `runId`. */
+  function told(messages: readonly Message[], runId?: string): RoundStop[] {
+    const stops: RoundStop[] = [];
+    const tell = (stop: RoundStop): Promise<boolean> => {
+      stops.push(stop);
+      return Promise.resolve(true);
+    };
+    const offers = new ContinueOffers(
+      () => messages,
+      () => {},
+      tell,
+    );
+    offers.started(runId);
+    offers.left({ limit: 3 }, new Set(["c2"]));
+    return stops;
+  }
+
+  it("is the page's own results, each with how its call ended unless it went well", () => {
+    const messages = [...round, outcome("c2", "success"), outcome("c3", "failed")];
+    expect(told(messages, "r1")).toEqual([
+      { runId: "r1", limit: 3, results: [result("c1"), { ...result("c3"), error: "failed" }] },
+    ]);
+    const odd = { ...result("c4"), metadata: { outcome: 7 } } as unknown as Message;
+    expect(told([...round, outcome("c3", "success"), odd], "r1")[0]?.results).toStrictEqual([
+      result("c1"),
+      result("c3"),
+      result("c4"),
+    ]);
+  });
+
+  it("is nothing for a run whose start was not heard, which has no id to name", () => {
+    expect(told(round)).toEqual([]);
   });
 });
 

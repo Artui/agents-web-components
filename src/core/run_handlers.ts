@@ -437,6 +437,7 @@ export class RunHandlers {
         this.#host.transcript.runStarted();
       },
       onRunStarted: (runId) => {
+        offers.started(runId);
         // A later round of the same interaction.
         if (ledger.runId !== null) {
           return;
@@ -453,9 +454,6 @@ export class RunHandlers {
         this.#emit<RunStartedDetail>(RUN_STARTED_EVENT, { threadId, runId });
       },
       onStreamEvent: (type) => {
-        if (type === "RUN_STARTED") {
-          offers.started();
-        }
         this.#host.transcript.heard();
         // The stream may stay open a while after the run it carried.
         if (type === "RUN_FINISHED") {
@@ -694,7 +692,7 @@ export class RunHandlers {
       onRoundLimit: (limit) => {
         ledger.outcome = "round-limit";
         ledger.announcedOutcome = true;
-        offers.left({ limit });
+        offers.left({ limit }, ledger.serverSettled);
         const text = this.#roundLimitText(limit);
         this.#host.announcer.announce(text);
         this.#drawRoundLimit(text);
