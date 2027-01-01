@@ -78,7 +78,7 @@ export class ContinueOffers {
     const stop = this.#untold;
     if (stop !== null) {
       void this.#tell(stop).then((answered) => {
-        if (answered) {
+        if (answered && this.#untold === stop) {
           this.#untold = null;
         }
       });

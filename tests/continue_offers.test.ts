@@ -114,6 +114,27 @@ describe("what the server is told of a run at the limit", () => {
   it("is nothing for a run whose start was not heard, which has no id to name", () => {
     expect(told(round)).toEqual([]);
   });
+
+  it("is told again after a later run's stop, whatever comes late to the earlier one", async () => {
+    const answers: ((answered: boolean) => void)[] = [];
+    const runs: string[] = [];
+    const offers = new ContinueOffers(
+      () => round,
+      () => {},
+      ({ runId }) => {
+        runs.push(runId);
+        return new Promise((resolve) => answers.push(resolve));
+      },
+    );
+    for (const run of ["r1", "r2"]) {
+      offers.started(run);
+      offers.left({ limit: 3 });
+    }
+    answers[0]?.(true);
+    await Promise.resolve();
+    offers.left({ error });
+    expect(runs).toEqual(["r1", "r2", "r2"]);
+  });
 });
 
 describe("whether a history still ends at that turn", () => {
