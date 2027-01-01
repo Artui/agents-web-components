@@ -95,6 +95,7 @@ export const SKILL_EDITOR_STYLES: string = `
 
 .skill-empty code {
   white-space: nowrap;
+  unicode-bidi: plaintext;
 }
 
 .skill-editor-unavailable {
