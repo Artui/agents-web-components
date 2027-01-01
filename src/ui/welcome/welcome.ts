@@ -51,6 +51,8 @@ interface Pending {
   readonly thread: string;
   readonly signal: AbortSignal;
   readonly until: number;
+  /** What was left of the wait when `signal` aborted: time out of the page does not use it up. */
+  left: number;
 }
 
 /**
@@ -115,6 +117,12 @@ export class Welcome {
     this.sync();
   }
 
+  /** {@link forget}, and what was told with it, for a chat that is another person's now. */
+  handOver(): void {
+    this.#told = null;
+    this.forget();
+  }
+
   /** The form to draw, or `null` with none named and where the host fills the empty state itself. */
   #form(): WelcomeForm | null {
     const { element } = this.#host;
@@ -140,14 +148,18 @@ export class Welcome {
     this.#tell();
   }
 
-  /** Start deciding, unless that is under way. A chat put back in the page asks again, in the time left. */
+  /** Start deciding, unless that is under way. A chat put back in the page asks again, in what was left. */
   #decide(form: WelcomeForm, thread: string): void {
     const before = this.#pending?.thread === thread ? this.#pending : null;
     if (before?.signal.aborted === false) {
       return;
     }
-    const until = before?.until ?? performance.now() + WAIT_MS;
-    const pending = { thread, signal: this.#host.connection(), until };
+    const left = before?.left ?? WAIT_MS;
+    const signal = this.#host.connection();
+    const pending = { thread, signal, until: performance.now() + left, left };
+    signal.addEventListener("abort", () => {
+      pending.left = pending.until - performance.now();
+    });
     this.#pending = pending;
     void this.#ask(form, pending);
   }
@@ -191,7 +203,8 @@ export class Welcome {
   #draw(): void {
     const { element, strings, redraw } = this.#host;
     const decision = this.#decision;
-    if (decision !== null && this.#stale) {
+    // Not in a conversation with messages or out of view: it says what the person was told.
+    if (decision !== null && this.#stale && this.#host.ready()) {
       const newcomer = saidNewcomer(element) ?? decision.newcomer;
       this.#decision = { ...decision, newcomer };
       this.#card.draw(welcomeWords(element, strings(), this.#decision), newcomer);

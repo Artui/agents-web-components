@@ -72,8 +72,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a turn the server never stored is still there and goes out with the next message.
 
   If the document answers `404`, or lists no `threads`, the tab has the only copy, so it stores the conversation as before,
-  what was held until then included, and a reload brings it back. A reload before the document is read loses what only
-  the page held. A page that must keep the text out of the browser there too assigns a `MemoryStore`:
+  what was held until then included, and a reload brings it back. Until the document is read the text goes with the
+  element: a reload loses it, and so does removing the chat and creating a new one, as a single-page app does on a change
+  of route. Moving the same element keeps it. A page that must keep the text out of the browser there too assigns a
+  `MemoryStore`:
   [what the tab stores](https://artui.github.io/agents-web-components/durability/#who-the-stored-conversation-belongs-to-user-key).
 
   Host opt-in: none for a page that sets `data-threads-cache="false"`. Without it nothing changes. What an earlier version

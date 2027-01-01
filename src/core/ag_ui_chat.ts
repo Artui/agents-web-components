@@ -4899,6 +4899,8 @@ export class AgUiChat extends HTMLElement {
     // belong to the principal who just left. Purging storage without clearing
     // these would leave the previous user's conversation visible to the new one.
     this.#cancelRun();
+    // The welcome was theirs too: the next person's is decided and told, though the thread stays.
+    this.#welcome.handOver();
     this.#resetState();
     // Shared state too, and only here (New chat keeps it): it seeds the next
     // client, so it would go out as the new principal's first run state.

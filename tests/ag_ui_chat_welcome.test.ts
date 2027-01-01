@@ -8,6 +8,7 @@ import type { ClientConversationStore } from "../src/core/conversation_store.js"
 import { defineChat } from "../src/core/define_chat.js";
 import type { WelcomeDetail } from "../src/core/events/welcome_detail.js";
 import { MemoryStore } from "../src/core/memory_store.js";
+import { RemoteConversationStore } from "../src/core/remote_conversation_store.js";
 import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 
 const {
@@ -549,6 +550,141 @@ describe("when it is decided", () => {
     expect(facts(el)).toEqual([APPROVAL, STOP]);
   });
 
+  it("gives the full card to a chat removed during the wait and put back later", async () => {
+    held("/threads/");
+    const el = mount(THREADS);
+    await settle(100);
+    el.remove();
+    await settle(600);
+    answers["/threads/"] = async () => {
+      await settle(30);
+      return listed();
+    };
+    document.body.append(el);
+    await settle(100);
+
+    expect(facts(el)).toEqual([APPROVAL, STOP]);
+    expect(told).toEqual([{ form: "card", newcomer: true }]);
+  });
+
+  it("gives the next ask what was left of the wait, however long the chat was away", async () => {
+    vi.useFakeTimers();
+    held("/threads/");
+    const el = mount(THREADS);
+    await vi.advanceTimersByTimeAsync(300);
+    el.remove();
+    await vi.advanceTimersByTimeAsync(1000);
+    document.body.append(el);
+    await vi.advanceTimersByTimeAsync(199);
+    expect(waits(el)).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(waits(el)).toBe(false);
+  });
+
+  it("takes no answer to what was asked before reload()", async () => {
+    const first = held("/threads/");
+    const el = mount(THREADS);
+    await settle();
+    const second = held("/threads/");
+    await el.reload();
+    await settle();
+    first(listed());
+    await settle();
+    second(listed(row("t1")));
+    await settle();
+
+    expect(told).toEqual([{ form: "card", newcomer: false }]);
+  });
+
+  it("says nothing again where reload() finds the same", async () => {
+    const el = mount(THREADS);
+    await settle();
+    await el.reload();
+    await settle();
+
+    expect(facts(el)).toEqual([APPROVAL, STOP]);
+    expect(told.length).toBe(1);
+  });
+
+  it("tells each empty conversation, though the answer is the same", async () => {
+    const el = mount(THREADS);
+    await settle();
+    el.newChat();
+    await settle();
+
+    expect(told).toEqual([
+      { form: "card", newcomer: true },
+      { form: "card", newcomer: true },
+    ]);
+  });
+
+  it("shows the empty state once data-welcome is taken away during the wait", async () => {
+    held("/threads/");
+    const el = mount(THREADS);
+    await settle();
+    expect(waits(el)).toBe(true);
+
+    el.removeAttribute("data-welcome");
+    await settle();
+    expect(waits(el)).toBe(false);
+  });
+
+  it("tells again once data-welcome went and came back", async () => {
+    const el = mount(THREADS);
+    await settle();
+    el.removeAttribute("data-welcome");
+    await settle();
+    el.setAttribute("data-welcome", "card");
+    await settle();
+
+    expect(told.length).toBe(2);
+  });
+
+  it("starts the card at its first line, wherever the panel was scrolled to", async () => {
+    const land = held("/threads/");
+    const el = mount(THREADS);
+    await settle();
+    const list = find(el, ".messages") as HTMLElement;
+    list.scrollTop = 60;
+    land(listed());
+    await settle();
+
+    expect(list.scrollTop).toBe(0);
+  });
+
+  it("keeps what the person was told while the conversation has messages", async () => {
+    const el = mount(THREADS);
+    await settle();
+    el.appendMessage("assistant", "from the page");
+    el.setAttribute("data-newcomer", "false");
+    await settle();
+
+    expect(el.welcomeShown?.newcomer).toBe(true);
+    expect(told.length).toBe(1);
+
+    el.newChat();
+    await settle();
+    expect(el.welcomeShown?.newcomer).toBe(false);
+  });
+
+  it("draws on opening what the host changed while the chat was collapsed", async () => {
+    const el = mount({ ...THREADS, placement: "floating" });
+    await settle();
+    el.setCollapsed(true);
+    el.setAttribute("data-newcomer", "false");
+    el.setAttribute("data-welcome-text", "I find orders.");
+    await settle();
+
+    expect(el.welcomeShown?.newcomer).toBe(true);
+    expect(told.length).toBe(1);
+
+    el.setCollapsed(false);
+    await settle();
+    expect(texts(el, ".welcome-text")).toEqual(["I find orders."]);
+    expect(facts(el)).toEqual([]);
+    expect(told.map((each) => each.newcomer)).toEqual([true, false]);
+  });
+
   it("keeps what it showed when the element is moved", async () => {
     const el = mount(THREADS);
     await settle();
@@ -560,6 +696,47 @@ describe("when it is decided", () => {
 
     expect(facts(el)).toEqual([APPROVAL, STOP]);
     expect(asked).toEqual(["/threads/"]);
+    expect(told.length).toBe(1);
+  });
+});
+
+describe("when user-key changes under a store of the host's", () => {
+  /** A chat whose thread id stays through the change, since the store is not scoped to a person. */
+  const own = (attributes: Record<string, string> = {}) =>
+    mount(attributes, (chat) => {
+      chat.conversationStore = new RemoteConversationStore("/threads/");
+    });
+
+  it("goes by the next person's own list", async () => {
+    const el = own({ "user-key": "ada" });
+    await settle();
+    const thread = el.threadId;
+
+    answers["/threads/"] = () => listed(row("t1"));
+    el.userKey = "grace";
+    await settle();
+
+    expect(el.threadId).toBe(thread);
+    expect(el.welcomeShown?.newcomer).toBe(false);
+    expect(facts(el)).toEqual([]);
+    expect(told.map((each) => each.newcomer)).toEqual([true, false]);
+  });
+
+  it("tells the next person too, though both are new", async () => {
+    const el = own({ "user-key": "ada" });
+    await settle();
+    el.userKey = "grace";
+    await settle();
+
+    expect(told.map((each) => each.newcomer)).toEqual([true, true]);
+  });
+
+  it("says nothing again for a key that arrives late", async () => {
+    const el = own();
+    await settle();
+    el.userKey = "ada";
+    await settle();
+
     expect(told.length).toBe(1);
   });
 });
