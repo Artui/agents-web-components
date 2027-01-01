@@ -209,6 +209,10 @@ No `node_modules` and no `@types` package are involved; `pnpm build` type-checks
 this kind of host (`scripts/bundle-types.mjs`) and fails if either file ever reaches for a
 package. A host with no TypeScript (templates only) copies no `.d.ts`.
 
+Take the types from one source. A project that compiles both these files and the npm package's
+types gets TS2717 on `HTMLElementTagNameMap`, since each declares the tags with classes of its
+own, unless `skipLibCheck` is set.
+
 The chat's file types the `ag-ui-chat` tag and the root's types `ag-ui-agents`. The other
 vendored entries have no self-contained declaration file, and neither has the JSX typing below.
 
@@ -235,8 +239,12 @@ If your project declared a tag itself, in `interface HTMLElementTagNameMap`, the
 
 - It names the class from this package: nothing changes, and you can delete it.
 - It names any other type: the compiler reports TS2717, "Subsequent property declarations must
-  have the same type". Delete that one line. A cast of the looked-up element to a type of your
-  own may need to go through `unknown`.
+  have the same type". Delete that one line.
+
+With or without such a declaration, a type of your own for a looked-up element has to agree with
+the class. An annotation that disagrees is a TS2322 error and a cast can be a TS2352 error, as
+with a hand-written interface whose `routeMap` is mutable. Use the package's class, or go through
+`unknown`.
 
 ### The elements in JSX
 

@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   A host that declared a tag itself in `HTMLElementTagNameMap`: a declaration that names this package's class still
   compiles. One that names any other type is now a TS2717 error, and deleting that line fixes it.
+
+  With or without such a declaration, annotating a looked-up element with a type of your own that disagrees with the
+  class is now a TS2322 error, and casting it to one can be a TS2352 error, as with a hand-written interface whose
+  `routeMap` is mutable: use the package's class, or go through `unknown`.
 - **The elements in JSX, typed**: the types-only entry `@artooi/agents-web-components/jsx` declares all ten elements for
   React 19, with their attributes and their `onag-ui-...` events:
   [The elements in JSX](https://artui.github.io/agents-web-components/install/#the-elements-in-jsx).
@@ -69,7 +73,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the other hooks, providers and maps. No host change is needed.
 - **A header control hidden with `::part(...) { display: none }` no longer leaves an unseen item in the More menu.** The
   menu could hold it, the arrow keys could not move past it, and with nothing else to hold More opened an empty box. A hidden
-  control now stays out of the menu, whether the rule is there from the start or arrives later.
+  control now stays out of the menu, whether the rule is there from the start or arrives later, and More leaves the row
+  with its last item. Focus on a control that goes this way moves to More, or else to the first control in the row. To
+  notice a late rule, the closed menu is now laid out and invisible, where it was `display: none`.
 
   Nothing to opt into. A hidden control also no longer counts toward the most controls the row holds, so a header that
   hides one, or a `page` chat (which has no Collapse), may show in the row a control it used to keep in More.
@@ -83,7 +89,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   parent conversation, have arrows that point the other way. Code in an answer or a child's report is laid out from the
   left, as code is read, and its block starts below *Copy*. So are the exact arguments of a tool card, a confirmation, an
   approval and a widget's consent, and the code of an A2UI text, whose long lines wrap there; a skill's `/name` keeps its
-  slash first, and a tool's result with no list still follows the page. A left-to-right page is unchanged.
+  slash first. A tool's result that is a JSON object or array is laid out from the left wherever it shows as text, and
+  one that is a sentence follows the page. A left-to-right page is unchanged.
 
   Host opt-in: none. A page that corrected one of these itself under `dir="rtl"` can drop its rule. A mark you gave with
   `--ag-ui-disclosure-collapsed` is drawn as you gave it, so give a right-to-left page one that points left.
