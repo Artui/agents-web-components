@@ -1149,6 +1149,14 @@ function mount(pathname, restart) {
   // The above-composer slot: host markup, filled and emptied live, so the
   // "takes no space when empty" half of the contract can be looked at too.
   let aboveStrip = null;
+  $("cfg-transcribe-fails").addEventListener(
+    "change",
+    (event) => {
+      const { "x-demo-transcribe": _, ...headers } = chat.headers;
+      chat.headers = event.target.checked ? { ...headers, "x-demo-transcribe": "fail" } : headers;
+    },
+    { signal },
+  );
   $("cfg-above").addEventListener("change", (event) => {
     if (event.target.checked) {
       aboveStrip = el(

@@ -3419,11 +3419,21 @@ function answerRequest(req, res, waited = false) {
   }
   if (req.method === "POST" && req.url === "/transcribe/") {
     // Voice input: a real backend would run STT on the posted clip;
-    // the demo just drains the body and returns a canned transcript.
+    // the demo just drains the body and returns a canned transcript after two
+    // seconds, or an error while the page asks for one.
     req.on("data", () => {});
     req.on("end", () => {
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ text: "Draft an article about sea otters." }));
+      setTimeout(() => {
+        const fails = req.headers["x-demo-transcribe"] === "fail";
+        res.writeHead(fails ? 503 : 200, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify(
+            fails
+              ? { error: "The recording could not be transcribed. Try again." }
+              : { text: "Draft an article about sea otters." },
+          ),
+        );
+      }, 2000);
     });
     return;
   }

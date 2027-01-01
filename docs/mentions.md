@@ -29,7 +29,7 @@ the message holds the trigger as the server offers it.
 | Key | With a row active |
 | --- | --- |
 | Up, Down | Move, going round at either end |
-| Enter, Tab | Put the row's name in the message |
+| Enter, Tab | Put the row's name in the message, and a space after it |
 | Shift+Enter, Shift+Tab | A new line, and the control before the field, as without a menu |
 | Escape | Close the menu, for this mention, until its trigger is deleted |
 
@@ -42,17 +42,31 @@ to a screen reader (`aria-activedescendant`), and a key an input method is compo
 
 - **While a search is out** the last rows stay, and none is active, so Enter sends the message.
 - **Before the first answer** there are no rows yet, and Escape already dismisses the mention. It does not
-  stop a run in progress.
+  stop a run in progress. A search that is out for 300 milliseconds with no rows to keep is said in the menu, with the
+  [spinner](theming.md#the-spinner) (the string `mentionsSearching`).
 - **When focus leaves the field** the menu closes, and an answer that lands afterwards opens nothing.
-- **With no match** the menu closes, and Enter sends the message.
+- **With no match** the menu says so (the string `mentionsNone`).
 - **When a search fails** the menu says so (the string `mentionsFailed`), and the next one is asked as the person
-  types on. The composer works as before.
+  types on.
+- **A line in the menu that says one of these three** is no option: no key chooses it, so Enter sends the message and the
+  arrows move the caret. A screen reader hears it from the chat's status region. Escape or a space closes it.
 - **The `/` palette** and this menu look alike and are never open together.
 
 ## A chosen mention
 
-What was chosen stands in the message as its trigger and its name, `@Ana Silva`, and is ordinary text. Backspace
-at its end takes out all of it. Changed in any other way it is no longer a mention, and is sent as the text it is.
+What was chosen stands in the message as its trigger and its name, `@Ana Silva`, and is ordinary text. A space follows
+it, so the person can type on:
+
+- **Closing punctuation** typed right after that space replaces it: `@Ana Silva` and `?` give `@Ana Silva?`. That is a
+  comma, a full stop, a question mark, a closing bracket and the like, in any script, and an apostrophe. A straight
+  double quote is not one, as it may open a quotation, and neither is a character that is one of your triggers.
+- **A space that is there already** is used, with the caret put after it, and none is added. Neither that space nor one the
+  person typed is ever replaced.
+- **No space is added** in front of closing punctuation, or where a `maxlength` would leave no room for a mark after it.
+
+The space is no part of the mention: it is not in the reference, and a message does not end in it. Backspace takes
+out the space first. Backspace at the end of the name takes out all of the mention. Changed in any other way it is no
+longer a mention, and is sent as the text it is.
 On send, the message carries
 [a reference](contract/mentions.md#the-reference-on-a-message) for each mention still in the text, and its
 name is marked in the bubble.
@@ -60,7 +74,7 @@ name is marked in the bubble.
 Undo and redo (Cmd+Z, Ctrl+Z) work on both edits, as on typing:
 
 - **Undoing a choice** gives back what was typed, `@ana`, with the caret after it, and the menu offers its rows again.
-  The message carries no reference for it. Redoing the choice makes it a mention again.
+  The message carries no reference for it. Redoing the choice makes it a mention again, with its space.
 - **Undoing a Backspace** brings the mention back whole: it is sent with its reference, and Backspace takes out all of
   it again. The exception is two people or things of the same name chosen in one message. The text does not say
   which of them came back, so it is plain text, to be chosen again.
@@ -85,6 +99,6 @@ own menu, or none.
 ## Styling and words
 
 The menu is drawn with the `/` palette's parts and adds its own beside them: `mention-palette`,
-`mention-item`, `mention-item-label`, `mention-item-desc`, and `mention-note` for the line that says a search failed.
-See [the parts table](theming.md). Its one string of its own is
-[`mentionsFailed`](i18n.md); the menu's name is the trigger's `label`, which the server sends.
+`mention-item`, `mention-item-label`, `mention-item-desc`, and `mention-note` for the line that says a search is
+out, found nothing or failed. See [the parts table](theming.md). Its own strings are [`mentionsSearching`, `mentionsNone`
+and `mentionsFailed`](i18n.md); the menu's name is the trigger's `label`, which the server sends.

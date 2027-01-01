@@ -1,5 +1,6 @@
 import { ICON_VOICE } from "../../constants.js";
 import type { TranscribeHandler } from "../../core/transcribe_audio.js";
+import { BusyButton } from "../busy/busy_button.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { nameState } from "../name_state.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
@@ -28,6 +29,8 @@ export interface VoiceInputOptions {
   readonly transcribe: TranscribeHandler;
   /** Called with the transcript when a recording transcribes successfully. */
   readonly onText: (text: string) => void;
+  /** Called with why a recording came to nothing, and with `null` once the next one is asked for. */
+  readonly onFailure?: (message: string | null) => void;
   /** UI string table (labels/tooltips). */
   readonly strings?: UiStrings;
 }
@@ -41,8 +44,9 @@ export interface VoiceInputOptions {
  * and transcribe. The button reflects its `idle` / `recording` / `transcribing`
  * state on `data-state` and is exposed as `part="voice-button"`, with
  * `voice-button-recording` or `voice-button-transcribing` beside it for a page's
- * CSS while that lasts; a capture or transcription failure returns it to idle and
- * surfaces the message on its tooltip.
+ * CSS while that lasts, and while it transcribes the shared spinner stands in for the
+ * glyph. A capture or transcription failure returns it to idle and says why through
+ * `onFailure` and on its tooltip.
  *
  * Pure DOM. The host mounts {@link element} in the input row.
  */
@@ -52,6 +56,8 @@ export class VoiceInput {
 
   readonly #transcribe: TranscribeHandler;
   readonly #onText: (text: string) => void;
+  readonly #onFailure: (message: string | null) => void;
+  readonly #waiting: BusyButton;
   readonly #strings: UiStrings;
   #state: VoiceState = "idle";
   #recorder: MediaRecorder | null = null;
@@ -66,6 +72,7 @@ export class VoiceInput {
   constructor(options: VoiceInputOptions) {
     this.#transcribe = options.transcribe;
     this.#onText = options.onText;
+    this.#onFailure = options.onFailure ?? (() => {});
     this.#strings = options.strings ?? DEFAULT_UI_STRINGS;
 
     this.element = document.createElement("button");
@@ -78,6 +85,8 @@ export class VoiceInput {
     glyph.name = "icon-voice";
     glyph.innerHTML = ICON_VOICE;
     this.element.append(glyph);
+    // Before the listener below, so a press while a clip transcribes never reaches it.
+    this.#waiting = new BusyButton(this.element);
     this.#setState("idle");
     this.element.addEventListener("click", () => {
       void this.toggle();
@@ -105,6 +114,7 @@ export class VoiceInput {
     // for it would leave the button dead until reload.
     const token = {};
     this.#startToken = token;
+    this.#onFailure(null);
     let stream: MediaStream | null;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -126,7 +136,7 @@ export class VoiceInput {
       return;
     }
     if (stream === null) {
-      this.#fail(this.#strings.transcriptionFailed);
+      this.#fail(this.#strings.microphoneUnavailable);
       return;
     }
     this.#stream = stream;
@@ -154,7 +164,7 @@ export class VoiceInput {
       // can still report "recording" and still holds its listeners, but #fail
       // clears #recorder, so neither #stop nor dispose can reach it and its stop
       // listener never runs #finish.
-      this.#fail(this.#strings.transcriptionFailed);
+      this.#fail(this.#strings.microphoneUnavailable);
       return;
     }
     // Nothing else ends a recording: `MediaRecorder` runs until it is told to
@@ -233,7 +243,9 @@ export class VoiceInput {
         this.#onText(text);
       }
     } catch (error) {
-      this.#fail(error instanceof Error ? error.message : this.#strings.transcriptionFailed);
+      // A TypeError is how fetch says that nothing answered, in the browser's own words.
+      const told = error instanceof Error && !(error instanceof TypeError) ? error.message : "";
+      this.#fail(told || this.#strings.transcriptionFailed);
     } finally {
       this.#recorder = null;
     }
@@ -259,6 +271,7 @@ export class VoiceInput {
     this.#recorder = null;
     this.#setState("idle");
     this.element.title = message;
+    this.#onFailure(message);
   }
 
   #setState(state: VoiceState): void {
@@ -271,7 +284,7 @@ export class VoiceInput {
     this.element.setAttribute("aria-label", label);
     this.element.setAttribute("aria-pressed", String(state === "recording"));
     // The control is inert while a clip transcribes (no second recording yet).
-    this.element.disabled = state === "transcribing";
+    this.#waiting.busy = state === "transcribing";
   }
 
   #labelFor(state: VoiceState): string {
