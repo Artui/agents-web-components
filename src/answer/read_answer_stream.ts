@@ -7,6 +7,7 @@ interface WireEvent {
   readonly message?: string;
   readonly threadId?: unknown;
   readonly runId?: unknown;
+  readonly outcome?: { readonly type?: unknown };
 }
 
 /** The ids a run's `RUN_STARTED` names, each a string or absent. */
@@ -38,7 +39,9 @@ export interface AnswerStreamOptions {
  * before its start draws, and what follows the run's end is read only to find
  * where the response closes, which can neither fail nor change the answer. An HTTP
  * error, a `RUN_ERROR`, a broken stream, or one that ends before
- * `RUN_FINISHED` rejects, so a cut connection never passes for an answer.
+ * `RUN_FINISHED` rejects, so a cut connection never passes for an answer. So does a
+ * `RUN_FINISHED` with a `cancelled` outcome, once the response has closed: a server
+ * keeps none of that run's text.
  * With `stallMs`, so does one that sends no event for that long: SSE comments,
  * a server's heartbeat among them, never count as one.
  */
@@ -63,6 +66,7 @@ export async function readAnswerStream(
   let data: string[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stalled = false;
+  let outcome: unknown;
   const watch = (): void => {
     clearTimeout(timer);
     if (stallMs !== undefined) {
@@ -83,6 +87,7 @@ export async function readAnswerStream(
     data = [];
     watch();
     const id = String(event.messageId);
+    outcome = event.outcome?.type;
     if (event.type === "TEXT_MESSAGE_START" && event.role !== "assistant") {
       others.add(id);
     } else if (event.type === "TEXT_MESSAGE_CONTENT" && !others.has(id)) {
@@ -95,6 +100,14 @@ export async function readAnswerStream(
       throw new Error(event.message);
     }
     return event.type === "RUN_FINISHED";
+  };
+  const finished = async (): Promise<FinishedAnswer> => {
+    const closed = untilClosed(reader);
+    if (outcome === "cancelled") {
+      await closed;
+      throw new Error("the answer's run ended as cancelled");
+    }
+    return { text: last, closed };
   };
   try {
     for (let done = false; !done; ) {
@@ -113,12 +126,12 @@ export async function readAnswerStream(
           // The space after the colon is left in: JSON skips it.
           data.push(line.slice(5));
         } else if (line === "" && dispatch()) {
-          return { text: last, closed: untilClosed(reader) };
+          return await finished();
         }
       }
     }
     if (dispatch()) {
-      return { text: last, closed: untilClosed(reader) };
+      return await finished();
     }
     throw new Error("the answer's stream ended before its run finished");
   } catch (error) {
@@ -137,7 +150,7 @@ async function untilClosed(reader: ReadableStreamDefaultReader<string>): Promise
       done = (await reader.read()).done;
     }
   } catch {
-    // The answer was whole before the connection broke.
+    // The run had finished before the connection broke.
   }
 }
 

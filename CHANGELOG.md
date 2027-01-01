@@ -14,6 +14,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The old names are gone, with no alias: [Named agents](https://artui.github.io/agents-web-components/contract/named-agents/).
   A server built against the 0.91.0 contract renames both the key and the code. An element's host owes nothing.
 
+### Fixed
+
+- **`<ag-ui-answer>` no longer shows a cancelled run's cut text as the answer.** django-ag-ui 0.151.0 and later end the
+  stream of a run that was cancelled, or that passed its run timeout, with a `cancelled` outcome. The element now fails
+  the answer on it: one it followed, such as a run cancelled in another tab, and one its own `POST` wrote. A failed
+  regenerate shows the answer the server kept. Against 0.150.0 and older nothing changes:
+  [A run that was cancelled or timed out](https://artui.github.io/agents-web-components/answer/#a-run-that-was-cancelled-or-timed-out).
+
+  No host opt-in. It takes effect with django-ag-ui 0.151.0 or later.
+- **A chat moved to a second `<ag-ui-agents>` and back keeps its agent's conversation store.** Taking its own
+  `conversationStore` away then gave it the plain store, filed under no agent. It now gives the store of the agent whose
+  URLs the chat has. No host opt-in.
+
 ## [0.92.0] — 2027-01-01
 
 ### Added

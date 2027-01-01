@@ -1,0 +1,44 @@
+{
+  "generator": "scripts/record_answer_fixtures.py",
+  "djangoAgUi": "0.151.0",
+  "post409": {
+    "status": 409,
+    "content_type": "application/json",
+    "body": "{\"error\": \"the answer is being generated\", \"thread_id\": \"ans-14efa02016ce5f337beec54e618f820f140d6cc4\"}"
+  },
+  "cancel202": {
+    "status": 202,
+    "content_type": "application/json",
+    "body": "{\"thread_id\": \"ans-14efa02016ce5f337beec54e618f820f140d6cc4\", \"cancel_requested\": true}"
+  },
+  "cancelledStream": {
+    "status": 200,
+    "content_type": "text/event-stream",
+    "body": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":1798838193489,\"threadId\":\"ans-14efa02016ce5f337beec54e618f820f140d6cc4\",\"runId\":\"568bd7a8d7344d918d66f298e1773b71\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":1798838193495,\"messageId\":\"7f6468f7-c525-41b2-bd0d-b5e17b62224e\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1798838193496,\"messageId\":\"7f6468f7-c525-41b2-bd0d-b5e17b62224e\",\"delta\":\"**Event \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1798838193497,\"messageId\":\"7f6468f7-c525-41b2-bd0d-b5e17b62224e\",\"delta\":\"42** \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1798838193497,\"messageId\":\"7f6468f7-c525-41b2-bd0d-b5e17b62224e\",\"delta\":\"was \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1798838193497,\"messageId\":\"7f6468f7-c525-41b2-bd0d-b5e17b62224e\",\"delta\":\"*cut \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1798838193498,\"messageId\":\"7f6468f7-c525-41b2-bd0d-b5e17b62224e\",\"delta\":\"short*.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::stream_fn\"},\"messageId\":\"7f6468f7-c525-41b2-bd0d-b5e17b62224e\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":1798838203493,\"threadId\":\"ans-14efa02016ce5f337beec54e618f820f140d6cc4\",\"runId\":\"568bd7a8d7344d918d66f298e1773b71\",\"outcome\":{\"type\":\"cancelled\"}}\n\n"
+  },
+  "cancelledFollow": {
+    "status": 200,
+    "content_type": "text/event-stream",
+    "body": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":1798838193489,\"threadId\":\"ans-14efa02016ce5f337beec54e618f820f140d6cc4\",\"runId\":\"568bd7a8d7344d918d66f298e1773b71\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"MESSAGES_SNAPSHOT\",\"messages\":[{\"id\":\"35e37b5596d5419383b6ce8ed4ca19f1\",\"role\":\"user\",\"content\":\"Explain event Event 42.\"}],\"metadata\":{\"@ag-ui/client\":{\"authoritativeActivityTypes\":null}}}\n\nid: 3\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":1798838193495,\"messageId\":\"7f6468f7-c525-41b2-bd0d-b5e17b62224e\",\"role\":\"assistant\"}\n\nid: 4\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1798838193496,\"messageId\":\"7f6468f7-c525-41b2-bd0d-b5e17b62224e\",\"delta\":\"**Event 42** was *cut short*.\"}\n\nid: 5\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::stream_fn\"},\"messageId\":\"7f6468f7-c525-41b2-bd0d-b5e17b62224e\"}\n\nid: 6\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":1798838203493,\"threadId\":\"ans-14efa02016ce5f337beec54e618f820f140d6cc4\",\"runId\":\"568bd7a8d7344d918d66f298e1773b71\",\"outcome\":{\"type\":\"cancelled\"}}\n\n"
+  },
+  "get404": {
+    "status": 404,
+    "content_type": "application/json",
+    "body": "{\"error\": \"no such answer\"}"
+  },
+  "regenerateStream": {
+    "status": 200,
+    "content_type": "text/event-stream",
+    "body": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":1798838203518,\"threadId\":\"ans-14efa02016ce5f337beec54e618f820f140d6cc4\",\"runId\":\"ba9cd122b731418493511da6b1fc2e0a\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":1798838203522,\"messageId\":\"a58444fa-24ac-4acb-ac30-c9df79f18571\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1798838203523,\"messageId\":\"a58444fa-24ac-4acb-ac30-c9df79f18571\",\"delta\":\"**Event \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1798838203524,\"messageId\":\"a58444fa-24ac-4acb-ac30-c9df79f18571\",\"delta\":\"42** \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1798838203524,\"messageId\":\"a58444fa-24ac-4acb-ac30-c9df79f18571\",\"delta\":\"was \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1798838203524,\"messageId\":\"a58444fa-24ac-4acb-ac30-c9df79f18571\",\"delta\":\"*cut \"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1798838203524,\"messageId\":\"a58444fa-24ac-4acb-ac30-c9df79f18571\",\"delta\":\"short*.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::stream_fn\"},\"messageId\":\"a58444fa-24ac-4acb-ac30-c9df79f18571\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":1798838213523,\"threadId\":\"ans-14efa02016ce5f337beec54e618f820f140d6cc4\",\"runId\":\"ba9cd122b731418493511da6b1fc2e0a\",\"outcome\":{\"type\":\"cancelled\"}}\n\n"
+  },
+  "regenerateFollow": {
+    "status": 200,
+    "content_type": "text/event-stream",
+    "body": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":1798838203518,\"threadId\":\"ans-14efa02016ce5f337beec54e618f820f140d6cc4\",\"runId\":\"ba9cd122b731418493511da6b1fc2e0a\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"MESSAGES_SNAPSHOT\",\"messages\":[{\"id\":\"9556970bdf104a609f215f78058b6d99\",\"role\":\"user\",\"content\":\"Explain event Event 42.\"}],\"metadata\":{\"@ag-ui/client\":{\"authoritativeActivityTypes\":null}}}\n\nid: 3\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":1798838203522,\"messageId\":\"a58444fa-24ac-4acb-ac30-c9df79f18571\",\"role\":\"assistant\"}\n\nid: 4\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":1798838203523,\"messageId\":\"a58444fa-24ac-4acb-ac30-c9df79f18571\",\"delta\":\"**Event 42** was *cut short*.\"}\n\nid: 5\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"metadata\":{\"model_id\":\"function:function::stream_fn\"},\"messageId\":\"a58444fa-24ac-4acb-ac30-c9df79f18571\"}\n\nid: 6\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":1798838213523,\"threadId\":\"ans-14efa02016ce5f337beec54e618f820f140d6cc4\",\"runId\":\"ba9cd122b731418493511da6b1fc2e0a\",\"outcome\":{\"type\":\"cancelled\"}}\n\n"
+  },
+  "getKept": {
+    "status": 200,
+    "content_type": "application/json",
+    "body": "{\"thread_id\": \"ans-14efa02016ce5f337beec54e618f820f140d6cc4\", \"status\": \"done\", \"text\": \"**Event 42** was *created* by the importer.\", \"run_id\": \"648709b261164601ae785eab8ab6a070\", \"message_id\": \"ff586a28-69e2-49b8-b992-cdb122c5d975\", \"generated_at\": \"2027-01-01T21:16:43.509993+00:00\", \"degraded\": false, \"can_regenerate\": true}"
+  }
+}
