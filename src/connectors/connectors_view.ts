@@ -1,10 +1,10 @@
 import { CONNECTOR_AUTHORIZED_MESSAGE, ICON_PLUS } from "../constants.js";
 import { ListReads } from "../core/list_reads.js";
+import { inTime } from "../core/utils.js";
 import { spinner } from "../ui/busy/spinner.js";
 import { headerButton } from "../ui/shell/header_button.js";
 import type { PanelScreen } from "../ui/shell/panel_view.js";
 import { footerEnd } from "../ui/skill_editor/footer_end.js";
-import { inTime } from "../widget/utils.js";
 import type {
   AlwaysAllowOutcome,
   ApprovedConnectorTool,

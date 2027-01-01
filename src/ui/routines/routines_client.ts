@@ -1,4 +1,4 @@
-import { inTime } from "../../widget/utils.js";
+import { inTime } from "../../core/utils.js";
 
 /** When a routine fires: weekly at a wall time (0 is Monday), or every few hours. */
 export type RoutineSchedule =

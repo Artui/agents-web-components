@@ -132,7 +132,6 @@ import { renderSuggestionChips } from "../ui/transcript/suggestion_chips.js";
 import { Transcript } from "../ui/transcript/transcript.js";
 import { existingBar } from "../ui/transcript/utils.js";
 import { DEFAULT_UI_STRINGS, mergeUiStrings, type UiStrings } from "../ui/ui_strings.js";
-import { inTime } from "../widget/utils.js";
 import type { ActivityRegistration } from "./activity_registration.js";
 import { ActivityRegistry } from "./activity_registry.js";
 import type { ActivityRenderContext } from "./activity_render_context.js";
@@ -210,6 +209,7 @@ import { type UserTurn, userTurn } from "./user_turn.js";
 import { userTurnText } from "./user_turn_text.js";
 import {
   CREDENTIALS_LIST,
+  inTime,
   isCredentialsMode,
   isSafeMethod,
   readCredentials,
