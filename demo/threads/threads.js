@@ -46,6 +46,23 @@ document.getElementById("render-row").addEventListener("change", (event) => {
     : null;
 });
 
+// A store whose conversations take three seconds to load, as a slow data-threads-url would.
+const slow = document.getElementById("slow");
+slow.addEventListener(
+  "change",
+  () => {
+    const store = chat.conversationStore;
+    const load = store.loadMessages.bind(store);
+    store.loadMessages = async (threadId) => {
+      if (slow.checked) {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+      }
+      return load(threadId);
+    };
+  },
+  { once: true },
+);
+
 // The page's own scheme and direction, which the lists take from it.
 document.getElementById("dark").addEventListener("change", (event) => {
   document.documentElement.style.colorScheme = event.target.checked ? "dark" : "light";

@@ -13,6 +13,7 @@ import { earlyProperties } from "../core/early_properties.js";
 import type { ThreadsChangeDetail } from "../core/events/threads_change_detail.js";
 import { RowTimes } from "../core/row_times.js";
 import { reflectAttribute } from "../core/utils.js";
+import { showLate } from "../ui/busy/show_late.js";
 import { markdownToText } from "../ui/history/markdown_to_text.js";
 import { nestThreads, type ThreadNode } from "../ui/history/nest_threads.js";
 import { threadsRelativeTime } from "./relative_time.js";
@@ -34,6 +35,13 @@ type ThreadsProvider = HTMLElement & { readonly chat: HTMLElement | null };
 
 /** The chat events the list re-lists on: a switch, a new title, a run that moved a thread up. */
 const LISTEN_TO = [THREAD_EVENT, THREAD_TITLE_EVENT, RUN_FINISHED_EVENT] as const;
+
+/** The row picked, until its conversation is on screen. */
+interface OpeningRow {
+  readonly threadId: string;
+  readonly mark: HTMLElement;
+  readonly loaded: () => void;
+}
 
 /** Characters of a preview a row draws, after the markdown is gone, as the chat's drawer cuts it. */
 const PREVIEW_DRAWN = 100;
@@ -81,6 +89,7 @@ export class AgUiThreads extends HTMLElement {
   #strings: ThreadsStrings = DEFAULT_THREADS_STRINGS;
   #confirming: string | null = null;
   #renaming: string | null = null;
+  #opening: OpeningRow | null = null;
   /** The rename field's text, kept so a redraw mid-edit hands it to the new field. */
   #renameDraft = "";
   #renderRow: ThreadsRowRenderer | null = null;
@@ -269,6 +278,7 @@ export class AgUiThreads extends HTMLElement {
     }
     chat.removeEventListener(THREADS_CHANGE_EVENT, this.#onThreadsChange);
     this.#chat = null;
+    this.#endOpening();
     this.#listing += 1;
     this.#rows = [];
     this.#render();
@@ -315,7 +325,11 @@ export class AgUiThreads extends HTMLElement {
     }
   };
 
-  readonly #onChatEvent = (): void => {
+  readonly #onChatEvent = (event: Event): void => {
+    // Said once the conversation is drawn, which a run it then resumes does not hold up.
+    if (event.type === THREAD_EVENT) {
+      this.#endOpening();
+    }
     void this.refresh();
   };
 
@@ -434,6 +448,9 @@ export class AgUiThreads extends HTMLElement {
     main.addEventListener("click", () => this.#select(row.threadId));
     main.addEventListener("keydown", this.#onArrow);
     item.append(main);
+    if (this.#opening?.threadId === row.threadId) {
+      item.append(this.#opening.mark);
+    }
     if (this.#renaming === row.threadId) {
       main.hidden = true;
       item.append(this.#renameField(row));
@@ -594,10 +611,36 @@ export class AgUiThreads extends HTMLElement {
         cancelable: true,
       }),
     );
-    if (proceed) {
-      // A rejected load leaves the chat where it was, which the list already shows.
-      this.#chat?.switchThread(threadId).catch(() => undefined);
+    if (!proceed || this.#chat === null) {
+      return;
     }
+    const opening = this.#markOpening(threadId);
+    const done = (): void => {
+      if (this.#opening === opening) {
+        this.#endOpening();
+      }
+    };
+    // A rejected load leaves the chat where it was, which the list already shows.
+    this.#chat.switchThread(threadId).then(done, done);
+  }
+
+  /** Mark the row picked as busy once the load has taken a moment, and no other. */
+  #markOpening(threadId: string): OpeningRow {
+    if (this.#opening?.threadId === threadId) {
+      return this.#opening;
+    }
+    this.#endOpening();
+    const mark = make("span", "opening", "row-opening");
+    const opening = { threadId, mark, loaded: showLate(mark, this.#strings.opening) };
+    this.#opening = opening;
+    this.#control(threadId, "row-main")?.after(mark);
+    return opening;
+  }
+
+  #endOpening(): void {
+    this.#opening?.loaded();
+    this.#opening?.mark.remove();
+    this.#opening = null;
   }
 
   #delete(threadId: string): void {

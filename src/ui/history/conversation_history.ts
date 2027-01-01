@@ -43,6 +43,7 @@ import { keptContinue } from "./kept_continue.js";
 import { LoadFailure } from "./load_failure.js";
 import { postToFork } from "./post_to_fork.js";
 import { resumableRun } from "./resumable_run.js";
+import { showRestoring } from "./show_restoring.js";
 import type { ThreadDrawer } from "./thread_drawer.js";
 
 /** A restore of the conversation already on screen, which stays until the new one has loaded. */
@@ -350,6 +351,8 @@ export class ConversationHistory {
   #unresumed = false;
   /** The hold of a restore that does not know yet whether the server keeps the conversation. */
   #awaiting: RunHold | null = null;
+  /** Takes away what says that the conversation is loading; `null` while nothing is to say so. */
+  #endLoading: (() => void) | null = null;
   /** The thread switch under way and the promise that settles it, or `null`. */
   #switching: { readonly threadId: string; readonly done: Promise<void> } | null = null;
 
@@ -448,6 +451,7 @@ export class ConversationHistory {
   forgetRestored(): void {
     this.#forgetSeeded();
     this.#awaiting = null;
+    this.#sayLoaded();
     // A restore still loading or replaying must stop too, or New chat during a
     // slow load would draw the conversation being left into the new one and hand
     // it to the new chat's client as its history.
@@ -1269,27 +1273,29 @@ export class ConversationHistory {
       // layout held for good, and only by the restore that is still current.
       if (inPlace === undefined) {
         this.#host.element.setAttribute("data-restoring", "");
+        this.#sayLoading();
       }
       let messages: readonly Message[] | null;
       let failed: boolean;
+      let answered: readonly Interrupt[] | null = NO_APPROVALS;
       try {
         messages = await (inPlace === undefined
           ? store.loadMessages(threadId)
           : this.#loadAnew(store, threadId));
         failed = store.loadFailed?.(threadId) === true;
+        // Still restoring: nothing is drawn before these have answered either.
+        if (parked !== null) {
+          answered = await parked;
+        }
+        // Nothing on screen goes until this too has answered, and it may say that a run the
+        // approvals are unknown of is over.
+        if (inPlace !== undefined || answered === null) {
+          await live;
+        }
       } finally {
         if (generation === this.#generation && this.#awaiting === null) {
-          this.#host.element.removeAttribute("data-restoring");
+          this.#endRestoring();
         }
-      }
-      let answered: readonly Interrupt[] | null = NO_APPROVALS;
-      if (parked !== null) {
-        answered = await parked;
-      }
-      // Nothing on screen goes until this too has answered, and it may say that a run the
-      // approvals are unknown of is over.
-      if (inPlace !== undefined || answered === null) {
-        await live;
       }
       // Stopped while the store answered. Going on drew the conversation being
       // left into the chat that replaced it, and resumed its run there, on a
@@ -1366,6 +1372,10 @@ export class ConversationHistory {
           ),
         );
         this.#restored = restored;
+        if (restored.length > 0) {
+          // Here too, as the restore may go on past the copy of this tab.
+          this.#sayLoaded();
+        }
         // The run that asked is not over: this restore ends by going on with it.
         if (checkpoint !== null || approvals.length > 0) {
           this.#host.actions.hold();
@@ -1487,7 +1497,27 @@ export class ConversationHistory {
 
   #knowsThreads(): void {
     this.#awaiting = null;
+    this.#endRestoring();
+  }
+
+  #endRestoring(): void {
     this.#host.element.removeAttribute("data-restoring");
+    this.#sayLoaded();
+  }
+
+  /** Say that the conversation is loading, where there is nothing on screen yet. */
+  #sayLoading(): void {
+    if (this.#host.transcript.isEmpty()) {
+      this.#endLoading = showRestoring(
+        this.#host.element,
+        this.#host.strings().conversationLoading,
+      );
+    }
+  }
+
+  #sayLoaded(): void {
+    this.#endLoading?.();
+    this.#endLoading = null;
   }
 
   /** Say under what is drawn that the conversation could not be loaded, and offer to load it again. */

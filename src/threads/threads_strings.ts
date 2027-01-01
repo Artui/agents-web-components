@@ -13,6 +13,7 @@ export const DEFAULT_THREADS_STRINGS: ThreadsStrings = {
   waiting: "Waiting",
   failed: "Failed",
   unread: "Unread",
+  opening: "Opening",
   rename: "Rename {title}",
   renameInput: "Conversation title",
   justNow: "just now",
