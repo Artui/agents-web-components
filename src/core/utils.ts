@@ -142,7 +142,7 @@ export function warnOnCrossOriginCredentials(
   const destination = new URL(String(url), location.href).origin;
   if (
     destination === location.origin ||
-    trustedOrigins.includes(destination) ||
+    trustedOrigins?.includes(destination) ||
     warned.has(destination)
   ) {
     return;
