@@ -678,7 +678,6 @@ export class RemoteConversationStore implements ClientConversationStore {
     body?: { title: string },
     route = "",
   ): Promise<Response | null> {
-    const source = this.#headers();
     const send = (headers: Record<string, string>): Promise<Response> =>
       fetch(
         `${this.#url}${encodeURIComponent(threadId)}/${route}`,
@@ -693,7 +692,12 @@ export class RemoteConversationStore implements ClientConversationStore {
         ),
       );
     try {
-      return await retryUnauthorized(source, this.#headers, send, this.#retryUnauthorized());
+      return await retryUnauthorized(
+        this.#headers(),
+        this.#headers,
+        send,
+        this.#retryUnauthorized(),
+      );
     } catch {
       return null;
     }

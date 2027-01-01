@@ -223,6 +223,60 @@ describe("what <ag-ui-threads> says beside its rows (real browser)", () => {
     expect(root.activeElement).toBe(root.querySelector(".row-main"));
   });
 
+  it.each([
+    ["a rail", {}, "empty"],
+    ["a strip of pills", PILLS, "list-notice"],
+  ])("keeps the focus in %s once Try again has read that there are none", async (_, as, holds) => {
+    const { list, store, root } = await rail("260px", as);
+    store.down = true;
+    store.listThreads = async () => [];
+    await list.refresh();
+    const retry = find(root, "load-failure-retry");
+    retry.focus();
+    store.down = false;
+    retry.click();
+    await vi.waitFor(() => expect(root.querySelector(".load-failure")).toBeNull());
+    expect(list.hasAttribute("data-empty")).toBe(true);
+    expect(root.activeElement).toBe(find(root, holds));
+  });
+
+  it("reads a refusal out once where the drawer is open beside it, and shows it in both", async () => {
+    defineChat();
+    sessionStorage.clear();
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (init?.method === "DELETE") {
+        return Response.json({ error: "a child still runs" }, { status: 409 });
+      }
+      const threads = [{ thread_id: "t1", title: "Flights", updated_at: null, preview: "" }];
+      return url === "/threads/" ? Response.json({ threads }) : new Response("", { status: 404 });
+    });
+    const chat = document.createElement(ELEMENT_TAG) as AgUiChat;
+    chat.setAttribute("endpoint", "/agent/");
+    chat.setAttribute("data-threads-url", "/threads/");
+    chat.setAttribute("placement", "embedded");
+    chat.style.height = "500px";
+    const list = document.createElement(THREADS_TAG) as AgUiThreads;
+    list.chat = chat;
+    document.body.append(chat, list);
+    chat.openThreads();
+    const drawn = chat.shadowRoot as ShadowRoot;
+    const listed = list.shadowRoot as ShadowRoot;
+    await vi.waitFor(() => {
+      expect(find(listed, "row")).not.toBeNull();
+      expect(find(drawn, "drawer-row")).not.toBeNull();
+    });
+    find(listed, "delete").click();
+    listed.querySelector<HTMLElement>(".yes")?.click();
+    await vi.waitFor(() => {
+      expect(find(listed, "row-refused")).not.toBeNull();
+      expect(find(drawn, "drawer-row-refused")).not.toBeNull();
+    });
+    vi.unstubAllGlobals();
+    const lines = [find(listed, "row-refused"), find(drawn, "drawer-row-refused")];
+    expect(lines.map((line) => line.checkVisibility())).toEqual([true, true]);
+    expect(lines.map((line) => line.getAttribute("role"))).toEqual(["alert", null]);
+  });
+
   it("is not laid out while it is hidden, as pills too", async () => {
     const { list, store } = await rail("260px", PILLS);
     store.down = true;

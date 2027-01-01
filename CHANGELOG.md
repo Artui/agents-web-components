@@ -91,8 +91,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `RemoteConversationStore` you assigned yourself forgets them too. Any other store that outlives the change has to do
   so itself. The first `user-key` of a page clears nothing.
 - **A rename or a delete that the server refuses is put back, and says why.** The status was ignored, so a conversation
-  that was not deleted left the list and came back after a reload. Its row now returns with the server's `error` under it,
-  in the drawer and in `<ag-ui-threads>`. A delete answered `404` still counts as made.
+  that was not deleted left the list and came back after a reload. Its row now returns, in the drawer and in
+  `<ag-ui-threads>`, whichever of them it was changed in. The server's `error` is under it in the drawer, and in
+  `<ag-ui-threads>` for a change made there. A delete answered `404` still counts as made.
 
   Nothing to opt into with `data-threads-url` and `data-runs-url`. A store of your own joins in with two optional methods,
   `listFailed()` and `changeRefused(threadId)` (type `ThreadRefusal`), and behaves as before without them. A
@@ -106,6 +107,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tryAgain`, `renameFailed`, `renameRefused`, `deleteFailed` and `deleteRefused`. The new parts are `list-notice`,
   `drawer-row-refused` and, on `<ag-ui-threads>`, `row-refused`; a failed list draws the `load-failure` parts:
   [A list that could not be read](https://artui.github.io/agents-web-components/durability/#a-list-that-could-not-be-read).
+- **The history drawer keeps what you are doing in a row when its list is read again.** A rename being typed was sent
+  half typed in Chromium, and a delete question went. Both now stay, with the focus and the selection. Nothing to opt
+  into.
 - **Opening a conversation shows that it is loading.** A slow load, after a pick, a page load or `reload()`, left the
   transcript blank. After 300 ms it now says "Loading conversation..." at its top, until the messages are drawn or the
   line that it could not be loaded is. The row picked in `<ag-ui-threads>` has a spinner for as long:

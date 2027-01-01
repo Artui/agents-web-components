@@ -234,6 +234,25 @@ describe("a rename", () => {
   });
 });
 
+it.each([
+  ["rename", (remote: RemoteConversationStore) => remote.renameThread("t1", "Trip")],
+  ["delete", (remote: RemoteConversationStore) => remote.clear("t1")],
+])("takes back a %s whose headers could not be read", async (_what, change) => {
+  let token = true;
+  const remote = new RemoteConversationStore("/threads/", () => {
+    if (!token) {
+      throw new Error("signed out");
+    }
+    return {};
+  });
+  await remote.listThreads();
+  token = false;
+  change(remote);
+  expect(await remote.changeRefused("t1")).toEqual({ reason: null });
+  token = true;
+  expect(await titles(remote)).toEqual(["Flights", "Hotels"]);
+});
+
 it("knows of no refusal of a thread nothing was asked of", async () => {
   expect(await store().changeRefused("t1")).toBeNull();
 });
