@@ -273,6 +273,20 @@ sharing](skills.md#sharing-a-skill-and-taking-it-back), are the chat's [skill ed
   `refreshSkills()`. When a run in that chat sends `ag_ui.skills_changed`
   CUSTOM event, the list is read again, as `refresh()` reads it.
 - **A write** fires `ag-ui-skills-change`: see [Keeping a list fresh](#keeping-a-list-fresh).
+- **Skills the person may not change** are in the list where the server sends them, and open read only, with Copy as
+  my own and its event `ag-ui-skill-copy`:
+  [A skill you may use and not change](skills.md#a-skill-you-may-use-and-not-change).
+- **`skills`**, only read, is the list as last read or written, in its order: the `{ id, name, managed? }` of each
+  (`ListedSkill`), never its text. `managed` says [who manages it](contract/skill-editor.md#who-manages-a-row)
+  (`Managed`), with the server's own keys in `managed.custom`. It is empty before the first answer, so wait for one:
+
+  ```js
+  const element = document.querySelector("ag-ui-skills");
+  await element.refresh();
+  const managed = element.skills.filter((skill) => skill.managed !== undefined);
+  ```
+
+  Each read gives a copy. The chat has no such property.
 - **Strings** are `AgUiSkillsStrings`, the chat's skill editor keys (`skills`, `newSkill`,
   `noSkills`, `draftSkill`, `writeSkill`, `turnOn`, `turnOff` and the form's) plus `back`,
   "Back to the skills" by default, and `tryAgain`.

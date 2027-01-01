@@ -27,6 +27,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   New too are the method `openHowItWorks()`, the slot `icon-how-it-works`, and the parts `how-it-works-button`,
   `welcome-how`, `how-rows`, `how-row`, `how-words`, `how-name`, `how-text` and `how-open`.
+- **Who manages a skill or a widget.** Where your server says that somebody made one for others to use, such as a
+  vendor's team for its customers, a line reads "Managed by Northwind": under a skill's description in the skill
+  editor, and under a widget's title in `<ag-ui-widget>` and `<ag-ui-widgets>`. Nothing to opt in to, and nothing changes
+  on a server that sends no `managed` ([the contract](https://artui.github.io/agents-web-components/contract/skill-editor/#who-manages-a-row)).
+  It is a label and locks nothing. The whole of it, your server's own keys included, is in the new property `managed` of
+  `<ag-ui-widget>`, in the list's `widgets` and `ag-ui-widgets-loaded`, and in the new property `skills` of `<ag-ui-skills>`.
+- **Skills a person may use and not change are in the skill editor's list, where the server serves them.** Each opens
+  read only, with who manages it, the reason and a link where the server gives them, and its text. **Copy as my own**
+  opens a new skill with that text, and saves nothing by itself:
+  [A skill you may use and not change](https://artui.github.io/agents-web-components/skills/#a-skill-you-may-use-and-not-change).
+
+  Nothing to opt in to, for `<ag-ui-skills>` and the chat's own panel alike. Three things to know before you adopt it:
+
+  - **The list may be longer than it was.** To keep it to the skills a person may change, hide the others:
+    `::part(skill-row-read-only) { display: none }`. The count beside the title still has them.
+  - The list is asked for with `?include=readonly`. A server that answers that with 400, 404 or 405 is asked again without
+    it, so an older one needs no change, and a strict one logs one more request for each read.
+  - **A page with `data-editors="external"`** gets no new `ag-ui-open-editor`, and its `detail` is what it was: a copy
+    opens in the panel that showed the skill. To take it elsewhere, cancel the new event `ag-ui-skill-copy` and read its
+    `detail.draft`. A listener that does not cancel it may change the draft, such as its name, before the form opens.
+- **Your own logo in place of "Managed by Northwind".** Opt in with a child of the element: in the slot
+  `managed-mark-<id>` of `<ag-ui-skills>`, `<ag-ui-chat>` or `<ag-ui-widgets>`, or `managed-mark` of an `<ag-ui-widget>`.
+  New parts: `managed-mark`, `managed-reason`, `managed-link`, `skill-row-read-only`, `skill-view`, `skill-view-notice`,
+  `skill-view-text` and `skill-copy`. New strings, if you translate them: `managedBy`, `viewSkillTitle`, `skillReadOnly`,
+  `skillCopyHint` and `copySkill` of the chat and `<ag-ui-skills>`, and `managedBy` of the widgets.
 
 ### Changed
 

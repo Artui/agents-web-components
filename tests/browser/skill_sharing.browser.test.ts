@@ -57,7 +57,9 @@ async function answer(url: string, init: RequestInit = {}): Promise<Response> {
 }
 
 const writes = () => sent.filter(({ method }) => method !== "GET");
-const reads = (url: string) => sent.filter((each) => each.method === "GET" && each.url === url);
+/** The reads of a mount, with or without the question for the skills a person may only read. */
+const reads = (mount: string) =>
+  sent.filter(({ method, url }) => method === "GET" && url.split("?")[0] === mount);
 
 describe.each(["chat", "standalone"] as const)("sharing a skill, in the %s", (where) => {
   let el: HTMLElement;

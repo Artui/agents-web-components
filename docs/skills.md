@@ -199,6 +199,64 @@ what it held, the previous principal's skill bodies included.
 The page hears each write the server kept, from the chat's own editor too, as `ag-ui-skills-change`:
 see [Keeping a list fresh](editors.md#keeping-a-list-fresh).
 
+#### A skill you may use and not change
+
+Where [the server sends them](contract/skill-editor.md#skills-the-caller-may-only-read), the list also holds the
+skills a person uses and may not change, such as one a vendor's team keeps for its customers. There is nothing to
+switch on in the page. The editor asks for them, and a server that does not know the question gives the list
+as it was.
+
+- **On its row** such a skill looks like any other. Where the server says
+  [who manages it](contract/skill-editor.md#who-manages-a-row), a line under its description reads "Managed by
+  Northwind". A skill the person may change can carry that line too, and still opens in the form.
+- **It opens read only**, under "View skill": who manages it, the reason and the link where the server gives them,
+  its description, who can use it and its instructions. It has no fields, no Share and no Turn off. All of it
+  is plain text. The link opens in a new tab, and only an absolute `https:` or `http:` address is shown.
+- **Copy as my own** opens the new-skill form with its text, its name included, and nothing is saved before the
+  person saves. The copy is theirs, and later changes of the original do not reach it. Where the server takes no second
+  skill of that name, the form shows its refusal. A server that sends `copyable: false` has no such button.
+
+To leave these skills out of the list:
+
+```css
+ag-ui-chat::part(skill-row-read-only),
+ag-ui-skills::part(skill-row-read-only) { display: none; }
+```
+
+The number beside the title still counts them.
+
+**`ag-ui-skill-copy`** (`SKILL_COPY_EVENT`, detail `{ id, draft }`, bubbling, composed and cancelable) fires
+when Copy as my own is pressed, on `<ag-ui-chat>` and on `<ag-ui-skills>`. `id` is the skill that is copied, and
+`draft` is what the form opens with: `name`, `description`, `body`, `userInvocable` and `modelInvocable`. Change
+any of them in a listener and the form opens with your change:
+
+```js
+document.addEventListener("ag-ui-skill-copy", ({ detail }) => {
+  detail.draft.name = `my-${detail.draft.name}`;
+});
+```
+
+`preventDefault()` opens no form, for a page that has one of its own for `detail.draft`. That is also how a page
+with [`data-editors="external"`](editors.md#the-editors-on-a-page-of-their-own) takes a copy elsewhere: without it, the copy opens in the panel
+that showed the skill.
+
+**Your own logo** takes the place of the words "Managed by Northwind" on the row and where the skill opens. Make
+it a child of the chat, or of `<ag-ui-skills>`, in the slot `managed-mark-` followed by the skill's id:
+
+```html
+<ag-ui-skills data-skill-editor-url="/agent/skills/editor/">
+  <img slot="managed-mark-102" src="/static/northwind.svg" alt="Managed by Northwind" height="20" />
+</ag-ui-skills>
+```
+
+- On the row it is inside the button that opens the skill, so give an image or text, never a link, and say in its
+  `alt` what the words said.
+- One for a skill the list does not hold, or that nobody manages, shows nowhere, so a page that knows its ids
+  can give them all at once. Otherwise read them from
+  [`<ag-ui-skills>`' `skills`](editors.md#the-skills-element).
+- To keep the words and put one logo before every one of them, style the part instead:
+  `::part(managed-mark)::before`.
+
 #### Styling the editor
 
 Each row, field and button of the editor is a part, on `<ag-ui-chat>` and on `<ag-ui-skills>` alike.
@@ -212,7 +270,7 @@ ag-ui-skills::part(skill-row-off) { opacity: 0.7; }
 ```
 
 A state has its own part, since no attribute selector can follow `::part()`: `skill-row-off` on a
-skill that is off, `skill-input-invalid` on a field the server refused. The whole list is in the
+skill that is off, `skill-row-read-only` on one the person may not change, `skill-input-invalid` on a field the server refused. The whole list is in the
 [parts table](theming.md#parts-and-slots).
 
 ### Routines

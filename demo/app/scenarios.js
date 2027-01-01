@@ -176,6 +176,21 @@ export const SCENARIOS = [
     },
   },
   {
+    slug: "managed",
+    group: "Conversation",
+    title: "Skills and widgets others manage",
+    since: "0.93.0",
+    summary:
+      "Three skills the person may use and not change, in the editor's list: two that say who manages them, and a colleague's. Each opens read only, with the reason and a link where the server gives them, and Copy as my own opens a new skill with its text, unless the server says not to. One widget below says who manages it under its title. The page can put a company's logo in place of the words, name the copy itself and hide the read-only rows. A server older than these skills answers the plain list.",
+    prompts: [],
+    attrs: {
+      "data-skills-url": "/skills/",
+      "data-skill-editor-url": "/skills/editor/",
+      "data-skill-editor-button": "",
+      "data-slash-commands": "true",
+    },
+  },
+  {
     slug: "routines",
     group: "Conversation",
     title: "Routines",

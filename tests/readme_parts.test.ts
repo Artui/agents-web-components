@@ -245,10 +245,19 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "tool-card-args-label",
     "tool-card-result-label",
   ],
+  // build_skill_view add(to, tag, text, part): a skill the person may only read.
+  build_skill_view: [
+    "skill-view-notice",
+    "managed-reason",
+    "managed-link",
+    "skill-view",
+    "skill-view-text",
+  ],
   // The editors and render_citations: a part that takes a second name with its state.
   "parts with a state": [
     "skill-row",
     "skill-row-off",
+    "skill-row-read-only",
     "skill-input-invalid",
     "routine-row",
     "routine-row-paused",
