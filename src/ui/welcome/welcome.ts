@@ -1,12 +1,18 @@
+import type { Context } from "@ag-ui/core";
+import { WELCOME_CONTEXT } from "../../constants.js";
 import type { ClientConversationStore } from "../../core/conversation_store.js";
 import type { WelcomeDetail } from "../../core/events/welcome_detail.js";
 import { inTime } from "../../core/utils.js";
 import type { UiStrings } from "../ui_strings.js";
 import { isNewcomer } from "./is_newcomer.js";
+import { isOwnThread } from "./is_own_thread.js";
+import { listOnce } from "./list_once.js";
 import { saidNewcomer } from "./said_newcomer.js";
 import { WelcomeCard } from "./welcome_card.js";
 import { type WelcomeForm, welcomeForm } from "./welcome_form.js";
-import { welcomeWords } from "./welcome_words.js";
+import { WelcomeMessage } from "./welcome_message.js";
+import { welcomeTold } from "./welcome_told.js";
+import { type WelcomeWords, welcomeWords } from "./welcome_words.js";
 
 /** The longest the empty conversation waits for what the welcome depends on. */
 const WAIT_MS = 500;
@@ -19,6 +25,10 @@ export interface WelcomeHost {
   readonly strings: () => UiStrings;
   /** Whether an empty conversation is on view, with no load or send under way in it. */
   readonly ready: () => boolean;
+  /** Whether the chat is in the page and open, whatever its conversation is doing. */
+  readonly open: () => boolean;
+  /** Whether a conversation is on view, as {@link ready} asks, with messages or without. */
+  readonly onView: () => boolean;
   readonly threadId: () => string;
   /** Aborted when the chat leaves the page, as it does to apply a capabilities document. */
   readonly connection: () => AbortSignal;
@@ -33,30 +43,52 @@ export interface WelcomeHost {
   readonly hasApprovalCards: () => boolean;
   /** Put {@link Welcome.nodes} in the empty state again. */
   readonly redraw: () => void;
+  /** Put `row` ahead of the conversation, or nothing for `null`, and `draw` it where it stands. */
+  readonly lead: (row: HTMLElement | null, draw: () => void) => void;
   readonly shown: (detail: WelcomeDetail) => void;
 }
 
-/** What one empty conversation's welcome goes by. Kept as it was first shown. */
-interface Decision {
+/** What the conversation list says of the person, and of the conversation on screen. */
+interface Listed {
+  readonly newcomer: boolean;
+  /** Whether the person started it, and not a routine or another conversation. */
+  readonly own: boolean;
+}
+
+/** What is taken where the list cannot be had in time. */
+const UNLISTED: Listed = { newcomer: false, own: true };
+
+/** What one conversation's welcome goes by. Kept as it was first shown. */
+interface Decision extends Listed {
   readonly thread: string;
   readonly form: WelcomeForm;
-  readonly newcomer: boolean;
+  /** Whether the conversation was empty, so that this is the first the person sees of it there. */
+  readonly first: boolean;
   readonly description: string | null;
   readonly place: boolean;
   readonly approvals: boolean;
 }
 
-/** A decision being made, by `until` on the page's clock whatever is asked again meanwhile. */
-interface Pending {
+/** What the list is asked for: a conversation, in one stay of the chat in the page. */
+interface Asked {
   readonly thread: string;
   readonly signal: AbortSignal;
+}
+
+/** A decision being made, by `until` on the page's clock whatever is asked again meanwhile. */
+interface Pending extends Asked {
+  readonly form: WelcomeForm;
+  readonly first: boolean;
   readonly until: number;
   /** What was left of the wait when `signal` aborted: time out of the page does not use it up. */
   left: number;
+  /** Stop listening to `signal`, which lasts as long as the chat is in the page. */
+  readonly release: () => void;
 }
 
 /**
- * The welcome in the empty conversation, which `data-welcome` turns on.
+ * The welcome that `data-welcome` turns on: a card in the empty conversation, or a message ahead of
+ * every conversation the person started.
  *
  * What it says depends on who is new, and that on a list a server may be slow to give. So the empty
  * state stays out of sight until it is known, or the wait is over, and what is then drawn stays:
@@ -66,21 +98,29 @@ interface Pending {
 export class Welcome {
   readonly #host: WelcomeHost;
   readonly #card = new WelcomeCard();
+  readonly #message: WelcomeMessage;
+  /** What the message on view says, or `null` with none on view. */
+  #words: WelcomeWords | null = null;
   #decision: Decision | null = null;
   #pending: Pending | null = null;
+  /** The list, asked for while a saved conversation still loads. */
+  #ahead: (Asked & { readonly listed: Promise<Listed> }) | null = null;
   #told: Decision | null = null;
-  #drawn = false;
+  #drawn: WelcomeForm | null = null;
   #waiting = false;
   #scheduled = false;
   #stale = false;
+  /** Whether to decide again, with the message left on view until then. */
+  #again = false;
 
   constructor(host: WelcomeHost) {
     this.#host = host;
+    this.#message = new WelcomeMessage(host.element);
   }
 
-  /** What was shown in the conversation on screen, or `null` before that and without a welcome. */
+  /** What is shown in the conversation on screen, or `null` before that and without a welcome. */
   get shown(): WelcomeDetail | null {
-    return this.#decision === null ? null : detailOf(this.#decision);
+    return this.#decision === null || this.#drawn === null ? null : detailOf(this.#decision);
   }
 
   /** Whether an empty conversation has a welcome, drawn already or not. */
@@ -90,7 +130,19 @@ export class Welcome {
 
   /** What the empty state holds of it, ahead of the starters. */
   get nodes(): readonly HTMLElement[] {
-    return this.#drawn ? [this.#card.element] : [];
+    return this.#drawn === "card" ? [this.#card.element] : [];
+  }
+
+  /**
+   * What a run is told of it: the words of the message on view, which a person may answer. Read off
+   * what is drawn, so none before that; and none of the card, which goes with the first message.
+   */
+  context(): Context[] {
+    if (this.#words === null) {
+      return [];
+    }
+    const value = welcomeTold(this.#host.element, this.#host.strings(), this.#words);
+    return value === "" ? [] : [{ description: WELCOME_CONTEXT, value }];
   }
 
   /**
@@ -112,21 +164,35 @@ export class Welcome {
 
   /** Decide again, for a chat that reads everything again with other credentials. */
   forget(): void {
-    this.#decision = null;
-    this.#pending = null;
+    this.#again = this.#decision?.form === "message";
+    if (!this.#again) {
+      this.#decision = null;
+    }
+    this.#drop();
+    this.#ahead = null;
     this.sync();
   }
 
   /** {@link forget}, and what was told with it, for a chat that is another person's now. */
   handOver(): void {
     this.#told = null;
+    this.#decision = null;
     this.forget();
   }
 
-  /** The form to draw, or `null` with none named and where the host fills the empty state itself. */
+  /** The conversation goes on as `thread`, and a message on view with it. */
+  goOn(thread: string): void {
+    if (this.#decision?.form === "message") {
+      this.#decision = { ...this.#decision, thread };
+      this.#told &&= { ...this.#told, thread };
+    }
+  }
+
+  /** The form to draw, or `null` with none named, and for a card where the host fills its place. */
   #form(): WelcomeForm | null {
     const { element } = this.#host;
-    return fills(element, "empty") ? null : welcomeForm(element.getAttribute("data-welcome"));
+    const form = welcomeForm(element.getAttribute("data-welcome"));
+    return form === "card" && fills(element, "empty") ? null : form;
   }
 
   #settle(): void {
@@ -134,43 +200,82 @@ export class Welcome {
     const thread = this.#host.threadId();
     if (form === null) {
       this.#decision = null;
-      this.#pending = null;
+      this.#drop();
       this.#told = null;
-    } else if (this.#decision?.thread !== thread) {
-      this.#decision = null;
-      if (this.#host.ready()) {
-        this.#decide(form, thread);
+    } else {
+      if (this.#decision?.thread !== thread || this.#decision.form !== form) {
+        this.#decision = null;
+      }
+      if (this.#decision === null || this.#again) {
+        this.#decideIn(form, thread);
       }
     }
     this.#draw();
-    this.#waiting = form !== null && !this.#drawn;
+    this.#waiting =
+      form !== null && (this.#decision === null || (this.#decision.own && this.#drawn === null));
     this.#host.emptyWrap().toggleAttribute("data-waiting", this.#waiting);
     this.#tell();
   }
 
+  /** Whether there is a conversation on view that `form` is for. */
+  #ready(form: WelcomeForm): boolean {
+    return form === "card" ? this.#host.ready() : this.#host.onView();
+  }
+
+  /**
+   * Start deciding once the conversation is there. The list is asked for beside a conversation that
+   * loads, so that a message ahead of it is mostly drawn with it rather than after.
+   */
+  #decideIn(form: WelcomeForm, thread: string): void {
+    if (this.#ready(form)) {
+      this.#decide(form, thread);
+    } else if (form === "message" && this.#host.open()) {
+      const signal = this.#host.connection();
+      if (this.#ahead?.thread !== thread || this.#ahead.signal !== signal) {
+        this.#ahead = { thread, signal, listed: this.#listed({ thread, signal }) };
+      }
+    }
+  }
+
   /** Start deciding, unless that is under way. A chat put back in the page asks again, in what was left. */
   #decide(form: WelcomeForm, thread: string): void {
-    const before = this.#pending?.thread === thread ? this.#pending : null;
+    const pended = this.#pending;
+    const before = pended?.thread === thread && pended.form === form ? pended : null;
     if (before?.signal.aborted === false) {
       return;
     }
+    this.#drop();
     const left = before?.left ?? WAIT_MS;
     const signal = this.#host.connection();
-    const pending = { thread, signal, until: performance.now() + left, left };
-    signal.addEventListener("abort", () => {
+    const stopClock = (): void => {
       pending.left = pending.until - performance.now();
-    });
+    };
+    const pending: Pending = {
+      thread,
+      form,
+      signal,
+      first: this.#decision?.first ?? this.#host.ready(),
+      until: performance.now() + left,
+      left,
+      release: () => signal.removeEventListener("abort", stopClock),
+    };
+    signal.addEventListener("abort", stopClock);
     this.#pending = pending;
-    void this.#ask(form, pending);
+    void this.#ask(pending);
   }
 
-  async #ask(form: WelcomeForm, pending: Pending): Promise<void> {
+  /** Let go of the decision being made, if any. */
+  #drop(): void {
+    this.#pending?.release();
+    this.#pending = null;
+  }
+
+  async #ask(pending: Pending): Promise<void> {
     const { element } = this.#host;
-    const { thread, signal } = pending;
+    const { thread, form, signal, first } = pending;
     const left = Math.max(0, pending.until - performance.now());
-    const said = saidNewcomer(element);
     const [listed, description] = await Promise.all([
-      said ?? inTime(signal, () => this.#listed(pending), false, left),
+      this.#known(pending) ?? inTime(signal, () => this.#asked(pending), UNLISTED, left),
       element.getAttribute("data-welcome-text")?.trim()
         ? null
         : inTime(signal, () => this.#host.description(), null, left),
@@ -178,42 +283,78 @@ export class Welcome {
     if (this.#pending !== pending || signal.aborted) {
       return;
     }
-    this.#pending = null;
-    if (this.#host.ready()) {
-      const newcomer = saidNewcomer(element) ?? listed;
+    this.#drop();
+    this.#again = false;
+    // A card is for a conversation that is still empty. A message waits for a send to have gone.
+    if (form === "message" || this.#host.ready()) {
+      const newcomer = saidNewcomer(element) ?? listed.newcomer;
+      const own = form === "card" || listed.own;
       const place = this.#host.hasPlace();
       const approvals = this.#host.hasApprovalCards();
-      this.#decision = { thread, form, newcomer, description, place, approvals };
+      this.#decision = { thread, form, first, newcomer, own, description, place, approvals };
       this.#stale = true;
       this.#settle();
     }
   }
 
-  /** Whether the list says that the person is new, asked of the store the chat has by then. */
-  async #listed(pending: Pending): Promise<boolean> {
+  /** What needs no list: who is new where the host says so, in a conversation begun here. */
+  #known({ form, thread }: Pending): Listed | null {
+    const said = saidNewcomer(this.#host.element);
+    const begun = form === "card" || this.#host.store().isUnsent?.(thread) === true;
+    return said !== null && begun ? { newcomer: said, own: true } : null;
+  }
+
+  /** What the list says, as asked for while the conversation loaded, else asked for now. */
+  #asked(asked: Asked): Promise<Listed> {
+    const ahead = this.#ahead;
+    this.#ahead = null;
+    return ahead?.thread === asked.thread && ahead.signal === asked.signal
+      ? ahead.listed
+      : this.#listed(asked);
+  }
+
+  /** What the list says, asked of the store the chat has by then. */
+  async #listed(asked: Asked): Promise<Listed> {
     // A document that names the list puts the chat in the page anew, which asks for itself.
-    if ((await this.#host.threadsUnread()) || pending.signal.aborted) {
-      return false;
+    if ((await this.#host.threadsUnread()) || asked.signal.aborted) {
+      return UNLISTED;
     }
     const store = this.#host.store();
-    const newcomer = await isNewcomer(store, pending.thread);
-    return store === this.#host.store() ? newcomer : this.#listed(pending);
+    const listing = listOnce(store);
+    const newcomer = await isNewcomer(listing, asked.thread);
+    const own = await isOwnThread(listing, asked.thread);
+    return store === this.#host.store() ? { newcomer, own } : this.#listed(asked);
   }
 
   #draw(): void {
-    const { element, strings, redraw } = this.#host;
-    const decision = this.#decision;
-    // Not in a conversation with messages or out of view: it says what the person was told.
-    if (decision !== null && this.#stale && this.#host.ready()) {
-      const newcomer = saidNewcomer(element) ?? decision.newcomer;
-      this.#decision = { ...decision, newcomer };
-      this.#card.draw(welcomeWords(element, strings(), this.#decision), newcomer);
+    const { element, strings, redraw, lead } = this.#host;
+    const was = this.#drawn;
+    let drawMessage: (() => void) | null = null;
+    if (this.#decision?.own !== true) {
+      this.#drawn = null;
+    } else if (this.#stale && this.#ready(this.#decision.form)) {
+      // Not while it is out of view: it says what the person was told.
+      const newcomer = saidNewcomer(element) ?? this.#decision.newcomer;
+      this.#decision = { ...this.#decision, newcomer };
+      const words = welcomeWords(element, strings(), this.#decision);
+      if (this.#decision.form === "card") {
+        this.#card.draw(words, newcomer);
+      } else {
+        this.#words = words;
+        drawMessage = () => this.#message.draw(words, newcomer, strings().welcomeMark);
+      }
       this.#stale = false;
+      this.#drawn = this.#decision.form;
+    }
+    if (this.#drawn !== "message") {
+      this.#words = null;
     }
     this.#card.element.toggleAttribute("data-filled", fills(element, "welcome"));
-    if ((decision !== null) !== this.#drawn) {
-      this.#drawn = decision !== null;
+    if ((was === "card") !== (this.#drawn === "card")) {
       redraw();
+    }
+    if (drawMessage !== null || (was === "message" && this.#drawn !== "message")) {
+      lead(drawMessage === null ? null : this.#message.element, drawMessage ?? (() => {}));
     }
   }
 
@@ -221,10 +362,11 @@ export class Welcome {
   #tell(): void {
     const decision = this.#decision;
     const told = this.#told;
-    if (
-      decision !== null &&
-      (told?.thread !== decision.thread || told.newcomer !== decision.newcomer)
-    ) {
+    if (decision === null || this.#drawn === null) {
+      return;
+    }
+    const again = told?.thread === decision.thread && told.form === decision.form;
+    if (again ? told.newcomer !== decision.newcomer : decision.first) {
       this.#told = decision;
       this.#host.shown(detailOf(decision));
     }

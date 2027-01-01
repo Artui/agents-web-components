@@ -1,3 +1,4 @@
+import { welcomeLines } from "./welcome_lines.js";
 import type { WelcomeWords } from "./welcome_words.js";
 
 /**
@@ -26,25 +27,6 @@ export class WelcomeCard {
       "data-hello-only",
       words.text === null && words.facts.length === 0,
     );
-    const hello = line("div", "welcome-hello", words.hello);
-    const text = words.text === null ? [] : [line("div", "welcome-text", words.text)];
-    this.#slot.replaceChildren(hello, ...text, ...list(words.facts));
+    this.#slot.replaceChildren(...welcomeLines(words));
   }
-}
-
-function line(tag: string, name: string, text: string): HTMLElement {
-  const el = document.createElement(tag);
-  el.className = name;
-  el.setAttribute("part", name);
-  el.textContent = text;
-  return el;
-}
-
-function list(facts: readonly string[]): HTMLElement[] {
-  if (facts.length === 0) {
-    return [];
-  }
-  const el = line("ul", "welcome-facts", "");
-  el.append(...facts.map((fact) => line("li", "welcome-fact", fact)));
-  return [el];
 }

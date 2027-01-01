@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`data-welcome="message"`: the welcome as a message that stays.** It says what the start card says, as the first
+  message of every conversation, marked Ready-made and without Copy, Retry or rating. It is there after a reload and in a
+  second tab, above the replies. It is drawn and never stored: your server receives no message, and nothing is listed
+  before the person writes. A conversation that a routine or another conversation started has none:
+  [The message](https://artui.github.io/agents-web-components/welcome/#the-message).
+
+  Host opt-in: set `data-welcome="message"`. Until now that value drew nothing and logged a warning. The card and a chat
+  without the attribute draw and send what they did. With it:
+
+  - Each run carries the message's words as an entry of its `context`, so the model knows what the person may be
+    answering. Your server has to pass the context on: django-ag-ui does, unless `CLIENT_CONTEXT` is off. The person's
+    name is left out. The property `getWelcomeContext` changes the entry, or leaves it out by returning `null`.
+  - The centred greeting of a page is off, since the message says hello.
+  - The card's attributes, its slot `welcome`, `ag-ui-welcome` and `welcomeShown` serve both forms, with `form` saying
+    which. New are the parts `welcome-message` and `welcome-mark`, and the string `welcomeMark` if you translate the chat.
+
 ### Changed
 
 - **Words and a mark that a new person can read.** No opt-in, and the string keys keep their names, so a page's own
@@ -42,6 +60,8 @@ No host has to opt in.
   thread list, the inbox, the answer and the editor elements now keep their hidden parts hidden. The history drawer, the
   checkpoints panel, the header menu and the sheet's backdrop are hidden as before, by visibility, so they still animate.
   A page that used a part rule to show one of these nodes against the element can no longer do so.
+- **A start card no longer leaves a listener behind for each new conversation.** With `data-welcome`, every empty
+  conversation added one that stayed until the chat left the page.
 - **`registerA2ui` can be called without a DOM**, in server rendering or a test under Node. It threw
   `ReferenceError: MutationObserver is not defined`. Drawing a surface still takes a page.
 
