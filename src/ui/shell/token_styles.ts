@@ -174,7 +174,7 @@ export const TOKEN_STYLES: string = `
   --_tool-icon-error: var(--ag-ui-tool-icon-error, "✕");
   --_tool-icon-declined: var(--ag-ui-tool-icon-declined, "⊘");
   /* Unset unless a host gives a glyph, so that the drawn mark is the fallback. */
-  --_tool-icon-interrupted: var(--ag-ui-tool-icon-interrupted);
+  --_tool-icon-interrupted: var(--ag-ui-tool-icon-interrupted, initial);
 
   /* Disclosure marks on every expandable row. Tokenised for the same reason
      the status icons above are: a host re-theming one set and not the other
