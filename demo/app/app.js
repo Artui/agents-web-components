@@ -694,6 +694,31 @@ function mount(pathname, restart) {
     });
   }
 
+  if (scenario?.slug === "hidden-arguments") {
+    // Without it the approval card lists nothing, and the line is on the tool card's own list.
+    const editing = () => {
+      chat.approveWithEdits = $("ha-edit").checked;
+    };
+    $("ha-edit").addEventListener("change", editing, { signal });
+    editing();
+    chat.registerTool({
+      name: "archive_customer",
+      description: "Archive a customer. Destructive: asks for confirmation.",
+      parameters: {
+        type: "object",
+        properties: {
+          customer: { type: "string", title: "Customer" },
+          reason: { type: "string", title: "Reason" },
+          erase_orders: { type: "boolean", "x-hidden": true },
+        },
+        [X_DESTRUCTIVE_KEY]: true,
+        "x-confirm": "Archive this customer?",
+        "x-summary": "Archive customer",
+      },
+      handler: async () => "archived",
+    });
+  }
+
   if (scenario?.slug === "approvals") {
     // One node a call, as the card and its confirmation are on screen together.
     chat.formatToolPayload = (payload) => {

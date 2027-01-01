@@ -75,6 +75,21 @@ export const CONFIRMATION_STYLES: string = `
   font-size: 12px;
 }
 
+/* That control after the line that says what the list leaves out. The line may wrap
+   in a narrow card, and the control stays whole at the end of the row. */
+.arguments-not-shown-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.arguments-not-shown-row > .tool-call-raw-toggle {
+  flex: none;
+  margin-inline-start: auto;
+  font-size: 12px;
+}
+
 .confirm-actions {
   display: flex;
   flex-wrap: wrap;

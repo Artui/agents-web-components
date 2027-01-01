@@ -61,6 +61,19 @@ export const APPROVAL_STYLES: string = `
   overflow-x: auto;
 }
 
+/* This list has no box of its own, and what is past the levels it opens can be a
+   screen or more of JSON in a narrow column, with the buttons under it. So that
+   scrolls in its place, under the shade that says it goes on. */
+.approval-edit > .tool-call-fields .tool-call-field-value[data-kind="json"] {
+  max-height: 160px;
+  overflow-y: auto;
+  background:
+    linear-gradient(var(--_bg), var(--_bg)) bottom / 100% 14px no-repeat local,
+    linear-gradient(to top, color-mix(in srgb, var(--_fg) 30%, transparent), transparent) bottom /
+      100% 12px no-repeat scroll,
+    var(--_bg);
+}
+
 /* The approval form, under approveWithEdits with an argument projection: the
    call read as a labelled list, the two ways to edit it, and a field per
    argument. A field stacks its label over its control, which the column

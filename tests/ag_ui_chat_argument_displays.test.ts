@@ -324,7 +324,7 @@ describe("a client tool's confirmation", () => {
     const region = el.shadowRoot?.querySelector(".confirm-args");
     const cells = [...(region?.querySelectorAll("dt, dd") ?? [])].map((cell) => cell.textContent);
     expect(cells).toEqual(["Tag", "14.08.2026", "Kind", "Team", "Rate", "1,239"]);
-    el.shadowRoot?.querySelector<HTMLButtonElement>(".confirm > .tool-call-raw-toggle")?.click();
+    el.shadowRoot?.querySelector<HTMLButtonElement>(".confirm .tool-call-raw-toggle")?.click();
     expect(region?.textContent).toContain('"trace": "x9"');
   });
 

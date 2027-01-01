@@ -296,6 +296,24 @@ export const TOOL_STEP_STYLES: string = `
   cursor: pointer;
 }
 
+/* On a card that asks: how many arguments its list leaves out, before View raw. In
+   the card's full colour, as a person must not pass it over. Empty while the raw
+   text shows, and then no part rule of a page gives it a box. */
+.arguments-not-shown {
+  color: var(--_fg);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* Beside the control that shows them, and not midway between it and the heading. */
+.tool-call-section-head > .arguments-not-shown {
+  margin-inline-start: auto;
+}
+
+.arguments-not-shown:empty {
+  display: none !important;
+}
+
 /* A record drawn as a label/value list. The label column is as wide as its
    widest label up to twenty characters, so a short key sits on one line and the
    card grows to fit the list (up to its own max width); a longer key wraps in

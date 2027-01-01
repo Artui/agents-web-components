@@ -362,6 +362,7 @@ export class ToolDispatch {
                 }),
               )
             : requestApproval(slot, request, options);
+          card?.describeApproval();
           // The card leaves focus where it was, so focus cannot be what scrolls it into view.
           this.#host.transcript.follow();
           return drawn;

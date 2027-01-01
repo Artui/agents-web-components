@@ -33,6 +33,10 @@ export interface ApprovalFields {
   readonly focus: () => void;
   /** The arguments as the fields now say, in the call's key order; marks a refusing field invalid. */
   readonly read: () => ApprovalFieldsRead;
+  /** The same arguments, unmarked; what a refusing field cannot read is as it came. */
+  readonly now: () => Record<string, unknown>;
+  /** How many of the call's arguments are hidden, and so have no field. */
+  readonly notShown: number;
   /** The field of `key` if the person has changed it, for a form built over this one to keep. */
   readonly edited: (key: string) => Entry | undefined;
 }
@@ -225,8 +229,24 @@ export function buildApprovalFields(
   if (first === undefined) {
     return null;
   }
+  const now = (): Record<string, unknown> => {
+    const out = Object.entries(args).map(([key, value]): [string, unknown] => {
+      const entry = fields.get(key);
+      // A field left alone sends its value as it came: an engine may have
+      // normalised the text it shows (line breaks), and that is not an edit.
+      const read =
+        entry === undefined || stateOf(entry.field.control) === entry.shown
+          ? null
+          : entry.field.read();
+      return [key, read === null ? value : read.value];
+    });
+    // Built from entries, so an own "__proto__" key stays a key rather than a prototype.
+    return Object.fromEntries(out);
+  };
   return {
     root,
+    now,
+    notShown: Object.keys(args).length - keys.length,
     focus: () => first.field.control.focus(),
     edited: (key) => {
       const entry = fields.get(key);
@@ -238,24 +258,13 @@ export function buildApprovalFields(
       for (const { field } of fields.values()) {
         markInvalid(field.control, false);
       }
-      const out: [string, unknown][] = [];
-      for (const [key, value] of Object.entries(args)) {
-        const entry = fields.get(key);
-        // A field left alone sends its value as it came: an engine may have
-        // normalised the text it shows (line breaks), and that is not an edit.
-        if (entry === undefined || stateOf(entry.field.control) === entry.shown) {
-          out.push([key, value]);
-          continue;
+      for (const { field, label, shown } of fields.values()) {
+        if (stateOf(field.control) !== shown && field.read() === null) {
+          markInvalid(field.control, true);
+          return { invalid: label, control: field.control };
         }
-        const read = entry.field.read();
-        if (read === null) {
-          markInvalid(entry.field.control, true);
-          return { invalid: entry.label, control: entry.field.control };
-        }
-        out.push([key, read.value]);
       }
-      // Built from entries, so an own "__proto__" key stays a key rather than a prototype.
-      return { args: Object.fromEntries(out) };
+      return { args: now() };
     },
   };
 }
