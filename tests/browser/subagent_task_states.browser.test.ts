@@ -99,10 +99,13 @@ describe("a task's glyph (real browser)", () => {
     expect(glyph(icon(shadow(el)))).toEqual({ spins: false, content: '"⊘"' });
   });
 
-  it("stops spinning on an unfinished task and draws the interrupted glyph", async () => {
+  it("stops spinning on an unfinished task and draws the dotted ring", async () => {
     const el = await played("unfinished");
 
-    expect(glyph(icon(shadow(el)))).toEqual({ spins: false, content: '"◌"' });
+    expect(glyph(icon(shadow(el)))).toEqual({ spins: false, content: '""' });
+    const ring = getComputedStyle(icon(shadow(el)), "::before");
+    expect(ring.maskImage).toContain("stroke-dasharray");
+    expect([ring.width, ring.height]).toEqual(["10px", "10px"]);
   });
 
   it("holds a still accent ring while a question is open, and spins again once answered", () => {

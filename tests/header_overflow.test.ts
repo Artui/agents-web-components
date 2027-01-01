@@ -281,9 +281,12 @@ describe("HeaderOverflow", () => {
     expect(r.overflow.open).toBe(true);
   });
 
-  it("stops observing the header when its connection ends", () => {
+  it("stops observing the header and its controls when its connection ends", () => {
+    const disconnect = vi.spyOn(ResizeObserver.prototype, "disconnect");
     const r = rig(FULL, MOVABLE);
     r.abort.abort();
+    // The header's observer and the controls' one.
+    expect(disconnect).toHaveBeenCalledTimes(2);
     r.overflow.trigger.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
 
     expect(r.overflow.open).toBe(false);
@@ -325,8 +328,10 @@ describe("HeaderOverflow", () => {
     });
     withMake.offer(make, true);
     withMake.show(false);
+    const arranged = vi.spyOn(offered.controls, "replaceChildren");
     withMake.offer(make, true);
     expect(withMake.open).toBe(true);
+    expect(arranged).not.toHaveBeenCalled();
     withMake.offer(make, false);
     expect(withMake.menu.contains(make)).toBe(false);
   });

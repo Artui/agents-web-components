@@ -16,6 +16,19 @@ describe("inTime", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("passes a failed request on, and leaves no timer or listener behind", async () => {
+    const caller = new AbortController();
+    const added = vi.spyOn(caller.signal, "addEventListener");
+    const removed = vi.spyOn(caller.signal, "removeEventListener");
+    const failure = new Error("No answer.");
+
+    const answer = inTime<string>(caller.signal, () => Promise.reject(failure), "none");
+    await expect(answer).rejects.toBe(failure);
+
+    expect(vi.getTimerCount()).toBe(0);
+    expect(removed.mock.calls).toEqual(added.mock.calls);
+  });
+
   it("gives `none` once the answer takes too long, and cancels the request", async () => {
     let asked: AbortSignal | undefined;
     const answer = inTime<string>(

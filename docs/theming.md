@@ -152,8 +152,8 @@ first, so each stays an override point. The tokens the themes add:
   checkpoints cast the same shadow, in every placement, so `--ag-ui-shadow: none` flattens them too;
   their border stays.
 - **Charts:** `--ag-ui-chart-1` to `--ag-ui-chart-6`. A host's value beats the theme's.
-- **Status marks:** `--ag-ui-ico-check`, `--ag-ui-ico-error`, `--ag-ui-ico-declined`, mask images
-  drawn in the state's colour, and `--ag-ui-ico-chevron`, the step group's disclosure chevron.
+- **Status marks:** `--ag-ui-ico-check`, `--ag-ui-ico-error`, `--ag-ui-ico-declined`, `--ag-ui-ico-interrupted`
+  (not finished, in every theme), mask images drawn in the state's colour, and `--ag-ui-ico-chevron`, the step group's disclosure chevron.
 - **Form fields:** `--ag-ui-input-bg`, the fill of the approval form's, the editors' and the
   connectors' fields (the panel's background unset), and `--ag-ui-select-chevron`, the colour of
   the chevron every select draws (the field's text colour unset).

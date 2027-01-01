@@ -1,6 +1,6 @@
 import { THEME_HOST } from "./theme_hosts.js";
 
-/** The mark of a call that ended, but not of an interrupted one, whose mark is a glyph. */
+/** The mark of a call that ended, but not of an interrupted one, whose mark is the same in every theme. */
 const SETTLED_MARK = `${THEME_HOST.modern} .tool-call:is([data-status="done"], [data-status="error"], [data-status="declined"]) .tool-call-icon::before`;
 
 // The structure every theme but classic and code shares: status as an icon,
@@ -50,8 +50,8 @@ ${THEME_HOST.modern} .tool-call[data-status="error"] .tool-call-icon::before {
   mask-image: var(--_ico-error);
 }
 
-/* An interrupted call is muted like a declined one but keeps the base glyph
-   rather than taking the declined mark: nobody refused it, it only did not
+/* An interrupted call is muted like a declined one but keeps the base mark
+   rather than taking the declined one: nobody refused it, it only did not
    finish. */
 ${THEME_HOST.modern} .tool-call:is([data-status="declined"], [data-status="interrupted"]) .tool-call-icon {
   color: var(--_muted);

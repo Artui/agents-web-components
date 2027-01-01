@@ -1,5 +1,6 @@
 // The folded tool-step group: one row per run of consecutive tool calls,
 // with the per-call cards one click down.
+import { UNFINISHED_MARK } from "./unfinished_mark.js";
 
 /** The four per-call card modes, as attribute selectors on the host. */
 const CARD_MODES = [
@@ -197,8 +198,7 @@ ${GROUPED} .tool-group:is([data-state="interrupted"], [data-state="declined"]) .
   letter-spacing: 0;
 }
 
-${GROUPED} .tool-group[data-state="interrupted"] .tool-group-icon::before {
-  content: var(--_tool-icon-interrupted);
+${GROUPED} .tool-group[data-state="interrupted"] .tool-group-icon::before {${UNFINISHED_MARK}
 }
 
 ${GROUPED} .tool-group[data-state="declined"] .tool-group-icon::before {
@@ -385,6 +385,10 @@ ${CARDS} .tool-call-repeat {
   ${GROUPED} .tool-group:not([data-state="running"], [data-state="interrupted"], [data-state="declined"]) .tool-group-icon,
   ${GROUPED} .tool-group-chevron {
     background: CanvasText;
+  }
+
+  ${GROUPED} .tool-group[data-state="interrupted"] .tool-group-icon::before {
+    background: var(--_tool-icon-interrupted, CanvasText);
   }
 
   ${GROUPED} .tool-group[data-state="running"] .tool-group-icon {
