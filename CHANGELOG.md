@@ -24,9 +24,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [A run that was cancelled or timed out](https://artui.github.io/agents-web-components/answer/#a-run-that-was-cancelled-or-timed-out).
 
   No host opt-in. It takes effect with django-ag-ui 0.151.0 or later.
-- **A chat moved to a second `<ag-ui-agents>` and back keeps its agent's conversation store.** Taking its own
-  `conversationStore` away then gave it the plain store, filed under no agent. It now gives the store of the agent whose
-  URLs the chat has. No host opt-in.
+- **A chat moved between two `<ag-ui-agents>` talks to the agent of the provider that has it.** It kept the URLs of the
+  agent it was last mounted on, so a provider could name one agent while its chat talked to another. A chat moved into a
+  provider, or back into it, is now mounted on that provider's agent, and `ag-ui-agent-change` fires there. So is a chat
+  that a second provider borrowed through its `chat` property and let go of, which ends a run in flight. A chat already
+  on that agent is not mounted again. Its open-thread requests are answered by the provider that has it, and taking its
+  own `conversationStore` away gives that agent's store, where it could give the plain one, filed under no agent:
+  [Several agents under one provider](https://artui.github.io/agents-web-components/agents/#several-agents-under-one-provider).
+
+  No host opt-in. A page that set `agent` or `chat` again after such a move to correct it can stop.
 
 ## [0.92.0] — 2027-01-01
 
