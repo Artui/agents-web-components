@@ -127,8 +127,8 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
   protected abstract open(url: string): void;
   /** Read the view's list again: at once where it shows, or on the way back to it. A closed view asks nothing. */
   protected abstract refreshView(): Promise<void>;
-  /** Forget what the view held and drop any answer in flight. */
-  protected abstract reset(): void;
+  /** Forget what the view held and drop any answer in flight; for `another` person, what is being written too. */
+  protected abstract reset(another: boolean): void;
   /** The bound chat asked for this editor ({@link OPEN_EDITOR_EVENT}); the element has focus already. */
   protected abstract asked(detail: OpenEditorDetail): void;
 
@@ -210,7 +210,7 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
 
   /** Read the editor's URL again from the start: the list loaded fresh, an open form dropped. */
   reload(): void {
-    this.#close();
+    this.#close(true);
     this.#load();
   }
 
@@ -372,8 +372,8 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
     return strings[`${this.editorName}${suffix}`] as string;
   }
 
-  #close(): void {
-    this.reset();
+  #close(another = false): void {
+    this.reset(another);
     this.view.close();
     this.#opened = null;
     this.#through = null;

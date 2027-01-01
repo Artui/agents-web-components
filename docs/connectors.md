@@ -227,8 +227,8 @@ run and never holds it. The write reads the list, finds the connector by id and 
 back whole, every approved tool as it was and this one always allowed and marked
 `newAlwaysAllow: true`, which renews one that had
 ended (see *An always allow that ended*, above). A policy that refuses (a `403` whose JSON body
-has an `error` string, such as "You may not always allow delete_issue.") shows the server's rule
-in the box's place, or `approvalToolAsks` where the refusal names none; any other failure, a `403` that is not that JSON (a CSRF failure page, say: the write goes through
+has an `error` string, such as "You may not always allow delete_issue."), or a `409` that says why the
+connector may not be used, shows the server's words in the box's place, or `approvalToolAsks` where the refusal names none; any other failure, a `403` that is not that JSON (a CSRF failure page, say: the write goes through
 the chat's `request()`, so it needs the CSRF header the chat's `headers` or `getHeaders` set,
 as [the editors do](editors.md)), or a tool the entry has not approved and
 allowed, shows "Always allow delete_issue was not saved, so it will ask again

@@ -128,29 +128,29 @@ export class RoutinesClient {
 
   /** Replace a routine whole. */
   update(id: string, draft: RoutineDraft): Promise<RoutinesResult<Routine>> {
-    return this.#write(this.#item(id), "PUT", draft, parseRoutine);
+    return this.#write(this.item(id), "PUT", draft, parseRoutine);
   }
 
   /** Pause a routine, or resume it. */
   setEnabled(id: string, enabled: boolean): Promise<RoutinesResult<Routine>> {
-    return this.#write(this.#item(id), "PATCH", { enabled }, parseRoutine);
+    return this.#write(this.item(id), "PATCH", { enabled }, parseRoutine);
   }
 
   /** Fire a routine now, paused or not; the answer names the thread it runs in. */
   runNow(id: string): Promise<RoutinesResult<string>> {
-    return this.#write(`${this.#item(id)}run/`, "POST", {}, (body) =>
+    return this.#write(`${this.item(id)}run/`, "POST", {}, (body) =>
       parseString((body as { threadId?: unknown } | null)?.threadId),
     );
   }
 
   /** Delete a routine; the conversations it started stay. A refusal keeps its status and words. */
   delete(id: string): Promise<RoutinesResult<true>> {
-    return this.#call(this.#item(id), { method: "DELETE" }, () => true);
+    return this.#call(this.item(id), { method: "DELETE" }, () => true);
   }
 
   /** The routine's firings, newest first. */
   runs(id: string): Promise<RoutinesResult<readonly RoutineRun[]>> {
-    return this.#call(`${this.#item(id)}runs/`, { method: "GET" }, (body) => {
+    return this.#call(`${this.item(id)}runs/`, { method: "GET" }, (body) => {
       const runs = (body as { runs?: unknown } | null)?.runs;
       if (!Array.isArray(runs)) {
         return null;
@@ -171,7 +171,8 @@ export class RoutinesClient {
     });
   }
 
-  #item(id: string): string {
+  /** The address of one, which tells it from any other. */
+  item(id: string): string {
     return `${this.#url}${encodeURIComponent(id)}/`;
   }
 

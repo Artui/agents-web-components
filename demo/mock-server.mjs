@@ -152,6 +152,8 @@ function skillEntry({ by: _by, ...skill }, moves) {
 let editorsCapabilitiesDown = false;
 /** How the three editors' lists answer, as /editors/ asks: "up", "slow" (after 4 seconds) or "down". */
 let editorLists = "up";
+/** How the three editors' writes answer, as /editors/ asks: "up", "slow" (after 4 seconds) or "refused" (then too). */
+let editorWrites = "up";
 /** Whether the code of the chat's panels cannot be read, as /editors/?panel asks. */
 let panelCodeDown = false;
 const EDITOR_LISTS = ["/routines/routines/", "/skills/editor/", "/connectors/available/"];
@@ -3251,6 +3253,22 @@ function routinesRoute(req, res, path) {
   return true;
 }
 
+/** What an editor writes: any request that changes something, and not a connector's test. */
+function editorWrite(req, path) {
+  return req.method !== "GET" && /^\/(routines\/routines|skills\/editor|connectors)\//.test(path) && !path.endsWith("/test/");
+}
+
+/** Hold an answer back for 4 seconds. The request is read at once, as its body comes only once. */
+function answerLate(res) {
+  for (const name of ["writeHead", "end"]) {
+    const send = res[name];
+    res[name] = (...args) => {
+      setTimeout(() => send.apply(res, args), 4000);
+      return res;
+    };
+  }
+}
+
 /** Answer one request; `waited` is set on the second pass of a list that was held back. */
 function answerRequest(req, res, waited = false) {
   // The pages are matched on their path alone, so `/page/?readout` is the same
@@ -3262,6 +3280,22 @@ function answerRequest(req, res, waited = false) {
     res.writeHead(204);
     res.end();
     return;
+  }
+  const writes = req.method === "POST" && /^\/editor-writes\/(up|slow|refused)\/$/.exec(path);
+  if (writes) {
+    editorWrites = writes[1];
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  if (editorWrites !== "up" && editorWrite(req, path)) {
+    answerLate(res);
+    if (editorWrites === "refused") {
+      req.resume();
+      res.writeHead(403, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: "The server refused this." }));
+      return;
+    }
   }
   if (req.method === "POST" && (path === "/panel-code/down/" || path === "/panel-code/up/")) {
     panelCodeDown = path === "/panel-code/down/";

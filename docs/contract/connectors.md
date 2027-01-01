@@ -145,7 +145,9 @@ Connect, test or turning on, and sends no test.
 
 A test, `GET` and `POST` of `authorize/`, and a `PATCH` that turns the connector on answer `409` with
 the reason as `error`, and **neither `field` nor `status`**: that is how the component tells it from
-the other `409`s. Removing, turning off, signing out and saving the tool choices are not refused.
+the other `409`s. Removing, turning off and signing out are not refused. Nor is saving the tool choices,
+unless the save adds an always allow, or a tool in it carries `viewUri` (`null` included) or
+`"appOnly": true`: from django-ag-ui 0.149.0 that is a `409` too.
 
 ```json
 {

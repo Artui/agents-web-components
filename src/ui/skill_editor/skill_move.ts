@@ -126,6 +126,11 @@ export class SkillMove implements SkillScopePart {
     });
   }
 
+  /** Whether its question was answered, and says so. */
+  get sending(): boolean {
+    return this.#sending;
+  }
+
   edited(unsaved: boolean): void {
     this.unsaved.mark(this.#button, unsaved);
     if (unsaved) {

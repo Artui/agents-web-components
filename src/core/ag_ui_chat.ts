@@ -3449,12 +3449,12 @@ export class AgUiChat extends HTMLElement {
     this.#input.focus();
   }
 
-  /** Close whichever full-panel view is open and forget what it held, without moving focus. */
-  #dropPanelView(): void {
+  /** Close whichever full-panel view is open and forget what it held, without moving focus. `another`: for a new principal. */
+  #dropPanelView(another = false): void {
     this.#panelAwaited = null;
-    this.#skillEditor.current?.view.reset();
-    this.#routines.current?.view.reset();
-    this.#connectors.current?.view.reset();
+    this.#skillEditor.current?.view.reset(another);
+    this.#routines.current?.view.reset(another);
+    this.#connectors.current?.view.reset(another);
     this.#panelView.close();
     this.#chat.toggleAttribute("data-panel-view", false);
   }
@@ -4786,7 +4786,7 @@ export class AgUiChat extends HTMLElement {
     // Their stored skills too: the catalog's and the editor's, bodies included.
     this.#skills.forget();
     this.#mentionsMenu.forget();
-    this.#dropPanelView();
+    this.#dropPanelView(true);
     if (!live) {
       return;
     }

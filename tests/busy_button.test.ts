@@ -64,4 +64,20 @@ describe("BusyButton", () => {
     button.click();
     expect(heard).toEqual(["click", "submit"]);
   });
+
+  it("waits for another button with no spinner, and lets no press through", () => {
+    const { heard, button, busy } = mount();
+    button.focus();
+    busy.waiting = true;
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.hasAttribute("aria-busy")).toBe(false);
+    expect(spinners(button)).toEqual([]);
+    expect(document.activeElement).toBe(button);
+    button.click();
+    expect(heard).toEqual([]);
+    busy.waiting = false;
+    expect(button.getAttribute("aria-disabled")).toBe("false");
+    button.click();
+    expect(heard).toEqual(["click", "submit"]);
+  });
 });

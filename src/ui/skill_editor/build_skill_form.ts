@@ -1,4 +1,5 @@
 import type { EditorSkillDraft } from "../../skills/editor_skill.js";
+import { holdFields } from "./hold_fields.js";
 import type { SkillEditorStrings } from "./skill_editor_strings.js";
 import type { SkillScopePart } from "./skill_scope_part.js";
 
@@ -14,11 +15,8 @@ export interface SkillForm {
   showError(message: string, field: string | null): void;
   /** Take what the last refusal said away. */
   clearErrors(): void;
-  /**
-   * Keep the fields as they are while a write of the saved skill is on its way. Each write holds
-   * once and lets go once, and the fields come free with the last.
-   */
-  hold(held: boolean): void;
+  /** Keep the form as it is while a write of the skill is on its way, or all but `scope`, whose question then says so. */
+  hold(held: boolean, butScope: boolean): void;
 }
 
 const TEXT_FIELDS = ["name", "description", "body"] as const;
@@ -207,16 +205,14 @@ export function buildSkillForm(
     }
   };
 
-  let holds = 0;
-
   return {
     form,
     read: () => ({ ...fields(), ...(scope?.chosen ? { scope: scope.chosen() } : {}) }),
     clearErrors,
-    hold: (held) => {
-      holds += held ? 1 : -1;
+    hold: (held, butScope) => {
+      holdFields(form, held && !butScope);
       for (const each of form.querySelectorAll<HTMLElement>("[data-field], .skill-switch")) {
-        each.inert = holds > 0;
+        holdFields(each, held && butScope);
       }
     },
     showError: (message, named) => {

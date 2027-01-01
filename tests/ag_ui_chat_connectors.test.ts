@@ -855,6 +855,30 @@ describe("<ag-ui-chat>'s approval card for a connector's call", () => {
     expect(root(el).querySelectorAll(".approval-always-note")).toHaveLength(1);
   });
 
+  it("says why a connector may not be used, which a save answers with a 409 of only a reason", async () => {
+    gate("linear__delete_issue");
+    const { status, body } = STATES.answers.unavailableTurnedOn;
+    onPut = async () => json(status, body);
+    const el = await asked();
+    approve(el, true);
+    await flush();
+    expect(q(el, ".approval-always-note").textContent).toBe(body.error);
+  });
+
+  it.each([
+    ["a changed tool", { error: "search changed since its test.", field: "tools" }],
+    ["a sign-in that is gone", { error: "Sign in again.", status: "needs_sign_in" }],
+  ])("calls a 409 about %s a failure, as before", async (_, body) => {
+    gate("linear__delete_issue");
+    onPut = async () => json(409, body);
+    const el = await asked();
+    approve(el, true);
+    await flush();
+    expect(q(el, ".approval-always-note").textContent).toBe(
+      "Always allow delete_issue was not saved, so it will ask again next time.",
+    );
+  });
+
   it("calls a 403 that is not the policy's JSON a failure, not a refusal", async () => {
     gate("linear__delete_issue");
     onPut = async () =>

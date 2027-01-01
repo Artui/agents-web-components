@@ -9,6 +9,7 @@
 // made slow or unreadable there and here, and there the code of the panels too: the chat asks for it
 // when a panel first opens, so that box works before then (and not in the hosted demo, whose files
 // no server answers for).
+// Their writes can be made slow, or slow and refused, to see the buttons busy and a form held.
 // Add one of each elsewhere writes to the server as another tab would: the lists show it on the next
 // refresh(), and a form that is open then keeps what was typed. The page writes out each
 // ag-ui-routines-change and ag-ui-skills-change it hears.
@@ -156,6 +157,9 @@ document.getElementById("elsewhere").addEventListener("click", async () => {
 document.getElementById("lists").addEventListener("change", ({ target }) =>
   fetch(`/editor-lists/${target.value}/`, { method: "POST" }),
 );
+document.getElementById("writes").addEventListener("change", ({ target }) =>
+  fetch(`/editor-writes/${target.value}/`, { method: "POST" }),
+);
 document.getElementById("reopen").addEventListener("click", () => {
   for (const one of [routines, skills, connectors]) {
     one.reload();
@@ -176,8 +180,11 @@ for (const type of ["ag-ui-routines-change", "ag-ui-skills-change"]) {
 }
 // A box checked before a reload left the server that way.
 document.getElementById("lists").value = "up";
+document.getElementById("writes").value = "up";
 document.getElementById("code-down").checked = false;
-await Promise.all(["/editor-lists/up/", "/panel-code/up/"].map((url) => fetch(url, { method: "POST" })));
+await Promise.all(
+  ["/editor-lists/up/", "/editor-writes/up/", "/panel-code/up/"].map((url) => fetch(url, { method: "POST" })),
+);
 defineRoutines();
 defineSkills();
 defineConnectors();

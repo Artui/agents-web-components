@@ -69,8 +69,8 @@ export class AgUiRoutines extends EditorElement<AgUiRoutinesStrings> {
     return this.#routines.refresh();
   }
 
-  protected reset(): void {
-    this.#routines.reset();
+  protected reset(another: boolean): void {
+    this.#routines.reset(another);
     this.#client = null;
   }
 
