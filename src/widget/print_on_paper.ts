@@ -100,13 +100,16 @@ type Sheet = (dropped: () => void) => Laid | null;
  * print at a time: it does nothing while another is under way, unless no dialog
  * opened for that one. An item dropped meanwhile goes back and the others stay;
  * once none is left, the print is over. `header` is the `data-print-page-header` of
- * the element that prints, and `locale` the language it is in.
+ * the element that prints, and `locale` the language it is in. `waits` is told when the
+ * print starts to wait for what is on its way, and that it no longer does, before
+ * anything is laid out.
  */
 export async function printOnPaper(
   title: string,
   items: readonly Printable[],
   header: string | null,
   locale: string,
+  waits: (on: boolean) => void,
 ): Promise<void> {
   document.dispatchEvent(new Event(NEXT_PRINT));
   if (document.querySelector(PAPER_TAG) !== null) {
@@ -116,7 +119,9 @@ export async function printOnPaper(
   document.body.append(...papers);
   // With nothing on its way, the dialog opens in the task of the press, as some browsers want it to.
   if (items.some((item) => item.pending() !== null || imagesOf(item).length > 0)) {
+    waits(true);
     await ready(items);
+    waits(false);
   }
   const clear = (): void => {
     for (const paper of papers) {

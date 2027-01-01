@@ -1,11 +1,12 @@
 import { A2UI_STYLES } from "../a2ui/a2ui_styles.js";
+import { BUSY_STYLES } from "../ui/busy/busy_styles.js";
 import { CHART_STYLES } from "../ui/charts/chart_styles.js";
 import { BUTTON_BOX, DECISION_BOX, HOVER_LOOK, PRIMARY_LOOK } from "../ui/shell/button_parts.js";
 import { FORCED_CHOSEN, FORCED_HOVER } from "../ui/shell/forced_styles.js";
 import { inkOf } from "../ui/shell/ink_of.js";
 import { readableOn } from "../ui/shell/readable_on.js";
 
-// The widget's shadow stylesheet, then the a2ui rules its surface is drawn
+// The widget's shadow stylesheet and the spinner's rules, then the a2ui rules its surface is drawn
 // with and the rules inside a chart, which a chat has in its own sheet. Public
 // --ag-ui-* tokens are read into --_* aliases on :host only, as the answer
 // does, so a theme set on an ancestor reaches it too; every alias those rules
@@ -50,6 +51,8 @@ const HOST_STYLES = `
   --_chart-4: var(--ag-ui-chart-4, #b563d8);
   --_chart-5: var(--ag-ui-chart-5, #d84f6e);
   --_chart-6: var(--ag-ui-chart-6, #3ba7c4);
+  --_tool-spin-duration: var(--ag-ui-tool-spin-duration, 0.7s);
+  --_spinner-size-set: var(--ag-ui-spinner-size);
   display: block;
   box-sizing: border-box;
   min-width: 0;
@@ -216,6 +219,17 @@ const HOST_STYLES = `
 .messages p:not([hidden]) ~ p:not([hidden]) {
   margin-top: 0;
 }
+/* The room of the line that comes late, so that what is under the card moves once and not twice. */
+.waiting {
+  min-height: 1lh;
+}
+/* A late line stands inside the one it is for, and looks as that one does. */
+.messages .waiting > p,
+.question-status > p {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+}
 .frozen ul {
   margin: 4px 0 0;
   padding-inline-start: 1.4em;
@@ -358,7 +372,7 @@ const HOST_STYLES = `
   font: inherit;
   font-size: var(--_text-sm);
 }
-.frame-button[aria-disabled="true"] {
+.frame-button[aria-disabled="true"]:not([aria-busy="true"]) {
   opacity: var(--_disabled-opacity);
   cursor: default;
 }
@@ -371,6 +385,13 @@ const HOST_STYLES = `
 }
 [hidden] {
   display: none !important;
+}
+/* What only says to wait is nothing to read on paper, where the page itself is printed. */
+@media print {
+  .print-wait,
+  span.busy-spinner {
+    display: none;
+  }
 }
 @media (pointer: coarse) {
   :host {
@@ -389,4 +410,6 @@ const HOST_STYLES = `
 }
 `;
 
-export const WIDGET_STYLES: string = [HOST_STYLES, A2UI_STYLES, CHART_STYLES].join("\n");
+export const WIDGET_STYLES: string = [HOST_STYLES, BUSY_STYLES, A2UI_STYLES, CHART_STYLES].join(
+  "\n",
+);

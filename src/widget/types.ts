@@ -20,11 +20,17 @@ export interface WidgetStrings extends PayloadStrings, Omit<NoticeStrings, "noti
   /** Said once a viewer asked for a refresh, then when it is done. */
   readonly refreshing: string;
   readonly refreshed: string;
+  /**
+   * In this and the next two `{time}` is when the data shown was read, or {@link readBefore}
+   * where none of it was read here. A text without it says no time.
+   */
   readonly refreshFailed: string;
   /** The same after no answer, a `502`, `503` or `504`, while the element still tries by itself. */
   readonly refreshRetrying: string;
   /** A `401` to a refresh, which keeps the data on the card. */
   readonly refreshSignInExpired: string;
+  /** What `{time}` is in those three where no time is known, and on paper, which has its own line. */
+  readonly readBefore: string;
   /** Asked inside the server's floor: the refresh is sent in `{seconds}`, when the floor lets it. */
   readonly refreshSoon: string;
   /** The button the `chat-about` attribute puts on a card. */
@@ -36,6 +42,8 @@ export interface WidgetStrings extends PayloadStrings, Omit<NoticeStrings, "noti
   readonly print: string;
   /** The list's button that prints all its cards as one report. */
   readonly printAll: string;
+  /** Under either button while a print waits for cards and images that are on their way. */
+  readonly printPreparing: string;
   /** The heading of that report, and with the day the name its file is given. */
   readonly report: string;
   /** The same for a list of the pinned widgets. */

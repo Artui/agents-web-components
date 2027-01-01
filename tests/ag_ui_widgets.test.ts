@@ -133,7 +133,8 @@ describe("<ag-ui-widgets>", () => {
     const element = mount();
     expect(said(element)).toEqual({ status: "", empty: "", retry: false });
     await Promise.resolve();
-    expect(said(element).status).toBe("Loading the widgets...");
+    // A list that comes fast flashes no line.
+    expect(said(element).status).toBe("");
     await settle();
     document.removeEventListener("ag-ui-widgets-loaded", loaded);
 
@@ -322,7 +323,7 @@ describe("<ag-ui-widgets>", () => {
     expect(cards(element)).toEqual([]);
     expect(loaded).toHaveBeenCalledTimes(1);
     find(element, "widgets-retry").click();
-    expect(said(element)).toEqual({ status: "Loading the widgets...", empty: "", retry: false });
+    expect(said(element)).toEqual({ status: "", empty: "", retry: false });
     await settle();
     expect(ids(element)).toEqual(["1"]);
   });

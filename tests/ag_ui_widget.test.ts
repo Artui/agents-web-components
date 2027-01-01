@@ -10,6 +10,7 @@ import { consentCard } from "../src/widget/consent_card.js";
 import { defineWidget } from "../src/widget/define_widget.js";
 import { RefreshClock } from "../src/widget/refresh_clock.js";
 import { runClientCalls } from "../src/widget/run_client_calls.js";
+import type { WidgetRefreshedDetail } from "../src/widget/types.js";
 import { WidgetClient } from "../src/widget/widget_client.js";
 import { DEFAULT_WIDGET_STRINGS } from "../src/widget/widget_strings.js";
 import recorded from "./fixtures/widgets.json";
@@ -148,6 +149,24 @@ const said = (element: AgUiWidget) => find(element, "status").textContent;
 const component = (element: AgUiWidget, id: string) =>
   find(element, "surface").querySelector(`[data-a2ui-id="${id}"]`)?.textContent;
 
+/** When a widget of the page last read its data; null before, and where none of it was read. */
+let readAt: number | null;
+const noteRead = (event: Event): void => {
+  readAt = (event as CustomEvent<WidgetRefreshedDetail>).detail.ok > 0 ? Date.now() : null;
+};
+
+/** What a refresh that failed says of the data it leaves, read at `time`. */
+function old(
+  key: "refreshFailed" | "refreshRetrying" | "refreshSignInExpired",
+  time: number | null = readAt,
+): string {
+  const words = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+  return DEFAULT_WIDGET_STRINGS[key].replace(
+    "{time}",
+    time === null ? "before" : words.format(time),
+  );
+}
+
 /** The details of every `type` the element fires from now on. */
 function heard(element: AgUiWidget, type: string): unknown[] {
   const details: unknown[] = [];
@@ -174,12 +193,15 @@ function setHidden(hidden: boolean): void {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  readAt = null;
+  document.addEventListener("ag-ui-widget-refreshed", noteRead);
   sent = [];
   holding = new Map();
   defineWidget();
 });
 
 afterEach(() => {
+  document.removeEventListener("ag-ui-widget-refreshed", noteRead);
   document.body.replaceChildren();
   Reflect.deleteProperty(document, "hidden");
   vi.unstubAllGlobals();
@@ -773,7 +795,7 @@ describe("refreshing", () => {
     const errors = heard(element, "ag-ui-widget-error");
     await settle();
     expect(component(element, "budget")).toBe("900");
-    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshFailed);
+    expect(said(element)).toBe(old("refreshFailed"));
     expect(find(element, "messages").hasAttribute("data-failed")).toBe(true);
     expect(errors).toEqual([{ id: "1", during: "refresh", status: 500 }]);
     await vi.advanceTimersByTimeAsync(10_000);
@@ -792,7 +814,7 @@ describe("refreshing", () => {
     await vi.advanceTimersByTimeAsync(59_999);
     expect(said(element)).toBe("");
     await vi.advanceTimersByTimeAsync(1);
-    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshRetrying);
+    expect(said(element)).toBe(old("refreshRetrying"));
     late();
     await settle();
     expect(component(element, "budget")).toBe("900");
@@ -831,7 +853,7 @@ describe("refreshing", () => {
     expect(component(element, "rows")).toBe("7");
     expect(find(element, "unread").hidden).toBe(false);
     expect(find(element, "withheld").hidden).toBe(false);
-    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshFailed);
+    expect(said(element)).toBe(old("refreshFailed"));
     await vi.advanceTimersByTimeAsync(600_000);
     expect(refreshes()).toBe(2);
   });
@@ -840,7 +862,7 @@ describe("refreshing", () => {
     serve({ "GET 1/": [recorded.detail], "POST 1/refresh/": [recorded.snapshotRefresh] });
     const element = mount("1");
     await settle();
-    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshFailed);
+    expect(said(element)).toBe(old("refreshFailed"));
     await vi.advanceTimersByTimeAsync(600_000);
     expect(refreshes()).toBe(1);
   });
@@ -1498,7 +1520,7 @@ describe("a widget that was updated since it was drawn", () => {
     await settle();
     expect([fetches(), refreshes()]).toEqual([2, 2]);
     expect(failed).toEqual([{ id: "1", during: "refresh", status: 200 }]);
-    expect(said(element)).toBe(element.strings.refreshFailed);
+    expect(said(element)).toBe(old("refreshFailed"));
     expect(component(element, "budget")).toBe("100");
 
     await pass(24 * 60 * 60);
@@ -1535,7 +1557,7 @@ describe("a widget that was updated since it was drawn", () => {
     await settle();
     // Saved again before the refresh of the second version's drawing was let through.
     await pass(FLOOR);
-    expect([title(element), said(element)]).toEqual(["Two", element.strings.refreshFailed]);
+    expect([title(element), said(element)]).toEqual(["Two", old("refreshFailed")]);
     await pass(FLOOR);
     expect(title(element)).toBe("Three");
     await pass(FLOOR);
@@ -1554,7 +1576,7 @@ describe("a widget that was updated since it was drawn", () => {
     });
     const element = mount("1");
     await settle();
-    expect(said(element)).toBe(element.strings.refreshFailed);
+    expect(said(element)).toBe(old("refreshFailed"));
     find(element, "refresh").click();
     await settle();
     expect([title(element), fetches()]).toEqual(["Three", 3]);
@@ -1574,7 +1596,7 @@ describe("a widget that was updated since it was drawn", () => {
     element.registerTool(tool("t"));
     await settle();
     expect([fetches(), refreshes()]).toEqual([2, 4]);
-    expect(said(element)).toBe(element.strings.refreshFailed);
+    expect(said(element)).toBe(old("refreshFailed"));
   });
 
   it("fetches again for the next update, once a refresh agreed", async () => {
@@ -2487,7 +2509,7 @@ describe("a refresh the server refuses whole", () => {
     const { element, errors } = await refuse([failure(401)]);
     expect(component(element, "budget")).toBe("901");
     expect(find(element, "header").hidden).toBe(false);
-    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshSignInExpired);
+    expect(said(element)).toBe(old("refreshSignInExpired"));
     expect(errors).toEqual([{ id: "1", during: "refresh", status: 401 }]);
     // The one that reads the data after the viewer signed in takes the line down, asked for or not.
     serve({ "POST 1/refresh/": [ALL_READ] });
@@ -2691,7 +2713,7 @@ describe("what a widget says when a refresh did not happen", () => {
     serve({ "GET 1/": [recorded.detail], "POST 1/refresh/": [failure(500), ALL_READ] });
     const element = mount("1");
     await settle();
-    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshFailed);
+    expect(said(element)).toBe(old("refreshFailed"));
     find(element, "refresh").click();
     expect(said(element)).toBe("It refreshes again in 91 seconds.");
     expect(refreshes()).toBe(1);
@@ -3299,7 +3321,7 @@ describe("a read that got no answer", () => {
     const errors = heard(element, "ag-ui-widget-error");
     find(element, "refresh").click();
     await settle();
-    expect(said(element)).toBe("Could not refresh, trying again. This is the data read before.");
+    expect(said(element)).toBe(old("refreshRetrying"));
     expect(find(element, "messages").hasAttribute("data-failed")).toBe(true);
     expect(component(element, "budget")).toBe("901");
     await vi.advanceTimersByTimeAsync(1_999);
@@ -3351,7 +3373,7 @@ describe("a read that got no answer", () => {
     void element.refresh();
     await pass(600);
     expect(refreshes()).toBe(5);
-    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshFailed);
+    expect(said(element)).toBe(old("refreshFailed"));
     find(element, "refresh").click();
     expect(said(element)).toBe("Refreshing...");
     await pass(600);
@@ -3443,7 +3465,7 @@ describe("a read that got no answer", () => {
     expect(loads()).toBe(3);
     await pass(1);
     find(element, "retry").click();
-    expect(said(element)).toBe("Loading the widget...");
+    expect(said(element)).toBe("");
     await settle();
     expect(loads()).toBe(4);
     await pass(600);
@@ -3458,6 +3480,8 @@ describe("a read that got no answer", () => {
     await pass(2);
     expect(loads()).toBe(2);
     find(element, "retry").click();
+    expect(said(element)).toBe("");
+    await vi.advanceTimersByTimeAsync(300);
     expect(said(element)).toBe("Loading the widget...");
     expect(find(element, "retry").hidden).toBe(true);
     expect(element.shadowRoot?.activeElement).toBe(find(element, "widget"));
@@ -3621,7 +3645,7 @@ describe("a read that got no answer", () => {
     action(element).click();
     await settle();
     expect(refreshes()).toBe(2);
-    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshRetrying);
+    expect(said(element)).toBe(old("refreshRetrying"));
     await pass(600);
     expect([count("POST 1/actions/"), refreshes()]).toEqual([3, 3]);
   });
@@ -3657,7 +3681,7 @@ describe("a read that got no answer", () => {
     await settle();
     expect(said(element)).toBe("");
     await pass(2);
-    expect(said(element)).toBe(DEFAULT_WIDGET_STRINGS.refreshRetrying);
+    expect(said(element)).toBe(old("refreshRetrying"));
     expect(find(element, "consent")).not.toBeNull();
   });
 
@@ -3805,7 +3829,8 @@ describe("a print", () => {
       await settle();
       const paper = await press(element);
       expect(paper["saved"]).toBe(`Data read ${at(SEEN_AT)}`);
-      expect(paper["failed"]).toBe(words[key]);
+      // Its time is in the line above.
+      expect(paper["failed"]).toBe(old(key, null));
     },
   );
 
@@ -3819,7 +3844,7 @@ describe("a print", () => {
     await settle();
     expect(said(element)).toBe(words.pinFailed);
     const paper = await press(element);
-    expect(paper["failed"]).toBe(words.refreshFailed);
+    expect(paper["failed"]).toBe(old("refreshFailed", null));
     expect(Object.values(paper)).not.toContain(words.pinFailed);
   });
 

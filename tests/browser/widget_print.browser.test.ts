@@ -354,6 +354,7 @@ describe("printing a widget", () => {
       ],
       null,
       "en",
+      () => undefined,
     );
     await settled();
     // Not laid out again on a paper that is gone, which would keep it.
