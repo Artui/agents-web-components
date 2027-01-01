@@ -126,6 +126,13 @@ export const CONNECTORS_STYLES: string = `
   font-size: var(--_text-sm);
 }
 
+/* The tool choices, held while the connector is written. */
+.connector-tools-head[inert],
+.connector-tools[inert],
+.connector-app-tools[inert] {
+  opacity: var(--_disabled-opacity);
+}
+
 .connector-tools {
   display: flex;
   flex-direction: column;
@@ -255,12 +262,6 @@ export const CONNECTORS_STYLES: string = `
   margin-top: 12px;
 }
 
-.connector-sign-out[aria-disabled="true"],
-.connector-write[aria-disabled="true"],
-.connector-question .skill-editor-btn[aria-disabled="true"] {
-  opacity: var(--_disabled-opacity);
-  cursor: default;
-}
 /* The control clips what is outside it, so the focus ring is drawn on the fill. */
 @media (forced-colors: active) {
   .connector-seg-btn[aria-pressed="true"] {${FORCED_CHOSEN}

@@ -10,7 +10,7 @@ import { nameState } from "../name_state.js";
 import type { UiStrings } from "../ui_strings.js";
 
 /** What a group says about itself, read by the shadow CSS from `data-state`. */
-type GroupState = "waiting" | "running" | "done" | "error";
+type GroupState = "waiting" | "running" | "done" | "error" | "interrupted" | "declined";
 
 /** The statuses a step is still open in. */
 const OPEN_STATUSES: ReadonlySet<string> = new Set([
@@ -45,6 +45,7 @@ interface Step {
 
 /**
  * The attributes the row is drawn from: each card's `data-status`, its
+ * `data-preparing` while its arguments are being written, its
  * `data-asking` while a question or a confirmation is open on it, its
  * `data-held` while its approval waits for the run's others, its
  * `data-stopping` while a stopped run waits for it, its
@@ -56,6 +57,7 @@ interface Step {
  */
 const WATCHED_ATTRIBUTES: readonly string[] = [
   "data-status",
+  "data-preparing",
   "data-asking",
   "data-held",
   "data-stopping",
@@ -129,7 +131,7 @@ export class ToolStepGroup {
   readonly #meta: HTMLSpanElement;
   readonly #stop: HTMLButtonElement;
   readonly #stopError: HTMLParagraphElement;
-  /** The steps, in order. Cards only ever join a group, so this is its list's children. */
+  /** The steps, in order, which are its list's children: a card joins, or takes another's place. */
   readonly #steps: Step[] = [];
   /** Whether the group has already opened itself for the current wait. */
   #openedForWait = false;
@@ -210,8 +212,9 @@ export class ToolStepGroup {
 
     this.element.append(bar, this.#stopError, this.#list);
 
+    // The labels too: a card's name changes once its arguments are there.
     new MutationObserver(() => {
-      this.refresh();
+      this.relabel();
     }).observe(this.#list, {
       attributes: true,
       attributeFilter: [...WATCHED_ATTRIBUTES],
@@ -233,6 +236,15 @@ export class ToolStepGroup {
     this.#steps.push({ element: card, name, label: name });
     this.#number();
     this.#list.append(card);
+    this.refresh();
+  }
+
+  /** Put ``card`` in the place of a step's card, under the label it was built with. */
+  replace(replaced: HTMLElement, card: HTMLElement, name: string): void {
+    const index = this.#steps.findIndex((step) => step.element === replaced);
+    this.#steps[index] = { element: card, name, label: name };
+    replaced.replaceWith(card);
+    this.#number();
     this.refresh();
   }
 
@@ -429,6 +441,7 @@ export class ToolStepGroup {
     const failed = count(TOOL_CALL_STATUS.ERROR);
     const declined = count(TOOL_CALL_STATUS.DECLINED);
     const deferred = count(TOOL_CALL_STATUS.DEFERRED);
+    const interrupted = count(TOOL_CALL_STATUS.INTERRUPTED);
     // A step is waiting on the user when its approval is pending on the server,
     // or when a question or confirmation is open on it. The second kind keeps
     // its status at running, so it is read off its own flag.
@@ -462,6 +475,9 @@ export class ToolStepGroup {
       state = "running";
     } else if (failed > 0) {
       state = "error";
+    } else if (count(TOOL_CALL_STATUS.DONE) === 0 && interrupted + declined > 0) {
+      // A check says it worked, and here nothing did.
+      state = interrupted > 0 ? "interrupted" : "declined";
     }
     this.element.setAttribute("data-state", state);
     // The state is also a part, because `::part()` takes no attribute selector;
@@ -500,6 +516,8 @@ export class ToolStepGroup {
       notes.push(this.#delegationNote(delegating));
     } else if (current !== undefined && total > 1) {
       notes.push(current.label);
+    } else if (current?.element.getAttribute("data-preparing") === "") {
+      notes.push(strings.toolPreparing);
     }
     const target = this.#stopTarget();
     if (target !== null && target !== named) {
@@ -510,6 +528,9 @@ export class ToolStepGroup {
     }
     if (declined > 0) {
       notes.push(fillUiString(strings.toolGroupDeclined, { count: declined }));
+    }
+    if (interrupted > 0) {
+      notes.push(fillUiString(strings.toolGroupInterrupted, { count: interrupted }));
     }
     const elements = notes.map((text) => this.#note(text));
     // Of the folded row alone, as the pre-approved count is: opened, the card says it.

@@ -126,6 +126,48 @@ describe("a call that a run's end and the event for missed calls could both list
     expect(root.querySelector(".pending")).toBeNull();
   });
 
+  it("is drawn from its start as the live one, filled in, and not listed again", async () => {
+    const { el, server, heard } = await joinedUpTo(9);
+    await el.switchThread("t2");
+    await settle();
+    let replay: Live | undefined;
+    server.replays.push((init) => {
+      replay = live(init, replayCut(7)[0]);
+      return replay.response;
+    });
+    await el.switchThread("t4");
+    await settle();
+    const cards = (): Element[] => [
+      ...shadow(el).querySelectorAll('[data-tool-name="send_receipt"]'),
+    ];
+    expect(cards()).toHaveLength(1);
+    const early = cards()[0];
+    expect(early?.hasAttribute("data-preparing")).toBe(true);
+    stand(server, resumed.after);
+    replay?.push(replayCut(7)[1]);
+    replay?.end();
+    await settle();
+
+    expect(cards()).toEqual([early]);
+    expect(early?.hasAttribute("data-preparing")).toBe(false);
+    expect(early?.getAttribute("data-status")).toBe("done");
+    expect(early?.querySelector(".tool-call-section--args")?.textContent).toContain("invoice-7");
+    expect(heard).toEqual(["stopped: send_receipt", EARLIER, "completed: "]);
+  });
+
+  it("is not listed when the thread was left before its arguments were there, and is once it ran", async () => {
+    const { el, server, heard } = await joinedUpTo(7);
+    expect(shadow(el).querySelectorAll("[data-preparing]")).toHaveLength(1);
+    await el.switchThread("t2");
+    await settle();
+    expect(heard).toEqual(["stopped: ", EARLIER]);
+    goesOnToItsEnd(server);
+    await el.switchThread("t4");
+    await settle();
+
+    expect(heard.slice(2)).toEqual(["completed: send_receipt"]);
+  });
+
   it("is listed once when the element is taken out and put back while the run goes on", async () => {
     const { el, server, heard } = await joinedUpTo(9);
     el.remove();

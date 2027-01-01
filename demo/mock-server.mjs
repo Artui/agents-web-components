@@ -150,8 +150,12 @@ function skillEntry({ by: _by, ...skill }, moves) {
 
 /** Whether /editors/?down holds its capabilities document back, for the elements to say so. */
 let editorsCapabilitiesDown = false;
-/** Whether the three editors' lists cannot be read, as /editors/ asks to show a refresh() that fails. */
-let editorListsDown = false;
+/** How the three editors' lists answer, as /editors/ asks: "up", "slow" (after 4 seconds) or "down". */
+let editorLists = "up";
+/** How the three editors' writes answer, as /editors/ asks: "up", "slow" (after 4 seconds) or "refused" (then too). */
+let editorWrites = "up";
+/** Whether the code of the chat's panels cannot be read, as /editors/?panel asks. */
+let panelCodeDown = false;
 const EDITOR_LISTS = ["/routines/routines/", "/skills/editor/", "/connectors/available/"];
 
 // Two shared skills of other people: one of a name the user may want too, and one whose
@@ -873,7 +877,7 @@ function emitToolCall(res, id, name, args, parentMessageId) {
 }
 
 // A call whose arguments a slow model writes over `ms`, as render_a2ui's are: the
-// chat draws its card only at the end, so until then nothing but the dots moves.
+// chat draws its card at the start, and the arguments in it at the end.
 async function streamSlowCall(res, id, name, args, ms) {
   const json = JSON.stringify(args);
   const steps = 16;
@@ -1078,6 +1082,19 @@ async function handleAgent(res, body, host) {
     }
     emitToolResult(res, call, "3 records");
     await streamText(res, id("msg"), ["The archive ", "answered."]);
+    emit(res, { type: "RUN_FINISHED", threadId, runId });
+    res.end();
+    return;
+  }
+
+  // A server tool whose arguments take six seconds to write, and its result a second more.
+  if (/\bwrite a call slowly\b/i.test(prompt)) {
+    const call = id("call");
+    await streamText(res, id("msg"), ["Looking for ", "late orders. "]);
+    await streamSlowCall(res, call, "search_orders", { query: "Acme", status: "late", since: "2026-12-01" }, 6000);
+    await sleep(1000);
+    emitToolResult(res, call, "2 orders");
+    await streamText(res, id("msg"), ["Two orders ", "are late."]);
     emit(res, { type: "RUN_FINISHED", threadId, runId });
     res.end();
     return;
@@ -3217,17 +3234,66 @@ function routinesRoute(req, res, path) {
   return true;
 }
 
-const server = createServer((req, res) => {
+/** What an editor writes: any request that changes something, and not a connector's test. */
+function editorWrite(req, path) {
+  return req.method !== "GET" && /^\/(routines\/routines|skills\/editor|connectors)\//.test(path) && !path.endsWith("/test/");
+}
+
+/** Hold an answer back for 4 seconds. The request is read at once, as its body comes only once. */
+function answerLate(res) {
+  for (const name of ["writeHead", "end"]) {
+    const send = res[name];
+    res[name] = (...args) => {
+      setTimeout(() => send.apply(res, args), 4000);
+      return res;
+    };
+  }
+}
+
+/** Answer one request; `waited` is set on the second pass of a list that was held back. */
+function answerRequest(req, res, waited = false) {
   // The pages are matched on their path alone, so `/page/?readout` is the same
   // page as `/page/`. The API routes below still match the whole URL.
   const path = req.url.split("?")[0];
-  if (req.method === "POST" && (path === "/editor-lists/down/" || path === "/editor-lists/up/")) {
-    editorListsDown = path === "/editor-lists/down/";
+  const lists = req.method === "POST" && /^\/editor-lists\/(up|slow|down)\/$/.exec(path);
+  if (lists) {
+    editorLists = lists[1];
     res.writeHead(204);
     res.end();
     return;
   }
-  if (editorListsDown && req.method === "GET" && EDITOR_LISTS.includes(path)) {
+  const writes = req.method === "POST" && /^\/editor-writes\/(up|slow|refused)\/$/.exec(path);
+  if (writes) {
+    editorWrites = writes[1];
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  if (editorWrites !== "up" && editorWrite(req, path)) {
+    answerLate(res);
+    if (editorWrites === "refused") {
+      req.resume();
+      res.writeHead(403, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: "The server refused this." }));
+      return;
+    }
+  }
+  if (req.method === "POST" && (path === "/panel-code/down/" || path === "/panel-code/up/")) {
+    panelCodeDown = path === "/panel-code/down/";
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  if (panelCodeDown && /^\/agents-web-components\.chunks\/\w+_panel-/.test(path)) {
+    res.writeHead(503);
+    res.end();
+    return;
+  }
+  if (editorLists === "slow" && !waited && req.method === "GET" && EDITOR_LISTS.includes(path)) {
+    setTimeout(() => answerRequest(req, res, true), 4000);
+    return;
+  }
+  if (editorLists === "down" && req.method === "GET" && EDITOR_LISTS.includes(path)) {
     res.writeHead(503, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ error: "down" }));
     return;
@@ -3464,7 +3530,9 @@ const server = createServer((req, res) => {
   }
   res.writeHead(404);
   res.end("not found");
-});
+}
+
+const server = createServer((req, res) => answerRequest(req, res));
 
 /**
  * The addresses this machine can be reached on, for typing into a phone.

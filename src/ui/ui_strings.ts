@@ -273,6 +273,10 @@ export interface UiStrings extends ConnectorsStrings {
   referenceRemove: string;
 
   // ── Tool-call card ──────────────────────────────────────────────────────────
+  /** Status pill, and the note of a row of one step, while the agent writes the call's arguments. */
+  toolPreparing: string;
+  /** What a `render_a2ui` call is called while the agent writes it, unless the host names the tool. */
+  toolPreparingForm: string;
   /** Status pill while the call runs. */
   toolRunning: string;
   /** Status pill on a call waiting on a person: a gated one, or one with a question or a confirmation open. */
@@ -330,6 +334,8 @@ export interface UiStrings extends ConnectorsStrings {
   toolGroupFailed: string;
   /** Note on the group's row: steps that were declined. Token: `{count}`. */
   toolGroupDeclined: string;
+  /** Note on the group's row: steps that ended without a result nobody refused. Token: `{count}`. */
+  toolGroupInterrupted: string;
   /**
    * Set after a step's label when an earlier step in its group has the same
    * one, so two "Fill field" steps read "Fill field" and "Fill field (2)".
@@ -497,6 +503,8 @@ export interface UiStrings extends ConnectorsStrings {
   manageSkills: string;
   /** The back arrow out of a full-panel view. */
   backToConversation: string;
+  /** The button under the line that says such a view could not be loaded. */
+  tryAgain: string;
   /** The list view's add button. */
   newSkill: string;
   /** The editor's title for a new skill. */
@@ -581,7 +589,9 @@ export interface UiStrings extends ConnectorsStrings {
   skillUnshareFailed: string;
   /** Said by Share or Stop sharing and by Turn off, which are off while the form holds changes. */
   skillMoveUnsaved: string;
-  /** Shown when the list will not load. */
+  /** Said while the list loads, once that takes a moment. */
+  skillsLoading: string;
+  /** Shown when the list, or the panel itself, will not load. */
   skillsUnavailable: string;
   /** Shown for a refused write whose answer carried no message. */
   skillSaveFailed: string;
@@ -603,7 +613,9 @@ export interface UiStrings extends ConnectorsStrings {
   noRoutines: string;
   /** Empty-state text. */
   noRoutinesBody: string;
-  /** Shown when the list will not load. */
+  /** Said while the list loads, once that takes a moment. */
+  routinesLoading: string;
+  /** Shown when the list, or the panel itself, will not load. */
   routinesUnavailable: string;
   /** Shown for a refused write whose answer carried no message. */
   routineSaveFailed: string;
@@ -1016,6 +1028,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   referenceData: "Data only",
   referenceRemove: "Stop asking about {title}",
 
+  toolPreparing: "preparing...",
+  toolPreparingForm: "Preparing a form",
   toolRunning: "running...",
   toolDeferred: "waiting for you",
   toolHeld: "waiting for the others",
@@ -1043,6 +1057,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   toolGroupWaiting: "{count} waiting for you",
   toolGroupFailed: "{count} failed",
   toolGroupDeclined: "{count} declined",
+  toolGroupInterrupted: "{count} not finished",
   toolStepRepeat: "({n})",
 
   subAgentWorking: "Working...",
@@ -1111,6 +1126,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   skills: "Skills",
   manageSkills: "Manage skills",
   backToConversation: "Back to the conversation",
+  tryAgain: "Try again",
   newSkill: "New skill",
   newSkillTitle: "New skill",
   editSkillTitle: "Edit skill",
@@ -1158,6 +1174,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   skillUnshared: "/{name} is no longer shared",
   skillUnshareFailed: "The skill could not be taken back.",
   skillMoveUnsaved: "Save your changes first. This applies to the skill as it is saved.",
+  skillsLoading: "Loading skills...",
   skillsUnavailable: "Skills could not be loaded.",
   skillSaveFailed: "The skill could not be saved.",
   skillRefusedElsewhere: "/{name}: {reason}",
@@ -1170,6 +1187,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   noRoutines: "No routines yet",
   noRoutinesBody:
     "A routine asks the agent the same thing on a schedule. Each run is a conversation of its own.",
+  routinesLoading: "Loading routines...",
   routinesUnavailable: "Routines could not be loaded.",
   routineSaveFailed: "The routine could not be saved.",
   routineRefusedElsewhere: "{name}: {reason}",

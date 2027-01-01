@@ -101,10 +101,10 @@ describe.each(EDITORS)("a <$tag> whose chat could not read what the server offer
         release = () => resolve(down());
       });
     await userEvent.keyboard("{Enter}");
-    await vi.waitFor(() => expect(getComputedStyle(retry).opacity).toBe("0.5"));
+    await vi.waitFor(() => expect(retry.querySelector('[part="spinner"]')).not.toBeNull());
     expect(root(el).activeElement).toBe(retry);
     release();
-    await vi.waitFor(() => expect(getComputedStyle(retry).opacity).toBe("1"));
+    await vi.waitFor(() => expect(retry.querySelector('[part="spinner"]')).toBeNull());
     expect(root(el).activeElement).toBe(retry);
 
     answer = () => Response.json({ contractVersion: 1, surfaces: [spec.surface] });

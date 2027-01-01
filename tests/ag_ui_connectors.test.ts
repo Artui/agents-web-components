@@ -358,22 +358,20 @@ describe("<ag-ui-connectors>", () => {
     it("says the list could not be loaded", async () => {
       replies.set(`GET ${URL_BASE}available/`, A.unauthenticated);
       const el = await mounted();
-      expect(q(el, ".skill-editor-unavailable").textContent).toBe(
-        "Connectors could not be loaded.",
-      );
+      expect(q(el, ".panel-view-unavailable").textContent).toBe("Connectors could not be loaded.");
     });
 
     it("treats a request that never answered, or a body without a list, as not loaded", async () => {
       vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline")));
       const el = await mounted();
-      expect(q(el, ".skill-editor-unavailable")).toBeTruthy();
+      expect(q(el, ".panel-view-unavailable")).toBeTruthy();
       vi.stubGlobal(
         "fetch",
         vi.fn(async () => respond({ status: 200, body: { rows: [] } })),
       );
       el.reload();
       await flush();
-      expect(q(el, ".skill-editor-unavailable")).toBeTruthy();
+      expect(q(el, ".panel-view-unavailable")).toBeTruthy();
     });
 
     it("drops what a list answers when the payload is malformed, keeping what it can read", async () => {
@@ -2795,19 +2793,43 @@ describe("<ag-ui-connectors>", () => {
       expect(status(el)).toBe("Signed out of Linear");
     });
 
-    it("holds Sign out until the last of two writes answers", async () => {
+    it.each([
+      ["Turn off", "PATCH /c/1/", ["Remove", "Sign out", "Test again", "Save"]],
+      ["Save", "PUT /c/1/", ["Remove", "Turn off", "Sign out", "Test again"]],
+      ["Sign out", "DELETE /c/1/authorize/", ["Remove", "Turn off", "Test again", "Save"]],
+    ])("shows %s as busy until the answer, and sends nothing else", async (text, key, others) => {
       const el = await screen(PERSONAL);
-      const answerSave = hold("PUT /c/1/");
-      const answerToggle = hold("PATCH /c/1/");
-      byText(el, "Save").click();
-      byText(el, "Turn off").click();
-      answerToggle();
+      replies.set(key, A.notFound);
+      const answer = hold(key);
+      const busy = () =>
+        [text, ...others].filter((one) => byText(el, one).getAttribute("aria-busy") === "true");
+      byText(el, text).click();
+      expect(busy()).toEqual([text]);
+      expect(byText(el, text).querySelector("[part='spinner']")).not.toBeNull();
+      for (const one of [text, ...others]) {
+        expect(waits(el, one), one).toBe("true");
+        byText(el, one).click();
+      }
       await flush();
-      await reopen(el);
-      expect(waits(el, "Sign out")).toBe("true");
-      answerSave();
+      expect(writes().filter((one) => !one.endsWith("/test/"))).toEqual([key]);
+      expect(tested()).toBe(1);
+      answer();
       await flush();
-      expect(waits(el, "Sign out")).toBe("false");
+      expect(busy()).toEqual([]);
+      for (const one of [text, ...others]) {
+        expect(waits(el, one), one).toBe("false");
+      }
+    });
+
+    it("shows the Sign out that a question asks for as busy", async () => {
+      const el = await screen(SHARED);
+      const answer = hold("DELETE /c/1/authorize/");
+      q<HTMLButtonElement>(el, OUT).click();
+      q<HTMLButtonElement>(el, AGREE).click();
+      expect(q(el, AGREE).getAttribute("aria-busy")).toBe("true");
+      expect(q(el, OUT).getAttribute("aria-busy")).toBe("false");
+      answer();
+      await flush();
     });
 
     it("holds an open question's Sign out, and not its Cancel, while a write is unanswered", async () => {
@@ -2840,7 +2862,7 @@ describe("<ag-ui-connectors>", () => {
       expect(writes()).not.toContain("PATCH /c/1/");
       answer();
       await flush();
-      expect(byText(el, "Turn on").hasAttribute("aria-disabled")).toBe(false);
+      expect(waits(el, "Turn on")).toBe("false");
 
       const answerToggle = hold("PATCH /c/1/");
       byText(el, "Turn on").click();
@@ -2893,7 +2915,7 @@ describe("<ag-ui-connectors>", () => {
       answer();
       await flush();
       expect(status(el)).toBe("Linear: not found");
-      expect(waits(el, "Turn on")).toBeNull();
+      expect(waits(el, "Turn on")).toBe("false");
     });
 
     it("forgets a write from before a reset, so the next caller can sign out", async () => {

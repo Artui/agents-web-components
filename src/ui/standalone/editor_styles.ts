@@ -1,3 +1,4 @@
+import { BUSY_STYLES } from "../busy/busy_styles.js";
 import { ROUTINES_STYLES } from "../routines/routines_styles.js";
 import { BUTTON_STYLES } from "../shell/button_styles.js";
 import { CONTROL_STYLES } from "../shell/control_styles.js";
@@ -128,16 +129,6 @@ const HOST_STYLES = `
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-
-/* Under the line that says the capabilities document could not be read. */
-.editor-retry {
-  margin-top: 12px;
-}
-
-.editor-retry[aria-disabled="true"] {
-  opacity: var(--_disabled-opacity);
-  cursor: default;
-}
 `;
 
 export const EDITOR_STYLES: string = [
@@ -145,6 +136,7 @@ export const EDITOR_STYLES: string = [
   PANEL_VIEW_STYLES,
   SELECT_STYLES,
   BUTTON_STYLES,
+  BUSY_STYLES,
   CONTROL_STYLES,
   SKILL_EDITOR_STYLES,
   ROUTINES_STYLES,

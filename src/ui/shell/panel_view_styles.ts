@@ -87,6 +87,16 @@ export const PANEL_VIEW_STYLES: string = `
   padding: 12px;
 }
 
+.panel-view-loading > p,
+.panel-view-unavailable {
+  margin: 0;
+  color: var(--_muted);
+}
+
+.panel-view-unavailable + .editor-retry {
+  margin-block-start: 12px;
+}
+
 .panel-view-footer {
   display: flex;
   align-items: center;

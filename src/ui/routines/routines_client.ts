@@ -1,3 +1,5 @@
+import { inTime } from "../../core/utils.js";
+
 /** When a routine fires: weekly at a wall time (0 is Monday), or every few hours. */
 export type RoutineSchedule =
   | { readonly kind: "weekly"; readonly weekdays: readonly number[]; readonly at: string }
@@ -83,6 +85,17 @@ export type RoutinesResult<T> = { readonly ok: true; readonly value: T } | Routi
 /** `fetch` as the element authenticates, read at the moment of each request. */
 export type RoutinesRequest = (url: string, init: RequestInit) => Promise<Response>;
 
+/** A call nothing answered. */
+const NO_ANSWER: RoutinesRefusal = {
+  ok: false,
+  status: 0,
+  message: null,
+  field: null,
+  code: null,
+  params: {},
+  destructive: [],
+};
+
 /**
  * The calls django-ag-ui's routines editor answers, over the element's own
  * authenticated `request`: list, create, replace, pause or resume, run now,
@@ -99,19 +112,13 @@ export class RoutinesClient {
     this.#request = request;
   }
 
-  /** The caller's routines on this mount, and the tools a routine may be granted. */
+  /** The caller's routines on this mount, and the tools a routine may be granted. It gives up in time. */
   list(): Promise<RoutinesResult<RoutineList>> {
-    return this.#call(this.#url, { method: "GET" }, (body) => {
-      const { routines, grantable, canDelete } = (body ?? {}) as Record<string, unknown>;
-      if (!Array.isArray(routines)) {
-        return null;
-      }
-      return {
-        routines: routines.map(parseRoutine).filter((routine) => routine !== null),
-        grantable: parseGrantable(grantable),
-        canDelete: canDelete === true,
-      };
-    });
+    return inTime<RoutinesResult<RoutineList>>(
+      new AbortController().signal,
+      (signal) => this.#call(this.#url, { method: "GET", signal }, parseList),
+      NO_ANSWER,
+    );
   }
 
   /** Create a routine from a whole draft. */
@@ -121,29 +128,29 @@ export class RoutinesClient {
 
   /** Replace a routine whole. */
   update(id: string, draft: RoutineDraft): Promise<RoutinesResult<Routine>> {
-    return this.#write(this.#item(id), "PUT", draft, parseRoutine);
+    return this.#write(this.item(id), "PUT", draft, parseRoutine);
   }
 
   /** Pause a routine, or resume it. */
   setEnabled(id: string, enabled: boolean): Promise<RoutinesResult<Routine>> {
-    return this.#write(this.#item(id), "PATCH", { enabled }, parseRoutine);
+    return this.#write(this.item(id), "PATCH", { enabled }, parseRoutine);
   }
 
   /** Fire a routine now, paused or not; the answer names the thread it runs in. */
   runNow(id: string): Promise<RoutinesResult<string>> {
-    return this.#write(`${this.#item(id)}run/`, "POST", {}, (body) =>
+    return this.#write(`${this.item(id)}run/`, "POST", {}, (body) =>
       parseString((body as { threadId?: unknown } | null)?.threadId),
     );
   }
 
   /** Delete a routine; the conversations it started stay. A refusal keeps its status and words. */
   delete(id: string): Promise<RoutinesResult<true>> {
-    return this.#call(this.#item(id), { method: "DELETE" }, () => true);
+    return this.#call(this.item(id), { method: "DELETE" }, () => true);
   }
 
   /** The routine's firings, newest first. */
   runs(id: string): Promise<RoutinesResult<readonly RoutineRun[]>> {
-    return this.#call(`${this.#item(id)}runs/`, { method: "GET" }, (body) => {
+    return this.#call(`${this.item(id)}runs/`, { method: "GET" }, (body) => {
       const runs = (body as { runs?: unknown } | null)?.runs;
       if (!Array.isArray(runs)) {
         return null;
@@ -164,7 +171,8 @@ export class RoutinesClient {
     });
   }
 
-  #item(id: string): string {
+  /** The address of one, which tells it from any other. */
+  item(id: string): string {
     return `${this.#url}${encodeURIComponent(id)}/`;
   }
 
@@ -191,15 +199,7 @@ export class RoutinesClient {
     try {
       response = await this.#request(url, init);
     } catch {
-      return {
-        ok: false,
-        status: 0,
-        message: null,
-        field: null,
-        code: null,
-        params: {},
-        destructive: [],
-      };
+      return NO_ANSWER;
     }
     const body: unknown = await response.json().catch(() => null);
     if (response.ok) {
@@ -311,5 +311,17 @@ function parseRoutine(raw: unknown): Routine | null {
     preapprovedTools: Array.isArray(tools) ? parseTools(tools) : [],
     lastThreadId: parseString(lastThreadId),
     canOpenThread: entry["canOpenThread"] !== false,
+  };
+}
+
+function parseList(body: unknown): RoutineList | null {
+  const { routines, grantable, canDelete } = (body ?? {}) as Record<string, unknown>;
+  if (!Array.isArray(routines)) {
+    return null;
+  }
+  return {
+    routines: routines.map(parseRoutine).filter((routine) => routine !== null),
+    grantable: parseGrantable(grantable),
+    canDelete: canDelete === true,
   };
 }

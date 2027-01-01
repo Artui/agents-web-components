@@ -90,8 +90,8 @@ export class AgUiSkills extends EditorElement<AgUiSkillsStrings> {
     return this.#editor.refresh();
   }
 
-  protected reset(): void {
-    this.#editor.reset();
+  protected reset(another: boolean): void {
+    this.#editor.reset(another);
   }
 
   protected asked(): void {}

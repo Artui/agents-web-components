@@ -451,6 +451,23 @@ describe("connectors (real browser)", () => {
     },
   );
 
+  it("dims the tool choices and takes no press on them while a Save is unanswered", async () => {
+    const real = globalThis.fetch;
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+      init?.method === "PUT" ? new Promise<Response>(() => {}) : real(url, init),
+    );
+    const el = mount("380px");
+    await toolsScreen(el);
+    const held = [".connector-tools-head", ".connector-tools"];
+    const seen = () => held.map((one) => getComputedStyle(q(el, one)).opacity);
+    expect(seen()).toEqual(["1", "1"]);
+    q(el, '[part~="connector-save"]').click();
+    expect(seen()).toEqual(["0.5", "0.5"]);
+    const box = q(el, '[part~="connector-tool-input"]');
+    box.focus();
+    expect(root(el).activeElement).not.toBe(box);
+  });
+
   it("dims every other write while Sign out is unanswered, each still focusable", async () => {
     let answer = (): void => {};
     const gate = new Promise<void>((resolve) => {
@@ -471,8 +488,10 @@ describe("connectors (real browser)", () => {
     q(el, ".connector-sign-out").click();
     for (const button of buttons) {
       const name = button.textContent ?? "";
-      await expect.poll(() => getComputedStyle(button).opacity, { message: name }).toBe("0.5");
-      expect(getComputedStyle(button).cursor, name).toBe("default");
+      const ink = name === "Sign out" ? "1" : "0.5";
+      await expect.poll(() => getComputedStyle(button).opacity, { message: name }).toBe(ink);
+      const cursor = name === "Sign out" ? "progress" : "default";
+      expect(getComputedStyle(button).cursor, name).toBe(cursor);
       button.focus();
       expect(root(el).activeElement, name).toBe(button);
     }

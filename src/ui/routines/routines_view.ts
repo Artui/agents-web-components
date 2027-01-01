@@ -5,12 +5,16 @@ import type {
 } from "../../core/events/routines_change_detail.js";
 import { ListReads } from "../../core/list_reads.js";
 import { PollClock, type PollWait } from "../../core/poll_clock.js";
+import { RowWrites } from "../busy/row_writes.js";
+import type { WriteButton } from "../busy/write_button.js";
 import { fillUiString } from "../fill_ui_string.js";
 import { nearestLocale } from "../nearest_locale.js";
 import { headerButton } from "../shell/header_button.js";
 import type { PanelScreen, PanelView } from "../shell/panel_view.js";
 import { editorButton } from "../skill_editor/editor_button.js";
 import { footerEnd } from "../skill_editor/footer_end.js";
+import { holdFields } from "../skill_editor/hold_fields.js";
+import type { UiStrings } from "../ui_strings.js";
 import { buildRoutineForm, type RoutineForm } from "./build_routine_form.js";
 import { partElement } from "./part_element.js";
 import { refusalInWords } from "./refusal_in_words.js";
@@ -27,13 +31,16 @@ import type {
 import type { RoutinesStrings } from "./routines_strings.js";
 import { scheduleInWords } from "./schedule_in_words.js";
 
+/** What a routine's row and its form write. */
+type RoutineWrite = "toggle" | "run" | "delete" | "save";
+
 /** What the routines view needs from the element that owns it. */
 export interface RoutinesViewHost {
   /** The full-panel view the routines draw into. */
   readonly view: PanelView;
   /** The element whose light-DOM children may fill the form's named slots, and whose language is drawn in. */
   readonly element: HTMLElement;
-  readonly strings: () => RoutinesStrings;
+  readonly strings: () => RoutinesStrings & Pick<UiStrings, "tryAgain">;
   /** The prompt and a name the conversation on screen suggests, or `null` when it has none. */
   readonly fromConversation: () => { readonly prompt: string; readonly name: string } | null;
   /** Leave the view for a thread a routine ran in. */
@@ -68,7 +75,9 @@ export class RoutinesView {
   #last = new Map<string, RoutineRun | null>();
   /** The row whose Delete question is open, at most one. */
   #asking: string | null = null;
-  #sending = new Set<string>();
+  #writes = new RowWrites<RoutineWrite>();
+  /** The address of the routine whose form is on screen; `null` for a new one's, and without a form. */
+  #editing: string | null = null;
   /** What a refused delete said, kept on its row until the question is asked again. */
   #refused = new Map<string, string>();
   /** The rows drawn last, so an answer about one row redraws that row alone. */
@@ -151,8 +160,11 @@ export class RoutinesView {
     this.#host.onClose();
   }
 
-  /** Forget everything the view held and stop any answer in flight. */
-  reset(): void {
+  /**
+   * Forget everything the view held and stop any answer in flight. What is being written stays known
+   * for the next opening, unless it is for `another` person.
+   */
+  reset(another = false): void {
     this.#generation += 1;
     this.#reads.drop();
     this.#owed = false;
@@ -164,7 +176,8 @@ export class RoutinesView {
     this.#canDelete = false;
     this.#last = new Map();
     this.#asking = null;
-    this.#sending = new Set();
+    this.#writes = this.#writes.left(another);
+    this.#editing = null;
     this.#refused = new Map();
     this.#rows = new Map();
     this.#question = null;
@@ -177,6 +190,8 @@ export class RoutinesView {
     this.reset();
     this.#client = client;
     this.#screen = "list";
+    const { routines, routinesLoading } = this.#host.strings();
+    this.#host.view.load(routines, routinesLoading);
   }
 
   /** The list's newest answer. With a form open it is only kept, for the way back. */
@@ -188,7 +203,6 @@ export class RoutinesView {
       }
       return;
     }
-    const first = !this.#loaded;
     this.#routines = answer.value.routines;
     this.#grantable = answer.value.grantable;
     this.#canDelete = answer.value.canDelete;
@@ -198,9 +212,12 @@ export class RoutinesView {
     const seed = this.#seeding ? this.#host.fromConversation() : null;
     this.#seeding = false;
     if (seed !== null) {
+      // A write refused while the list loaded was said there: the form opens by itself, so it keeps that.
+      const { said } = this.#host.view;
       this.#edit(null, seed);
+      this.#host.view.announce(said);
     } else if (this.#screen === "list") {
-      this.#drawList(!first);
+      this.#drawList(true);
     }
     const generation = this.#generation;
     const client = this.#client as RoutinesClient;
@@ -214,6 +231,15 @@ export class RoutinesView {
     }
   }
 
+  /** What is known of the routine `id` by, whichever opening of the view wrote it. */
+  #at(id: string): string {
+    return (this.#client as RoutinesClient).item(id);
+  }
+
+  #deleting(id: string): boolean {
+    return this.#writes.now(this.#at(id)) === "delete";
+  }
+
   #listed(id: string): Routine | undefined {
     return this.#routines.find((each) => each.id === id);
   }
@@ -221,11 +247,41 @@ export class RoutinesView {
   /** The list in a form's place, read again if a refresh came while the form was open. */
   #showList(): void {
     this.#screen = "list";
+    this.#editing = null;
     this.#drawList();
     if (this.#owed) {
       this.#owed = false;
       void this.#reads.read();
     }
+  }
+
+  /**
+   * Send a write of `row`, and say whether its answer reaches the view that sent it (`here`). One
+   * refused after a close is said from here, naming `name`, if the view is open again for the same
+   * person.
+   */
+  async #send<T>(
+    row: unknown,
+    what: RoutineWrite,
+    answer: Promise<RoutinesResult<T>>,
+    name: string,
+  ): Promise<{
+    readonly result: RoutinesResult<T>;
+    readonly here: boolean;
+    readonly same: boolean;
+  }> {
+    const generation = this.#generation;
+    // A reload(), and another person, start new ones.
+    const writes = this.#writes;
+    const result = await writes.send(row, what, answer);
+    const here = generation === this.#generation;
+    const same = writes === this.#writes;
+    if (!result.ok && !here && same && this.isOpen) {
+      const strings = this.#host.strings();
+      const fallback = what === "delete" ? strings.routineDeleteFailed : strings.routineSaveFailed;
+      this.#refusedElsewhere(name, refusalInWords(result, strings, fallback));
+    }
+    return { result, here, same };
   }
 
   /** Tell the page of a write that the server kept, whatever the view shows by now. */
@@ -240,11 +296,11 @@ export class RoutinesView {
   }
 
   #drawUnavailable(): void {
-    const strings = this.#host.strings();
-    const line = partElement("p", "skill-editor-unavailable", "routine-unavailable");
-    line.setAttribute("role", "alert");
-    line.textContent = strings.routinesUnavailable;
-    this.#host.view.show({ title: strings.routines, body: [line] });
+    const { routines, routinesUnavailable, tryAgain } = this.#host.strings();
+    this.#host.view.fail(
+      { title: routines, text: routinesUnavailable, part: "routine-unavailable", tryAgain },
+      () => void this.#reads.read(),
+    );
   }
 
   /** Draw the list: as a new screen, or `again`, in place of an older drawing of it. */
@@ -370,23 +426,31 @@ export class RoutinesView {
     buttons.append(toggle, run);
     actions.append(result, buttons);
     row.append(open, actions);
-    if (this.#canDelete) {
-      this.#deleteControls(routine, row, buttons);
-    }
+    const controls: WriteButton<RoutineWrite>[] = [
+      { button: toggle, sends: "toggle" },
+      { button: run, sends: "run" },
+      ...(this.#canDelete ? this.#deleteControls(routine, row, buttons) : []),
+    ];
+    this.#writes.show(this.#at(routine.id), controls);
     this.#rows.set(routine.id, row);
     return row;
   }
 
-  /** Delete on the row, the question it asks first, and what a refusal said. */
-  #deleteControls(routine: Routine, row: HTMLElement, buttons: HTMLElement): void {
+  /** Delete on the row, the question it asks first, and what a refusal said. Gives the buttons of both. */
+  #deleteControls(
+    routine: Routine,
+    row: HTMLElement,
+    buttons: HTMLElement,
+  ): WriteButton<RoutineWrite>[] {
     const strings = this.#host.strings();
     const remove = editorButton("routine-delete", strings.routineDelete, "ghost");
     remove.setAttribute("aria-expanded", String(this.#asking === routine.id));
     remove.addEventListener("click", () => this.#ask(routine.id));
     buttons.append(remove);
-    const sending = this.#sending.has(routine.id);
+    const controls: WriteButton<RoutineWrite>[] = [{ button: remove, sends: null }];
+    const sending = this.#deleting(routine.id);
     if (this.#asking === routine.id) {
-      row.append(this.#deleteQuestion(routine, sending));
+      controls.push(...this.#deleteQuestion(routine, row));
     }
     const said = sending ? strings.routineDeleting : this.#refused.get(routine.id);
     if (said !== undefined) {
@@ -400,9 +464,10 @@ export class RoutinesView {
       status.toggleAttribute("data-failed", !sending);
       row.append(status);
     }
+    return controls;
   }
 
-  #deleteQuestion(routine: Routine, sending: boolean): HTMLElement {
+  #deleteQuestion(routine: Routine, row: HTMLElement): WriteButton<RoutineWrite>[] {
     const strings = this.#host.strings();
     const question = partElement(
       "div",
@@ -426,9 +491,6 @@ export class RoutinesView {
     const kept = line("routine-delete-kept", strings.routineDeleteKept);
     const agree = editorButton("routine-delete-agree", strings.routineDelete, "danger");
     const cancel = editorButton("routine-delete-cancel", strings.cancel, "ghost");
-    for (const each of [agree, cancel]) {
-      each.setAttribute("aria-disabled", String(sending));
-    }
     question.append(prompt, kept, agree, cancel);
     agree.addEventListener("click", () => {
       void this.#delete(routine);
@@ -443,12 +505,16 @@ export class RoutinesView {
       }
     });
     this.#question = question;
-    return question;
+    row.append(question);
+    return [
+      { button: agree, sends: null },
+      { button: cancel, sends: null, waitsFor: ["delete"] },
+    ];
   }
 
   /** Open a row's question, taking focus itself so a key still held down cannot answer it. */
   #ask(id: string): void {
-    if (this.#asking !== null && this.#sending.has(this.#asking)) {
+    if (this.#asking !== null && this.#deleting(this.#asking)) {
       return;
     }
     const before = this.#asking;
@@ -463,7 +529,7 @@ export class RoutinesView {
 
   /** Close the question, unless its answer was sent: what was sent cannot be taken back. */
   #leave(id: string): void {
-    if (this.#sending.has(id)) {
+    if (this.#deleting(id)) {
       return;
     }
     this.#asking = null;
@@ -472,16 +538,17 @@ export class RoutinesView {
   }
 
   async #delete(routine: Routine): Promise<void> {
-    if (this.#sending.has(routine.id)) {
-      return;
-    }
     const client = this.#client as RoutinesClient;
-    const generation = this.#generation;
-    this.#sending.add(routine.id);
+    const write = client.delete(routine.id);
+    const sent = this.#send(client.item(routine.id), "delete", write, routine.name);
+    // For the line that says so.
     this.#redrawRow(routine.id);
-    const result = await client.delete(routine.id);
-    if (generation === this.#generation) {
+    const { result, here } = await sent;
+    if (here) {
       this.#deleted(routine, result);
+    } else {
+      this.#redrawRow(routine.id);
+      void this.refresh();
     }
     if (result.ok) {
       this.#tell(routine.id, "deleted");
@@ -498,7 +565,6 @@ export class RoutinesView {
 
   /** What became of a delete, on the list if it shows, and else in the status line if refused. */
   #deleted(routine: Routine, result: RoutinesResult<true>): void {
-    this.#sending.delete(routine.id);
     this.#asking = null;
     const strings = this.#host.strings();
     // Asked before the row is drawn again, which may move focus itself.
@@ -533,7 +599,12 @@ export class RoutinesView {
     this.#host.view.announce(fillUiString(strings.routineDeleted, { name: routine.name }));
   }
 
-  #edit(routine: Routine | null, seed: { readonly prompt: string; readonly name: string } | null) {
+  /** Open a routine's form, or a new one's: as a new screen, or `again`, in place of an older drawing. */
+  #edit(
+    routine: Routine | null,
+    seed: { readonly prompt: string; readonly name: string } | null,
+    again = false,
+  ): void {
     const strings = this.#host.strings();
     this.#screen = "edit";
     const tools = this.#tools(routine);
@@ -564,6 +635,7 @@ export class RoutinesView {
       routine === null ? strings.create : strings.save,
       "primary",
     );
+    this.#editing = routine && this.#at(routine.id);
     const form = buildRoutineForm(
       draft,
       tools,
@@ -572,12 +644,15 @@ export class RoutinesView {
       this.#host.element,
       this.#grantable === null,
     );
+    this.#writes.show(this.#editing ?? form, [{ button: save, sends: "save" }], (now) =>
+      holdFields(form.form, now !== undefined),
+    );
     const cancel = editorButton("routine-cancel", strings.cancel, "ghost");
     cancel.addEventListener("click", () => this.back());
     save.addEventListener("click", () => {
       void this.#save(routine, form);
     });
-    this.#host.view.show({
+    this.#host.view[again ? "redraw" : "show"]({
       title: routine === null ? strings.newRoutineTitle : strings.editRoutineTitle,
       ...(routine === null ? {} : { sub: routine.name }),
       body: [form.form],
@@ -601,29 +676,33 @@ export class RoutinesView {
   async #save(routine: Routine | null, form: RoutineForm): Promise<void> {
     const draft = form.read();
     const client = this.#client as RoutinesClient;
-    const generation = this.#generation;
-    const result = await (routine === null
-      ? client.create(draft)
-      : client.update(routine.id, draft));
-    const here = generation === this.#generation;
+    const write = routine === null ? client.create(draft) : client.update(routine.id, draft);
+    const name = routine?.name ?? (draft.name.trim() || this.#host.strings().newRoutineTitle);
+    const row = routine ? client.item(routine.id) : form;
+    const { result, here, same } = await this.#send(row, "save", write, name);
     if (!result.ok) {
       if (here) {
-        const name = routine?.name ?? (draft.name.trim() || this.#host.strings().newRoutineTitle);
         this.#saveRefused(result, form, name);
       }
       return;
     }
     if (here) {
       this.#landed(result.value, this.#host.strings().routineSaved, form);
+    } else {
+      this.#landedLate(client, result.value, same);
     }
     this.#tell(result.value.id, routine === null ? "created" : "edited");
   }
 
   async #setEnabled(routine: Routine, enabled: boolean): Promise<void> {
     const client = this.#client as RoutinesClient;
-    const generation = this.#generation;
-    const result = await client.setEnabled(routine.id, enabled);
-    const here = generation === this.#generation;
+    const write = client.setEnabled(routine.id, enabled);
+    const { result, here, same } = await this.#send(
+      client.item(routine.id),
+      "toggle",
+      write,
+      routine.name,
+    );
     const strings = this.#host.strings();
     if (!result.ok) {
       if (here) {
@@ -634,15 +713,18 @@ export class RoutinesView {
     if (here) {
       const said = enabled ? strings.routineResumedStatus : strings.routinePausedStatus;
       this.#landed(result.value, said, null);
+    } else {
+      this.#landedLate(client, result.value, same);
     }
     this.#tell(routine.id, enabled ? "resumed" : "paused");
   }
 
   async #runNow(routine: Routine): Promise<void> {
     const client = this.#client as RoutinesClient;
-    const generation = this.#generation;
-    const result = await client.runNow(routine.id);
-    if (generation !== this.#generation) {
+    const write = client.runNow(routine.id);
+    const { result, here } = await this.#send(client.item(routine.id), "run", write, routine.name);
+    if (!here) {
+      void this.refresh();
       return;
     }
     const strings = this.#host.strings();
@@ -795,7 +877,8 @@ export class RoutinesView {
 
   /**
    * A write the server accepted: the list takes its answer, drawn in place where it shows. The form
-   * it came from gives way to the list; one opened since stays, with what was typed in it.
+   * it came from gives way to the list; one opened since stays, with what was typed in it, and the
+   * same routine's, which was held all the while, is drawn again with what was saved.
    */
   #landed(saved: Routine, template: string, form: RoutineForm | null): void {
     const known = this.#routines.some((routine) => routine.id === saved.id);
@@ -807,8 +890,21 @@ export class RoutinesView {
       this.#showList();
     } else if (this.#screen === "list") {
       this.#drawList(true);
+    } else if (this.#editing === this.#at(saved.id)) {
+      this.#edit(saved, null, true);
     }
     this.#host.view.announce(fillUiString(template, { name: saved.name }));
+  }
+
+  /**
+   * A write of `client`'s, from before the view was closed: what was read since may not have it. An
+   * open form takes it only from the `same` person's write.
+   */
+  #landedLate(client: RoutinesClient, saved: Routine, same: boolean): void {
+    void this.refresh();
+    if (same && this.#editing === client.item(saved.id)) {
+      this.#edit(saved, null, true);
+    }
   }
 }
 

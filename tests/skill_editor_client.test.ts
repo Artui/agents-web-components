@@ -39,7 +39,10 @@ describe("SkillEditorClient over django-ag-ui's recorded answers", () => {
     const request = vi.fn(async () => respond("list"));
     const result = await new SkillEditorClient("/agent/skills/editor/", request).list();
 
-    expect(request).toHaveBeenCalledWith("/agent/skills/editor/", { method: "GET" });
+    expect(request).toHaveBeenCalledWith("/agent/skills/editor/", {
+      method: "GET",
+      signal: expect.any(AbortSignal),
+    });
     expect(result).toEqual({
       ok: true,
       value: { skills: (answer("list").body as { skills: unknown }).skills, createScopes: [] },

@@ -31,13 +31,14 @@ async function open(
   document.body.replaceChildren(view.element);
   const editor = new SkillEditor({
     view,
-    strings: () => strings,
+    strings: () => ({ ...strings, tryAgain: "Try again" }),
     onDraft: null,
     onChanged: vi.fn(),
     onClose: vi.fn(),
   });
   const stub = {
     list: vi.fn(async () => ok({ skills, createScopes: [] })),
+    item: (id: string) => `/s/${id}/`,
     create: vi.fn(async () => ok(SHARED as EditorSkill)),
     update: vi.fn(async () => ok(PERSONAL as EditorSkill)),
     setEnabled: vi.fn(async () => ok(PERSONAL as EditorSkill)),

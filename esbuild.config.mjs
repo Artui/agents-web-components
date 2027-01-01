@@ -432,17 +432,17 @@ export const LAZY_CHUNK = `dist/${VENDORED_CHUNKS}/ (each chunk loaded by import
  * @type {Record<string, { minified: number, gzip: number }>}
  */
 export const BUNDLE_BUDGET = {
-  "dist/agents-web-components.bundle.js": { minified: 831_000, gzip: 237_000 },
+  "dist/agents-web-components.bundle.js": { minified: 858_000, gzip: 244_000 },
   "dist/agents-web-components.root.bundle.js": { minified: 488_000, gzip: 158_000 },
-  [LAZY_CHUNK]: { minified: 37_000, gzip: 11_000 },
+  [LAZY_CHUNK]: { minified: 39_000, gzip: 12_000 },
   "dist/agents-web-components.a2ui.bundle.js": { minified: 204_000, gzip: 70_000 },
   "dist/agents-web-components.mcp-apps.bundle.js": { minified: 27_000, gzip: 10_000 },
   "dist/agents-web-components.threads.bundle.js": { minified: 91_000, gzip: 30_000 },
   "dist/agents-web-components.inbox.bundle.js": { minified: 24_000, gzip: 9_000 },
-  "dist/agents-web-components.routines.bundle.js": { minified: 52_500, gzip: 16_500 },
-  "dist/agents-web-components.skills.bundle.js": { minified: 45_500, gzip: 13_500 },
+  "dist/agents-web-components.routines.bundle.js": { minified: 58_000, gzip: 19_000 },
+  "dist/agents-web-components.skills.bundle.js": { minified: 50_000, gzip: 16_000 },
   "dist/agents-web-components.answer.bundle.js": { minified: 134_000, gzip: 47_000 },
-  "dist/agents-web-components.connectors.bundle.js": { minified: 69_000, gzip: 19_500 },
+  "dist/agents-web-components.connectors.bundle.js": { minified: 72_000, gzip: 21_000 },
   "dist/agents-web-components.widget.bundle.js": { minified: 269_000, gzip: 89_000 },
 };
 

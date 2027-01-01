@@ -68,7 +68,8 @@ Both elements share these rules:
   attribute names `light`, `dark` or `auto`.
 - **Capabilities.** An element bound to a chat (by `for` or the `chat` property) that has
   `data-capabilities-url` reads the chat's [capabilities document](contract/capabilities.md) first
-  and draws nothing, and requests nothing, unless it declares the element's surface (`routines`
+  and requests nothing until then. The element has its title meanwhile, and closes unless the
+  document declares its surface (`routines`
   for `<ag-ui-routines>`, `skill-editor` for `<ag-ui-skills>`, `connectors` for
   `<ag-ui-connectors>`): a chat that hides its Routines button has no bound Routines element
   either. A `surfaces` that is missing or not an array declares nothing, as for the chat. While the
@@ -90,6 +91,68 @@ Both elements share these rules:
 
 Neither element is in the main `/bundle`. Without a build step, load `/routines/bundle` or
 `/skills/bundle`; each carries the element and its view, and none of the chat or the provider.
+
+## While a list loads, and when it does not
+
+The title is there at once: in each element, and in the chat's own Routines, Skills and Connectors
+panels, which have Back beside it. Back works while the panel loads, and a late answer does not open
+it again. Once the wait has taken 300 ms, a line with the [spinner](theming.md#the-spinner) says
+"Loading routines..." (or skills, or connectors).
+
+A list that fails, or has not come within 60 seconds, says "Routines could not be loaded." in an
+alert, with **Try again** under it. Pressed, the button turns busy, keeps the focus and reads the
+list again. In the chat, the same is said when the panel's own code could not be fetched, and Try
+again fetches it. A browser may keep a failed file as failed until the page is loaded again, and the
+button then fails again.
+
+Words and looks are the host's to change:
+
+| What | String | Part |
+| --- | --- | --- |
+| The loading line | `routinesLoading`, `skillsLoading`, `connectorsLoading` | `editor-loading`, and `spinner` in it |
+| A list that failed | `routinesUnavailable`, `skillsUnavailable`, `connectorsUnavailable` | `routine-unavailable`, `skill-unavailable`, `connector-unavailable` |
+| A panel's code, or a capabilities document, that failed | the same | `editor-unavailable` |
+| The button | `tryAgain` | `editor-retry`, and `spinner` in it while busy |
+
+## While something is saved
+
+A button that writes is busy from the press to the answer: it has the [spinner](theming.md#the-spinner),
+keeps the focus, and pressing it again does nothing. So are Create and Save, a routine's Pause, Resume
+and Run now, a skill's Turn on and Turn off, and a connector's Turn on, Turn off, Sign out, Remove and
+Save. A routine's Delete and a skill's Share say so in a line under their question instead.
+
+One routine, skill or connector takes one write at a time. Its other buttons that write, or that ask
+before they do, are off until the answer, so a skill cannot be saved while it is turned off or shared. Other rows are free.
+
+A form that is being written takes no typing until the answer, since what was typed would go when the
+form closes. Accepted, it gives way to the list. Refused, it says why, and is free again with
+everything in it. A form opened while its routine or skill is being written waits too, and is then
+drawn again with what was saved.
+
+**A write has no time limit**, unlike a list. The server may still keep a write the page gave up on, and
+sending it again could then do it twice. So the button stays busy until the server answers or the connection
+fails, and a failed connection frees everything and says that it could not be saved. Meanwhile:
+
+- Back and Cancel work, and so does closing the panel. The write goes on, and the events below still
+  tell of it.
+- Coming back does not free the button, in the same element: its row, and its form, are busy until the
+  answer. The list is then read again. What was typed in a form for a *new* one is gone once it is left,
+  and the next such form is empty and free.
+- A refusal that comes once the view is open again is said in its status line, naming the routine, skill
+  or connector. One that comes while the view is closed is not said.
+- A connector's own screen, opened again meanwhile, holds its tool choices. An accepted write draws it
+  again with what was saved.
+- `reload()`, and another `user-key` on the chat, start afresh: a write from before them holds nothing,
+  and its refusal is not said. Setting `strings` on an element is no such start: the list is drawn afresh,
+  and what is being written stays busy.
+
+| What | Attribute | Part |
+| --- | --- | --- |
+| A busy button | `aria-busy="true"`, `aria-disabled="true"` | its own, and `spinner` in it |
+| A button that waits | `aria-disabled="true"` | its own |
+| A held form, or a held field | `inert` | `editor-held` |
+
+What is off is drawn at [`--ag-ui-disabled-opacity`](theming.md#disabled-controls).
 
 ## Keeping a list fresh
 

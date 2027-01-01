@@ -47,6 +47,7 @@ export type SkillEditorStrings = Pick<
   | "skillUnshared"
   | "skillUnsharing"
   | "skills"
+  | "skillsLoading"
   | "skillsUnavailable"
   | "turnOff"
   | "turnOn"
@@ -108,6 +109,7 @@ export const DEFAULT_SKILL_EDITOR_STRINGS: SkillEditorStrings = {
   skillUnreachable:
     "With both off nobody can reach this skill. Turn it off instead if that is the intent.",
   skills: "Skills",
+  skillsLoading: "Loading skills...",
   skillsUnavailable: "Skills could not be loaded.",
   turnOff: "Turn off",
   turnOn: "Turn on",

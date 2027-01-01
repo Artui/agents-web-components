@@ -59,7 +59,7 @@ async function open(skills: readonly EditorSkill[] = LIST.skills) {
   document.body.replaceChildren(view.element);
   const host = {
     view,
-    strings: () => strings,
+    strings: () => ({ ...strings, tryAgain: "Try again" }),
     onDraft: null,
     onChanged: vi.fn(),
     onClose: vi.fn(),
@@ -68,6 +68,7 @@ async function open(skills: readonly EditorSkill[] = LIST.skills) {
   const move = pending<SkillEditorResult<EditorSkill>>();
   const stub = {
     list: vi.fn(async () => listed(skills)),
+    item: (id: string) => `/s/${id}/`,
     create: vi.fn(async (_draft: unknown) => MOVED),
     move: vi.fn((_id: string, _scope: string) => move.promise),
   };
@@ -121,10 +122,11 @@ describe("a move of a skill that lands late", () => {
     at.edit(0);
     at.agree();
     const next = { list: vi.fn(async () => listed([OURS])) };
-    at.editor.open(next as unknown as SkillEditorClient);
+    at.editor.reset(true);
+    at.editor.open({ ...next, item: at.stub.item } as unknown as SkillEditorClient);
     at.move.resolve(MOVED);
     await flush();
-    expect(next.list).toHaveBeenCalledOnce();
+    expect(at.stub.list).toHaveBeenCalledOnce();
     expect(at.host.onChanged).not.toHaveBeenCalled();
     expect(at.names()).toEqual(["/team-handbook"]);
   });

@@ -1,6 +1,6 @@
 import { THEME_HOST } from "./theme_hosts.js";
 
-/** The mark of a call that ended, but not of an interrupted one, whose mark is a glyph. */
+/** The mark of a call that ended, but not of an interrupted one, whose mark is the same in every theme. */
 const SETTLED_MARK = `${THEME_HOST.modern} .tool-call:is([data-status="done"], [data-status="error"], [data-status="declined"]) .tool-call-icon::before`;
 
 // The structure every theme but classic and code shares: status as an icon,
@@ -16,6 +16,18 @@ ${THEME_HOST.modern} .tool-call-status {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* A call still being written has the icon of a running one, so its word is drawn. */
+${THEME_HOST.modern} .tool-call[data-preparing=""] .tool-call-status {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  padding: 0;
+  background: none;
+  font-weight: inherit;
 }
 
 ${SETTLED_MARK} {
@@ -38,8 +50,8 @@ ${THEME_HOST.modern} .tool-call[data-status="error"] .tool-call-icon::before {
   mask-image: var(--_ico-error);
 }
 
-/* An interrupted call is muted like a declined one but keeps the base glyph
-   rather than taking the declined mark: nobody refused it, it only did not
+/* An interrupted call is muted like a declined one but keeps the base mark
+   rather than taking the declined one: nobody refused it, it only did not
    finish. */
 ${THEME_HOST.modern} .tool-call:is([data-status="declined"], [data-status="interrupted"]) .tool-call-icon {
   color: var(--_muted);
@@ -53,6 +65,17 @@ ${THEME_HOST.modern} .tool-call[data-status="declined"] .tool-call-icon::before 
    colour from the base rules must not win. */
 ${THEME_HOST.modern} .tool-call .tool-call-icon::before {
   color: inherit;
+}
+
+/* The step group's row over calls all declined takes the card's mask too. Over one not finished
+   it keeps the glyph, as that card does. */
+${THEME_HOST.modern} .tool-group[data-state="declined"] .tool-group-icon {
+  background: currentColor;
+  mask: var(--_ico-declined) center / contain no-repeat;
+}
+
+${THEME_HOST.modern} .tool-group[data-state="declined"] .tool-group-icon::before {
+  content: none;
 }
 
 /* ── one chip row ────────────────────────────────────────────────
@@ -82,7 +105,8 @@ ${THEME_HOST.modern} .input::placeholder {
 }
 /* The settled marks are masks over a fill, which forced colours take. */
 @media (forced-colors: active) {
-  ${SETTLED_MARK} {
+  ${SETTLED_MARK},
+  ${THEME_HOST.modern} .tool-group[data-state="declined"] .tool-group-icon {
     background: CanvasText;
   }
 }

@@ -299,3 +299,34 @@ export function metadataOrTopLevel(message: Message, key: "outcome" | "attachmen
 export function truncate(text: string, limit: number): string {
   return text.length <= limit ? text : `${text.slice(0, limit - 1).trimEnd()}…`;
 }
+
+/** The longest a request may take before it counts as unanswered. */
+const ANSWER_TIMEOUT_MS = 60_000;
+
+/** What `ask` is answered, or `none` once it takes too long; either way `signal` still cancels it. */
+export async function inTime<T>(
+  signal: AbortSignal,
+  ask: (signal: AbortSignal) => Promise<T>,
+  none: NoInfer<T>,
+  ms: number = ANSWER_TIMEOUT_MS,
+): Promise<T> {
+  const own = new AbortController();
+  const stop = (): void => own.abort();
+  if (signal.aborted) {
+    stop();
+  }
+  signal.addEventListener("abort", stop);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<T>((resolve) => {
+    timer = setTimeout(() => {
+      resolve(none);
+      stop();
+    }, ms);
+  });
+  try {
+    return await Promise.race([ask(own.signal), late]);
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", stop);
+  }
+}

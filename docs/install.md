@@ -150,7 +150,8 @@ chart renderer when `enableCharts()` is called, and the sub-agent progress on a 
 delegation. The folder therefore has to stay reachable
 after the page has loaded: a missing chunk leaves the chat working without that feature and
 logs a warning (`<ag-ui-chat>: loading a panel failed`, or the tray, mic, skills menu, chart
-renderer or sub-agent progress), and the next use tries again. A Content-Security-Policy that admits the entry's directory
+renderer or sub-agent progress), and the next use tries again. A panel also says so in its place, with
+**Try again**. A Content-Security-Policy that admits the entry's directory
 admits its chunks, which sit under it.
 
 The other vendored files (`agents-web-components.threads.bundle.js` and the rest in the table

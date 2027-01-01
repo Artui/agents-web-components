@@ -1,3 +1,4 @@
+import { inTime } from "../core/utils.js";
 import type { EditorSkill, EditorSkillDraft } from "./editor_skill.js";
 import { parseEditorSkill } from "./parse_editor_skill.js";
 import { parseScopes } from "./parse_scopes.js";
@@ -26,6 +27,9 @@ export interface SkillEditorList {
 /** `fetch` as the element authenticates, read at the moment of each request. */
 export type SkillEditorRequest = (url: string, init: RequestInit) => Promise<Response>;
 
+/** A call nothing answered. */
+const NO_ANSWER: SkillEditorRefusal = { ok: false, status: 0, message: null, field: null };
+
 /**
  * The calls django-ag-ui's `SkillEditorView` answers, over the element's own
  * authenticated `request`: list, create, replace, turn off or on, and
@@ -45,18 +49,13 @@ export class SkillEditorClient {
     this.#request = request;
   }
 
-  /** Every skill the caller may write, disabled ones included, and where a new one may go. */
+  /** Every skill the caller may write, disabled ones included, and where a new one may go. It gives up in time. */
   list(): Promise<SkillEditorResult<SkillEditorList>> {
-    return this.#call(this.#url, { method: "GET" }, (body) => {
-      const skills = (body as { skills?: unknown } | null)?.skills;
-      if (!Array.isArray(skills)) {
-        return null;
-      }
-      return {
-        skills: skills.map(parseEditorSkill).filter((skill) => skill !== null),
-        createScopes: parseScopes((body as { createScopes?: unknown }).createScopes) ?? [],
-      };
-    });
+    return inTime<SkillEditorResult<SkillEditorList>>(
+      new AbortController().signal,
+      (signal) => this.#call(this.#url, { method: "GET", signal }, parseList),
+      NO_ANSWER,
+    );
   }
 
   /** Create a skill from a whole draft. */
@@ -66,20 +65,21 @@ export class SkillEditorClient {
 
   /** Replace a skill's name, description, body and flags. */
   update(id: string, draft: EditorSkillDraft): Promise<SkillEditorResult<EditorSkill>> {
-    return this.#write(this.#item(id), "PUT", draft);
+    return this.#write(this.item(id), "PUT", draft);
   }
 
   /** Turn a skill off, or back on. */
   setEnabled(id: string, enabled: boolean): Promise<SkillEditorResult<EditorSkill>> {
-    return this.#write(this.#item(id), "PATCH", { enabled });
+    return this.#write(this.item(id), "PATCH", { enabled });
   }
 
   /** Move a skill to `scope`: only one of its own `scopes`, since an older server has no such call. */
   move(id: string, scope: string): Promise<SkillEditorResult<EditorSkill>> {
-    return this.#write(this.#item(id), "PATCH", { scope });
+    return this.#write(this.item(id), "PATCH", { scope });
   }
 
-  #item(id: string): string {
+  /** The address of one, which tells it from any other. */
+  item(id: string): string {
     return `${this.#url}${encodeURIComponent(id)}/`;
   }
 
@@ -101,7 +101,7 @@ export class SkillEditorClient {
     try {
       response = await this.#request(url, init);
     } catch {
-      return { ok: false, status: 0, message: null, field: null };
+      return NO_ANSWER;
     }
     const body: unknown = await response.json().catch(() => null);
     if (response.ok) {
@@ -122,4 +122,15 @@ export class SkillEditorClient {
       field: typeof field === "string" ? field : null,
     };
   }
+}
+
+function parseList(body: unknown): SkillEditorList | null {
+  const skills = (body as { skills?: unknown } | null)?.skills;
+  if (!Array.isArray(skills)) {
+    return null;
+  }
+  return {
+    skills: skills.map(parseEditorSkill).filter((skill) => skill !== null),
+    createScopes: parseScopes((body as { createScopes?: unknown }).createScopes) ?? [],
+  };
 }

@@ -55,6 +55,7 @@ function setup(strings: UiStrings = DEFAULT_UI_STRINGS) {
   const editor = new SkillEditor(host);
   const client = {
     list: vi.fn(async () => listed([WEEKLY, DAILY])),
+    item: (id: string) => `/s/${id}/`,
     create: vi.fn(async () => ok(WEEKLY)),
     update: vi.fn(async () => ok(WEEKLY)),
     setEnabled: vi.fn(async () => ok(WEEKLY)),

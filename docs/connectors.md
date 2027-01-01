@@ -177,11 +177,16 @@ nothing.
 ### A write answered late
 
 Save, Save and connect, a preset's token, Turn on, Turn off, Sign out and Remove are all seen to when
-the answer comes after the person left the screen that sent it. No other screen is replaced. A
+the answer comes after the person left the screen that sent it. No other screen is replaced, though
+the same connector's screen, opened since, is drawn again with what an accepted write saved. A
 refusal is said in the status line and names the connector (`connectorRefusedElsewhere`), unless the
 row it was pressed on is on screen again. An accepted write is in the list on the way back, or is read
 into the list on screen, which then says what was done. A preset's token is still sent after its
 connector is saved, and Save and connect closes the popup it opened blank once the form is left.
+
+Once the panel was closed and opened again, a refusal always names the connector, an accepted write is
+drawn without a line of its own, and a preset's token is not sent. While the panel is closed, and after
+`reload()` or a new `user-key`, nothing is said.
 Nothing to opt into. An approval card's Always allow is answered on the card, as before.
 
 ### The tools a connector's view calls
@@ -227,8 +232,8 @@ run and never holds it. The write reads the list, finds the connector by id and 
 back whole, every approved tool as it was and this one always allowed and marked
 `newAlwaysAllow: true`, which renews one that had
 ended (see *An always allow that ended*, above). A policy that refuses (a `403` whose JSON body
-has an `error` string, such as "You may not always allow delete_issue.") shows the server's rule
-in the box's place, or `approvalToolAsks` where the refusal names none; any other failure, a `403` that is not that JSON (a CSRF failure page, say: the write goes through
+has an `error` string, such as "You may not always allow delete_issue."), or a `409` that says why the
+connector may not be used, shows the server's words in the box's place, or `approvalToolAsks` where the refusal names none; any other failure, a `403` that is not that JSON (a CSRF failure page, say: the write goes through
 the chat's `request()`, so it needs the CSRF header the chat's `headers` or `getHeaders` set,
 as [the editors do](editors.md)), or a tool the entry has not approved and
 allowed, shows "Always allow delete_issue was not saved, so it will ask again
@@ -306,7 +311,7 @@ The `data-*` attributes named here are for scripts and tests: a page's CSS reach
 | `connector-shared` | The add form's "One credential for everyone" switch. |
 | `connector-shared-label`, `connector-shared-hint`, `connector-shared-input` | That switch's words, the line under them and its box, beside `editor-switch-label`, `editor-hint` and `editor-switch-input`. |
 | `connector-empty` | The empty state, with its Add button. |
-| `connector-unavailable` | The line shown when the list could not be read. |
+| `connector-unavailable` | The line shown when the list could not be read, over `editor-retry`, its Try again. |
 | `connector-form` | The add form. |
 | `connector-field-label`, `connector-field-hint`, `connector-field-error`, `connector-form-error` | The form's words, beside `editor-label`, `editor-hint` and `editor-error`. |
 | `connector-preset-input`, `connector-name-input`, `connector-url-input`, `connector-token-input` | Its fields; a name, address or token that is refused is also `connector-input-invalid`. |

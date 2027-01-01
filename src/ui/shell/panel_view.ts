@@ -1,5 +1,8 @@
 import { ICON_BACK } from "../../constants.js";
+import { BusyButton } from "../busy/busy_button.js";
+import { showLate } from "../busy/show_late.js";
 import { headerButton } from "./header_button.js";
+import { textButton } from "./text_button.js";
 
 /** One screen of a {@link PanelView}: its bar, its body and its footer. */
 export interface PanelScreen {
@@ -10,6 +13,23 @@ export interface PanelScreen {
   readonly actions?: readonly HTMLElement[];
   readonly body: readonly Node[];
   readonly footer?: readonly Node[];
+}
+
+/** What a {@link PanelView} says when what it was to show did not come. */
+export interface PanelFailure {
+  readonly title: string;
+  readonly text: string;
+  /** The style hook of the line that says it. */
+  readonly part: string;
+  /** The label of the button that tries again. */
+  readonly tryAgain: string;
+}
+
+/** A failure on screen: its line, its button, and what a press asks for. */
+interface ShownFailure {
+  line: HTMLElement;
+  readonly retry: BusyButton;
+  again: () => void;
 }
 
 /**
@@ -31,6 +51,9 @@ export class PanelView {
   readonly #status: HTMLDivElement;
   readonly #backLabel: () => string;
   readonly #atRoot: (() => boolean) | null;
+  /** Takes the loading line away, while the view waits for what it is to show. */
+  #loaded: (() => void) | null = null;
+  #failure: ShownFailure | null = null;
 
   /**
    * `backLabel` is read on each {@link show}, so a later strings override reaches it.
@@ -115,6 +138,59 @@ export class PanelView {
   }
 
   /**
+   * Show the bar at once, with `text` under it once the wait is worth saying, until the next
+   * screen. Whoever waits next for the same screen calls it again, which leaves the line, or a
+   * pressed Try again, as it stands.
+   */
+  load(title: string, text: string): void {
+    if (this.#loaded !== null || this.#failure?.retry.busy === true) {
+      return;
+    }
+    const place = document.createElement("div");
+    place.className = "panel-view-loading";
+    place.setAttribute("part", "editor-loading");
+    place.setAttribute("role", "status");
+    this.show({ title, body: [place] });
+    this.#loaded = showLate(place, text);
+  }
+
+  /**
+   * Say that what the view waited for did not come, over a button that calls `again` and is busy
+   * until the next screen or failure. One that fails again keeps the button, and the focus on it.
+   */
+  fail({ title, text, part, tryAgain }: PanelFailure, again: () => void): void {
+    const line = document.createElement("p");
+    line.className = "panel-view-unavailable";
+    line.setAttribute("part", part);
+    line.setAttribute("role", "alert");
+    line.textContent = text;
+    const shown = this.#failure;
+    if (shown !== null) {
+      // Only an answer to a press is said again, and a new line is read out again.
+      if (shown.retry.busy) {
+        shown.line.replaceWith(line);
+        shown.retry.busy = false;
+        shown.line = line;
+        shown.again = again;
+      }
+      return;
+    }
+    const button = textButton("editor-retry", "editor-retry", tryAgain);
+    const failure: ShownFailure = { line, retry: new BusyButton(button), again };
+    button.addEventListener("click", () => {
+      failure.retry.busy = true;
+      failure.again();
+    });
+    const screen = { title, body: [line, button] };
+    if (this.#loaded === null) {
+      this.show(screen);
+    } else {
+      this.redraw(screen);
+    }
+    this.#failure = failure;
+  }
+
+  /**
    * Show newer contents of the screen on view: the place it is scrolled to and the status line
    * stay, and focus stays on the control it was on (see {@link keepFocus}).
    */
@@ -158,7 +234,15 @@ export class PanelView {
     (this.#back.hidden ? this.#title : this.#back).focus();
   }
 
+  /** The wait is over, or its failure answered. */
+  #settle(): void {
+    this.#loaded?.();
+    this.#loaded = null;
+    this.#failure = null;
+  }
+
   #draw(screen: PanelScreen): void {
+    this.#settle();
     this.#back.hidden = this.#atRoot?.() ?? false;
     const back = this.#backLabel();
     this.#back.title = back;
@@ -183,8 +267,14 @@ export class PanelView {
     this.#status.textContent = text;
   }
 
+  /** What the status line says now, or the empty string. */
+  get said(): string {
+    return this.#status.textContent;
+  }
+
   /** Hide the view and drop what it showed, its status line included. */
   close(): void {
+    this.#settle();
     this.element.hidden = true;
     this.#actions.replaceChildren();
     this.#body.replaceChildren();

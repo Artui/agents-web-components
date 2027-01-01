@@ -27,6 +27,9 @@ const TEXT = [
 ];
 const TEXT_ENDED = { type: "TEXT_MESSAGE_END", messageId: "said" };
 
+/** A call that may turn out to be a skill's notice, so it draws nothing until it is complete. */
+const UNDRAWN = "load_capability";
+
 function callStarted(id: string, name = "render_form"): readonly unknown[] {
   return [
     { type: "TOOL_CALL_START", toolCallId: id, toolCallName: name },
@@ -151,8 +154,8 @@ afterEach(() => {
 });
 
 describe("the dots, while a run goes on with nothing else moving", () => {
-  it("come back under a text while the call after it streams its arguments", async () => {
-    const live = await start([...TEXT, TEXT_ENDED, ...callStarted("c1")]);
+  it("come back under a text while a call that draws no card streams its arguments", async () => {
+    const live = await start([...TEXT, TEXT_ENDED, ...callStarted("c1", UNDRAWN)]);
     await wait(400);
 
     expect(aboveTheDots(live)?.matches(".message--assistant")).toBe(true);
@@ -161,7 +164,7 @@ describe("the dots, while a run goes on with nothing else moving", () => {
   });
 
   it("come back under a text that never ended", async () => {
-    const live = await start([...TEXT, ...callStarted("c1")]);
+    const live = await start([...TEXT, ...callStarted("c1", UNDRAWN)]);
     await wait(1900);
     expect(dots(live)).toBeNull();
     await wait(200);
@@ -177,10 +180,10 @@ describe("the dots, while a run goes on with nothing else moving", () => {
     expect(aboveTheDots(live)?.matches(".run-notice")).toBe(true);
   });
 
-  it("come back under the thoughts while the call after them streams its arguments", async () => {
+  it("come back under the thoughts while a call that draws no card streams its arguments", async () => {
     const live = await start([...REASONING]);
     expect(dots(live)).toBeNull();
-    await live.stream([...REASONED, ...callStarted("c1")]);
+    await live.stream([...REASONED, ...callStarted("c1", UNDRAWN)]);
     await wait(400);
 
     expect(aboveTheDots(live)?.matches(".thoughts")).toBe(true);
@@ -468,7 +471,7 @@ describe("the line beside the dots", () => {
     shadow(live).querySelector(".pending .pending-quiet")?.textContent ?? undefined;
 
   it("comes after 30 seconds with no event, and goes at the next", async () => {
-    const live = await start(callStarted("c1"));
+    const live = await start(callStarted("c1", UNDRAWN));
     await wait(29_900);
     expect(line(live)).toBeUndefined();
     await wait(200);

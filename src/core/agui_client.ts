@@ -58,6 +58,9 @@ export interface AgUiToolCall {
   readonly metadata?: unknown;
 }
 
+/** A tool call the agent has named and is still writing the arguments of. */
+export type AgUiToolCallStart = Omit<AgUiToolCall, "args">;
+
 /**
  * Which message an answer surfaced by {@link AgUiClient} is, as the stream
  * named it.
@@ -175,6 +178,13 @@ export interface AgUiClientHandlers {
    * `metadata` is the end event's whole `metadata`, unread, for the model that answered.
    */
   onTextEnd(buffer: string, message: AgUiMessageIds, citations?: unknown, metadata?: unknown): void;
+  /**
+   * Fired when the agent starts a tool call, before its arguments arrive. {@link onToolCall}
+   * follows with the same id once they are complete, and never does when the run ends first: a
+   * call that only started has not run. Not fired for a sub-agent's call. Optional, as a host's
+   * own table predates it.
+   */
+  onToolCallStart?(call: AgUiToolCallStart): void;
   /** Fired when the agent finishes calling a tool (server- or frontend-side). */
   onToolCall(call: AgUiToolCall): void;
   /**
@@ -1421,7 +1431,7 @@ export class AgUiClient {
     // Charts whose patch has been dispatched but not yet applied. Scoped to the
     // subscriber, so it cannot outlive the run that created it.
     const pendingDeltas = new Set<string>();
-    // Each call's start `metadata`, kept for its end, which is where the call is surfaced.
+    // Each call's start `metadata`, kept for its end, which is where the whole call is surfaced.
     const startMetadata = new Map<string, unknown>();
     // The run this round's stream declared. Per subscriber, so per round: a
     // turn that calls a tool is two runs, and its answer belongs to the second.
@@ -1487,6 +1497,13 @@ export class AgUiClient {
       onToolCallStartEvent({ event }) {
         if (event.metadata !== undefined) {
           startMetadata.set(event.toolCallId, event.metadata);
+        }
+        if (event.subagentRunId === undefined) {
+          h.onToolCallStart?.({
+            id: event.toolCallId,
+            name: event.toolCallName,
+            ...(event.metadata === undefined ? {} : { metadata: event.metadata }),
+          });
         }
       },
       onToolCallEndEvent({ event, toolCallName, toolCallArgs }) {

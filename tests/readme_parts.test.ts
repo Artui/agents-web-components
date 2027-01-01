@@ -53,6 +53,13 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "collapse-button",
     "more-button",
   ],
+  // panel_view fail({ part }) — each view and element names the line that says what did not come.
+  panel_view: [
+    "skill-unavailable",
+    "routine-unavailable",
+    "connector-unavailable",
+    "editor-unavailable",
+  ],
   // waiting_mark waitingMark(control, name, …) — a collapsed chat that waits for the person.
   waiting_mark: [
     "launcher-waiting",
@@ -160,10 +167,9 @@ const DYNAMIC: Record<string, readonly string[]> = {
   // tool_step_group #refresh -- the group's state, beside its base part.
   tool_step_group: [
     "tool-group",
-    ...["waiting", "held", "running", "done", "error"].flatMap((state) => [
-      `tool-group-${state}`,
-      `tool-group-icon-${state}`,
-    ]),
+    ...["waiting", "held", "running", "done", "error", "interrupted", "declined"].flatMap(
+      (state) => [`tool-group-${state}`, `tool-group-icon-${state}`],
+    ),
   ],
   // subagent_panel #nameStates and #recordStep -- what the panel, its line and a step are drawn as.
   subagent_panel: ["subagent", "subagent-status"]
@@ -325,7 +331,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * which is the point. `helper` counts the templates that reach one through the
  * inbox's `made()` or the thread list's `make()`.
  */
-const RUNTIME_ASSEMBLED = { template: 37, variable: 11, helper: 3 };
+const RUNTIME_ASSEMBLED = { template: 37, variable: 12, helper: 3 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

@@ -98,11 +98,6 @@ export const SKILL_EDITOR_STYLES: string = `
   unicode-bidi: plaintext;
 }
 
-.skill-editor-unavailable {
-  margin: 0;
-  color: var(--_muted);
-}
-
 .skill-form {
   display: flex;
   flex-direction: column;
@@ -208,10 +203,16 @@ export const SKILL_EDITOR_STYLES: string = `
   gap: 8px;
 }
 
-:where(.panel-view) .skill-editor-btn:disabled,
-.routine-delete-question .skill-editor-btn[aria-disabled="true"] {
+/* Off, or waiting for another button's write. The one that is working keeps its full ink. */
+:where(.panel-view) .skill-editor-btn:is(:disabled, [aria-disabled="true"]:not(.busy-button)) {
   opacity: var(--_disabled-opacity);
   cursor: default;
+}
+
+/* Held while it is written: the whole form, or the fields beside the question that is. */
+.skill-form[inert],
+.skill-form [inert] {
+  opacity: var(--_disabled-opacity);
 }
 
 .skill-editor-btn--block {
