@@ -619,6 +619,18 @@ describe("what a run is told", () => {
     expect(runs[1]?.context).toEqual([]);
   });
 
+  it("is nothing where the host's callback returns nothing at all, and the message goes", async () => {
+    const el = mount({ "data-newcomer": "false" });
+    await settle();
+    // A page in plain JavaScript can forget to return.
+    el.getWelcomeContext = () => undefined as unknown as null;
+    await el.sendMessage("Hi");
+    await settle();
+
+    expect(runs).toHaveLength(1);
+    expect(runs[0]?.context).toEqual([]);
+  });
+
   it("starts with the next run where a message is sent while the list is out", async () => {
     const land = holdList();
     const el = mount(REMOTE);

@@ -4177,7 +4177,8 @@ export class AgUiChat extends HTMLElement {
       : context;
     const welcome = this.#welcome.context().flatMap((entry) => {
       const told = this.getWelcomeContext == null ? entry : this.getWelcomeContext(entry);
-      return told === null ? [] : [told];
+      // `== null`: a page in plain JavaScript can return nothing at all.
+      return told == null ? [] : [told];
     });
     return [...kept, ...this.#place.context(), ...this.#reference.context(), ...welcome];
   }
