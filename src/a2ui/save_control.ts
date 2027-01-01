@@ -1,5 +1,6 @@
 import { FROZEN_PATH } from "../constants.js";
 import { randomRunId } from "../core/random_run_id.js";
+import { inTime } from "../core/utils.js";
 import { BusyButton } from "../ui/busy/busy_button.js";
 import { busyLine } from "../ui/busy/busy_line.js";
 import { showLate } from "../ui/busy/show_late.js";
@@ -7,7 +8,7 @@ import { fillUiString } from "../ui/fill_ui_string.js";
 import { prettifyToolName } from "../ui/progress/prettify_tool_name.js";
 import { BUTTON_BOX, HOVER_LOOK, PRIMARY_LOOK } from "../ui/shell/button_parts.js";
 import { FORCED_CHOSEN, FORCED_HOVER } from "../ui/shell/forced_styles.js";
-import { inTime, isDotSegment, pointerTokens } from "../widget/utils.js";
+import { isDotSegment, pointerTokens } from "../widget/utils.js";
 import type { A2uiStrings } from "./a2ui_options.js";
 import { canonicalJson } from "./canonical_json.js";
 import { isObject } from "./core/is_object.js";

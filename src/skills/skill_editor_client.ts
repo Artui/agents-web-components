@@ -1,4 +1,4 @@
-import { inTime } from "../widget/utils.js";
+import { inTime } from "../core/utils.js";
 import type { EditorSkill, EditorSkillDraft } from "./editor_skill.js";
 import { parseEditorSkill } from "./parse_editor_skill.js";
 import { parseScopes } from "./parse_scopes.js";

@@ -10,6 +10,7 @@ import {
   WIDGETS_LOADED_EVENT,
 } from "../constants.js";
 import { earlyProperties } from "../core/early_properties.js";
+import { inTime } from "../core/utils.js";
 import type { MaybeAsync } from "../core/when_ready.js";
 import type { ClientTool } from "../tools/client_tool_registry.js";
 import type { ArgumentDisplays } from "../tools/parse_argument_displays.js";
@@ -45,7 +46,6 @@ import {
   button,
   emit,
   hearOnPage,
-  inTime,
   isOfMount,
   markFailed,
   part,
