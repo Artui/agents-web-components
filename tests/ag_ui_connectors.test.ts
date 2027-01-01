@@ -1001,6 +1001,74 @@ describe("<ag-ui-connectors>", () => {
         expect(ring(el)).toBe(0);
         expect(line(el).textContent).toBe(DEFAULT_CONNECTORS_STRINGS.connectorWindowClosed);
       });
+
+      /** Whether the heading and the sentence that say a sign-in is under way are hidden. */
+      const underWayHidden = (el: Element) =>
+        all(el, ".connector-wait h3, .connector-wait h3 + p").map(
+          (node) => (node as HTMLElement).hidden,
+        );
+
+      it.each([
+        [
+          "the popup was blocked",
+          "connectorBlocked",
+          async (): Promise<AgUiConnectors> => {
+            blocked = true;
+            return connecting();
+          },
+        ],
+        [
+          "the window seems closed",
+          "connectorWindowClosed",
+          async (): Promise<AgUiConnectors> => {
+            const el = await connecting();
+            expect(underWayHidden(el)).toEqual([false, false]);
+            closeLast();
+            await tick();
+            return el;
+          },
+        ],
+        [
+          "the sign-in could not be checked",
+          "connectorUnchecked",
+          async (): Promise<AgUiConnectors> => {
+            const el = await signingInAgain();
+            expect(underWayHidden(el)).toEqual([false, false]);
+            tests.set("1", DOWN);
+            closeLast();
+            await tick();
+            return el;
+          },
+        ],
+        [
+          "the sign-in reported a failure",
+          "connectorNotConnected",
+          async (): Promise<AgUiConnectors> => {
+            const el = await connecting();
+            expect(underWayHidden(el)).toEqual([false, false]);
+            post(FAILED);
+            await flush();
+            return el;
+          },
+        ],
+      ] as const)(
+        "hides the heading and sentence while %s, until Open again opens a window",
+        async (_, key, reach) => {
+          const el = await reach();
+          expect(line(el).textContent).toBe(
+            DEFAULT_CONNECTORS_STRINGS[key].replace("{name}", "Linear"),
+          );
+          expect(underWayHidden(el)).toEqual([true, true]);
+          blocked = true;
+          byText(el, "Open again").click();
+          expect(underWayHidden(el)).toEqual([true, true]);
+          expect(ring(el)).toBe(0);
+          blocked = false;
+          byText(el, "Open again").click();
+          expect(underWayHidden(el)).toEqual([false, false]);
+          expect(ring(el)).toBe(1);
+        },
+      );
     });
 
     it("says a refused sign-in, and keeps waiting for another try", async () => {

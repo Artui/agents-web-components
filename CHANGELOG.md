@@ -211,8 +211,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Closing a connector's sign-in window ends the spinner.** The waiting screen went on turning after the window was
   closed, beside the line of a sign-in that had failed, and beside the line of a blocked popup. Once the list is read
   and holds no sign-in, the spinner goes and a line says that the window seems to be closed; a reported failure ends the
-  spinner too, and a blocked popup has none until Open again opens a window. The panel goes on listening, so a sign-in
-  in a popup the browser cut off still completes: [Connectors](https://artui.github.io/agents-web-components/connectors/).
+  spinner too, and a blocked popup has none. Under any of those lines, and under a sign-in that could not be checked, the
+  heading *Waiting for ...* and the sentence saying the panel carries on by itself are hidden too, for a screen reader as
+  well; the bar still says which connector this is, and all of it comes back when Open again opens a window. The panel
+  goes on listening, so a sign-in in a popup the browser cut off still completes:
+  [Connectors](https://artui.github.io/agents-web-components/connectors/).
 
   A **Sign in again** also said *Signed in* when its test could not be made or was refused, and the chat dropped its
   Connect row. Now only a test that lists the tools does. While the test cannot be made, the panel goes on waiting and,
