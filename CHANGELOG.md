@@ -110,6 +110,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Host opt-in: none. `--ag-ui-control-radius` now sets the corner of the three, and the tokens that sized their text
   still do. The string has not changed: a page that wants normal letters back sets `text-transform: none` on the part
   `code-copy`.
+- **Voice input says why it failed, and shows that it is working.** A failure changed only the microphone's tooltip, and a
+  refused microphone read "Transcription failed". The line over the composer now says it and a screen reader hears it,
+  with words of its own for a microphone that was refused, is missing or cannot record (the string
+  `microphoneUnavailable`). While a clip is transcribed the spinner turns in the button, which was dimmed, and the button
+  keeps the focus: it is `aria-disabled` and no longer `disabled`. An error your `transcribeHandler` throws is now text on
+  the page, so word it for the person. A `TypeError`, which is what `fetch` throws when nothing answers, is said as
+  `transcriptionFailed`: [Voice input](https://artui.github.io/agents-web-components/theming/#voice-input).
+- **The mentions menu says that it is searching, and that it found nothing.** A slow first search showed nothing, and one
+  that found nothing closed the menu. After 300 ms the menu says "Searching...", and "No matches" where there are none (the
+  strings `mentionsSearching` and `mentionsNone`, the part `mention-note`). Enter still sends the message over either
+  line. Escape closes it first, and stops a run only when pressed again.
+
+  Host opt-in: none for either. A table in `strings` or `data-strings` has three new keys to translate.
 
 ## [0.86.0] — 2026-12-31
 

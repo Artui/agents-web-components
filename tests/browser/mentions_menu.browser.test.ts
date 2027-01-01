@@ -114,11 +114,82 @@ it("sends on Enter while the search is out, and when it found nothing", async ()
 
   await userEvent.keyboard("@zzz");
   await vi.waitFor(() => expect(server.searches).toHaveLength(2));
-  await quiet();
-  expect(palette.hidden).toBe(true);
+  await vi.waitFor(() => expect(palette.textContent).toBe("No matches"));
   await userEvent.keyboard("{Enter}");
   await vi.waitFor(() => expect(server.runs).toHaveLength(2));
+  expect(server.runs[1]?.messages.at(-1)?.content).toBe("@zzz");
+  expect(palette.hidden).toBe(true);
 });
+
+it("says that a first search is out once it is slow, in a row no key or press can choose", async () => {
+  const { root, input, palette, rows, opened } = await mount();
+  const answer = held();
+  await userEvent.keyboard("@an");
+  await vi.waitFor(() => expect(server.searches).toHaveLength(1));
+  expect(palette.hidden).toBe(true);
+  await vi.waitFor(() => expect(palette.textContent).toBe("Searching..."));
+  const note = palette.querySelector("[part=mention-note]") as HTMLElement;
+  const ring = note.querySelector("[part=spinner]") as HTMLElement;
+  const box = note.getBoundingClientRect();
+  const turning = ring.getBoundingClientRect();
+  expect(turning.width).toBeGreaterThan(0);
+  expect(turning.left).toBeGreaterThan(box.left);
+  // One line with the note's own padding, and none of a paragraph's margins.
+  expect(box.height).toBeLessThan(45);
+
+  expect(rows()).toEqual([]);
+  expect([palette.getAttribute("role"), input.getAttribute("aria-activedescendant")]).toEqual([
+    null,
+    null,
+  ]);
+  expect(root.querySelector(".sr-only[role=status]")?.textContent).toBe("Searching...");
+  await userEvent.click(note);
+  expect([input.value, root.activeElement]).toEqual(["@an", input]);
+
+  // Typing on keeps it, and the answer takes its place.
+  const second = held();
+  await userEvent.keyboard("a");
+  await vi.waitFor(() => expect(server.searches).toHaveLength(2));
+  expect(palette.textContent).toBe("Searching...");
+  second(mentionsAnswer("matches"));
+  await opened();
+  expect(palette.textContent).not.toContain("Searching...");
+  answer(mentionsAnswer("matches"));
+});
+
+it.each([
+  ["Searching...", () => held()],
+  ["No matches", () => server.next.push(() => Response.json([]))],
+])(
+  "lets Enter send over a row that says %s, and Escape and a space close it",
+  async (said, next) => {
+    const { input, palette } = await mount();
+    const says = () => vi.waitFor(() => expect(palette.textContent).toBe(said));
+    next();
+    await userEvent.keyboard("Meet @ noon");
+    input.setSelectionRange(6, 6);
+    await userEvent.keyboard("x");
+    await says();
+    await userEvent.keyboard(" ");
+    expect(palette.hidden).toBe(true);
+
+    next();
+    input.select();
+    await userEvent.keyboard("Meet @");
+    await says();
+    await userEvent.keyboard("{Escape}");
+    expect([palette.hidden, input.value]).toEqual([true, "Meet @"]);
+
+    next();
+    input.select();
+    await userEvent.keyboard("Mail @");
+    await says();
+    await userEvent.keyboard("{Enter}");
+    await vi.waitFor(() => expect(server.runs).toHaveLength(1));
+    expect(server.runs[0]?.messages.at(-1)?.content).toBe("Mail @");
+    expect([palette.hidden, input.value]).toEqual([true, ""]);
+  },
+);
 
 it("leaves Enter and the arrows to an input method that is composing", async () => {
   const { input, palette, rows, opened } = await mount();
@@ -413,8 +484,8 @@ it.each([
   await page.viewport(1280, 800);
 });
 
-it("leaves Escape to the run once the first search found nothing", async () => {
-  const { el, input } = await mount();
+it("leaves Escape to the run once the row that says No matches is closed", async () => {
+  const { el, input, palette } = await mount();
   const stop = vi.spyOn(el, "stop");
   let release: () => void = () => {};
   const gate = new Promise<void>((resolve) => (release = resolve));
@@ -429,9 +500,11 @@ it("leaves Escape to the run once the first search found nothing", async () => {
   await vi.waitFor(() => expect(el.running).toBe(true));
   input.focus();
   await userEvent.keyboard("@zzz");
-  await quiet();
+  await vi.waitFor(() => expect(palette.textContent).toBe("No matches"));
   server.next.push(() => new Promise(() => {}));
   await userEvent.keyboard("z");
+  await userEvent.keyboard("{Escape}");
+  expect([palette.hidden, stop.mock.calls.length]).toEqual([true, 0]);
   await userEvent.keyboard("{Escape}");
   expect(stop).toHaveBeenCalledTimes(1);
   release();

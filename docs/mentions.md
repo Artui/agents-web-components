@@ -42,11 +42,14 @@ to a screen reader (`aria-activedescendant`), and a key an input method is compo
 
 - **While a search is out** the last rows stay, and none is active, so Enter sends the message.
 - **Before the first answer** there are no rows yet, and Escape already dismisses the mention. It does not
-  stop a run in progress.
+  stop a run in progress. A search that is out for 300 milliseconds with no rows to keep is said in the menu, with the
+  [spinner](theming.md#the-spinner) (the string `mentionsSearching`).
 - **When focus leaves the field** the menu closes, and an answer that lands afterwards opens nothing.
-- **With no match** the menu closes, and Enter sends the message.
+- **With no match** the menu says so (the string `mentionsNone`).
 - **When a search fails** the menu says so (the string `mentionsFailed`), and the next one is asked as the person
-  types on. The composer works as before.
+  types on.
+- **A line in the menu that says one of these three** is no option: no key chooses it, so Enter sends the message and the
+  arrows move the caret. A screen reader hears it from the chat's status region. Escape or a space closes it.
 - **The `/` palette** and this menu look alike and are never open together.
 
 ## A chosen mention
@@ -85,6 +88,6 @@ own menu, or none.
 ## Styling and words
 
 The menu is drawn with the `/` palette's parts and adds its own beside them: `mention-palette`,
-`mention-item`, `mention-item-label`, `mention-item-desc`, and `mention-note` for the line that says a search failed.
-See [the parts table](theming.md). Its one string of its own is
-[`mentionsFailed`](i18n.md); the menu's name is the trigger's `label`, which the server sends.
+`mention-item`, `mention-item-label`, `mention-item-desc`, and `mention-note` for the line that says a search is
+out, found nothing or failed. See [the parts table](theming.md). Its own strings are [`mentionsSearching`, `mentionsNone`
+and `mentionsFailed`](i18n.md); the menu's name is the trigger's `label`, which the server sends.

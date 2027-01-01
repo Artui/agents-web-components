@@ -84,8 +84,7 @@ export const COMPOSER_STYLES: string = `
   color: var(--_fg);
 }
 
-.attach-btn:disabled,
-.voice-btn:disabled {
+.attach-btn:disabled {
   cursor: default;
   opacity: var(--_disabled-opacity);
 }
@@ -181,19 +180,21 @@ export const COMPOSER_STYLES: string = `
   display: none;
 }
 
-/* Stop while it waits for a page tool: the circle keeps its size, and the
-   shared button's ring stands in the middle of it where the glyph was. The
-   padding and the ring's place undo what that button does for a label. */
-.send.busy-button {
+/* Stop while it waits for a page tool, and the mic while it transcribes: the
+   button keeps its size, and the shared button's ring stands in the middle of
+   it where the glyph was. The padding and the ring's place undo what that
+   button does for a label. */
+:is(.send, .voice-btn).busy-button {
   padding: 0;
   transform: none;
 }
 
-.send.busy-button .send-stop {
+.send.busy-button .send-stop,
+.voice-btn.busy-button > slot {
   display: none;
 }
 
-.send.busy-button > .busy-spinner {
+:is(.send, .voice-btn).busy-button > .busy-spinner {
   position: static;
   margin: 0;
   font-size: var(--_glyph-size);

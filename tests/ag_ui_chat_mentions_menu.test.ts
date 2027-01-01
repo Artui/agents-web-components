@@ -405,6 +405,52 @@ describe("the search behind the mentions menu", () => {
     expect(server.runs[0]?.messages.at(-1)?.content).toBe("@ana");
   });
 
+  it("says that nothing was found, once for the same words, and a later search that it is out", async () => {
+    const { root, type, palette, labels } = await mount();
+    const region = root.querySelector("[aria-live]") as HTMLElement;
+    const heard: string[] = [];
+    new MutationObserver(() => {
+      if (region.textContent !== "") {
+        heard.push(region.textContent as string);
+      }
+    }).observe(region, { childList: true });
+    server.next.push(
+      () => Response.json([]),
+      () => Response.json([]),
+      () => new Promise(() => {}),
+    );
+    type("@x");
+    await vi.waitFor(() => expect(palette.textContent).toBe(DEFAULT_UI_STRINGS.mentionsNone));
+    type("@xy");
+    await searched();
+    expect([palette.textContent, asked().length]).toEqual([DEFAULT_UI_STRINGS.mentionsNone, 2]);
+    expect(heard).toEqual([DEFAULT_UI_STRINGS.mentionsNone]);
+    type("@a");
+    await vi.waitFor(() => expect(palette.textContent).toBe(DEFAULT_UI_STRINGS.mentionsSearching));
+    expect(heard[1]).toBe(DEFAULT_UI_STRINGS.mentionsSearching);
+    type("@an");
+    await vi.waitFor(() => expect(labels()).toHaveLength(3));
+  });
+
+  it("does not say it is out for an answer within the delay, or a mention that ended", async () => {
+    const { type, palette, labels } = await mount();
+    const shown: string[] = [];
+    new MutationObserver(() => shown.push(palette.textContent as string)).observe(palette, {
+      childList: true,
+      subtree: true,
+    });
+    server.next.push(() => new Promise(() => {}));
+    type("@an");
+    await searched();
+    type("@an ");
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    expect(palette.hidden).toBe(true);
+    type("#");
+    await vi.waitFor(() => expect(labels()).toEqual(["Quarterly plan"]));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    expect(shown.filter((text) => text.includes(DEFAULT_UI_STRINGS.mentionsSearching))).toEqual([]);
+  });
+
   it("goes out for no mention the page wrote into the composer", async () => {
     const { el, labels, type, palette } = await mount();
     type("@an");

@@ -656,6 +656,9 @@
               ><span>Fill slot="above-composer"</span> <input type="checkbox" id="cfg-above"
             /></label>
             <div class="ctl"><span>Slot</span><output id="cfg-above-out">empty</output></div>
+            <label class="ctl check"
+              ><span>Transcription fails</span> <input type="checkbox" id="cfg-transcribe-fails"
+            /></label>
             <div class="ctl wide">
               <span>Attach a file that</span>
               <span class="inline">
@@ -684,6 +687,13 @@
             <li>
               <strong>Attachments and voice.</strong> The paperclip uploads to the mock server (or
               paste an image); the microphone records and transcribes to a fixed sentence.
+            </li>
+            <li>
+              <strong>Voice, while it works and when it fails (0.89.0).</strong> Press the microphone
+              twice: a ring turns in the button for two seconds. Tick <em>Transcription fails</em> and
+              do it again: a line over the composer says why. Block the microphone for this page in
+              the browser and press it: the line says that the microphone could not be used. The line
+              goes when you type or record again.
             </li>
             <li>
               <strong>Files that did not upload.</strong> <em>Fails</em> turns red and offers Retry
@@ -778,8 +788,9 @@
             <li>
               <strong>The menu.</strong> Type <code>Ask @an</code> in the composer, or
               <code>#</code>: the arrows move, Enter or Tab chooses, Escape closes.
-              <code>@many</code> lists more than fit, <code>@slow</code> answers after two seconds
-              and <code>@fail</code> fails. <code>a@b.com</code> and <code># Heading</code> open
+              <code>@many</code> lists more than fit, <code>@slow</code> answers after two seconds,
+              <code>@zzz</code> finds nothing and <code>@fail</code> fails. The menu says each, and
+              Enter still sends. <code>a@b.com</code> and <code># Heading</code> open
               nothing, and <code>/</code> opens the skills in its place.
             </li>
             <li>

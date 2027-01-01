@@ -6,6 +6,7 @@ import type { MentionTrigger } from "../../core/mention_trigger.js";
 import { parseMentionMatches } from "../../core/parse_mention_matches.js";
 import { parseMentionTriggers } from "../../core/parse_mention_triggers.js";
 import { standingMentions } from "../../core/standing_mentions.js";
+import { showLate } from "../busy/show_late.js";
 import type { LazyStyles } from "../styles.js";
 import type { MentionsMenuHost } from "./mentions_menu.js";
 import { PaletteList, type PaletteRow } from "./palette_list.js";
@@ -49,6 +50,8 @@ export class MentionsMenuView {
   #reads = 0;
   #searches = 0;
   #pause: ReturnType<typeof setTimeout> | undefined;
+  /** Ends the line that says a search is out, or is `null` while none is due. */
+  #waited: (() => void) | null = null;
 
   constructor(host: MentionsMenuHost, palette: HTMLElement) {
     this.#host = host;
@@ -155,6 +158,7 @@ export class MentionsMenuView {
 
   close(): void {
     clearTimeout(this.#pause);
+    this.#endWait();
     this.#searches += 1;
     this.#query = null;
     this.#awaited = false;
@@ -219,6 +223,7 @@ export class MentionsMenuView {
 
   async #search(query: MentionQuery, search: number): Promise<void> {
     const { name, label } = query.trigger;
+    this.#wait();
     let matches: readonly MentionMatch[] | null = null;
     try {
       const url = this.#host.url() as string;
@@ -237,10 +242,12 @@ export class MentionsMenuView {
       return;
     }
     this.#awaited = false;
+    this.#endWait();
+    const { mentionsFailed, mentionsNone } = this.#host.strings();
     if (matches === null) {
-      this.#showFailure();
+      this.#say(mentionsFailed);
     } else if (matches.length === 0) {
-      this.#list.close();
+      this.#say(mentionsNone);
     } else {
       this.#palette.setAttribute("role", "listbox");
       this.#palette.setAttribute("aria-label", label);
@@ -248,16 +255,44 @@ export class MentionsMenuView {
     }
   }
 
-  #showFailure(): void {
-    const { mentionsFailed } = this.#host.strings();
+  /** Say that a search is out once it has taken a moment, unless the last rows are still there. */
+  #wait(): void {
+    if (this.#waited !== null || this.#list.hasRows()) {
+      return;
+    }
+    const { mentionsSearching } = this.#host.strings();
+    const note = this.#note();
+    this.#waited = showLate(note, mentionsSearching, () => this.#show(note, mentionsSearching));
+  }
+
+  #endWait(): void {
+    this.#waited?.();
+    this.#waited = null;
+  }
+
+  #note(): HTMLElement {
     const note = document.createElement("div");
     note.className = "mention-note";
     note.setAttribute("part", "mention-note");
-    note.textContent = mentionsFailed;
+    return note;
+  }
+
+  /** Say `text` in the menu. What it says already is not announced again at each pause in typing. */
+  #say(text: string): void {
+    if (this.#palette.textContent === text) {
+      return;
+    }
+    const note = this.#note();
+    note.textContent = text;
+    this.#show(note, text);
+  }
+
+  /** Open on `note` alone. It is no option, so the box is no list, and its `text` is announced. */
+  #show(note: HTMLElement, text: string): void {
     this.#palette.removeAttribute("role");
     this.#palette.removeAttribute("aria-label");
     this.#list.showNote(note);
-    this.#host.announce(mentionsFailed);
+    this.#host.announce(text);
   }
 
   #row(match: MentionMatch): PaletteRow {
