@@ -17,7 +17,7 @@ export const CITATION_STYLES: string = `
 
 .citation-list {
   margin: 6px 0 0;
-  padding-left: 1.4em;
+  padding-inline-start: 1.4em;
 }
 
 .citation + .citation {
@@ -38,8 +38,8 @@ export const CITATION_STYLES: string = `
 
 .citation-excerpt {
   margin: 2px 0 0;
-  padding-left: 8px;
-  border-left: 2px solid var(--_border);
+  padding-inline-start: 8px;
+  border-inline-start: 2px solid var(--_border);
   overflow-wrap: anywhere;
 }
 `;

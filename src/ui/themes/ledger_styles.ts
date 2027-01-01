@@ -11,7 +11,8 @@ export const LEDGER_STYLES: string = `
 }
 
 :host([theme~="ledger"]) .header {
-  padding: 8px 10px 8px 14px;
+  padding-block: 8px;
+  padding-inline: 14px 10px;
   border-bottom-color: var(--_line-strong);
 }
 
@@ -54,11 +55,6 @@ export const LEDGER_STYLES: string = `
   font-weight: 500;
 }
 
-/* The small corner of a bubble's tail would bend the line, which is on that side here. */
-:host([theme~="ledger"]) .message--user:dir(rtl) {
-  border-bottom-right-radius: var(--_msg-radius);
-}
-
 :host([theme~="ledger"]) .message--user + .answer,
 :host([theme~="ledger"]) .answer + .message--user {
   margin-top: 4px;
@@ -99,7 +95,7 @@ export const LEDGER_STYLES: string = `
 }
 
 :host([theme~="ledger"]) .tool-group-list {
-  border-left: 1px dashed var(--_line-strong);
+  border-inline-start: 1px dashed var(--_line-strong);
 }
 
 :host([theme~="ledger"]) .chart-block {
@@ -166,6 +162,9 @@ export const LEDGER_STYLES: string = `
 :host([theme~="ledger"])
   :is(
     .skill-editor-btn,
+    .code-copy,
+    .jump-latest,
+    .quote-selection,
     .mcp-app-view-exit,
     .run-notice-undo,
     .model-file-download,
@@ -182,6 +181,17 @@ export const LEDGER_STYLES: string = `
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+/* The corner of these is a fixed one in the base sheet. Their size is 11px beside the theme's own
+   text, and a host's size for that text still sets it. */
+:host([theme~="ledger"]) :is(.code-copy, .jump-latest, .quote-selection) {
+  border-radius: var(--_control-radius);
+  font-size: calc(var(--_font-size) * 11 / 13);
+}
+
+:host([theme~="ledger"]) .code-copy {
+  font-size: calc(var(--_text-lg) * 22 / 29);
 }
 
 /* These took the card's own size, so a host's size for the chat still sets it. */

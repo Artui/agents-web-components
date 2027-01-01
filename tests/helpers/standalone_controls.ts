@@ -180,30 +180,36 @@ export async function standaloneFetch(
   return json({}, 404);
 }
 
-const interrupt = (id: string) => ({
+const interrupt = (id: string, destructive: boolean) => ({
   id: `int-${id}`,
   reason: "tool_call",
   message: "Archive the board?",
   toolCallId: id,
-  metadata: { destructive: false, kind: "approval" },
+  metadata: { destructive, kind: "approval" },
 });
 
-/** The inbox drawn as a list, with a conversation that waits for an answer. */
-export async function inbox(options: Placed<AgUiInbox["strings"]> = {}): Promise<AgUiInbox> {
+/** The inbox drawn as a list, with a conversation that waits for an answer, and one on a destructive call. */
+export async function inbox(
+  options: Placed<AgUiInbox["strings"]> & { readonly destructive?: boolean } = {},
+): Promise<AgUiInbox> {
   defineInbox();
-  const waiting = {
-    threadId: "a",
-    runId: "run-a",
+  const waiting = (id: string, title: string, destructive: boolean) => ({
+    threadId: id,
+    runId: `run-${id}`,
     agentId: "board",
-    title: "Archive the old board",
+    title,
     updatedAt: AT,
     preview: "",
     status: "waiting",
-    interrupts: [interrupt("a")],
-  };
+    interrupts: [interrupt(id, destructive)],
+  });
+  const rows = [waiting("a", "Archive the old board", false)];
+  if (options.destructive === true) {
+    rows.push(waiting("b", "Empty the bin", true));
+  }
   const provider = document.createElement("div") as unknown as InboxProvider;
   Object.assign(provider, {
-    inbox: [waiting] as unknown as InboxRow[],
+    inbox: rows as unknown as InboxRow[],
     agents: [{ id: "board", name: "Board", endpoint: "/agents/board/" }],
     openThread: () => Promise.resolve(),
   });
@@ -220,7 +226,10 @@ export async function inbox(options: Placed<AgUiInbox["strings"]> = {}): Promise
 
 /** A list of three conversations of a host's own, each to rename and to delete. */
 export async function threads(
-  options: Placed<AgUiThreads["strings"]> & { readonly variant?: "list" | "pills" } = {},
+  options: Placed<AgUiThreads["strings"]> & {
+    readonly variant?: "list" | "pills";
+    readonly marks?: readonly Partial<ThreadRow>[];
+  } = {},
 ): Promise<AgUiThreads> {
   defineThreads();
   const row = (threadId: string, title: string, more: Partial<ThreadRow> = {}): ThreadRow => ({
@@ -230,10 +239,11 @@ export async function threads(
     preview: "",
     ...more,
   });
+  const [first, second, third] = options.marks ?? [{}, { status: "waiting" }, { unread: true }];
   const rows = [
-    row("t0", "Standup notes"),
-    row("t1", "Quarterly budget", { status: "waiting" }),
-    row("t2", "Release plan", { unread: true }),
+    row("t0", "Standup notes", first),
+    row("t1", "Quarterly budget", second),
+    row("t2", "Release plan", third),
   ];
   const owner = Object.assign(document.createElement("div"), {
     threadId: "t0",
