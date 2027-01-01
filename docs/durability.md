@@ -300,7 +300,7 @@ Text in the page's memory is not lost when the document is read. If it lists `th
 conversation, with any turn after it that the server never stored, and the next message sends all of it. If it answered
 `404`, or lists no `threads`, the tab stores what was held until then too, and a reload brings it back. **So a server
 without the document, or without the `threads` surface, leaves the text in the browser whatever `data-threads-cache`
-says.** Where that will not do, assign a [`MemoryStore`](#sensitive-data-keeping-the-conversation-off-the-clients-disk).
+says**, and one that leaves `threads` out by mistake does too. Where that will not do, assign a [`MemoryStore`](#sensitive-data-keeping-the-conversation-off-the-clients-disk).
 
 A reload before the document is read empties that memory. The server's copy then comes back once a document lists
 `threads`, and without one the conversation opens empty. A conversation that the tab stored earlier is not
