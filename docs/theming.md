@@ -782,7 +782,9 @@ and a panel sized from it runs under them.
 Marks are variables too, so one vocabulary covers a re-theme rather than
 leaving half the transcript in the built-in set: `--ag-ui-tool-icon-done` /
 `-error` / `-declined` for tool status, and `--ag-ui-disclosure-collapsed` /
-`--ag-ui-disclosure-expanded` for every expandable row.
+`--ag-ui-disclosure-expanded` for every expandable row. On a right-to-left
+page the built-in collapsed mark points left; a mark of your own is drawn as
+given, so give one that points left there.
 
 ```css
 ag-ui-chat {

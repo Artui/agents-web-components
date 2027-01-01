@@ -1,11 +1,14 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { cdp } from "vitest/browser";
 import { DISPLAY_STYLES } from "../../src/a2ui/display/display_styles.js";
+import { type AgUiAnswer, ANSWER_TAG, defineAnswer } from "../../src/answer.js";
 import { defineChat } from "../../src/core/define_chat.js";
+import recorded from "../fixtures/answers.json";
 import { chat, drawer } from "../helpers/chat_controls.js";
 import { all, colour, one } from "../helpers/control_looks.js";
 import { editor, placesFetch } from "../helpers/forced_places.js";
 import { failedInbox } from "../helpers/inked_elements.js";
-import { sidedChat } from "../helpers/sided_chat.js";
+import { PLAIN, sidedChat } from "../helpers/sided_chat.js";
 import { confirming, threads } from "../helpers/standalone_controls.js";
 
 /** Lines, indents and text start on the side where a page's text starts, and a left-to-right page is as it was. */
@@ -58,7 +61,56 @@ describe.each(["ltr", "rtl"] as const)("on a page that is %s", (dir) => {
     document.documentElement.dir = dir;
   });
 
-  afterEach(() => {
+  /** An element of a transcript's, which has no shadow root of its own to look in. */
+  const inside = (el: Element, selector: string): HTMLElement =>
+    el.querySelector(selector) as HTMLElement;
+
+  /** The left edge of one character of what an element says. */
+  function leftOf(el: Element, index: number): number {
+    const range = document.createRange();
+    const text = el.firstChild as Text;
+    range.setStart(text, index);
+    range.setEnd(text, index + 1);
+    return range.getBoundingClientRect().left;
+  }
+
+  /** The tooltip starts where its button does, and `within` does not cut it off. */
+  function expectTooltipKept(button: Element, within: Element): void {
+    const style = getComputedStyle(button, "::after");
+    const own = button.getBoundingClientRect();
+    const padded = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight);
+    const width = Number.parseFloat(style.width) + (style.boxSizing === "content-box" ? padded : 0);
+    const left = own.left + Number.parseFloat(style.left);
+    const box = within.getBoundingClientRect();
+    const name = button.getAttribute("data-tooltip") as string;
+    expect
+      .soft(start === "Left" ? left : left + width, name)
+      .toBeCloseTo(start === "Left" ? own.left : own.right, 0);
+    expect.soft(left, name).toBeGreaterThanOrEqual(box.left);
+    expect.soft(left + width, name).toBeLessThanOrEqual(box.right);
+  }
+
+  /** An answer element that has its answer, and the row under it. */
+  async function answered(): Promise<AgUiAnswer> {
+    const { body, status, content_type } = recorded.getDone;
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve(new Response(body, { status, headers: { "Content-Type": content_type } })),
+    );
+    defineAnswer();
+    const element = document.createElement(ANSWER_TAG) as AgUiAnswer;
+    element.setAttribute("src", "/answers/");
+    element.setAttribute("skill", "explain-event");
+    element.setAttribute("subject", "42");
+    element.setAttribute("data-message-actions", "copy,feedback");
+    element.style.width = "320px";
+    document.body.append(element);
+    one(element, '[part~="trigger"]').click();
+    await expect.poll(() => element.state).toBe("done");
+    return element;
+  }
+
+  afterEach(async () => {
+    await cdp().send("Emulation.setTouchEmulationEnabled", { enabled: false });
     vi.unstubAllGlobals();
     document.body.replaceChildren();
     document.documentElement.dir = "";
@@ -189,12 +241,118 @@ describe.each(["ltr", "rtl"] as const)("on a page that is %s", (dir) => {
     expect.soft(style[`padding${end}`]).toBe("28px");
     const ltr = "calc(100% - 15px) 50%, calc(100% - 10px) 50%";
     expect.soft(style.backgroundPosition).toBe(dir === "ltr" ? ltr : "10px 50%, 15px 50%");
+    // The saved widget's own select, which places its arrow for itself.
+    const include = document.createElement("select");
+    include.className = "reference-include";
+    include.append(new Option("Every day"));
+    stand(el, "reference").append(include);
+    const own = { padding: ["4px", "16px"] } as const;
+    expect.soft(drawnEdges(include, own)).toEqual(own);
+    const narrow = "calc(100% - 8px) 50%, calc(100% - 3px) 50%";
+    expect
+      .soft(getComputedStyle(include).backgroundPosition)
+      .toBe(dir === "ltr" ? narrow : "3px 50%, 8px 50%");
   });
 
   it("a starter, a skill's row and the drawer's parent link are set against it", () => {
     const el = chat({});
     for (const name of ["suggestion-chip", "skill-chip", "parent-breadcrumb-link"]) {
       expect.soft(textSide(stand(el, name)), name).toBe(start.toLowerCase());
+    }
+    // The link's arrow points back to where the reader came from.
+    const back = getComputedStyle(one(el, ".parent-breadcrumb-link"), "::before").content;
+    expect.soft(back).toBe(dir === "ltr" ? '"\u2190\u00a0"' : '"\u2192\u00a0"');
+  });
+
+  it("a closed disclosure's arrow points at what it opens, and an open one down", () => {
+    const el = chat({});
+    const closed = dir === "ltr" ? "\u25b8" : "\u25c2";
+    const marks = [
+      ["thoughts-toggle", "::before", " "],
+      ["tool-call-toggle", "::before", " "],
+      ["subagent-row", "::after", ""],
+    ] as const;
+    for (const [name, pseudo, space] of marks) {
+      const made = stand(el, name);
+      const drawn = (): string => getComputedStyle(made, pseudo).content.replaceAll('" "', " ");
+      made.setAttribute("aria-expanded", "false");
+      expect.soft(drawn(), name).toBe(`"${closed}${space}"`);
+      made.setAttribute("aria-expanded", "true");
+      expect.soft(drawn(), name).toBe(`"\u25be${space}"`);
+    }
+    const chevron = (open: boolean): string => {
+      const made = stand(el, "tool-group", "tool-group-chevron");
+      (made.parentElement as HTMLElement).dataset["open"] = String(open);
+      return getComputedStyle(made).transform;
+    };
+    expect.soft(chevron(false)).toBe(dir === "ltr" ? "none" : "matrix(-1, 0, 0, -1, 0, 0)");
+    expect.soft(chevron(true)).toBe("matrix(0, 1, -1, 0, 0, 0)");
+    // A host's own mark is drawn as it was given.
+    const own = chat({}, {}, {});
+    own.style.setProperty("--ag-ui-disclosure-collapsed", '"+"');
+    const row = stand(own, "subagent-row");
+    expect.soft(getComputedStyle(row, "::after").content).toBe('"+"');
+  });
+
+  it("a tooltip grows from its button's starting edge and stays in the panel", async () => {
+    const el = await sidedChat({}, PLAIN, { "data-message-actions": "copy,retry,feedback,edit" });
+    const buttons = all(el, ".message-action");
+    expect(buttons.length).toBeGreaterThan(2);
+    for (const button of buttons) {
+      expectTooltipKept(button, one(el, ".messages"));
+    }
+    const answer = await answered();
+    for (const button of all(answer, ".message-action")) {
+      expectTooltipKept(button, answer);
+    }
+  });
+
+  it("code reads from the left, and Copy is clear of it", async () => {
+    // A flag on its own line is what a right-to-left paragraph reorders.
+    const markdown = "`--force`\n\n```\nnpm run build -- --watch;\n```";
+    const el = await sidedChat({}, { ...PLAIN, markdown });
+    const report = stand(el, "child-report-body");
+    report.innerHTML = '<p><code>--force</code></p><pre class="has-copy"><code>x</code></pre>';
+    const answer = await answered();
+    one(answer, ".body").innerHTML = "<p><code>--force</code></p><pre><code>x</code></pre>";
+    const roots = [
+      [el, ".message--assistant"],
+      [el, ".child-report-body"],
+      [answer, ".body"],
+    ] as const;
+    for (const [host, root] of roots) {
+      for (const part of ["p code", "pre", "pre code"]) {
+        const drawn = getComputedStyle(one(host, `${root} ${part}`)).direction;
+        expect.soft(drawn, `${root} ${part}`).toBe("ltr");
+      }
+      const inline = one(host, `${root} p code`);
+      expect.soft(leftOf(inline, 0), root).toBeLessThan(leftOf(inline, "--force".length - 1));
+    }
+    const pre = one(el, ".message--assistant pre");
+    const first = leftOf(inside(pre, "code"), 0) - pre.getBoundingClientRect().left;
+    expect.soft(first).toBeCloseTo(11, 0);
+  });
+
+  it("Copy is clear of the code, with a mouse and with a finger", async () => {
+    for (const touch of [false, true]) {
+      await cdp().send("Emulation.setTouchEmulationEnabled", { enabled: touch });
+      for (const theme of ["", "ledger"]) {
+        const el = await sidedChat({ theme });
+        const report = stand(el, "child-report-body");
+        report.innerHTML =
+          '<pre class="has-copy"><code>x</code><button class="code-copy">Copy</button></pre>';
+        for (const pre of [one(el, ".message--assistant pre"), inside(report, "pre")]) {
+          const button = inside(pre, ".code-copy").getBoundingClientRect();
+          const code = inside(pre, "code").getBoundingClientRect();
+          expect.soft(button.height >= 44).toBe(touch);
+          // A left-to-right page is as it was: its Copy floats over the end of a long first line.
+          if (dir === "rtl") {
+            expect.soft(button.bottom, theme).toBeLessThanOrEqual(code.top);
+          } else {
+            expect.soft(getComputedStyle(pre).paddingTop, theme).toBe("8px");
+          }
+        }
+      }
     }
   });
 
@@ -216,6 +374,9 @@ describe.each(["ltr", "rtl"] as const)("on a page that is %s", (dir) => {
       [one(chat({ theme: "ledger" }), ".header"), { padding: ["14px", "10px"] }],
       [one(chat({ theme: "soft" }), ".composer"), { padding: ["14px", "8px"] }],
       [stand(chat({}), "tool-group-note"), { margin: ["2px", "6px"] }, "::before"],
+      [one(chat({ theme: "quiet" }), ".header"), { padding: ["18px", "14px"] }],
+      [stand(chat({}), "place"), { padding: ["8px", "2px"] }],
+      [stand(chat({}), "reference"), { padding: ["8px", "2px"] }],
     ];
     for (const [el, own, pseudo] of places) {
       expect.soft(drawnEdges(el, own, pseudo), el.className).toEqual(own);
