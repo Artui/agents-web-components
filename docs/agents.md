@@ -31,6 +31,13 @@ agent at a time.
   **`refresh()`**, which reads the inbox again too, with the last ETag, and listed in **`agents`**
   *(read-only)* and **`ag-ui-agents-change`** (`AGENTS_CHANGE_EVENT`, detail `{ agents }`).
 - **Its chat** is the first `<ag-ui-chat>` inside it, or the element set as **`chat`**.
+- **A chat moved between providers** is mounted on the agent of the provider it is moved into, back to
+  the first one included, unless it is on that agent already. The move itself ends a run in flight. A
+  provider that borrows another's chat through `chat` keeps it on its own agent until `chat` is
+  set to something else; then the provider that still has the chat mounts it again, which
+  ends a run in flight too. Each of these mounts fires `ag-ui-agent-change` on the provider that made
+  it. A chat that no provider has mounted yet, added after the directory was listed, is mounted by
+  the next switch or listing.
 - **Switching agents is a remount.** The chat is mounted on the entry **`agent`** names (the
   first entry without it): taken out of the document, given the entry's `endpoint`,
   `data-tools-url`, `data-threads-url`, `data-runs-url`, `data-skills-url`,
