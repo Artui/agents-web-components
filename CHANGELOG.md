@@ -123,6 +123,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   line. Escape closes it first, and stops a run only when pressed again.
 
   Host opt-in: none for either. A table in `strings` or `data-strings` has three new keys to translate.
+- **A name chosen in the mentions menu is followed by a space**, so typing on does not run into it: `@ana`, Enter and "in"
+  gave "@Ana Silvain". Closing punctuation typed right after takes the place of that space ("@Ana Silva?"), also after Undo
+  and Redo, while a space the person typed or that was already there is kept. Backspace takes out the space first and the
+  whole mention next. The space is in neither the reference nor the message sent:
+  [A chosen mention](https://artui.github.io/agents-web-components/mentions/#a-chosen-mention).
+
+  Host opt-in: none. A test of yours that reads the composer after a choice finds the space there.
 
 ## [0.86.0] — 2026-12-31
 

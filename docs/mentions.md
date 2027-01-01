@@ -29,7 +29,7 @@ the message holds the trigger as the server offers it.
 | Key | With a row active |
 | --- | --- |
 | Up, Down | Move, going round at either end |
-| Enter, Tab | Put the row's name in the message |
+| Enter, Tab | Put the row's name in the message, and a space after it |
 | Shift+Enter, Shift+Tab | A new line, and the control before the field, as without a menu |
 | Escape | Close the menu, for this mention, until its trigger is deleted |
 
@@ -54,8 +54,19 @@ to a screen reader (`aria-activedescendant`), and a key an input method is compo
 
 ## A chosen mention
 
-What was chosen stands in the message as its trigger and its name, `@Ana Silva`, and is ordinary text. Backspace
-at its end takes out all of it. Changed in any other way it is no longer a mention, and is sent as the text it is.
+What was chosen stands in the message as its trigger and its name, `@Ana Silva`, and is ordinary text. A space follows
+it, so the person can type on:
+
+- **Closing punctuation** typed right after that space replaces it: `@Ana Silva` and `?` give `@Ana Silva?`. That is a
+  comma, a full stop, a question mark, a closing bracket and the like, in any script, and an apostrophe. A straight
+  double quote is not one, as it may open a quotation, and neither is a character that is one of your triggers.
+- **A space that is there already** is used, with the caret put after it, and none is added. Neither that space nor one the
+  person typed is ever replaced.
+- **No space is added** in front of closing punctuation, or where a `maxlength` would leave no room for a mark after it.
+
+The space is no part of the mention: it is not in the reference, and a message does not end in it. Backspace takes
+out the space first. Backspace at the end of the name takes out all of the mention. Changed in any other way it is no
+longer a mention, and is sent as the text it is.
 On send, the message carries
 [a reference](contract/mentions.md#the-reference-on-a-message) for each mention still in the text, and its
 name is marked in the bubble.
@@ -63,7 +74,7 @@ name is marked in the bubble.
 Undo and redo (Cmd+Z, Ctrl+Z) work on both edits, as on typing:
 
 - **Undoing a choice** gives back what was typed, `@ana`, with the caret after it, and the menu offers its rows again.
-  The message carries no reference for it. Redoing the choice makes it a mention again.
+  The message carries no reference for it. Redoing the choice makes it a mention again, with its space.
 - **Undoing a Backspace** brings the mention back whole: it is sent with its reference, and Backspace takes out all of
   it again. The exception is two people or things of the same name chosen in one message. The text does not say
   which of them came back, so it is plain text, to be chosen again.

@@ -493,7 +493,7 @@ describe("a row of the mentions menu", () => {
     type("@ana");
     await vi.waitFor(() => expect(labels()).toHaveLength(1));
     press("Tab");
-    expect(input.value).toBe("@Ana Silva");
+    expect(input.value).toBe("@Ana Silva ");
     await send();
     expect(sent()).toEqual([
       [{ id: "1", kind: "person", label: " Ana\n  Silva ", text: "@Ana Silva" }],
