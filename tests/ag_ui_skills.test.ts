@@ -21,6 +21,7 @@ import recorded from "./fixtures/skill_editor.json";
 import { finishedRun, type Live, live, Server, THREADS } from "./helpers/detached_server.js";
 
 const EDITOR = "/a/skills/editor/";
+const LIST = `${EDITOR}?include=readonly`;
 const CATALOG = "/a/skills/";
 const REPORT = recorded.answers.list.body.skills[0] as Record<string, unknown>;
 
@@ -65,7 +66,7 @@ function install(): void {
       if (url === CATALOG) {
         return json(200, []);
       }
-      if (url === EDITOR) {
+      if (url === EDITOR || url === LIST) {
         return json(200, { skills });
       }
       if (url.startsWith(EDITOR) && method === "PATCH") {
@@ -134,7 +135,7 @@ function byText(el: Element, text: string): HTMLButtonElement {
 }
 
 function editorGets(): number {
-  return seen.filter((s) => s.url === EDITOR && s.method === "GET").length;
+  return seen.filter((s) => s.url === LIST && s.method === "GET").length;
 }
 
 describe("<ag-ui-skills>", () => {
@@ -549,7 +550,7 @@ describe("<ag-ui-skills>", () => {
     document.body.append(host);
     await flush();
     expect(el.chat).toBe(host);
-    const lists = seen.filter((s) => s.url === EDITOR && s.method === "GET");
+    const lists = seen.filter((s) => s.url === LIST && s.method === "GET");
     expect(lists.at(-1)?.headers.get("Authorization")).toBe("Bearer x");
   });
 

@@ -17,7 +17,9 @@ import type {
   RUN_FINISHED_EVENT,
   RUN_STARTED_EVENT,
   SHEET_DETENT_EVENT,
+  SKILL_COPY_EVENT,
   SKILLS_CHANGE_EVENT,
+  SKILLS_LOADED_EVENT,
   STATE_EVENT,
   SUBMIT_EVENT,
   TABS_EVENT,
@@ -50,7 +52,9 @@ import type { RoutinesChangeDetail } from "../core/events/routines_change_detail
 import type { RunFinishedDetail } from "../core/events/run_finished_detail.js";
 import type { RunStartedDetail } from "../core/events/run_started_detail.js";
 import type { SheetDetentDetail } from "../core/events/sheet_detent_detail.js";
+import type { SkillCopyDetail } from "../core/events/skill_copy_detail.js";
 import type { SkillsChangeDetail } from "../core/events/skills_change_detail.js";
+import type { SkillsLoadedDetail } from "../core/events/skills_loaded_detail.js";
 import type { StateDetail } from "../core/events/state_detail.js";
 import type { SubmitDetail } from "../core/events/submit_detail.js";
 import type { TabsDetail } from "../core/events/tabs_detail.js";
@@ -171,7 +175,9 @@ export interface ChatEvents {
   [RUN_FINISHED_EVENT]: RunFinishedDetail;
   [RUN_STARTED_EVENT]: RunStartedDetail;
   [SHEET_DETENT_EVENT]: SheetDetentDetail;
+  [SKILL_COPY_EVENT]: SkillCopyDetail;
   [SKILLS_CHANGE_EVENT]: SkillsChangeDetail;
+  [SKILLS_LOADED_EVENT]: SkillsLoadedDetail;
   [STATE_EVENT]: StateDetail;
   [SUBMIT_EVENT]: SubmitDetail;
   [TABS_EVENT]: TabsDetail;

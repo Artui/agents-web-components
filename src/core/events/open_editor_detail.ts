@@ -1,3 +1,5 @@
+import type { SkillCopyDraft } from "./skill_copy_detail.js";
+
 /** `detail` shape of the {@link OPEN_EDITOR_EVENT} CustomEvent. */
 export interface OpenEditorDetail {
   /** The editor asked for: `routines`, `skills` or `connectors`. */
@@ -6,4 +8,6 @@ export interface OpenEditorDetail {
   readonly fromConversation: boolean;
   /** The connector a transcript row's Connect asked for, whose screen the panel opens on. */
   readonly connectorId?: string;
+  /** What the new-skill form opens with, where Copy as my own asked for it. */
+  readonly draft?: SkillCopyDraft;
 }

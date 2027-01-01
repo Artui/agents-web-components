@@ -1,5 +1,12 @@
-import { ICON_PLUS, SKILLS_CHANGE_EVENT } from "../../constants.js";
+import {
+  ICON_PLUS,
+  SKILL_COPY_EVENT,
+  SKILLS_CHANGE_EVENT,
+  SKILLS_LOADED_EVENT,
+} from "../../constants.js";
+import type { SkillCopyDetail, SkillCopyDraft } from "../../core/events/skill_copy_detail.js";
 import type { SkillsChange, SkillsChangeDetail } from "../../core/events/skills_change_detail.js";
+import type { ListedSkill, SkillsLoadedDetail } from "../../core/events/skills_loaded_detail.js";
 import { ListReads } from "../../core/list_reads.js";
 import type { EditorSkill, EditorSkillDraft } from "../../skills/editor_skill.js";
 import type {
@@ -14,8 +21,10 @@ import { headerButton } from "../shell/header_button.js";
 import type { PanelScreen, PanelView } from "../shell/panel_view.js";
 import type { UiStrings } from "../ui_strings.js";
 import { buildSkillForm, type SkillForm } from "./build_skill_form.js";
+import { buildSkillView } from "./build_skill_view.js";
 import { type EditorButtonLook, editorButton } from "./editor_button.js";
 import { footerEnd } from "./footer_end.js";
+import { managedMark } from "./managed_mark.js";
 import type { SkillEditorStrings } from "./skill_editor_strings.js";
 import { SKILL_MOVES, SkillMove, type SkillMoveKind } from "./skill_move.js";
 import { skillScopeBadge } from "./skill_scope_badge.js";
@@ -30,6 +39,8 @@ export interface SkillEditorHost {
   readonly strings: () => SkillEditorStrings & Pick<UiStrings, "tryAgain">;
   /** Leave the editor and ask the agent to draft a skill; `null` when no chat is there to ask. */
   readonly onDraft: (() => void) | null;
+  /** Hand `draft`, a copy of a skill, to the editor that is to open it; without it, `open` shows it here. */
+  readonly onCopy?: (draft: SkillCopyDraft, open: () => void) => void;
   /** A write landed: the palette's catalog is stale. */
   readonly onChanged: () => void;
   /** Leave the editor for the conversation. */
@@ -48,8 +59,9 @@ const BLANK: EditorSkillDraft = {
 };
 
 /**
- * The stored-skill editor: a list of the skills the caller may write, an
- * empty state, and a form for one skill, drawn into a {@link PanelView}.
+ * The stored-skill editor: a list of the skills the caller may write or only read, an
+ * empty state, and a form for one skill, or its text where the caller may not change it,
+ * drawn into a {@link PanelView}.
  *
  * Every write goes to the server, which owns every rule (name, size, count,
  * reserved names, who may write); a refusal is shown as the server worded it.
@@ -60,7 +72,8 @@ const BLANK: EditorSkillDraft = {
  * the caller may no longer see the skill.
  *
  * Each write the server kept is told to the page as {@link SKILLS_CHANGE_EVENT}
- * from the panel, so it is heard on whichever element owns the view.
+ * from the panel, so it is heard on whichever element owns the view, as the list read
+ * ({@link SKILLS_LOADED_EVENT}) and a copy asked for ({@link SKILL_COPY_EVENT}) are.
  */
 export class SkillEditor {
   readonly #host: SkillEditorHost;
@@ -94,6 +107,23 @@ export class SkillEditor {
   /** Whether the editor shows its first screen (the list), with nothing to step back to inside it. */
   get atRoot(): boolean {
     return this.#screen !== "edit";
+  }
+
+  /** The skills of the list as last read or written. Each time a copy, so a page that changes it changes nothing here. */
+  get listed(): readonly ListedSkill[] {
+    return this.#skills.map(({ id, name, editable, managed }) => ({
+      id,
+      name,
+      editable: editable !== false,
+      ...(managed === undefined ? {} : { managed: structuredClone(managed) }),
+    }));
+  }
+
+  /** Open the new-skill form with `draft`, as its own button does with an empty one. */
+  compose(draft: EditorSkillDraft): void {
+    if (this.isOpen) {
+      this.#edit(null, false, draft);
+    }
   }
 
   /** Open on the list, loaded fresh through `client`, one made for this opening. */
@@ -154,12 +184,27 @@ export class SkillEditor {
     return this.#screen === "edit" && this.#moved?.isConnected === true;
   }
 
+  /** Say `detail` to the page from the panel, and whether a listener took it over. */
+  #emit<T>(type: string, detail: T, cancelable = false): boolean {
+    return !this.#host.view.element.dispatchEvent(
+      new CustomEvent<T>(type, { detail, bubbles: true, composed: true, cancelable }),
+    );
+  }
+
   /** The list's newest answer. A form stays on screen, unless its own move has landed. */
   #take(answer: SkillEditorResult<SkillEditorList>): void {
     if (answer.ok) {
       this.#skills = answer.value.skills;
       this.#createScopes = answer.value.createScopes;
     }
+    this.#show(answer);
+    if (answer.ok) {
+      const skills = this.listed;
+      this.#emit<SkillsLoadedDetail>(SKILLS_LOADED_EVENT, { count: skills.length, skills });
+    }
+  }
+
+  #show(answer: SkillEditorResult<SkillEditorList>): void {
     const here = this.#screen === "list";
     if (this.#screen === "edit" && !this.#leaving) {
       this.#owed ||= !answer.ok;
@@ -215,13 +260,7 @@ export class SkillEditor {
 
   /** Tell the page of a write that the server kept, whatever the editor shows by now. */
   #tell(id: string, change: SkillsChange): void {
-    this.#host.view.element.dispatchEvent(
-      new CustomEvent<SkillsChangeDetail>(SKILLS_CHANGE_EVENT, {
-        detail: { id, change },
-        bubbles: true,
-        composed: true,
-      }),
-    );
+    this.#emit<SkillsChangeDetail>(SKILLS_CHANGE_EVENT, { id, change });
   }
 
   #drawUnavailable(): void {
@@ -262,9 +301,11 @@ export class SkillEditor {
 
   #row(skill: EditorSkill): HTMLElement {
     const strings = this.#host.strings();
+    const readOnly = skill.editable === false;
     const row = document.createElement("div");
     row.className = skill.enabled ? "skill-row" : "skill-row skill-row--off";
-    row.setAttribute("part", skill.enabled ? "skill-row" : "skill-row skill-row-off");
+    const part = skill.enabled ? "skill-row" : "skill-row skill-row-off";
+    row.setAttribute("part", readOnly ? `${part} skill-row-read-only` : part);
     row.dataset["row"] = skill.id;
     const open = document.createElement("button");
     open.type = "button";
@@ -297,9 +338,12 @@ export class SkillEditor {
       }
     }
     open.append(line, description, meta);
-    open.addEventListener("click", () => this.#edit(skill));
+    if (skill.managed !== undefined) {
+      meta.before(managedMark(skill.id, skill.managed, strings));
+    }
+    open.addEventListener("click", () => (readOnly ? this.#view(skill) : this.#edit(skill)));
     row.append(open);
-    if (!skill.enabled) {
+    if (!skill.enabled && !readOnly) {
       const turnOn = editorButton("skill-turn-on", strings.turnOn, "ghost");
       turnOn.addEventListener("click", () => {
         void this.#setEnabled(skill, true, null);
@@ -344,8 +388,34 @@ export class SkillEditor {
     return [draft];
   }
 
-  /** Open a skill's form, or a new one's: as a new screen, or `again`, in place of an older drawing. */
-  #edit(skill: EditorSkill | null, again = false): void {
+  /** Open a skill the person may only read, and offer a copy of it unless the server says not to. */
+  #view(skill: EditorSkill): void {
+    const strings = this.#host.strings();
+    this.#screen = "edit";
+    const copy = editorButton("skill-copy", strings.copySkill, "primary");
+    copy.addEventListener("click", () => this.#copy(skill));
+    this.#host.view.show({
+      title: strings.viewSkillTitle,
+      sub: `/${skill.name}`,
+      body: [buildSkillView(skill, strings)],
+      footer: skill.copyable === false ? [] : [footerEnd(copy)],
+    });
+  }
+
+  /** Open the new-skill form with what `skill` says, unless the page opens one of its own. */
+  #copy({ id, name, description, body, userInvocable, modelInvocable }: EditorSkill): void {
+    const draft = { name, description, body, userInvocable, modelInvocable };
+    if (!this.#emit<SkillCopyDetail>(SKILL_COPY_EVENT, { id, draft }, true)) {
+      const open = (): void => this.compose(draft);
+      this.#host.onCopy === undefined ? open() : this.#host.onCopy(draft, open);
+    }
+  }
+
+  /**
+   * Open a skill's form, or a new one's over `draft`: as a new screen, or `again`, in place of an
+   * older drawing.
+   */
+  #edit(skill: EditorSkill | null, again = false, draft = BLANK): void {
     const strings = this.#host.strings();
     this.#screen = "edit";
     const save = editorButton(
@@ -362,7 +432,7 @@ export class SkillEditor {
     const turnOff =
       skill?.enabled === true ? editorButton("skill-turn-off", strings.turnOff, "danger") : null;
     const form: SkillForm = buildSkillForm(
-      skill ?? BLANK,
+      skill ?? draft,
       strings,
       () => save.click(),
       scope,

@@ -52,7 +52,9 @@ export {
   RUN_FINISHED_EVENT,
   RUN_STARTED_EVENT,
   SHEET_DETENT_EVENT,
+  SKILL_COPY_EVENT,
   SKILLS_CHANGE_EVENT,
+  SKILLS_LOADED_EVENT,
   STATE_EVENT,
   SUBMIT_EVENT,
   SUGGESTIONS_ACTIVITY_TYPE,
@@ -133,7 +135,9 @@ export type { RunErrorDetail } from "./core/events/run_error_detail.js";
 export type { RunFinishedDetail } from "./core/events/run_finished_detail.js";
 export type { RunStartedDetail } from "./core/events/run_started_detail.js";
 export type { SheetDetentDetail } from "./core/events/sheet_detent_detail.js";
+export type { SkillCopyDetail, SkillCopyDraft } from "./core/events/skill_copy_detail.js";
 export type { SkillsChange, SkillsChangeDetail } from "./core/events/skills_change_detail.js";
+export type { ListedSkill, SkillsLoadedDetail } from "./core/events/skills_loaded_detail.js";
 export type { StateDetail } from "./core/events/state_detail.js";
 export type { SubmitDetail } from "./core/events/submit_detail.js";
 export type { TabsDetail } from "./core/events/tabs_detail.js";
@@ -145,6 +149,7 @@ export type { ToolRun } from "./core/events/tool_run.js";
 export type { UnreadDetail } from "./core/events/unread_detail.js";
 export type { WelcomeDetail } from "./core/events/welcome_detail.js";
 export type { FooterMessage } from "./core/footer_message.js";
+export type { Managed, ManagedLink } from "./core/managed.js";
 export { MemoryStore } from "./core/memory_store.js";
 export { type MentionRef, messageMentions } from "./core/mention.js";
 export type { MessageAction } from "./core/message_action.js";

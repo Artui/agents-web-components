@@ -3,9 +3,10 @@
 
 Every body is written by the released ``SkillEditorView`` over a real model, and the
 skills-changed event by ``skills_changed``. The moves between scopes are answered over a policy that
-defines ``place`` and ``name_taken``, which reads who may see a skill from its owner. Run it from the repository root::
+defines ``place`` and ``name_taken``, which reads who may see a skill from its owner, and the read-only
+skills over one that defines ``managed``. Run it from the repository root::
 
-    uv run --no-project --with 'django-ag-ui==0.130.0' python scripts/record_skill_editor_fixture.py
+    uv run --no-project --with 'django-ag-ui==0.151.0' python scripts/record_skill_editor_fixture.py
 """
 
 from __future__ import annotations
@@ -31,6 +32,8 @@ from django.db import connection, models  # noqa: E402
 from django.test import RequestFactory  # noqa: E402
 from django_spec_agents.skills import AbstractSkill, InvalidSkillError  # noqa: E402
 from django_spec_agents.skills.types.max_visible_skills import MAX_VISIBLE_SKILLS  # noqa: E402
+from django_spec_agents.types.managed import Managed  # noqa: E402
+from django_spec_agents.types.managed_link import ManagedLink  # noqa: E402
 
 from django_ag_ui.skills.skill_editor_view import SkillEditorView  # noqa: E402
 from django_ag_ui.skills.skills_changed import skills_changed  # noqa: E402
@@ -91,6 +94,30 @@ class PlacingPolicy(Policy):
         return others.exclude(pk=skill.pk).exists()
 
 
+class ManagingPolicy(Policy):
+    """A skill with no owner is a vendor's, for its customers to use, and a customer's own come first."""
+
+    def visible(self, request):
+        mine = models.Q(owner=request.user) | models.Q(owner=None)
+        return Skill.objects.filter(mine).order_by(models.F("owner").asc(nulls_last=True), "pk")
+
+    def can_write(self, request, skill):
+        return skill.owner_id is not None
+
+    def new_skill(self, request):
+        return Skill(owner=request.user)
+
+    def managed(self, request, skill):
+        if skill.owner_id is not None:
+            return None
+        return Managed(
+            by="Northwind",
+            reason="Customer Success keeps it up to date with each release.",
+            link=ManagedLink(url="https://help.example/templates", label="About templates"),
+            custom={"templateId": "renewal-brief-3"},
+        )
+
+
 def main() -> None:
     call_command("migrate", verbosity=0)
     with connection.schema_editor() as editor:
@@ -100,11 +127,13 @@ def main() -> None:
     view = SkillEditorView(policy, csrf_exempt=True)
     factory = RequestFactory()
 
-    def answer(method, body=None, *, skill_id=None, anonymous=False, raw=None, ctype=None):
+    def answer(
+        method, body=None, *, skill_id=None, anonymous=False, raw=None, ctype=None, query=""
+    ):
         path = "/skills/editor/" if skill_id is None else f"/skills/editor/{skill_id}/"
         data = raw if raw is not None else json.dumps(body)
         if method == "get":
-            request = factory.get(path)
+            request = factory.get(path + query)
         else:
             request = getattr(factory, method)(
                 path, data=data, content_type=ctype or "application/json"
@@ -170,6 +199,20 @@ def main() -> None:
     placing.may_share = False
     answers["moveForbidden"] = answer("patch", {"scope": "shared"}, skill_id=mine)
     answers["placingListCannotShare"] = answer("get")
+    Skill.objects.all().delete()
+    view = SkillEditorView(ManagingPolicy(), csrf_exempt=True)
+    answer("post", draft)
+    template = {
+        "name": "renewal-brief",
+        "description": "Prepare a renewal call.",
+        "body": "Read the account, then list the open risks.",
+    }
+    managed = Skill.objects.create(**template)
+    answers["managingList"] = answer("get")
+    answers["managingListReadOnly"] = answer("get", query="?include=readonly")
+    answers["readOnlyRefused"] = answer("put", draft, skill_id=str(managed.pk))
+    answers["copied"] = answer("post", {**template, "userInvocable": True, "modelInvocable": True})
+    answers["managingListCopied"] = answer("get", query="?include=readonly")
     event = skills_changed("weekly-report").model_dump(mode="json", by_alias=True)
     event = {key: value for key, value in event.items() if value is not None}
     event.pop("timestamp")

@@ -1,6 +1,6 @@
 {
   "recordedBy": "record_skill_editor_fixture.py",
-  "djangoAgUi": "0.130.0",
+  "djangoAgUi": "0.151.0",
   "answers": {
     "listEmpty": {
       "status": 200,
@@ -363,6 +363,123 @@
         ],
         "createScopes": [
           "personal"
+        ]
+      }
+    },
+    "managingList": {
+      "status": 200,
+      "body": {
+        "skills": [
+          {
+            "id": "107",
+            "name": "weekly-report",
+            "description": "Summarise the week.",
+            "body": "Collect the tickets.",
+            "userInvocable": true,
+            "modelInvocable": false,
+            "enabled": true
+          }
+        ]
+      }
+    },
+    "managingListReadOnly": {
+      "status": 200,
+      "body": {
+        "skills": [
+          {
+            "id": "107",
+            "name": "weekly-report",
+            "description": "Summarise the week.",
+            "body": "Collect the tickets.",
+            "userInvocable": true,
+            "modelInvocable": false,
+            "enabled": true
+          },
+          {
+            "id": "108",
+            "name": "renewal-brief",
+            "description": "Prepare a renewal call.",
+            "body": "Read the account, then list the open risks.",
+            "userInvocable": true,
+            "modelInvocable": true,
+            "enabled": true,
+            "managed": {
+              "by": "Northwind",
+              "reason": "Customer Success keeps it up to date with each release.",
+              "link": {
+                "url": "https://help.example/templates",
+                "label": "About templates"
+              },
+              "custom": {
+                "templateId": "renewal-brief-3"
+              }
+            },
+            "editable": false
+          }
+        ]
+      }
+    },
+    "readOnlyRefused": {
+      "status": 404,
+      "body": {
+        "error": "not found"
+      }
+    },
+    "copied": {
+      "status": 201,
+      "body": {
+        "id": "109",
+        "name": "renewal-brief",
+        "description": "Prepare a renewal call.",
+        "body": "Read the account, then list the open risks.",
+        "userInvocable": true,
+        "modelInvocable": true,
+        "enabled": true
+      }
+    },
+    "managingListCopied": {
+      "status": 200,
+      "body": {
+        "skills": [
+          {
+            "id": "107",
+            "name": "weekly-report",
+            "description": "Summarise the week.",
+            "body": "Collect the tickets.",
+            "userInvocable": true,
+            "modelInvocable": false,
+            "enabled": true
+          },
+          {
+            "id": "109",
+            "name": "renewal-brief",
+            "description": "Prepare a renewal call.",
+            "body": "Read the account, then list the open risks.",
+            "userInvocable": true,
+            "modelInvocable": true,
+            "enabled": true
+          },
+          {
+            "id": "108",
+            "name": "renewal-brief",
+            "description": "Prepare a renewal call.",
+            "body": "Read the account, then list the open risks.",
+            "userInvocable": true,
+            "modelInvocable": true,
+            "enabled": true,
+            "managed": {
+              "by": "Northwind",
+              "reason": "Customer Success keeps it up to date with each release.",
+              "link": {
+                "url": "https://help.example/templates",
+                "label": "About templates"
+              },
+              "custom": {
+                "templateId": "renewal-brief-3"
+              }
+            },
+            "editable": false
+          }
         ]
       }
     }

@@ -543,6 +543,16 @@ export interface UiStrings extends ConnectorsStrings {
   newSkillTitle: string;
   /** The editor's title for an existing skill. */
   editSkillTitle: string;
+  /** The title of a skill the person may only read. */
+  viewSkillTitle: string;
+  /** Under it: that they may not change it. */
+  skillReadOnly: string;
+  /** After that, where they may copy it. */
+  skillCopyHint: string;
+  /** Opens the new-skill form filled in from such a skill. */
+  copySkill: string;
+  /** On a skill that someone made for others to use. Token: `{name}`, who manages it. */
+  managedBy: string;
   /** Empty-state heading. */
   noSkills: string;
   /** Empty-state explanation. Token: `{example}`. */
@@ -1189,6 +1199,11 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   newSkill: "New skill",
   newSkillTitle: "New skill",
   editSkillTitle: "Edit skill",
+  viewSkillTitle: "View skill",
+  skillReadOnly: "You can use this skill, but not change it.",
+  skillCopyHint: "Copy it to make one of your own that you can change.",
+  copySkill: "Copy as my own",
+  managedBy: "Managed by {name}",
   noSkills: "No skills yet",
   noSkillsBody:
     "A skill is a set of instructions you or the agent can call up by name, like {example}.",

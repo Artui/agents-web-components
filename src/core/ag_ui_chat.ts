@@ -1708,7 +1708,8 @@ export class AgUiChat extends HTMLElement {
       messages: this.#messages,
       strings: () => this.#strings,
       canConnect: () => this.#connectorsUrl() !== null,
-      connect: (id) => this.#openEditor("connectors", false, () => this.openConnectors(id), id),
+      connect: (id) =>
+        this.#openEditor("connectors", false, () => this.openConnectors(id), { connectorId: id }),
     });
     // A run that saved or removed a connector: an open list loads again, and its row goes.
     this.addEventListener(CUSTOM_AGENT_EVENT, (event) => {
@@ -3546,7 +3547,7 @@ export class AgUiChat extends HTMLElement {
     editor: "routines" | "skills" | "connectors",
     fromConversation: boolean,
     open: () => void,
-    connectorId?: string,
+    more: Pick<OpenEditorDetail, "connectorId" | "draft"> = {},
   ): void {
     if (this.getAttribute("data-editors") !== "external") {
       open();
@@ -3555,10 +3556,7 @@ export class AgUiChat extends HTMLElement {
     this.#closeMenus();
     this.dispatchEvent(
       new CustomEvent<OpenEditorDetail>(OPEN_EDITOR_EVENT, {
-        detail:
-          connectorId === undefined
-            ? { editor, fromConversation }
-            : { editor, fromConversation, connectorId },
+        detail: { editor, fromConversation, ...more },
         bubbles: true,
         composed: true,
         cancelable: true,
@@ -3662,6 +3660,12 @@ export class AgUiChat extends HTMLElement {
       onDraft: () => {
         this.closeSkillEditor();
         void this.sendMessage("/create-skill");
+      },
+      onCopy: (draft, open) => {
+        if (this.getAttribute("data-editors") === "external") {
+          this.closeSkillEditor();
+        }
+        this.#openEditor("skills", false, open, { draft });
       },
       onChanged: () => {
         void this.#skills.fetch();

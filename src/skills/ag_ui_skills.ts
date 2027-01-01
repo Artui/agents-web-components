@@ -1,5 +1,7 @@
 import { CUSTOM_AGENT_EVENT, SKILL_DRAFT_EVENT, SKILLS_CHANGED_CUSTOM_NAME } from "../constants.js";
 import type { CustomAgentDetail } from "../core/events/custom_agent_detail.js";
+import type { OpenEditorDetail } from "../core/events/open_editor_detail.js";
+import type { ListedSkill } from "../core/events/skills_loaded_detail.js";
 import { SkillEditor } from "../ui/skill_editor/skill_editor.js";
 import { SKILL_ONLY_STYLES } from "../ui/skill_editor/skill_only_styles.js";
 import { EditorElement } from "../ui/standalone/editor_element.js";
@@ -9,8 +11,8 @@ import type { AgUiSkillsStrings, SkillsChat } from "./skills_element_types.js";
 
 /**
  * `<ag-ui-skills>`: the stored-skill editor as an element of its own, for a
- * page that places it away from the chat: the skills the caller may write,
- * an empty state, and the form for one. The same view `<ag-ui-chat>` opens in
+ * page that places it away from the chat: the skills the caller may write or
+ * only read, an empty state, and the form for one. The same view `<ag-ui-chat>` opens in
  * its panel.
  *
  * Reads `data-skill-editor-url` (django-ag-ui's `SkillEditorView`), its own or
@@ -50,6 +52,14 @@ export class AgUiSkills extends EditorElement<AgUiSkillsStrings> {
       },
       onClose: () => undefined,
     });
+  }
+
+  /**
+   * The skills of the list, in its order, as last read or written: none before the first answer.
+   * Each time a copy, so that a page that changes it changes nothing here.
+   */
+  get skills(): readonly ListedSkill[] {
+    return this.#editor.listed;
   }
 
   /**
@@ -94,7 +104,11 @@ export class AgUiSkills extends EditorElement<AgUiSkillsStrings> {
     this.#editor.reset(another);
   }
 
-  protected asked(): void {}
+  protected asked({ draft }: OpenEditorDetail): void {
+    if (draft !== undefined) {
+      this.#editor.compose(draft);
+    }
+  }
 
   protected chatEvents(): readonly (readonly [string, (event: Event) => void])[] {
     return [[CUSTOM_AGENT_EVENT, this.#onCustom]];
