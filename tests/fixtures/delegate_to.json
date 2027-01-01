@@ -1,8 +1,8 @@
 {
   "generator": "scripts/record_delegate_to_fixture.py",
-  "djangoAgUi": "0.125.0",
-  "djangoSpecAgents": "0.67.0",
-  "pydanticAi": "2.84.0",
+  "djangoAgUi": "0.152.0",
+  "djangoSpecAgents": "0.83.0",
+  "pydanticAi": "2.85.0",
   "canonicalized": [
     "messageId",
     "id",

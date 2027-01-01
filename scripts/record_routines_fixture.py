@@ -5,7 +5,7 @@ Every body is written by the released ``RoutineEditorView``, mounted by ``AGUISe
 a real routine model. The clock and the thread ids are fixed, so a second run writes the same
 file. Run it from the repository root::
 
-    uv run --no-project --with 'django-ag-ui==0.140.0' --with django-service-specs \
+    uv run --no-project --with 'django-ag-ui==0.152.0' --with django-service-specs \
         python scripts/record_routines_fixture.py
 """
 
@@ -127,7 +127,7 @@ class Policy(RoutinePolicy[Routine]):
 
 
 class NamedAgent(AbstractNamedAgent):
-    sponsor = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    steward = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
 
     class Meta:
         app_label = "auth"
@@ -142,7 +142,7 @@ class NamedAgent(AbstractNamedAgent):
 
 
 class AgentPolicy:
-    def sponsor_valid(self, agent: NamedAgent) -> bool:
+    def steward_valid(self, agent: NamedAgent) -> bool:
         return True
 
 
@@ -272,14 +272,14 @@ def record() -> None:
         ConversationMeta(thread_id="typed", title="hello"),
     ]
     answers["threads"] = answer("threads")
-    # A standing duty of an agent someone else sponsors: the recorder may write and run it, and
-    # its firings' threads are the sponsor's.
+    # A standing duty of an agent that has another steward: the recorder may write and run it, and
+    # its firings' threads are the steward's.
     User.objects.create(username="triage")
     NamedAgent.objects.create(
         handle="triage",
         agent_id="helper",
         identity_key="triage",
-        sponsor=User.objects.create(username="sponsor"),
+        steward=User.objects.create(username="steward"),
         charter_tools=["look"],
     )
     duty = Routine.objects.create(

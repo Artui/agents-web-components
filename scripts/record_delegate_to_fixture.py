@@ -18,7 +18,7 @@ from pydantic_ai.messages import ToolReturnPart
 from pydantic_ai.models.function import DeltaToolCall, FunctionModel
 
 # Run from the repository root:
-#   uv run --no-project --with 'django-ag-ui==0.125.0' --with 'django-spec-agents[specs]==0.67.0' \
+#   uv run --no-project --with 'django-ag-ui==0.152.0' --with 'django-spec-agents[specs]==0.83.0' \
 #       python scripts/record_delegate_to_fixture.py
 OUT = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "delegate_to.json"
 UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
@@ -63,13 +63,13 @@ class _Anyone:
     def can_delegate(self, chain: Any, agent: Any) -> bool:
         return True
 
-    def sponsor_valid(self, agent: Any) -> bool:
+    def steward_valid(self, agent: Any) -> bool:
         return True
 
 
-class _Sponsor:
+class _Steward:
     def principal_for(self, agent: Any) -> Any:
-        return agent.sponsor
+        return agent.steward
 
 
 class _Queue:
@@ -80,7 +80,7 @@ class _Queue:
 
 
 class RecordedAgent(AbstractNamedAgent):
-    sponsor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    steward = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
 
     class Meta:
         app_label = "auth"
@@ -91,7 +91,7 @@ class RecordedAgent(AbstractNamedAgent):
 
     @classmethod
     def identity_resolver(cls) -> Any:
-        return _Sponsor()
+        return _Steward()
 
 
 class RecordedWork(AbstractWorkItem):
@@ -207,7 +207,7 @@ def record() -> dict[str, Any]:
     user = get_user_model().objects.create_user(username="owner")
     for handle in ("researcher", "writer"):
         RecordedAgent.objects.create(
-            handle=handle, agent_id="assistant", identity_key=handle, sponsor=user
+            handle=handle, agent_id="assistant", identity_key=handle, steward=user
         )
     return {
         "generator": "scripts/record_delegate_to_fixture.py",

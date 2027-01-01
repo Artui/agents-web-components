@@ -1,6 +1,6 @@
 {
   "recordedBy": "record_routines_fixture.py",
-  "djangoAgUi": "0.140.0",
+  "djangoAgUi": "0.152.0",
   "answers": {
     "listEmpty": {
       "status": 200,
