@@ -27,6 +27,8 @@ export interface Emit {
   textStart(messageId: string): void;
   textEnd(buffer: string, messageId?: string): void;
   toolCall(id: string, name: string, args: Record<string, unknown>): void;
+  /** Emit a `TOOL_CALL_START` alone: a call the agent has named and is still writing. */
+  toolStart(id: string, name: string): void;
   /**
    * Emit a `TOOL_CALL_RESULT` and insert the tool message the real client
    * inserts for it.
@@ -192,6 +194,10 @@ function emitter(s: AgentSubscriber, state: EmitState, agent: FakeAgentInternals
       dispatch(s, "onTextMessageEndEvent", {
         event: { type: EventType.TEXT_MESSAGE_END, messageId },
         textMessageBuffer,
+      }),
+    toolStart: (toolCallId, toolCallName) =>
+      dispatch(s, "onToolCallStartEvent", {
+        event: { type: EventType.TOOL_CALL_START, toolCallId, toolCallName },
       }),
     toolCall: (toolCallId, toolCallName, toolCallArgs) => {
       agent.appendToolCall(toolCallId, toolCallName, JSON.stringify(toolCallArgs));

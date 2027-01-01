@@ -622,9 +622,13 @@ export class Transcript {
     this.follow();
   }
 
-  /** Draw the card of a call whose arguments are still being written, unless it has one. */
+  /**
+   * Draw the card of a call whose arguments are still being written, unless it has one. One a
+   * run's end left {@link ToolCallCard.unwritten} is drawn anew, as by {@link cardFor}.
+   */
   startCard(call: AgUiToolCallStart): void {
-    if (!this.#toolCards.has(call.id)) {
+    const existing = this.#toolCards.get(call.id);
+    if (existing === undefined || existing.unwritten) {
       this.#drawCard({ ...call, args: {} }, { label: this.#preparingLabel(call) });
     }
   }
@@ -638,7 +642,7 @@ export class Transcript {
    */
   cardFor(call: AgUiToolCall): ToolCallCard {
     const existing = this.#toolCards.get(call.id);
-    if (existing === undefined) {
+    if (existing === undefined || existing.unwritten) {
       return this.#drawCard(call);
     }
     if (existing.preparing) {
@@ -665,7 +669,9 @@ export class Transcript {
     });
   }
 
+  /** Draw a card at the foot of the turn, or in the place of the one the call id already has. */
   #drawCard(call: AgUiToolCall, preparing?: ToolCallCardOptions["preparing"]): ToolCallCard {
+    const replaced = this.#toolCards.get(call.id)?.element;
     const summary = this.#labelFor(call);
     const displays = this.#host.argumentDisplays(call.name);
     const card = new ToolCallCard(call.name, call.args, summary, this.#host.strings(), {
@@ -683,14 +689,27 @@ export class Transcript {
     });
     this.#toolCards.set(call.id, card);
     this.#refreshWith(card, call);
-    if (groupsToolSteps(this.#host.toolDisplay())) {
-      this.#stepGroup().add(card.element, preparing?.label ?? summary);
+    const name = preparing?.label ?? summary;
+    if (replaced !== undefined) {
+      this.#replaceCard(replaced, card.element, name);
+    } else if (groupsToolSteps(this.#host.toolDisplay())) {
+      this.#stepGroup().add(card.element, name);
     } else {
       this.ensureGroup().appendChild(card.element);
     }
     this.updateEmptyState();
     this.follow();
     return card;
+  }
+
+  /** Put ``card`` where ``replaced`` is, in its step group if it joined one. */
+  #replaceCard(replaced: HTMLElement, card: HTMLElement, name: string): void {
+    const group = replaced.closest(".tool-group");
+    if (group === null) {
+      replaced.replaceWith(card);
+    } else {
+      (this.#stepGroups.get(group) as ToolStepGroup).replace(replaced, card, name);
+    }
   }
 
   /**

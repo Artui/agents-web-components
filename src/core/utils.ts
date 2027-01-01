@@ -323,8 +323,10 @@ export async function inTime<T>(
       stop();
     }, ms);
   });
-  const answer = await Promise.race([ask(own.signal), late]);
-  clearTimeout(timer);
-  signal.removeEventListener("abort", stop);
-  return answer;
+  try {
+    return await Promise.race([ask(own.signal), late]);
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", stop);
+  }
 }

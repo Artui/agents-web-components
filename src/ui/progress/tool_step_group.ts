@@ -131,7 +131,7 @@ export class ToolStepGroup {
   readonly #meta: HTMLSpanElement;
   readonly #stop: HTMLButtonElement;
   readonly #stopError: HTMLParagraphElement;
-  /** The steps, in order. Cards only ever join a group, so this is its list's children. */
+  /** The steps, in order, which are its list's children: a card joins, or takes another's place. */
   readonly #steps: Step[] = [];
   /** Whether the group has already opened itself for the current wait. */
   #openedForWait = false;
@@ -236,6 +236,15 @@ export class ToolStepGroup {
     this.#steps.push({ element: card, name, label: name });
     this.#number();
     this.#list.append(card);
+    this.refresh();
+  }
+
+  /** Put ``card`` in the place of a step's card, under the label it was built with. */
+  replace(replaced: HTMLElement, card: HTMLElement, name: string): void {
+    const index = this.#steps.findIndex((step) => step.element === replaced);
+    this.#steps[index] = { element: card, name, label: name };
+    replaced.replaceWith(card);
+    this.#number();
     this.refresh();
   }
 
