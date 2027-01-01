@@ -26,6 +26,7 @@ const PANELS = [
   ["routines_panel", (el: AgUiChat) => el.openRoutines()],
   ["skill_editor_panel", (el: AgUiChat) => el.openSkillEditor()],
   ["connectors_panel", (el: AgUiChat) => el.openConnectors()],
+  ["how_it_works_panel", (el: AgUiChat) => el.openHowItWorks()],
 ] as const;
 
 /** The panel chunks the page has fetched so far. */
@@ -46,6 +47,7 @@ function mount(): AgUiChat {
   el.setAttribute("data-routines-url", "/agent/routines/");
   el.setAttribute("data-skill-editor-url", "/agent/skills/editor/");
   el.setAttribute("data-connectors-url", "/agent/connectors/");
+  el.setAttribute("data-welcome", "card");
   document.body.appendChild(el);
   return el;
 }

@@ -298,6 +298,25 @@ describe("header controls (real browser)", () => {
     expect(root(el).activeElement).toBe(control(el, "more"));
   });
 
+  it.each([
+    ["a short label", "Theme"],
+    ["a label wider than the menu at its narrowest", "Switch between the light and the dark look"],
+  ])("gives focus back to More after Theme is picked from it, with %s", async (_what, label) => {
+    const el = mount("380px", { "data-strings": JSON.stringify({ toggleTheme: label }) });
+    await settle();
+    const scheme = el.colorScheme;
+    const more = control(el, "more");
+    more.focus();
+    await userEvent.keyboard("{Enter}");
+    control(el, "theme").focus();
+    await userEvent.keyboard("{Enter}");
+    await settle();
+
+    expect(el.colorScheme).not.toBe(scheme);
+    expect(menu(el).hidden).toBe(true);
+    expect(root(el).activeElement).toBe(more);
+  });
+
   it("keeps focus on an item of the open menu through a refit", async () => {
     const el = mount("240px");
     await settle();

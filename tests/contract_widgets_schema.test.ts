@@ -473,6 +473,8 @@ describe("the widgets entry in the route map", () => {
     );
     expect(naming.sort()).toEqual([
       "a2ui.ts",
+      // Only asks whether there is one, for the line in How this works.
+      "core/ag_ui_chat.ts",
       "widget/ag_ui_widget.ts",
       "widget/ag_ui_widgets.ts",
       // Only compares the URL an event came from with another: it has no route to pin.

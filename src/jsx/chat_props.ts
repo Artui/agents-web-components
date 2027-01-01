@@ -6,6 +6,7 @@ import type {
   CUSTOM_AGENT_EVENT,
   DOCK_WIDTH_EVENT,
   FEEDBACK_EVENT,
+  HOW_IT_WORKS_EVENT,
   INVALIDATE_EVENT,
   LINK_EVENT,
   MAXIMIZE_EVENT,
@@ -139,6 +140,7 @@ export interface ChatAttributes {
   "data-welcome": WelcomeForm;
   "data-welcome-facts": string;
   "data-welcome-text": string;
+  "data-widgets-page": string;
   "data-widgets-url": string;
   density: "comfortable" | "compact";
   endpoint: string;
@@ -160,6 +162,7 @@ export interface ChatEvents {
   [CUSTOM_AGENT_EVENT]: CustomAgentDetail;
   [DOCK_WIDTH_EVENT]: DockWidthDetail;
   [FEEDBACK_EVENT]: FeedbackDetail;
+  [HOW_IT_WORKS_EVENT]: null;
   [INVALIDATE_EVENT]: InvalidateDetail;
   [LINK_EVENT]: LinkDetail;
   [MAXIMIZE_EVENT]: MaximizeDetail;

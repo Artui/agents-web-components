@@ -1,27 +1,20 @@
+import { factList } from "./fact_list.js";
 import type { WelcomeWords } from "./welcome_words.js";
 
 /** What a welcome says, drawn: a line for each thing, every one as text, and a list for the facts. */
 export function welcomeLines({ hello, text, facts }: WelcomeWords): readonly HTMLElement[] {
+  const list = factList(facts);
   return [
-    line("div", "welcome-hello", hello),
-    ...(text === null ? [] : [line("div", "welcome-text", text)]),
-    ...list(facts),
+    line("welcome-hello", hello),
+    ...(text === null ? [] : [line("welcome-text", text)]),
+    ...(list === null ? [] : [list]),
   ];
 }
 
-function line(tag: string, name: string, text: string): HTMLElement {
-  const el = document.createElement(tag);
+function line(name: string, text: string): HTMLElement {
+  const el = document.createElement("div");
   el.className = name;
   el.setAttribute("part", name);
   el.textContent = text;
   return el;
-}
-
-function list(facts: readonly string[]): HTMLElement[] {
-  if (facts.length === 0) {
-    return [];
-  }
-  const el = line("ul", "welcome-facts", "");
-  el.append(...facts.map((fact) => line("li", "welcome-fact", fact)));
-  return [el];
 }

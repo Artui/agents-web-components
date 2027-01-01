@@ -83,6 +83,7 @@ export interface LazyStyles {
   readonly skillEditor?: string;
   readonly skillOnly?: string;
   readonly routines?: string;
+  readonly howItWorks?: string;
   readonly connectors?: string;
   readonly subagents?: string;
   readonly skillsMenu?: string;
@@ -148,6 +149,7 @@ export function composeStyles(lazy: LazyStyles = {}): string {
     lazy.skillEditor ?? "",
     lazy.skillOnly ?? "",
     lazy.routines ?? "",
+    lazy.howItWorks ?? "",
     DRAWER_ROUTINE_STYLES,
     ANSWERED_BY_MODEL_STYLES,
     CHILD_SESSION_REPORT_STYLES,
