@@ -510,6 +510,29 @@ describe("what a run is told", () => {
     expect(spoken(runs[0])[0]?.value).toBe("Welcome to the order desk\nI find orders.");
   });
 
+  it.each([
+    ["in the same task as the send", false],
+    ["while the chat is collapsed", true],
+  ])("has no name in it where user-name changes %s", async (_case, collapsed) => {
+    const el = mount({ placement: "floating", "user-name": "Ada", "data-newcomer": "false" });
+    await settle();
+    if (collapsed) {
+      el.setCollapsed(true);
+    }
+    el.setAttribute("user-name", "Grace");
+    if (collapsed) {
+      await settle();
+    }
+    const sent = el.sendMessage("Hi");
+    // What is on view has not been drawn again.
+    expect(texts(el, ".welcome-hello")).toEqual(["Hello, Ada"]);
+    await sent;
+    await settle();
+
+    expect(spoken(runs[0])[0]?.value).toBe(`${HELLO}\nI find orders.`);
+    expect(JSON.stringify(runs)).not.toContain("Ada");
+  });
+
   it("is what the person sees in slot=welcome, as it is by then", async () => {
     const el = mount({}, (chat) => {
       chat.innerHTML =

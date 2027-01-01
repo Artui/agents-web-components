@@ -5,6 +5,8 @@ import { hello } from "./hello.js";
 /** What a welcome says, in any form. All of it is text. */
 export interface WelcomeWords {
   readonly hello: string;
+  /** The hello a run may be told: the one for nobody where `user-name` was filled in. */
+  readonly unnamedHello: string;
   /** What the agent does, or `null` where neither the page nor the server says. */
   readonly text: string | null;
   /** What a new person is told of the chat; empty for anyone else. */
@@ -32,8 +34,13 @@ export function welcomeWords(
   { newcomer, description, place, approvals }: WelcomeReader,
 ): WelcomeWords {
   const text = element.getAttribute("data-welcome-text")?.trim() || description?.trim();
+  const greeting = hello(element, strings);
+  // Settled with the greeting: `user-name` may have changed by the time a run is told of it.
+  const name = element.getAttribute("user-name")?.trim() ?? "";
+  const named = name !== "" && greeting.includes(name);
   return {
-    hello: hello(element, strings),
+    hello: greeting,
+    unnamedHello: named ? strings.greetingNoName : greeting,
     text: text || null,
     facts: newcomer ? (hostFacts(element) ?? ownFacts(strings, { place, approvals })) : [],
   };

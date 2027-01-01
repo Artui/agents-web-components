@@ -141,7 +141,7 @@ export class Welcome {
     if (this.#words === null) {
       return [];
     }
-    const value = welcomeTold(this.#host.element, this.#host.strings(), this.#words);
+    const value = welcomeTold(this.#host.element, this.#words);
     return value === "" ? [] : [{ description: WELCOME_CONTEXT, value }];
   }
 
