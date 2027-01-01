@@ -62,6 +62,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Opening a conversation shows that it is loading.** A slow load, after a pick, a page load or `reload()`, left the
+  transcript blank. After 300 ms it now says "Loading conversation..." at its top, until the messages are drawn or the
+  line that it could not be loaded is. The row picked in `<ag-ui-threads>` has a spinner for as long:
+  [While a conversation loads](https://artui.github.io/agents-web-components/durability/#while-a-conversation-loads).
+
+  Nothing to opt into. A host that translates the chat adds the string `conversationLoading`, and on the list `opening`;
+  until then they read in English. The new parts are `conversation-loading` and `row-opening`. Starter prompts and your
+  `empty` slot are now hidden while a conversation loads, as the greeting was, and all three stay hidden until the
+  approvals its run waits for are read too, where the greeting used to show for that moment.
 - **Routines, Skills and Connectors open at once.** The chat went blank until the list answered, and the elements took up
   no room until then. Now the title is there from the start, in the chat with Back beside it, and after 300 ms a line
   says "Loading routines..." (or skills, or connectors). Back works meanwhile, and a late answer does not open the panel

@@ -2,6 +2,7 @@
 // aliases on :host only, as the chat's token styles do, so a theme set on an
 // ancestor reaches the list too. It sets no color-scheme: it sits in the host's
 // own chrome, so it inherits the page's, and light-dark picks that half.
+import { BUSY_STYLES } from "../ui/busy/busy_styles.js";
 import { BUTTON_BOX, HOVER_LOOK } from "../ui/shell/button_parts.js";
 import { FORCED_HOVER } from "../ui/shell/forced_styles.js";
 import { inkOf } from "../ui/shell/ink_of.js";
@@ -28,6 +29,8 @@ export const THREADS_STYLES: string = `
   --_control-size-md: var(--ag-ui-control-size-md, 30px);
   --_control-radius: var(--ag-ui-control-radius, calc(var(--ag-ui-radius, 12px) * 2 / 3));
   --_control-size-sm: var(--ag-ui-control-size-sm, 24px);
+  --_spinner-size-set: var(--ag-ui-spinner-size);
+  --_tool-spin-duration: var(--ag-ui-tool-spin-duration, 0.7s);
   display: block;
   box-sizing: border-box;
   min-width: 0;
@@ -148,6 +151,25 @@ button:focus-visible {
 .unread {
   background: currentColor;
   box-shadow: none;
+}
+${BUSY_STYLES}
+/* Its word is for a screen reader, as a mark's is, so the ring has a size of its own. */
+.opening {
+  flex: none;
+  margin-inline-end: 10px;
+  color: var(--_ink-3);
+  font-size: 0;
+}
+.opening:empty {
+  display: none;
+}
+.opening > p {
+  margin: 0;
+}
+.opening .busy-spinner {
+  margin: 0;
+  font-size: var(--_spinner-size-set, 12px);
+  vertical-align: middle;
 }
 .row-main[data-detail] {
   flex-direction: column;

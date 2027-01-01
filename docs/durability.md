@@ -72,6 +72,17 @@ the other, and "not finished" is true of both. The same goes for a server-side a
 unless the server lists the run as waiting for it, or could not be asked: see
 [Thread status](threads.md#thread-status).
 
+### While a conversation loads
+
+A conversation that takes more than 300 ms to load says "Loading conversation..." at the top of the
+transcript, whether it was picked, came back with the page or is loaded by `chat.reload()`. The line
+goes as the first message is drawn, or when the conversation turns out to be empty or could not be
+loaded. Pick another one meanwhile and that one is shown. The greeting, the starter prompts and the
+`empty` slot are hidden until then. With an older copy on screen, or while Try again loads, there is
+no line. The words are the string `conversationLoading`, and the part `conversation-loading`, with a
+[`spinner`](theming.md#the-spinner) in it. The row picked in
+[`<ag-ui-threads>`](threads.md) has a spinner too.
+
 ### A conversation that could not be loaded
 
 With `data-threads-url`, a conversation is read from the server. When that fails (no connection, a

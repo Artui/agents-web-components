@@ -210,6 +210,8 @@ export interface UiStrings extends ConnectorsStrings {
    * the server: a composer hint for a resume and for a message, and the run's error in a fork.
    */
   conversationNotLoaded: string;
+  /** Said in the chat while the conversation loads, once that has taken a moment. */
+  conversationLoading: string;
   /** Said in the chat when the conversation could not be loaded and none of it is on screen. */
   conversationUnavailable: string;
   /** The same, under the older copy of the conversation that this tab kept. */
@@ -996,6 +998,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
     "That run can't be resumed any more. Fork it to continue from there in a new conversation.",
   conversationNotLoaded:
     "The conversation couldn't be loaded from the server, so nothing was sent. Try again.",
+  conversationLoading: "Loading conversation...",
   conversationUnavailable:
     "This conversation couldn't be loaded. You can send a message once it has loaded.",
   conversationOutdated:

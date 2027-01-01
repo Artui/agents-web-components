@@ -33,6 +33,9 @@ on screen as current, and drives the chat through the [thread API](header-and-pa
   `{ threadId }`, bubbling, composed and cancelable), then calls `chat.switchThread`, which
   **cancels a run in flight**, as the built-in list does. Call `preventDefault()` to route to the
   conversation yourself; otherwise it is the moment to close a popover the list sits in.
+  While the conversation loads, the row has a [spinner](theming.md#the-spinner) at its end: after
+  300 ms, so a fast load flashes nothing, and on the row picked last. It is the part `row-opening`,
+  drawn beside a `renderRow`'s content too, and its word for a screen reader is the string `opening`.
 - **Arrow keys** on a row's button move focus to the next row as drawn, a child's included: up
   and down in a list, left and right along the pills. At either end, with a modifier held, or on
   a row's other buttons they do what the browser does. Tab still visits every button.
@@ -65,13 +68,13 @@ on screen as current, and drives the chat through the [thread API](header-and-pa
   store last listed them. A redraw keeps keyboard focus on the row, delete or confirm it was on.
 - **`strings`** translates every piece of text (`label`, `untitled`, `empty`, `delete`,
   `deleteConfirm`, `deleteYes`, `deleteNo`, the marks' `running`, `waiting`, `failed`,
-  `unread`, the rename's `rename` and `renameInput`, and the times' `justNow`, `minutesAgo`,
+  `unread`, the picked row's `opening`, the rename's `rename` and `renameInput`, and the times' `justNow`, `minutesAgo`,
   `hoursAgo`, `daysAgo`, `weeksAgo`, where `{n}` is the count), merged over the English, so `{ deleteNo: "Abbrechen" }`
   changes that one string.
 - **Styling.** Parts `list`, `row` (plus `row-active` on the thread on screen and
   `row-child` on a row under its parent), `children` (the group under a parent's row), `row-button`,
   `mark` (plus `mark-running`, `mark-waiting`, `mark-failed` or `mark-unread`), `row-time`,
-  `row-preview`, `row-unread`, `rename`, `rename-input`, `delete`, `confirm`, `empty`; slot
+  `row-preview`, `row-unread`, `row-opening` (and `spinner` in it), `rename`, `rename-input`, `delete`, `confirm`, `empty`; slot
   `empty`. The chat's colour tokens apply, plus `--ag-ui-danger` (the delete
   confirmation, filled with it, and the failed mark), `--ag-ui-on-danger` (the text on it),
   `--ag-ui-waiting` (the waiting mark) and the [control sizes](theming.md#control-sizes): a row's
