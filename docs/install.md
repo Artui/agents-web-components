@@ -291,15 +291,7 @@ handler gets the browser's `CustomEvent`, with `detail` typed.
   does.
 - **`anchor`** on `<ag-ui-chat>`. The attribute is a selector and the property an element, and
   React would give the selector to the property. Call `setAttribute("anchor", ...)` from a `ref`.
-- **`credentials`** on `<ag-ui-agents>`, `<ag-ui-routines>`, `<ag-ui-skills>` and
-  `<ag-ui-connectors>`. Its property is read-only there, and React throws when it assigns it. Call
-  `setAttribute` from a `ref`.
 - **Attributes the element writes itself**, such as `data-running`.
 
-Two limits to know:
-
-- TypeScript accepts any JSX attribute with a hyphen in its name, so a misspelt `data-poll-run`
-  is not an error. A wrong value on a name spelt right is.
-- Give `<ag-ui-chat>` its `endpoint` and `credentials` on every render, once you have given them.
-  When a prop goes away React assigns `undefined` to the property, and the chat refuses that
-  value for `credentials`.
+One limit to know: TypeScript accepts any JSX attribute with a hyphen in its name, so a misspelt
+`data-poll-run` is not an error. A wrong value on a name spelt right is.

@@ -59,7 +59,12 @@ const ELEMENTS: Readonly<Record<string, Row>> = {
   "ag-ui-agents": {
     markup: { agent: "echo" },
     fields: { headers: REQUESTS["headers"], getHeaders: REQUESTS["getHeaders"] },
-    setters: { agent: "status", chat: standIn(), retryUnauthorized: true },
+    setters: {
+      agent: "status",
+      chat: standIn(),
+      retryUnauthorized: true,
+      credentials: "include",
+    },
     asks: { "data-agents-url": "/agents/" },
   },
   "ag-ui-answer": {
@@ -100,7 +105,7 @@ const ELEMENTS: Readonly<Record<string, Row>> = {
   "ag-ui-connectors": {
     ...EDITOR,
     markup: { "data-connectors-url": "" },
-    setters: { chat: standIn(), strings: { connectors: "Services" } },
+    setters: { chat: standIn(), strings: { connectors: "Services" }, credentials: "include" },
   },
   "ag-ui-inbox": {
     markup: { variant: "badge" },
@@ -117,12 +122,12 @@ const ELEMENTS: Readonly<Record<string, Row>> = {
   "ag-ui-routines": {
     ...EDITOR,
     markup: { "data-routines-url": "" },
-    setters: { chat: standIn(), strings: { routines: "Schedules" } },
+    setters: { chat: standIn(), strings: { routines: "Schedules" }, credentials: "include" },
   },
   "ag-ui-skills": {
     ...EDITOR,
     markup: { "data-skill-editor-url": "" },
-    setters: { chat: standIn(), strings: { skills: "Prompts" } },
+    setters: { chat: standIn(), strings: { skills: "Prompts" }, credentials: "include" },
   },
   "ag-ui-threads": {
     markup: {},

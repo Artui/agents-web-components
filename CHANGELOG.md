@@ -47,6 +47,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Setting `credentials` on `<ag-ui-agents>`, `<ag-ui-routines>`, `<ag-ui-skills>` and `<ag-ui-connectors>`**
+  writes the attribute, as on `<ag-ui-chat>`, where it threw: the property had no setter, so
+  `<ag-ui-agents credentials="include">` in React 19 failed. `null` or `undefined` removes the attribute, and another
+  word throws a `TypeError`. The JSX typings now take `credentials` on the four. No host change is needed; a host that
+  called `setAttribute` from a `ref` can write the prop instead.
+- **A property of `<ag-ui-chat>` that React 19 takes away is removed.** When a prop goes away React assigns
+  `undefined`: `credentials` and `starters` threw, `endpoint`, `userKey`, `userName`, `toolDisplay` and
+  `toolGroupDisplay` wrote the word `"undefined"`, and `detachRuns`, `retryUnauthorized` and `retryUnauthorizedRun`
+  flipped their flag. Each now removes its attribute, for `null` too, and `collapsed` reports a boolean in
+  `ag-ui-toggle`. No host change is needed.
 - **A header control hidden with `::part(...) { display: none }` no longer leaves an unseen item in the More menu.** The
   menu could hold it, the arrow keys could not move past it, and with nothing else to hold More opened an empty box. A hidden
   control now stays out of the menu, whether the rule is there from the start or arrives later.
