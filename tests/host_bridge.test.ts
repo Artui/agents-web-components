@@ -84,6 +84,7 @@ function connected(
     origin: ORIGIN,
     post: (message: unknown) => posted.push(message as Record<string, unknown>),
     live: true,
+    ready: vi.fn(),
     close,
     display,
     consent: viewConsent(
@@ -204,6 +205,28 @@ describe("hostBridge", () => {
         },
       },
     });
+  });
+
+  it.each([
+    ["is initialized", "ui/notifications/initialized", undefined],
+    ["has a size", "ui/notifications/size-changed", { height: 90 }],
+  ])("says the view is ready once it %s, and not before", (_name, method, params) => {
+    const fixture = connected();
+
+    request(fixture, 1, "ui/initialize", {});
+    request(fixture, 2, "ui/unknown");
+    expect(fixture.channel.ready).not.toHaveBeenCalled();
+    notify(fixture, method, params);
+
+    expect(fixture.channel.ready).toHaveBeenCalledTimes(1);
+  });
+
+  it("says the view is ready once it asks for a display mode", () => {
+    const fixture = connected();
+
+    request(fixture, 1, "ui/request-display-mode", { mode: "fullscreen" });
+
+    expect(fixture.channel.ready).toHaveBeenCalledTimes(1);
   });
 
   it("sends the tool input and result on initialized, even without an answered initialize", () => {

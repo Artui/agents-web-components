@@ -512,6 +512,8 @@ export const SCENARIOS = [
       ["A view with a server", "mcp app"],
       ["A view that calls on load", "mcp app that calls on load"],
       ["A view without one", "mcp app without a server"],
+      ["A view that loads slowly", "mcp app that loads slowly"],
+      ["A view that never says it runs", "mcp app that runs in silence"],
     ],
   },
   // Host seams

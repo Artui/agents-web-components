@@ -1816,6 +1816,13 @@
               returns it to the transcript at the height it had. A stored view stays inline.
             </li>
             <li>
+              <strong>Loading.</strong> "A view that loads slowly" is read for three seconds and boots
+              for three more: "Loading the app view..." is there from 300 ms, in a box as high as
+              the frame, and does not move when the frame comes. "A view that never says it runs"
+              paints at once: a click on its button goes through the line, which is gone after five
+              seconds.
+            </li>
+            <li>
               <strong>Without a server.</strong> A view whose toolset has no id draws the notice,
               whatever is registered.
             </li>

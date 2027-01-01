@@ -75,6 +75,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `connectorsLoading`, and on the chat `tryAgain`; until then they read in English. The new line is the part
   `editor-loading`, and `editor-unavailable` and `editor-retry` are now drawn by the chat too. `closeRoutines()`,
   `closeSkillEditor()` and `closeConnectors()` no longer cancel the opening of one of the other two panels.
+- **An MCP App says that it is loading.** Its place was empty while the view was read, and then a blank frame until the app
+  drew. Now a box as high as the frame is there from the start of the read, and after 300 ms it says "Loading the app
+  view..." until the app runs. Clicks go through it, and for an app that never says that it runs it goes after five
+  seconds: [MCP Apps views](https://artui.github.io/agents-web-components/server-pushed-ui/#mcp-apps-views).
+
+  Host opt-in: none. The words are the new string `mcpAppLoading`, and the box is the new part `mcp-app-loading`.
 - **Setting `credentials` on `<ag-ui-agents>`, `<ag-ui-routines>`, `<ag-ui-skills>` and `<ag-ui-connectors>`**
   writes the attribute, as on `<ag-ui-chat>`, where it threw: the property had no setter, so
   `<ag-ui-agents credentials="include">` in React 19 failed. `null` or `undefined` removes the attribute, and another
