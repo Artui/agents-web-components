@@ -4,7 +4,9 @@ import type { ResultDisplay } from "../../tools/parse_result_display.js";
 import { escapeUnseen } from "../interrupts/escape_unseen.js";
 import { nameState } from "../name_state.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
+import { argumentsNotShown } from "./arguments_not_shown.js";
 import { renderConnectorProvenance } from "./connector_provenance.js";
+import { describeByNotShown } from "./describe_by_not_shown.js";
 import { drawHostPayload } from "./draw_host_payload.js";
 import { leaveSubagentStop } from "./leave_subagent_stop.js";
 import { markPayload } from "./mark_payload.js";
@@ -681,6 +683,17 @@ export class ToolCallCard {
     }
   }
 
+  /**
+   * Describe the Approve button in {@link approvalSlot} by this card's line about arguments that
+   * are not shown. An approval card that lists the arguments itself has a line of its own.
+   */
+  describeApproval(): void {
+    const approve = this.approvalSlot.querySelector(".approval-btn--approve");
+    if (approve !== null && this.approvalSlot.querySelector(".approval-edit") === null) {
+      describeByNotShown(approve, this.#argsSection.head);
+    }
+  }
+
   /** Redraw the arguments, unless there are none. */
   #redrawArguments(): void {
     if (this.#argsSection.root.hidden) {
@@ -711,6 +724,7 @@ export class ToolCallCard {
         );
         this.#argumentsKey = hostDrawn ? null : displaysKey(displays);
       });
+      this.describeApproval();
     } catch (error) {
       console.error("ag-ui-chat: a tool card's arguments could not be redrawn", error);
     }
@@ -728,6 +742,7 @@ export class ToolCallCard {
   #redraw(section: Section, draw: () => void): void {
     const { head, body } = section;
     const toggle = head.querySelector(".tool-call-raw-toggle");
+    const notShown = head.querySelector(".arguments-not-shown");
     const viewingRaw = toggle?.getAttribute("aria-pressed") === "true";
     const focused = toggle?.matches(":focus") === true;
     const held = body.querySelector<HTMLElement>(":focus");
@@ -742,6 +757,7 @@ export class ToolCallCard {
     }
     // Only now: a redraw that failed has left the old rows, which keep their View raw.
     toggle?.remove();
+    notShown?.remove();
     // A formatter that has started drawing leaves no toggle to press.
     const redrawn = head.querySelector<HTMLButtonElement>(".tool-call-raw-toggle");
     if (viewingRaw) {
@@ -826,7 +842,8 @@ export class ToolCallCard {
    * typed. Marked for a returned string too: one rule, and a summary line wants
    * ordinary wrapping as much as a table does.
    *
-   * The readable list gets the View raw control. A region a host owns is the
+   * The readable list gets the View raw control, and before it, once a person is asked, the
+   * line about arguments it leaves out. A region a host owns is the
    * host's to draw, so it has none until a person is asked about the call. A
    * region already showing raw text has nothing else to show.
    */
@@ -839,6 +856,7 @@ export class ToolCallCard {
     rows?: ResultDisplay,
   ): boolean {
     const { body } = section;
+    const tally = { notShown: 0 };
     const asked = payload.kind === "arguments" && payload.asked === true;
     // Absent, each of the two that draws leaves the text as it came.
     const written = asked ? escapeUnseen : undefined;
@@ -857,14 +875,16 @@ export class ToolCallCard {
       (rows === undefined
         ? null
         : renderResultRows(value, rows, this.#strings, display.locale, display.nested)) ??
-      renderReadablePayload(value, this.#strings, display, written);
+      renderReadablePayload(value, this.#strings, display, written, tally);
     if (list === null) {
       body.textContent = exact;
       markPayload(body, false);
       return false;
     }
     body.replaceChildren(list);
-    section.head.append(rawPayloadToggle(body, exact, this.#strings));
+    const toggle = rawPayloadToggle(body, exact, this.#strings);
+    const line = asked ? argumentsNotShown(tally.notShown, toggle, this.#strings) : null;
+    section.head.append(...(line === null ? [] : [line]), toggle);
     return false;
   }
 

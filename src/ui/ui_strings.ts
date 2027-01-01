@@ -902,6 +902,10 @@ export interface UiStrings extends ConnectorsStrings {
   toolPayloadFields: string;
   /** Heads one element of an opened list of objects or lists. Tokens: `{index}`, `{count}`. */
   toolPayloadItemOf: string;
+  /** On a card that asks, before View raw: the list leaves out one argument marked `x-hidden`. */
+  argumentNotShown: string;
+  /** The same for more than one. Token: `{count}`. */
+  argumentsNotShown: string;
   // ── Connectors on the transcript ────────────────────────────────────────────
   /** The line on a connector's tool-call card naming whose tool it is. Tokens: `{name}`, `{host}`. */
   connectorProvenance: string;
@@ -1387,6 +1391,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   toolPayloadItems: "Items ({count})",
   toolPayloadFields: "Fields ({count})",
   toolPayloadItemOf: "{index} of {count}",
+  argumentNotShown: "1 argument is not shown",
+  argumentsNotShown: "{count} arguments are not shown",
   "skillScope:personal": "Personal",
   "skillScope:shared": "Company",
 };

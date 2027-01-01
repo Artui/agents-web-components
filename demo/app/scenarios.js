@@ -375,6 +375,21 @@ export const SCENARIOS = [
     attrs: { "data-tools-url": "/tools/", "data-tool-result-nested": "expand" },
   },
   {
+    slug: "hidden-arguments",
+    group: "Tools and approvals",
+    title: "Arguments a card leaves out",
+    since: "0.93.0",
+    summary:
+      "An argument the server marks x-hidden is left out of the list on a card that asks. The card says how many it leaves out, with View raw beside the line to see them.",
+    prompts: [
+      ["One hidden argument", "pay the invoice"],
+      ["Several, some in a list", "send the parcels"],
+      ["A confirmation", "archive the customer"],
+      ["A call past five hundred levels", "file the endless folder"],
+    ],
+    attrs: { "data-tools-url": "/tools/" },
+  },
+  {
     slug: "connectors",
     group: "Tools and approvals",
     title: "Connectors",

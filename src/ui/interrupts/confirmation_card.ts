@@ -1,10 +1,12 @@
 import { fillUiString } from "../fill_ui_string.js";
+import { describeByNotShown } from "../progress/describe_by_not_shown.js";
 import type { PayloadDisplay } from "../progress/readable_payload.js";
 import type { ToolPayloadFormatter } from "../progress/tool_call_card.js";
 import { textButton } from "../shell/text_button.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../ui_strings.js";
 import { fillAskedArguments } from "./fill_asked_arguments.js";
 import { focusWhenFree } from "./focus_when_free.js";
+import { notShownRow } from "./not_shown_row.js";
 import type { RedrawableCard } from "./redrawable_card.js";
 
 /** What the inline confirmation card displays. */
@@ -127,11 +129,15 @@ export function requestConfirmation(
       args: request.args,
       rawPart: "confirm-raw-toggle",
     };
-    let raw = fillAskedArguments(args, strings, {
-      ...asked,
-      display: options.display,
-      format: options.formatPayload,
-    });
+    const tally = { notShown: 0 };
+    let raw = fillAskedArguments(
+      args,
+      strings,
+      { ...asked, display: options.display, format: options.formatPayload },
+      tally,
+    );
+    // The View raw control, in a row with the line about what the list leaves out, if anything.
+    let above = raw === null ? null : notShownRow(raw, tally.notShown, strings);
     // A call with no arguments rendered the string "{}" in a box of its own.
     args.hidden = Object.keys(request.args).length === 0;
 
@@ -173,7 +179,8 @@ export function requestConfirmation(
     // Confirm stays last, and rightmost: the waiver is the wider decision, and
     // putting it where the eye lands for "yes" is how it gets taken by accident.
     actions.append(cancel, ...(always === null ? [] : [always]), confirm);
-    card.append(body, ...(raw === null ? [] : [raw]), args, actions);
+    card.append(body, ...(above === null ? [] : [above]), args, actions);
+    describeByNotShown(confirm, card);
     host.appendChild(card);
     // Only the built-in list reads a projection; what the host's formatter drew stays.
     if (args.querySelector(":scope > .tool-call-fields") !== null) {
@@ -188,15 +195,18 @@ export function requestConfirmation(
         const toggle = raw as HTMLButtonElement;
         const viewingRaw = toggle.getAttribute("aria-pressed") === "true";
         const focused = (card.getRootNode() as ShadowRoot).activeElement === toggle;
-        raw = fillAskedArguments(args, strings, { ...asked, display });
-        if (raw === null) {
-          toggle.remove();
+        raw = fillAskedArguments(args, strings, { ...asked, display }, tally);
+        const shown = above as HTMLElement;
+        above = raw === null ? null : notShownRow(raw, tally.notShown, strings);
+        if (above === null) {
+          shown.remove();
         } else {
-          toggle.replaceWith(raw);
-          if (viewingRaw) {
-            raw.click();
-          }
+          shown.replaceWith(above);
         }
+        if (viewingRaw) {
+          raw?.click();
+        }
+        describeByNotShown(confirm, card);
         if (focused) {
           (raw ?? card).focus({ preventScroll: true });
         }

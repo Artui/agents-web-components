@@ -841,6 +841,29 @@ const TOOL_CATALOG = [
     },
   },
   {
+    // Two gated calls with hidden arguments: one at the top, and one in each parcel of a list too.
+    name: "pay_invoice",
+    summary: "Pay an invoice",
+    arguments: {
+      supplier: { title: "Supplier" },
+      amount: { title: "Amount" },
+      due: { title: "Due", format: "date" },
+      pay_from: { "x-hidden": true },
+    },
+  },
+  {
+    name: "send_parcels",
+    summary: "Send parcels",
+    arguments: {
+      carrier: { title: "Carrier" },
+      request_id: { "x-hidden": true },
+      parcels: {
+        title: "Parcels",
+        items: { properties: { to: { title: "To" }, insured_for: { "x-hidden": true } } },
+      },
+    },
+  },
+  {
     // The gated call of blank and unseen values: a projection, so that Edit offers its fields.
     name: "send_note",
     summary: "Send a note",
@@ -2236,6 +2259,38 @@ async function handleAgent(res, body, host) {
     await sleep(400);
     emitToolResult(res, call, JSON.stringify(group));
     await streamText(res, id("msg"), ["That is what we hold on Acme."]);
+  } else if (/\barchive the customer\b/i.test(prompt)) {
+    // This page's own tool, whose schema hides what the card must still say is there.
+    if (isFollowUp) {
+      await streamText(res, id("msg"), ["The question about the customer is answered."]);
+    } else {
+      const asked = { customer: "Acme", reason: "No orders since 2024", erase_orders: true };
+      emitToolCall(res, id("call"), "archive_customer", asked, id("msg"));
+    }
+  } else if (/\b(pay the invoice|send the parcels|file the endless folder)\b/i.test(prompt)) {
+    // One hidden argument; one at the top and one in each of two parcels, the third of which
+    // has none; and a call too deep to edit.
+    const parcels = [
+      { to: "Lyon", weight: 2.5, insured_for: 400 },
+      { to: "Porto", weight: 1, insured_for: 0 },
+      { to: "Graz", weight: 12 },
+    ];
+    const endless = Array.from({ length: 520 }).reduce((inside) => ({ folder: inside }), { delete_all: true });
+    const [name, asked, message] = /\bpay\b/i.test(prompt)
+      ? [
+          "pay_invoice",
+          { supplier: "Northwind", amount: 1249.5, due: "2027-02-01", pay_from: "reserve account" },
+          "Pay this invoice?",
+        ]
+      : /\bparcels\b/i.test(prompt)
+        ? ["send_parcels", { carrier: "DHL", request_id: "req-17", parcels }, "Send these parcels?"]
+        : ["file_folder", endless, "File this folder?"];
+    const call = id("call");
+    emitToolCall(res, call, name, asked, id("msg"));
+    const interrupts = [{ id: `int-${call}`, reason: "tool_call", toolCallId: call, message }];
+    emit(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
+    res.end();
+    return;
   } else if (/\b(reprice the stores|apply the new prices|file the deep folder)\b/i.test(prompt)) {
     // Six levels of fields and four lists inside one another, asked as an approval or as this page's own
     // confirmation; and one far past the twenty levels a card opens, whose rest is written as JSON.

@@ -1397,6 +1397,45 @@
         </div>
       </section>
 
+      <section data-scenario="hidden-arguments" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <label class="ctl check" title="approveWithEdits, read as the next card is drawn"
+              ><span>Offer editing</span> <input type="checkbox" id="ha-edit" checked
+            /></label>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>One hidden argument.</strong> The server marks <code>pay_from</code> as
+              <code>x-hidden</code>, so the card lists three arguments and says that one is not shown.
+              <em>View raw</em> beside the line shows all four, and the line goes while it does.
+            </li>
+            <li>
+              <strong>While editing.</strong> <em>Edit</em> has no field for it, so the line stays, and
+              <em>View raw</em> shows the call with your edits. <em>Edit as JSON</em> shows everything, so
+              the line goes.
+            </li>
+            <li>
+              <strong>Several, some in a list.</strong> The number is of this call: <code>request_id</code>,
+              and <code>insured_for</code> in two parcels. The third parcel has none, and is not counted.
+            </li>
+            <li>
+              <strong>Without editing.</strong> Clear <em>Offer editing</em> and ask again: the tool card's
+              own list is the only one, and the line is on it.
+            </li>
+            <li>
+              <strong>Past five hundred levels.</strong> Twenty levels are opened, and the rest is written as
+              JSON in its place. The card says nothing of hidden arguments, since it leaves none out, and
+              offers no editing.
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <section data-scenario="connectors" hidden>
         <div class="panel">
           <h2>Connectors</h2>

@@ -35,6 +35,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The old names are gone, with no alias: [Named agents](https://artui.github.io/agents-web-components/contract/named-agents/).
   A server built from the contract of 0.91.0 or 0.92.0 renames both the key and the code. `contractVersion` stays 1, since
   no released server serves named agents yet. An element's host owes nothing.
+- **A card that asks says how many arguments it leaves out.** This is a visible change for every server that
+  marks an argument `x-hidden`, at any level. The list still leaves such an argument out, and now a line says
+  "1 argument is not shown" or "3 arguments are not shown", with View raw beside it. Until now nothing on the
+  card told a person that there was more to what they approved. The line is on the approval card, also while it
+  is edited in fields, on the tool card of a call a person is asked about, and on the confirmation. It also
+  describes the button that runs the call, for a screen reader. A card that leaves nothing out is unchanged.
+  How they are counted:
+  [Arguments a card leaves out](https://artui.github.io/agents-web-components/tool-calls/#arguments-a-card-leaves-out).
+
+  Nothing to opt in to, and no setting: a page that could turn the line off could hide what is approved. What a
+  host can change:
+
+  - whether an argument is left out at all: one your server does not mark is in the list;
+  - the words, with the strings `argumentNotShown` and `argumentsNotShown`, which a translated chat should add;
+  - the look, with the parts `arguments-not-shown`, `arguments-not-shown-row` and `approval-raw-toggle`.
 
 ### Fixed
 
@@ -58,6 +73,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it now goes back to More, as it did with a short one. No opt-in.
 - **The closed More menu is out of a screen reader's reach under any style of the page.** A rule such as
   `ag-ui-chat::part(header-button) { visibility: visible }` put its items back. No opt-in.
+No host has to opt in.
+
+- **An approval card for a very deep call keeps its question and its buttons together.** What is past the twenty
+  levels it opens is written as JSON, which ran on for thousands of pixels above Approve. It now scrolls in a box
+  of its own, with a shade while there is more.
 
 ## [0.92.0] — 2027-01-01
 
