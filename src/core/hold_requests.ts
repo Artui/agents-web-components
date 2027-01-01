@@ -17,6 +17,10 @@ export function holdRequests(agent: AbstractAgent, held: () => Promise<unknown> 
     }
     const signal = init?.signal;
     const stopped = new Promise<void>((resolve) => {
+      // A signal that has aborted already fires no more.
+      if (signal?.aborted) {
+        resolve();
+      }
       signal?.addEventListener("abort", () => resolve(), { once: true });
     });
     return Promise.race([wait, stopped]).then(() => {

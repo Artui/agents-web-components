@@ -1401,6 +1401,11 @@ export class ConversationHistory {
         const told = this.#host.stopTold(threadId);
         if (told !== undefined) {
           await told;
+          // Left meanwhile, so the read would ask with whatever headers hold now.
+          if (!this.#restoring(generation)) {
+            this.#forgetStopped(store, threadId, checkpoint);
+            return;
+          }
         }
         messages = await (inPlace === undefined
           ? store.loadMessages(threadId)

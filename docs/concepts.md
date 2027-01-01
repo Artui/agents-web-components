@@ -382,7 +382,8 @@ ends when the next run starts, from any page. What the tools did to the page its
 they filled, is there only if your page keeps it.
 
 The next run waits for the server's answer, for ten seconds at most, and so does this page when it
-opens the conversation again in that time. A Stop ends the wait of a run.
+opens the conversation again in that time. A Stop ends the wait of a run. An agent from your own
+`agentFactory` that has no `fetch` is not held: its next run goes at once.
 
 **Otherwise this tab keeps it.** The chat then has a small record in `sessionStorage`, beside the
 conversation: how the run ended (the limit, or the failure's message, code and status), which turn it

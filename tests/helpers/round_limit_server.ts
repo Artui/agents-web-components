@@ -27,6 +27,7 @@ export interface Told {
   readonly url: string;
   readonly headers: Headers;
   readonly body: unknown;
+  readonly signal: AbortSignal | null | undefined;
 }
 
 export class RoundLimitServer {
@@ -34,6 +35,8 @@ export class RoundLimitServer {
   stands: Stand | null = null;
   readonly asked: RunAgentInput[] = [];
   readonly told: Told[] = [];
+  /** The url of each `GET`. */
+  readonly read: string[] = [];
   /** What a `PATCH` is answered; a test replaces it. */
   tell: () => Promise<Answer> = () => Promise.resolve(recorded.answer);
   /** What the run requests after the limit are answered, in order, before the recorded run is. */
@@ -57,7 +60,8 @@ export class RoundLimitServer {
   async #answer(url: string, init: RequestInit): Promise<Response> {
     if (init.method === "PATCH") {
       const body: unknown = JSON.parse(String(init.body));
-      this.told.push({ url, headers: new Headers(init.headers), body });
+      const { signal } = init;
+      this.told.push({ url, headers: new Headers(init.headers), body, signal });
       const answer = await this.tell();
       if (answer.status === 200) {
         this.stands = recorded.after;
@@ -67,6 +71,7 @@ export class RoundLimitServer {
     if (init.method === "POST") {
       return url === "/agent/" ? this.#run(String(init.body)) : new Response(null, { status: 204 });
     }
+    this.read.push(url);
     if (url === THREADS) {
       return json({
         status: 200,

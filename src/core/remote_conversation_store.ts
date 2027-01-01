@@ -149,6 +149,8 @@ export class RemoteConversationStore implements ClientConversationStore {
   readonly #failed = new Set<string>();
   /** The limit of each thread the server holds a stop of, `null` where it holds no number. */
   readonly #stopped = new Map<string, number | null>();
+  /** The stop of each thread whose answer still counts, until a run or a Stop overtakes it. */
+  readonly #telling = new Map<string, object>();
   /** Stands for the person whose lists and writes these are. */
   #person = {};
   /** Whether a restore went unanswered since a list was handed on: the next is, changed or not. */
@@ -179,8 +181,8 @@ export class RemoteConversationStore implements ClientConversationStore {
    *
    * @param retryUnauthorized Read per request: whether a request refused with
    * `401` goes once more with the headers read again. Every request this store
-   * sends (the listing, the watch, a rename, a delete, a read mark) is safe to
-   * repeat. Off by default.
+   * sends (the listing, the watch, a rename, a delete, a read mark, a stop at
+   * the round limit) is safe to repeat. Off by default.
    *
    * @param wait The wait between two polls of the watch, five seconds unless
    * given. A chat passes the stores it makes the one its `data-poll-interval`
@@ -274,6 +276,7 @@ export class RemoteConversationStore implements ClientConversationStore {
   saveContinue(threadId: string, record: ContinueRecord | null): void {
     if (record === null) {
       this.#stopped.delete(threadId);
+      this.#telling.delete(threadId);
     }
     const kept = this.#cacheMessages && !this.#stopped.has(threadId);
     this.#local.saveContinue?.(threadId, kept ? record : null);
@@ -287,6 +290,7 @@ export class RemoteConversationStore implements ClientConversationStore {
   async [TELL_STOP](threadId: string, { runId, limit, results }: RoundStop): Promise<boolean> {
     const body = { stopped: { run_id: runId, reason: ROUND_LIMIT, limit }, results };
     const person = this.#person;
+    this.#telling.set(threadId, body);
     const ask = async (signal: AbortSignal) => {
       const response = await this.#mutate(threadId, "PATCH", body, "", signal);
       const told = response?.ok === true ? await this.#readJson<StopAnswer>(response) : null;
@@ -298,7 +302,8 @@ export class RemoteConversationStore implements ClientConversationStore {
       { status: 0, told: null },
       STOP_ANSWER_MS,
     );
-    if (person === this.#person && told?.stopped?.reason === ROUND_LIMIT) {
+    const counts = person === this.#person && this.#telling.get(threadId) === body;
+    if (counts && told?.stopped?.reason === ROUND_LIMIT) {
       this.#stopped.set(threadId, limit);
       this.#local.saveContinue?.(threadId, null);
     }
