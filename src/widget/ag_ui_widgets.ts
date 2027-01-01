@@ -14,6 +14,7 @@ import { inTime } from "../core/utils.js";
 import type { MaybeAsync } from "../core/when_ready.js";
 import type { ClientTool } from "../tools/client_tool_registry.js";
 import type { ArgumentDisplays } from "../tools/parse_argument_displays.js";
+import { StatusLine } from "../ui/busy/status_line.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
 import { nearestLocale } from "../ui/nearest_locale.js";
 import type { ToolPayloadFormatter } from "../ui/progress/tool_call_card.js";
@@ -28,7 +29,6 @@ import { ReadTries } from "./read_tries.js";
 import { RefreshClock } from "./refresh_clock.js";
 import { ShareControl } from "./share_control.js";
 import { SharedMark } from "./shared_mark.js";
-import { StatusLine } from "./status_line.js";
 import { timeInWords } from "./time_in_words.js";
 import type {
   ListedWidget,

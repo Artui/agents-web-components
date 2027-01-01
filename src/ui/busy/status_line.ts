@@ -1,5 +1,5 @@
-import { showLate } from "../ui/busy/show_late.js";
-import { spinner } from "../ui/busy/spinner.js";
+import { showLate } from "./show_late.js";
+import { spinner } from "./spinner.js";
 
 /** How a line says its text: as it is, after the spinner, or so once a load has taken a moment. */
 type Manner = "plain" | "busy" | "late";

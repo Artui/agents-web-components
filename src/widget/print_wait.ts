@@ -1,5 +1,5 @@
 import { BusyButton } from "../ui/busy/busy_button.js";
-import { StatusLine } from "./status_line.js";
+import { StatusLine } from "../ui/busy/status_line.js";
 import { part } from "./utils.js";
 
 /**

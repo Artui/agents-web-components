@@ -1,7 +1,7 @@
 import { WIDGET_ERROR_EVENT } from "../constants.js";
+import { StatusLine } from "../ui/busy/status_line.js";
 import type { AgUiWidget } from "./ag_ui_widget.js";
 import { placeButtons } from "./place_buttons.js";
-import { StatusLine } from "./status_line.js";
 import type { CardQuestionText, WidgetErrorDetail, WidgetStrings } from "./types.js";
 import { asQuestion, button, emit, markFailed, part } from "./utils.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";

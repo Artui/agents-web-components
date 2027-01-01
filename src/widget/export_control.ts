@@ -1,9 +1,9 @@
 import type { OfferedData } from "../a2ui/core/offered_data.js";
+import { StatusLine } from "../ui/busy/status_line.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
 import { delimitedText } from "./delimited_text.js";
 import { exportFileName } from "./export_file_name.js";
 import { saveFile } from "./save_file.js";
-import { StatusLine } from "./status_line.js";
 import type { WidgetExport, WidgetExporter, WidgetStrings } from "./types.js";
 import { asQuestion, button, markFailed, part } from "./utils.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";

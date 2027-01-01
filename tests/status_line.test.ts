@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { StatusLine } from "../src/widget/status_line.js";
+import { StatusLine } from "../src/ui/busy/status_line.js";
 
 describe("StatusLine", () => {
   let node: HTMLElement;
