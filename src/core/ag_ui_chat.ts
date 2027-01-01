@@ -191,6 +191,7 @@ import type { ToolRun } from "./events/tool_run.js";
 import type { UnreadDetail } from "./events/unread_detail.js";
 import type { WelcomeDetail } from "./events/welcome_detail.js";
 import { holdRequests } from "./hold_requests.js";
+import { httpUrl } from "./http_url.js";
 import { LazyFeature } from "./lazy_feature.js";
 import type { MentionRef } from "./mention.js";
 import type { MessageActionsProvider } from "./message_actions_provider.js";
@@ -3742,7 +3743,9 @@ export class AgUiChat extends HTMLElement {
       );
     }
     if (readUrl(this, "data-widgets-url") !== null && this.#declares("widgets")) {
-      features.set("widgets", readUrl(this, "data-widgets-page"));
+      const page = readUrl(this, "data-widgets-page");
+      // The host's page may come from its data: only a web address is made a link.
+      features.set("widgets", page && httpUrl(page, document.baseURI) ? page : null);
     }
     if (this.#connectorsUrl() !== null) {
       features.set(

@@ -337,6 +337,32 @@ describe("a card that is asking when the tool catalog lands", () => {
     expect(card.querySelector("input")?.value).toBe("Rui");
   });
 
+  it("brings the list back under an open raw text, once the catalog hides nothing", () => {
+    const { card, land } = landing({ to: "Ana", trace: "x9" }, { trace: HIDDEN });
+    rawToggle(card).click();
+
+    land({});
+
+    expect(card.querySelector<HTMLElement>(".tool-call-fields")?.hidden).toBe(false);
+    expect(card.querySelector("pre.tool-call-args")).toBeNull();
+  });
+
+  it("counts a confirmation's arguments again, not on top of the last count", () => {
+    const host = document.createElement("div");
+    let redraw: (display: PayloadDisplay) => void = () => {};
+    const request = { toolName: "t", args: { to: "Ana", trace: "x9", key: "k" } };
+    void requestConfirmation(host, request, {
+      display: shown({ trace: HIDDEN }),
+      onDrawn: (given) => {
+        redraw = given;
+      },
+    });
+
+    redraw(shown({ trace: HIDDEN, key: HIDDEN }));
+
+    expect(said(host)).toBe("2 arguments are not shown");
+  });
+
   it("does the same on a confirmation", () => {
     const host = document.createElement("div");
     document.body.append(host);
@@ -367,6 +393,21 @@ describe("a tool card", () => {
     expect(said(card.element)).toBe("1 argument is not shown");
     card.refreshArguments(undefined);
     expect(line(card.element)).toBeNull();
+  });
+
+  it("describes Approve by the line of the catalog that landed last", () => {
+    const args = { to: "Ana", trace: 1, key: "k" };
+    const card = new ToolCallCard("t", args, "T", DEFAULT_UI_STRINGS, {
+      display: { arguments: HIDES },
+    });
+    card.showExactArguments();
+    void requestApproval(card.approvalSlot, { toolName: "t", args });
+    card.describeApproval();
+    const approve = button(card.element, "approval-approve");
+
+    card.refreshArguments(parseArgumentDisplays({ trace: HIDDEN, key: HIDDEN }));
+
+    expect(describedBy(card.element, approve)).toBe("2 arguments are not shown");
   });
 
   /** An approval in the chat of a server that takes no edits, whose card lists nothing. */

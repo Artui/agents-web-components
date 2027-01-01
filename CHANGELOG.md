@@ -92,7 +92,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   agent it was last mounted on, so a provider could name one agent while its chat talked to another. A chat moved into a
   provider, or back into it, is now mounted on that provider's agent, and `ag-ui-agent-change` fires there. So is a chat
   that a second provider borrowed through its `chat` property and let go of, which ends a run in flight. A chat already
-  on that agent is not mounted again. Its open-thread requests are answered by the provider that has it, and taking its
+  on that agent is not mounted again. A provider that has left the page does not take it back. Its open-thread requests are answered by the provider that has it, and taking its
   own `conversationStore` away gives that agent's store, where it could give the plain one, filed under no agent:
   [Several agents under one provider](https://artui.github.io/agents-web-components/agents/#several-agents-under-one-provider).
 
@@ -101,11 +101,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it now goes back to More, as it did with a short one. No opt-in.
 - **The closed More menu is out of a screen reader's reach under any style of the page.** A rule such as
   `ag-ui-chat::part(header-button) { visibility: visible }` put its items back. No opt-in.
-No host has to opt in.
 
 - **An approval card for a very deep call keeps its question and its buttons together.** What is past the twenty
   levels it opens is written as JSON, which ran on for thousands of pixels above Approve. It now scrolls in a box
   of its own, with a shade while there is more.
+
+  No host has to opt in.
 
 ## [0.92.0] — 2027-01-01
 

@@ -1,3 +1,4 @@
+import { httpUrl } from "../../core/http_url.js";
 import type { UiStrings } from "../ui_strings.js";
 
 /**
@@ -173,15 +174,6 @@ function quoteOf(value: unknown, content: string): Citation["quote"] {
   }
   const text = content.slice(start as number, end as number).trim();
   return text === "" ? null : { kind, text };
-}
-
-function httpUrl(url: string): string | null {
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : null;
-  } catch {
-    return null;
-  }
 }
 
 function stringOf(value: unknown): string {
