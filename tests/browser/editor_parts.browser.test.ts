@@ -603,7 +603,7 @@ describe.each(["chat", "standalone"] as const)("an editor's parts, in the %s", (
 
   it("reaches the address and the spinner while a connector waits", async () => {
     signIn = "none";
-    vi.spyOn(window, "open").mockReturnValue(null);
+    vi.spyOn(window, "open").mockReturnValue({ closed: false } as Window);
     const el = await mount("connectors", where);
     press(el, "Connect");
     expect(reached(el, "connector-spinner")).toHaveLength(1);

@@ -209,7 +209,7 @@ const ROUTES: Record<string, readonly [string, ...string[]]> = {
   "inbox GET ": ["src/agents/ag_ui_agents.ts", 'const url = this.getAttribute("data-inbox-url");'],
   "answers GET answers/{answer}/?subject={subject}": [
     ANSWER,
-    "`${this.#answerUrl()}?subject=${subject}`",
+    "`${this.#answerUrl()}?subject=${encodeURIComponent(this.#subject())}`",
     "answers/${encodeURIComponent(",
   ],
   "answers GET answers/{answer}/events/?subject={subject}&after=0": [
