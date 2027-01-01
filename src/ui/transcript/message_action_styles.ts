@@ -89,9 +89,9 @@ export const MESSAGE_ACTION_STYLES: string = `
    nothing at all. The attribute stays for the pointer users who expect it, and
    this shows the same words on hover and on focus alike.
 
-   Left-aligned rather than centred because the row sits at the left edge of an
-   answer inside a scrolling column, and a centred tooltip on the first control
-   is clipped by that column. Growing rightward keeps it inside.
+   Set from the start rather than centred because the row sits at the starting
+   edge of an answer inside a scrolling column, and a centred tooltip on the first
+   control is clipped by that column. Growing towards the end keeps it inside.
 
    Not exposed to assistive technology: the button already carries the same
    string as its accessible name, and this would be a second copy of it. */
@@ -99,7 +99,7 @@ export const MESSAGE_ACTION_STYLES: string = `
   content: attr(data-tooltip);
   position: absolute;
   bottom: calc(100% + 4px);
-  left: 0;
+  inset-inline-start: 0;
   z-index: 3;
   padding: 3px 6px;
   border-radius: 4px;
@@ -179,6 +179,10 @@ export const MESSAGE_ACTION_STYLES: string = `
   .message--assistant pre.has-copy {
     box-sizing: border-box;
     min-height: calc(var(--_control-size-md) + 10px);
+  }
+
+  .message--assistant pre.has-copy:dir(rtl) {
+    padding-top: calc(var(--_control-size-md) + 6px);
   }
 
   /* iOS Safari zooms the page when a control under 16px takes focus, which

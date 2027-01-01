@@ -215,6 +215,11 @@ ${GROUPED} .tool-group-chevron {
   transition: transform var(--_motion) var(--_ease);
 }
 
+/* Closed, it points at what it opens. Turned half a circle, so opening still turns it a quarter. */
+${GROUPED} .tool-group-chevron:dir(rtl) {
+  transform: rotate(180deg);
+}
+
 ${GROUPED} .tool-group[data-open="true"] .tool-group-chevron {
   transform: rotate(90deg);
 }

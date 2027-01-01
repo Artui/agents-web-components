@@ -15,7 +15,8 @@ export const PLACE_STYLES: string = `
   height: var(--_tool-btn-size);
   box-sizing: border-box;
   margin-inline-start: 4px;
-  padding: 0 2px 0 8px;
+  padding: 0;
+  padding-inline: 8px 2px;
   border: 1px solid var(--_border);
   border-radius: 999px;
   color: var(--_muted);
@@ -135,7 +136,8 @@ export const PLACE_STYLES: string = `
   height: var(--_tool-btn-size);
   box-sizing: border-box;
   margin-inline-start: 4px;
-  padding: 0 2px 0 8px;
+  padding: 0;
+  padding-inline: 8px 2px;
   border: 1px solid var(--_border);
   border-radius: 999px;
   color: var(--_muted);
@@ -182,7 +184,8 @@ export const PLACE_STYLES: string = `
   flex: 0 2 auto;
   min-width: 48px;
   height: 22px;
-  padding: 0 16px 0 4px;
+  padding: 0;
+  padding-inline: 4px 16px;
   border: none;
   border-radius: 6px;
   background-color: transparent;
@@ -193,6 +196,11 @@ export const PLACE_STYLES: string = `
   font: inherit;
   text-overflow: ellipsis;
   cursor: pointer;
+}
+.reference .reference-include.reference-include.reference-include:dir(rtl) {
+  background-position:
+    3px 50%,
+    8px 50%;
 }
 
 .reference-remove {
