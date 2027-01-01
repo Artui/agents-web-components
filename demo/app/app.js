@@ -678,6 +678,22 @@ function mount(pathname, restart) {
     },
   });
 
+  if (scenario?.slug === "nested-arguments") {
+    chat.registerTool({
+      name: "apply_prices",
+      description: "Apply new prices to the stores. Destructive: asks for confirmation.",
+      parameters: {
+        type: "object",
+        // No title below the first level: what the schema does not name reads by its own key.
+        properties: { change: { type: "object", title: "New prices" } },
+        [X_DESTRUCTIVE_KEY]: true,
+        "x-confirm": "Apply these prices?",
+        "x-summary": "Apply prices",
+      },
+      handler: async () => "applied",
+    });
+  }
+
   if (scenario?.slug === "approvals") {
     // One node a call, as the card and its confirmation are on screen together.
     chat.formatToolPayload = (payload) => {

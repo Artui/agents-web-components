@@ -327,9 +327,9 @@ element asks. It shows the server's question (or "Run this action?"), the name o
 argument, with Agree and Decline. The arguments are a labelled list with nested values opened, and
 **View raw** shows the exact JSON, never cut short. The list does not round a fraction, writes it with the
 decimal sign of the nearest `lang` attribute, else of the browser's language, and tells apart "None", "Empty text", "Empty list" and
-"Empty object". It counts what is nested past its depth instead of opening it: it opens three levels of fields, the
-call's own being the first (an object below them reads "Fields (2)"), and three lists inside one
-another (a fourth reads "Items (1)"). A string of nothing but spaces and line breaks reads as its JSON
+"Empty object". It opens every level, lists inside lists too, as
+[every card that asks does](tool-calls.md#nested-objects-and-lists): a value inside more than twenty objects and
+lists is written out as JSON in its place, and nothing is counted instead of shown. A string of nothing but spaces and line breaks reads as its JSON
 text, quotes included. Control, invisible and direction-changing characters are written out as escapes in
 both, a tab and a line break aside.
 Set `argumentDisplays` to give the arguments titles, formats and choice labels, or to leave one out of the list, and

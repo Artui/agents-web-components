@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A card that asks for a decision shows every level of the arguments.** The approval card, the tool card of a call
+  waiting on an approval, the confirmation, and the consent cards of a widget and of an embedded view opened three
+  levels of fields and three lists inside one another; a fourth read "Fields (3)", and its content was only under View
+  raw. They now open every level. A value inside more than twenty objects and lists is written out as JSON in its
+  place, so nothing is left out. Other tool cards and results still open three levels, where nothing is decided:
+  [Nested objects and lists](https://artui.github.io/agents-web-components/tool-calls/#nested-objects-and-lists).
+
+  Nothing to opt in to, and no setting: a page that could set the depth could hide what is approved. New part
+  `tool-card-field-value-json` for the value written as JSON. Titles, formats, choices and `x-hidden` are read from a
+  tool's schema at every level too, where they stopped at three. A schema that refers back to itself gives
+  `ArgumentDisplays` that do too, so code that walks one needs an end of its own.
+- **A card that asks says when its arguments go on below the edge of their box**, with a shade on the lower edge that
+  leaves at the end. Nothing to opt in to. A `background` you set on `confirm-args` or `tool-card-args` replaces it.
+- A list inside a list is set in under its heading, on every card that opens one.
+
+### Fixed
+
+- A call with a hundred thousand arguments or more in one object made its card throw before it was drawn. So did a call
+  thousands of levels deep on a consent card, and where a page calls `requestApproval` or `requestConfirmation` itself.
+  Both are drawn now. Past a hundred levels, View raw and Edit as JSON write the call on one line.
+- Safari stood still for about twenty seconds on a list of fifty thousand arguments or values. Lists of a thousand or
+  more are laid out row by row, which takes it about four.
+
 ## [0.91.0] — 2027-01-01
 
 ### Added

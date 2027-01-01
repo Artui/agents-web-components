@@ -4,6 +4,7 @@ import type { PayloadStrings } from "../progress/payload_strings.js";
 import { rawPayloadToggle } from "../progress/raw_payload_toggle.js";
 import { type PayloadDisplay, renderReadablePayload } from "../progress/readable_payload.js";
 import type { ToolPayloadFormatter, ToolPayloadSource } from "../progress/tool_call_card.js";
+import { writeJson } from "../progress/write_json.js";
 import { escapeUnseen } from "./escape_unseen.js";
 
 /** The call a card asks about, and how that card draws it. */
@@ -35,7 +36,7 @@ export function fillAskedArguments(
   asked: AskedArguments,
 ): HTMLButtonElement | null {
   const { toolName, source, format, rawPart } = asked;
-  const json = JSON.stringify(asked.args, null, 2);
+  const json = writeJson(asked.args, 2);
   const raw = escapeUnseen(json);
   // From the JSON that is sent: a view can post a Date or a boxed number, which has no keys to
   // list. A copy too, so that a formatter which changes it does not change the call.

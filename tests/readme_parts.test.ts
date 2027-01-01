@@ -94,6 +94,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
   readable_payload: [
     "tool-card-field-value-empty",
     "tool-card-field-value-count",
+    "tool-card-field-value-json",
     "tool-card-field-value-boolean",
     "tool-card-field-item-empty",
     "tool-card-field-item-count",

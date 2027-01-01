@@ -2236,6 +2236,49 @@ async function handleAgent(res, body, host) {
     await sleep(400);
     emitToolResult(res, call, JSON.stringify(group));
     await streamText(res, id("msg"), ["That is what we hold on Acme."]);
+  } else if (/\b(reprice the stores|apply the new prices|file the deep folder)\b/i.test(prompt)) {
+    // Six levels of fields and four lists inside one another, asked as an approval or as this page's own
+    // confirmation; and one far past the twenty levels a card opens, whose rest is written as JSON.
+    const price = (amount, from) => ({ amount, currency: "EUR", valid: { from, until: null } });
+    const deep = {
+      change: {
+        reason: "Spring prices",
+        regions: [
+          {
+            name: "Auvergne",
+            stores: [
+              {
+                city: "Lyon",
+                shelves: [
+                  { code: "A-1", price: price(12.495, "2027-03-01") },
+                  { code: "A-2", price: price(0.004, "2027-03-15") },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      closed_hours: [[[["08:00", "09:30"], ["12:00", "13:00"]], [["18:00", "19:00"]]]],
+    };
+    const call = id("call");
+    if (/\bapply\b/i.test(prompt)) {
+      if (isFollowUp) {
+        await streamText(res, id("msg"), ["The question about the prices is answered."]);
+      } else {
+        emitToolCall(res, call, "apply_prices", deep, id("msg"));
+      }
+    } else {
+      const folder = Array.from({ length: 24 }).reduce((inside) => ({ folder: inside }), { delete_all: true });
+      const reprices = /\breprice\b/i.test(prompt);
+      const [name, asked, message] = reprices
+        ? ["reprice_stores", deep, "Change these prices?"]
+        : ["file_folder", folder, "File this folder?"];
+      emitToolCall(res, call, name, asked, id("msg"));
+      const interrupts = [{ id: `int-${call}`, reason: "tool_call", toolCallId: call, message }];
+      emit(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
+      res.end();
+      return;
+    }
   } else if (/\bmerge the two users\b/i.test(prompt)) {
     // Keys whose labels would read alike, and an empty one, at the top and one level down.
     const parent = id("msg");
