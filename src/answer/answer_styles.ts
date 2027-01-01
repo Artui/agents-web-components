@@ -1,12 +1,13 @@
 // The answer's shadow stylesheet. Public --ag-ui-* tokens are read into --_*
 // aliases on :host only, as the inbox does, so a theme set on an ancestor
 // reaches it too. It sets no color-scheme: it sits in the host's own page.
+import { BUSY_STYLES } from "../ui/busy/busy_styles.js";
 import { BUTTON_BOX, HOVER_LOOK } from "../ui/shell/button_parts.js";
 import { FORCED_CHOSEN, FORCED_HOVER } from "../ui/shell/forced_styles.js";
 import { inkOf } from "../ui/shell/ink_of.js";
 import { readableOn } from "../ui/shell/readable_on.js";
 
-export const ANSWER_STYLES: string = `
+const HOST_STYLES = `
 :host {
   --_fg: var(--ag-ui-fg, light-dark(#1b1b1d, #ececee));
   --_bg: var(--ag-ui-bg, light-dark(#ffffff, #161618));
@@ -28,6 +29,8 @@ export const ANSWER_STYLES: string = `
   --_avatar-radius: var(--ag-ui-avatar-radius, 50%);
   --_action-size: var(--ag-ui-action-size, 28px);
   --_action-icon-size: var(--ag-ui-action-icon-size, 16px);
+  --_tool-spin-duration: var(--ag-ui-tool-spin-duration, 0.7s);
+  --_spinner-size-set: var(--ag-ui-spinner-size);
   display: inline-block;
   box-sizing: border-box;
   min-width: 0;
@@ -58,12 +61,15 @@ button {
   color: inherit;
   cursor: pointer;
 }
-:is(.trigger, .regenerate, .generate, .stop) {${BUTTON_BOX}
+:is(.trigger, .regenerate, .generate, .stop, .retry) {${BUTTON_BOX}
   border-radius: var(--_control-radius);
 }
-:is(.trigger, .regenerate, .generate, .stop):hover {${HOVER_LOOK}
+:is(.trigger, .regenerate, .generate, .stop, .retry):hover {${HOVER_LOOK}
 }
-button:focus-visible {
+.panel:focus {
+  outline: none;
+}
+:is(button, .panel):focus-visible {
   outline: 2px solid var(--_ring);
   outline-offset: 2px;
 }
@@ -93,12 +99,20 @@ button:focus-visible {
   margin: 0;
   color: var(--_ink-3);
 }
-.panel[data-state="failed"] .status {
+/* The room of the line that comes late, so that the panel does not grow for it. */
+.waiting {
+  min-height: 1lh;
+}
+.waiting > p {
+  margin: 0;
+}
+.panel[data-state="failed"] .status:not(.waiting) {
   color: var(--_danger-text);
 }
 .regenerate,
 .generate,
-.stop {
+.stop,
+.retry {
   margin-top: 8px;
 }
 .subtitle {
@@ -232,9 +246,16 @@ button:focus-visible {
 [hidden] {
   display: none;
 }
+/* A control and a turning ring are nothing to read where the page is printed. */
+@media print {
+  .retry,
+  span.busy-spinner {
+    display: none;
+  }
+}
 /* A pressed thumb keeps its fill under the pointer, which is still on it after the press. */
 @media (forced-colors: active) {
-  button:is(.message-action, .trigger, .regenerate, .generate, .stop):hover {${FORCED_HOVER}
+  button:is(.message-action, .trigger, .regenerate, .generate, .stop, .retry):hover {${FORCED_HOVER}
   }
   button.message-action[aria-pressed="true"] {${FORCED_CHOSEN}
   }
@@ -243,3 +264,5 @@ button:focus-visible {
   }
 }
 `;
+
+export const ANSWER_STYLES: string = [HOST_STYLES, BUSY_STYLES].join("\n");

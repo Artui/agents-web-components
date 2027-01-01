@@ -1,8 +1,9 @@
 import { WIDGET_ERROR_EVENT } from "../constants.js";
+import { StatusLine } from "../ui/busy/status_line.js";
 import type { AgUiWidget } from "./ag_ui_widget.js";
 import { placeButtons } from "./place_buttons.js";
 import type { CardQuestionText, WidgetErrorDetail, WidgetStrings } from "./types.js";
-import { asQuestion, button, emit, markFailed, part, write } from "./utils.js";
+import { asQuestion, button, emit, markFailed, part } from "./utils.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
 
 /** What the line under a question says, in whatever words the list has by then. */
@@ -33,6 +34,7 @@ export class CardQuestion {
   readonly #cancel: HTMLButtonElement;
   readonly #agree: HTMLButtonElement;
   readonly #status: HTMLElement;
+  readonly #answer: StatusLine;
   #strings: WidgetStrings = DEFAULT_WIDGET_STRINGS;
   #said: Line = NOTHING;
   #sending = false;
@@ -50,6 +52,7 @@ export class CardQuestion {
     this.#cancel = button(`${name}-cancel`);
     this.#agree = button(`${name}-agree`);
     this.#status = part("p", `${name}-status`);
+    this.#answer = new StatusLine(this.#status);
     for (const each of [this.#prompt, ...this.#lines]) {
       each.id = each.className;
     }
@@ -177,6 +180,6 @@ export class CardQuestion {
   }
 
   #write(): void {
-    write(this.#status, this.#said(this.#strings));
+    this.#answer.say(this.#said(this.#strings), this.#sending ? "busy" : "plain");
   }
 }

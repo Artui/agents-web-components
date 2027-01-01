@@ -168,6 +168,8 @@ export interface UiStrings extends ConnectorsStrings {
   citationDocument: string;
   /** Notice in place of an MCP App's view, which this element cannot show. Token: `{uri}`. */
   mcpAppUnsupported: string;
+  /** Line in place of an MCP App's view, while it is read and until the app runs. */
+  mcpAppLoading: string;
   /** Alternative text of an image the model made. */
   modelFileImage: string;
   /** Button that saves a file the model made. */
@@ -1000,6 +1002,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   citations: "Sources ({count})",
   citationDocument: "Document",
   mcpAppUnsupported: "An app view can't be shown here: {uri}",
+  mcpAppLoading: "Loading the app view...",
   modelFileImage: "Image made by the assistant",
   modelFileDownload: "Download",
   modelFileDownloadLabel: "Download {name}",

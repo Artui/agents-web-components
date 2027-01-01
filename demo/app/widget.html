@@ -218,6 +218,13 @@
             delivery date fails. The budget is always refused. A line says so for each.
           </li>
           <li>
+            <strong>Waiting.</strong> Tick "Answer everything after four seconds" above the live widget and
+            press "Mount again": a line with a turning ring says it loads, and each button it has shows one
+            while it works. Press "Start the list anew" and then Print all as soon as it is there: the button
+            is busy and a line says that the print is being prepared, until the dialog opens. Pick 401 under
+            "The server answers" and refresh: the line says when the data shown was read.
+          </li>
+          <li>
             <strong>The page's own data.</strong> The note is read from the field above the widget,
             by a tool registered with <code>refreshable: true</code>: edit it and refresh.
           </li>
@@ -361,6 +368,7 @@
               <option>503</option>
             </select>
           </label>
+          <label class="check"><input type="checkbox" id="slow" /> Answer everything after four seconds</label>
           <button type="button" id="again">Mount again</button>
         </div>
         <ag-ui-widget

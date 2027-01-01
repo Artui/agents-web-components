@@ -98,6 +98,14 @@ shorter than that fails answers that would have finished. The attribute is read 
 stream opens, so a change applies to the next one. `stop()` and a reset end the watch with the
 request.
 
+## Trying a failed answer again
+
+Under "Could not load the answer." stands **Try again** (the `retry` part). It repeats the request that failed
+and nothing more: a GET that failed is a GET again, a POST that failed is the same POST. So an answer opened
+from code still starts no run by itself: where the GET then answers `404`, the element shows its generate
+control. One press sends one request, since the button goes as the request leaves. A regenerate whose stored
+answer is still shown has Regenerate instead.
+
 ## A regenerate that fails
 
 When a regenerate fails (a refusal, a cut or quiet stream, or a `RUN_ERROR`), the element
@@ -320,15 +328,17 @@ See [Authenticating requests](authentication.md) for the cross-origin case.
 
 ## Text and styling
 
-`strings` overrides the English text (`open`, `loading`, `generating`, `regenerate`, `stop`,
+`strings` overrides the English text (`open`, `loading`, `generating`, `regenerate`, `retry`, `stop`,
 `stopped`, `failed`, `regenerateFailed`, `empty`, `generate`, `answerNote`, and for the action row
 `messageActions`, `copy`, `copied`, `copyFailed`, `feedbackUp`, `feedbackDown`); anything
 slotted into the element replaces the button's label. It reads the same `--ag-ui-*` tokens as
 the other elements (the action row's `--ag-ui-action-size` and `--ag-ui-action-icon-size`
-included, and `--ag-ui-control-size-md`, the least height of its buttons), and exposes the parts `trigger`, `panel`, `body`, `status`, `stop`, `regenerate` and
-`generate`; for the content hooks `subtitle`, `avatar`, `avatar-assistant`, `message-footer` and
+included, and `--ag-ui-control-size-md`, the least height of its buttons), and exposes the parts `trigger`, `panel`, `body`, `status`, `stop`, `regenerate`, `retry`,
+`generate` and `spinner`; for the content hooks `subtitle`, `avatar`, `avatar-assistant`, `message-footer` and
 `answer-note`; and for the action row the chat's `message-actions`, `message-action`,
 `message-action-copy`, `message-action-up`, `message-action-down` and `message-action-icon`.
+"Loading the answer..." comes after 300 ms, so a stored answer that arrives at once shows no such line, and
+it has the [spinner](theming.md#the-spinner), as "Writing the answer..." does.
 `state` reads `idle`, `loading`, `generating`, `done`, `failed`, `empty` or `stopped`, and
 `open` whether the panel shows.
 

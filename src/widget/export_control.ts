@@ -1,10 +1,11 @@
 import type { OfferedData } from "../a2ui/core/offered_data.js";
+import { StatusLine } from "../ui/busy/status_line.js";
 import { fillUiString } from "../ui/fill_ui_string.js";
 import { delimitedText } from "./delimited_text.js";
 import { exportFileName } from "./export_file_name.js";
 import { saveFile } from "./save_file.js";
 import type { WidgetExport, WidgetExporter, WidgetStrings } from "./types.js";
-import { asQuestion, button, markFailed, part, write } from "./utils.js";
+import { asQuestion, button, markFailed, part } from "./utils.js";
 import { DEFAULT_WIDGET_STRINGS } from "./widget_strings.js";
 
 /** What reads the data of one component. */
@@ -40,6 +41,7 @@ export class ExportControl {
   readonly #formats = part("div", "export-formats");
   readonly #cancel = button("export-cancel");
   readonly #status = part("p", "export-status");
+  readonly #outcome = new StatusLine(this.#status);
   /** What the console was told, so that a refresh does not repeat it. */
   readonly #told = new Set<string>();
   #strings: WidgetStrings = DEFAULT_WIDGET_STRINGS;
@@ -262,7 +264,8 @@ export class ExportControl {
   }
 
   #write(): void {
-    write(this.#status, this.#said && this.#strings[this.#said]);
+    const text = this.#said === null ? "" : this.#strings[this.#said];
+    this.#outcome.say(text, this.#said === "exporting" ? "busy" : "plain");
   }
 }
 

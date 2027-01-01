@@ -59,6 +59,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it, and so are fills, other lines and checkboxes. The limits are the chat's:
   [The accent and the status colours as text](https://artui.github.io/agents-web-components/theming/#the-accent-and-the-status-colours-as-text).
   If you gave one of these parts a colour of its own to make it readable, you can drop that rule; until you do, it wins.
+- **Saved widgets and answers show when they are waiting, and a failed answer can be tried again.**
+
+  - *Loading the widget...*, *Loading the answer...* and the widget list's loading line have the shared spinner and come
+    after 300 ms, in room kept for them. Refresh, Export, Share, Delete and a widget's own actions show the spinner
+    while they work.
+  - Print and Print all are busy while images or cards are on their way, and say *Preparing to print...*. None of it is
+    on the printed page.
+  - A failed answer has **Try again**, which repeats the request that failed:
+    [Trying a failed answer again](https://artui.github.io/agents-web-components/answer/#trying-a-failed-answer-again).
+  - A refresh that failed says when the data on the card was read: *This is the data read Nov 30, 2026, 5:30 PM.*
+
+  New: the widget strings `printPreparing` and `readBefore`, the answer string `retry`, and the parts `print-status`,
+  `widgets-print-status`, `retry` on the answer, and `spinner` on all three elements.
+
+  Host opt-in: none. A page that translates the strings owes the three new ones. Its own `refreshFailed`,
+  `refreshRetrying` and `refreshSignInExpired` stay as they are, and name the time once they have `{time}`:
+  [Text and styling](https://artui.github.io/agents-web-components/widget/#text-and-styling).
 
 ### Fixed
 
@@ -101,6 +118,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `connectorsLoading`, and on the chat `tryAgain`; until then they read in English. The new line is the part
   `editor-loading`, and `editor-unavailable` and `editor-retry` are now drawn by the chat too. `closeRoutines()`,
   `closeSkillEditor()` and `closeConnectors()` no longer cancel the opening of one of the other two panels.
+- **An MCP App says that it is loading.** Its place was empty while the view was read, and then a blank frame until the app
+  drew. Now a box as high as the frame is there from the start of the read, and after 300 ms it says "Loading the app
+  view..." until the app runs. Clicks go through it, and for an app that never says that it runs it goes after five
+  seconds: [MCP Apps views](https://artui.github.io/agents-web-components/server-pushed-ui/#mcp-apps-views).
+
+  Host opt-in: none. The words are the new string `mcpAppLoading`, and the box is the new part `mcp-app-loading`.
 - **Setting `credentials` on `<ag-ui-agents>`, `<ag-ui-routines>`, `<ag-ui-skills>` and `<ag-ui-connectors>`**
   writes the attribute, as on `<ag-ui-chat>`, where it threw: the property had no setter, so
   `<ag-ui-agents credentials="include">` in React 19 failed. `null` or `undefined` removes the attribute, and another

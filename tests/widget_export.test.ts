@@ -444,6 +444,8 @@ describe("what an export leaves", () => {
     });
     press(card, "Pick");
     expect(find(card, "export-status").textContent).toBe("Exporting...");
+    const spinner = () => find(card, "export-status").querySelector('[part="spinner"]');
+    expect(spinner()).not.toBeNull();
     await settle();
     expect(find(card, "export-status").textContent).toBe("");
   });

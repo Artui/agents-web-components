@@ -121,6 +121,7 @@ function setUp(widget) {
   widget.getHeaders = () => ({
     "X-CSRFToken": "demo-token",
     "X-Demo-Refuse": document.getElementById("refuse").value,
+    "X-Demo-Wait": document.getElementById("slow").checked ? "1" : "0",
     "X-Demo-Refuse-List": document.getElementById("refuse-list").value, // Only the list's own request heeds it.
   });
   widget.exporters = EXPORTERS;
