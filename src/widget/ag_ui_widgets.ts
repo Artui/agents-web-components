@@ -338,9 +338,9 @@ export class AgUiWidgets extends HTMLElement {
   }
 
   set headers(headers: Record<string, string>) {
-    this.#headers = headers;
+    this.#headers = headers ?? {};
     this.#each((card) => {
-      card.headers = headers;
+      card.headers = this.#headers;
     });
   }
 
@@ -350,9 +350,9 @@ export class AgUiWidgets extends HTMLElement {
   }
 
   set getHeaders(getHeaders: (() => MaybeAsync<Record<string, string>>) | null) {
-    this.#getHeaders = getHeaders;
+    this.#getHeaders = getHeaders ?? null;
     this.#each((card) => {
-      card.getHeaders = getHeaders;
+      card.getHeaders = this.#getHeaders;
     });
   }
 
@@ -362,9 +362,9 @@ export class AgUiWidgets extends HTMLElement {
   }
 
   set credentials(credentials: RequestCredentials | null) {
-    this.#credentials = credentials;
+    this.#credentials = credentials ?? null;
     this.#each((card) => {
-      card.credentials = credentials;
+      card.credentials = this.#credentials;
     });
   }
 
@@ -374,9 +374,9 @@ export class AgUiWidgets extends HTMLElement {
   }
 
   set trustedOrigins(origins: readonly string[]) {
-    this.#trustedOrigins = origins;
+    this.#trustedOrigins = origins ?? [];
     this.#each((card) => {
-      card.trustedOrigins = origins;
+      card.trustedOrigins = this.#trustedOrigins;
     });
   }
 
@@ -390,9 +390,9 @@ export class AgUiWidgets extends HTMLElement {
 
   set catalog(catalog: A2uiHostCatalog | null) {
     hostCatalog(catalog ?? undefined, "ag-ui-widgets catalog");
-    this.#catalog = catalog;
+    this.#catalog = catalog ?? null;
     this.#each((card) => {
-      card.catalog = catalog;
+      card.catalog = this.#catalog;
     });
   }
 
@@ -416,9 +416,9 @@ export class AgUiWidgets extends HTMLElement {
   }
 
   set exporters(exporters: readonly WidgetExporter[]) {
-    this.#exporters = exporters;
+    this.#exporters = exporters ?? [];
     this.#each((card) => {
-      card.exporters = exporters;
+      card.exporters = this.#exporters;
     });
   }
 
@@ -441,9 +441,9 @@ export class AgUiWidgets extends HTMLElement {
   }
 
   set formatToolPayload(format: ToolPayloadFormatter | null) {
-    this.#formatToolPayload = format;
+    this.#formatToolPayload = format ?? null;
     this.#each((card) => {
-      card.formatToolPayload = format;
+      card.formatToolPayload = this.#formatToolPayload;
     });
   }
 
@@ -453,9 +453,9 @@ export class AgUiWidgets extends HTMLElement {
   }
 
   set argumentDisplays(displays: ReadonlyMap<string, ArgumentDisplays> | null) {
-    this.#argumentDisplays = displays;
+    this.#argumentDisplays = displays ?? null;
     this.#each((card) => {
-      card.argumentDisplays = displays;
+      card.argumentDisplays = this.#argumentDisplays;
     });
   }
 

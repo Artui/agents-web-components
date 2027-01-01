@@ -11,6 +11,7 @@ import {
 import { earlyProperties } from "../core/early_properties.js";
 import { randomRunId } from "../core/random_run_id.js";
 import { RowTimes } from "../core/row_times.js";
+import { reflectAttribute } from "../core/utils.js";
 import { whenReady } from "../core/when_ready.js";
 import { confirmPhrase } from "../tools/confirm_phrase.js";
 import type { RelativeTimeFormatter } from "../ui/history/relative_time.js";
@@ -195,7 +196,7 @@ export class AgUiInbox extends HTMLElement {
   }
 
   set variant(variant: InboxVariant) {
-    this.setAttribute("variant", variant);
+    reflectAttribute(this, "variant", variant);
   }
 
   /** Whether rows draw the time they last changed (`data-row-detail`). */
@@ -204,7 +205,7 @@ export class AgUiInbox extends HTMLElement {
   }
 
   set rowDetail(on: boolean) {
-    this.toggleAttribute("data-row-detail", on);
+    this.toggleAttribute("data-row-detail", Boolean(on));
   }
 
   /** A host's content for each row, inside its button; `null` (the default) draws the built-in. */
@@ -213,7 +214,7 @@ export class AgUiInbox extends HTMLElement {
   }
 
   set renderRow(render: InboxRowRenderer | null) {
-    this.#renderRow = render;
+    this.#renderRow = render ?? null;
     this.#render();
   }
 
@@ -238,7 +239,7 @@ export class AgUiInbox extends HTMLElement {
   }
 
   set open(open: boolean) {
-    this.#toggle(open);
+    this.#toggle(Boolean(open));
   }
 
   connectedCallback(): void {
