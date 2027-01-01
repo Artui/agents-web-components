@@ -17,19 +17,21 @@ export class RowWrites<K extends string> {
 
   /**
    * Draw what is written of `row` on `buttons` from now on, in place of those shown before: the one
-   * that sent it is busy, and the others wait. `hold` does the same for the rest of a form.
+   * that sent it is busy, and the others wait. `hold` does the same for the rest of a form, and
+   * then the busy button takes the focus, unless `focused` is false, as where no field sends.
    */
   show(
     row: unknown,
     buttons: readonly WriteButton<K>[],
     hold?: (now: K | undefined) => void,
+    focused: boolean = hold !== undefined,
   ): void {
     const drawn = buttons.map((one) => ({ ...one, busy: new BusyButton(one.button) }));
     const draw = (now: K | undefined): void => {
       for (const { button, busy, sends, waitsFor } of drawn) {
         busy.busy = sends === now;
         busy.waiting = now !== undefined && (waitsFor?.includes(now) ?? true);
-        if (busy.busy && hold) {
+        if (busy.busy && focused) {
           // Enter in a field sends the form too, and a held field would drop the focus.
           button.focus();
         }

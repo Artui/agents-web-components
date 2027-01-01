@@ -40,12 +40,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A button that writes in the editors is busy until the answer, and sends once.** Two presses of Create made two
   routines, skills or connectors. Create, Save, Pause, Resume, Run now, Turn on, Turn off, Sign out and Remove now have
   the spinner and keep the focus, and the other buttons of the same routine, skill or connector wait, so a skill cannot
-  be saved while it is turned off or shared. Closing the panel and coming back does not free them: only the answer does,
-  or a connection that fails. A write still has no time limit:
+  be saved while it is turned off or shared. Closing the panel and coming back does not free them, and neither does
+  setting `strings` on an editor element: only the answer does, or a connection that fails. A refusal, or a lost
+  connection, that lands once the panel is open again is said in its status line, by name; it was said nowhere, so the
+  write looked saved. A write still has no time limit:
   [While something is saved](https://artui.github.io/agents-web-components/editors/#while-something-is-saved).
 - **Nothing typed after Save is lost.** The form closed on the answer with whatever was typed meanwhile. It now takes no
   typing until then, and a refusal gives it back as it was. A form opened while its routine or skill was being written
-  is drawn again with what was saved; its Save put the old values back.
+  is drawn again with what was saved; its Save put the old values back. So is a connector's screen, whose tool choices
+  are held while it is written: a tool just turned on showed off, and Save turned it off again.
 
   Nothing to opt into, in either. A host that styles a busy or waiting button by `aria-disabled` or `aria-busy` now finds
   them on these buttons, and a held form or field is the new part `editor-held`, drawn at `--ag-ui-disabled-opacity`.

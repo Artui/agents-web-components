@@ -119,12 +119,34 @@ it("moves the focus to Save when Enter sends the form, so that holding the field
   expect(sent("PUT")).toBe(1);
 });
 
+const LOST_ROUTINE = "The routine could not be saved.";
+const LOST_SKILL = "The skill could not be saved.";
+const LOST_CONNECTOR = "Could not save. Try again.";
+
 describe.each([
-  ["routines", "Pause", "routine-toggle", "1", "PATCH", ["routine-run", "routine-delete"]],
-  ["routines", "Run now", "routine-run", "1", "POST", ["routine-toggle", "routine-delete"]],
-  ["skills", "Turn on", "skill-turn-on", "2", "PATCH", []],
-  ["connectors", "Turn on", "connector-action", "1", "PATCH", []],
-] as const)("a row's button, %s: %s", (kind, _, part, id, method, others) => {
+  [
+    "routines",
+    "Pause",
+    "routine-toggle",
+    "1",
+    "PATCH",
+    ["routine-run", "routine-delete"],
+    LOST_ROUTINE,
+    "Daily digest",
+  ],
+  [
+    "routines",
+    "Run now",
+    "routine-run",
+    "1",
+    "POST",
+    ["routine-toggle", "routine-delete"],
+    LOST_ROUTINE,
+    "Daily digest",
+  ],
+  ["skills", "Turn on", "skill-turn-on", "2", "PATCH", [], LOST_SKILL, "/weekly-report"],
+  ["connectors", "Turn on", "connector-action", "1", "PATCH", [], LOST_CONNECTOR, "GitHub"],
+] as const)("a row's button, %s: %s", (kind, _, part, id, method, others, lost, named) => {
   const looks = (at: MountedEditor) => [part, ...others].map((name) => look(at.inRow(id, name)));
   const working = ["busy", ...others.map(() => "waits")];
   const free = ["free", ...others.map(() => "free")];
@@ -193,12 +215,30 @@ describe.each([
     at.inRow(id, part).click();
     await settleEditor();
     expect(looks(at)).toEqual(free);
+    expect(at.status()).toBe(lost);
     server.held.set(method, []);
     at.inRow(id, part).click();
     await reopened(at);
     expect(looks(at)).toEqual(working);
+    expect(at.status()).toBe("");
     await land(method);
     expect(looks(at)).toEqual(free);
+    expect(at.status()).toBe(`${named}: ${lost}`);
+  });
+
+  it("is still busy once the host sets strings, and sends nothing twice", async () => {
+    const at = await mounted(kind);
+    server.held.set(method, []);
+    const before = server.lists[EDITOR_URLS[kind]] as Record<string, unknown>[];
+    at.inRow(id, part).click();
+    // The list is read again while the server has yet to keep the write.
+    server.lists[EDITOR_URLS[kind]] = before;
+    at.el.strings = {};
+    await settleEditor();
+    expect(looks(at)).toEqual(working);
+    at.inRow(id, part).click();
+    await settleEditor();
+    expect(sent(method)).toBe(1);
   });
 });
 
@@ -326,6 +366,7 @@ it("takes the line of a refused Delete away in the list opened since", async () 
   expect(line()).toEqual(["Deleting..."]);
   await land("DELETE");
   expect(line()).toEqual([]);
+  expect(at.status()).toBe("Daily digest: No.");
   expect(look(at.inRow("1", "routine-delete"))).toBe("free");
 });
 
@@ -365,6 +406,24 @@ it("gives a skill's form opened while the skill is moved back to the list, read 
   expect(held(at.part("skill-share"))).toBe(true);
   await land("PATCH");
   expect(at.title()).toBe("Skills");
+});
+
+it("draws a skill's form opened after a close, while the skill is moved, with what was saved", async () => {
+  const at = await mounted("skills");
+  at.inRow("1", "skill-row-button").click();
+  server.held.set("PATCH", []);
+  const before = server.lists["/s/"] as Record<string, unknown>[];
+  at.part("skill-share").click();
+  at.part("skill-share-agree").click();
+  // The list is read again while the server has yet to keep the move.
+  server.lists["/s/"] = before;
+  await reopened(at);
+  at.inRow("1", "skill-row-button").click();
+  expect(at.parts("skill-share")).toHaveLength(1);
+  await land("PATCH");
+  expect(at.title()).toBe("Edit skill");
+  expect(at.parts("skill-share")).toHaveLength(0);
+  expect(held(at.part("skill-body-input"))).toBe(false);
 });
 
 it("has a connector's screen busy though its list changed behind it", async () => {
