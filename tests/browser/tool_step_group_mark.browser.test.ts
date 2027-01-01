@@ -21,6 +21,7 @@ beforeAll(() => {
 
 afterEach(async () => {
   document.body.replaceChildren();
+  document.documentElement.dir = "";
   await forceColours();
 });
 
@@ -55,7 +56,11 @@ async function settled(theme: string, outcome: Settled | "done") {
   await expect.poll(() => one(".tool-call")?.getAttribute("data-status")).toBe(outcome);
   await expect.poll(() => one(".tool-group")?.getAttribute("data-state")).toBe(outcome);
   one(".tool-group-head").click();
-  return { row: one(".tool-group-icon"), card: one(".tool-call-icon") };
+  return {
+    row: one(".tool-group-icon"),
+    card: one(".tool-call-icon"),
+    label: one(".tool-group-label"),
+  };
 }
 
 /** What an icon box draws: its own mask and fill, and the glyph and ink inside it. */
@@ -82,7 +87,10 @@ describe.each(THEMES)("the folded row of one call, under theme '%s'", (theme) =>
   it.each(SETTLED)("draws the card's mark for a call %s, in the card's ink", async (outcome) => {
     const check = await settled(theme, "done");
     const done = { shape: shape(check.row), ink: mark(check.row).ink };
+    // The next chat would restore this one's thread.
     document.body.replaceChildren();
+    localStorage.clear();
+    sessionStorage.clear();
 
     const { row, card } = await settled(theme, outcome);
 
@@ -108,4 +116,17 @@ describe.each(THEMES)("the folded row of one call, under theme '%s'", (theme) =>
       expect(mask === "none" ? isClear(fill) : fill === system("CanvasText")).toBe(true);
     },
   );
+
+  it.each(SETTLED)("draws it unturned, ahead of the label, right to left: %s", async (outcome) => {
+    document.documentElement.dir = "rtl";
+
+    const { row, card, label } = await settled(theme, outcome);
+
+    // A glyph Unicode mirrors is mirrored on the row as on the card: both run the same way.
+    expect(shape(row)).toBe(shape(card));
+    expect(getComputedStyle(row).direction).toBe("rtl");
+    expect(getComputedStyle(card).direction).toBe("rtl");
+    expect(getComputedStyle(row).transform).toBe("none");
+    expect(row.getBoundingClientRect().left).toBeGreaterThan(label.getBoundingClientRect().right);
+  });
 });
