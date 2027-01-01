@@ -300,6 +300,38 @@ describe("header controls a host leaves out (real browser)", () => {
       expect(root(el).activeElement).not.toBe(item);
     });
 
+    it.each([
+      ["the buttons", "ag-ui-chat::part(header-button) { transition: 0.15s ease }"],
+      ["the menu", "ag-ui-chat::part(header-menu) { transition: all 0.2s }"],
+      [
+        "both, after a delay",
+        "ag-ui-chat::part(header-button), ag-ui-chat::part(header-menu) { transition: all 0.2s 0.1s }",
+      ],
+    ])("takes the keyboard into a menu whose host has a transition on %s", async (_on, css) => {
+      const el = mount(EVERY_CONTROL);
+      const sheet = document.createElement("style");
+      sheet.textContent = css;
+      document.head.append(sheet);
+      sheets.push(sheet);
+      await settle();
+      const more = control(el, "more") as HTMLButtonElement;
+
+      for (const [key, at] of [
+        ["ArrowDown", "first"],
+        ["ArrowUp", "last"],
+        ["Enter", "first"],
+      ] as const) {
+        more.focus();
+        await userEvent.keyboard(`{${key}}`);
+        const items = menu(el).children;
+        expect(root(el).activeElement).toBe(items[at === "first" ? 0 : items.length - 1]);
+        await userEvent.keyboard("{Escape}");
+        expect(menu(el).hidden).toBe(true);
+        expect(root(el).activeElement).toBe(more);
+        await settle();
+      }
+    });
+
     it("refits clear of the observer that reports the sizes, which hears no loop", async () => {
       const said: string[] = [];
       const hear = (event: ErrorEvent): void => {
