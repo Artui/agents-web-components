@@ -1,11 +1,20 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgUiAgents } from "../src/agents/ag_ui_agents.js";
 import { defineAgents } from "../src/agents/define_agents.js";
-import { AGENTS_TAG, ELEMENT_TAG, ROUTINES_TAG, THREAD_EVENT } from "../src/constants.js";
+import { defineConnectors } from "../src/connectors/define_connectors.js";
+import {
+  AGENTS_TAG,
+  CONNECTORS_TAG,
+  ELEMENT_TAG,
+  ROUTINES_TAG,
+  SKILLS_TAG,
+  THREAD_EVENT,
+} from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import type { AgUiRoutines } from "../src/routines/ag_ui_routines.js";
 import { defineRoutines } from "../src/routines/define_routines.js";
+import { defineSkills } from "../src/skills/define_skills.js";
 
 const LIST = "/a/routines/";
 
@@ -118,5 +127,34 @@ describe("an editor element met before the element it binds to is defined", () =
     expect(el.provider).toBe(home);
     expect(requested).toEqual(["/agents/", LIST]);
     expect(title(el)).toBe("Routines");
+  });
+});
+
+describe("the credentials property of an editor element", () => {
+  beforeAll(() => {
+    defineRoutines();
+    defineSkills();
+    defineConnectors();
+  });
+
+  // React 19 assigns the property, and `undefined` when the prop goes away.
+  it.each([ROUTINES_TAG, SKILLS_TAG, CONNECTORS_TAG])("writes the attribute on <%s>", (tag) => {
+    const el = document.createElement(tag) as AgUiRoutines;
+    const assign = (credentials: unknown): void => {
+      Object.assign(el, { credentials });
+    };
+
+    for (const taken of [undefined, null]) {
+      assign("include");
+      expect(el.getAttribute("credentials")).toBe("include");
+      expect(el.credentials).toBe("include");
+
+      assign(taken);
+      expect(el.hasAttribute("credentials")).toBe(false);
+      expect(el.credentials).toBe("same-origin");
+    }
+
+    expect(() => assign("always")).toThrow(`<${tag}>: credentials must be one of`);
+    expect(el.hasAttribute("credentials")).toBe(false);
   });
 });

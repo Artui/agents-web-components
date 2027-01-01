@@ -207,7 +207,15 @@ import type { TranscribeHandler } from "./transcribe_audio.js";
 import type { UploadHandler } from "./upload_attachment.js";
 import { type UserTurn, userTurn } from "./user_turn.js";
 import { userTurnText } from "./user_turn_text.js";
-import { isSafeMethod, retryUnauthorized, warnOnCrossOriginCredentials } from "./utils.js";
+import {
+  CREDENTIALS_LIST,
+  isCredentialsMode,
+  isSafeMethod,
+  readCredentials,
+  retryUnauthorized,
+  warnOnCrossOriginCredentials,
+  writeCredentials,
+} from "./utils.js";
 import { type MaybeAsync, whenReady } from "./when_ready.js";
 import { type WriteFailureReport, writeStoredItem } from "./write_stored_item.js";
 
@@ -294,13 +302,6 @@ interface HeldCapabilities {
   result: CapabilitiesRead | null;
 }
 
-/**
- * The cookie policies `fetch` accepts. Anything else is a configuration
- * mistake, and one that would otherwise surface as an unexplained 401 from a
- * request the browser silently sent anonymously.
- */
-const CREDENTIALS_MODES: readonly string[] = ["omit", "same-origin", "include"];
-
 /** How a server refuses an answer to an approval it does not wait on: unknown, or a run goes on. */
 const ANSWER_REFUSALS: readonly (number | undefined)[] = [404, 409];
 
@@ -322,11 +323,6 @@ function serverTitleFrom(messages: readonly Message[]): string {
 /** Say a chart renderer failed to load; the next chart asks for it again. */
 function warnChartLoad(error: unknown): void {
   console.warn("<ag-ui-chat>: loading the chart renderer failed", error);
-}
-
-/** Whether `value` is one of the three modes `fetch` understands. */
-function isCredentialsMode(value: string): value is RequestCredentials {
-  return CREDENTIALS_MODES.includes(value);
 }
 
 /** The `title-text` value that makes the header follow the thread on screen. */
@@ -1883,7 +1879,7 @@ export class AgUiChat extends HTMLElement {
       if (value !== null && !isCredentialsMode(value)) {
         console.error(
           `<ag-ui-chat>: credentials="${value}" is not a fetch credentials mode ` +
-            `(${CREDENTIALS_MODES.join(" / ")}) — it is being ignored, so requests use ` +
+            `(${CREDENTIALS_LIST}) — it is being ignored, so requests use ` +
             "the browser default and cross-origin cookies will not be sent.",
         );
       }
@@ -2175,7 +2171,16 @@ export class AgUiChat extends HTMLElement {
   // props as element *properties* don't hit a read-only property. Read at
   // use-time, so a runtime change applies to the next run.
   set endpoint(value: string) {
-    this.setAttribute("endpoint", value);
+    this.#reflect("endpoint", value);
+  }
+
+  /** Write a property's attribute; `undefined` (React's for a prop that went) or `null` removes it. */
+  #reflect(name: string, value: string | null | undefined): void {
+    if (value === null || value === undefined) {
+      this.removeAttribute(name);
+      return;
+    }
+    this.setAttribute(name, value);
   }
 
   /**
@@ -2208,7 +2213,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set userKey(value: string) {
-    this.setAttribute("user-key", value);
+    this.#reflect("user-key", value);
   }
 
   /**
@@ -2225,7 +2230,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set userName(value: string) {
-    this.setAttribute("user-name", value);
+    this.#reflect("user-name", value);
   }
 
   /** Fill the greeting from the resolved string table and the current name. */
@@ -2254,25 +2259,11 @@ export class AgUiChat extends HTMLElement {
    * honours all three modes.
    */
   get credentials(): RequestCredentials | null {
-    const attr = this.getAttribute("credentials");
-    return attr !== null && isCredentialsMode(attr) ? attr : null;
+    return readCredentials(this);
   }
 
   set credentials(value: RequestCredentials | null) {
-    if (value === null) {
-      this.removeAttribute("credentials");
-      return;
-    }
-    // Thrown, not warned: an unrecognised mode is inert at request time, and
-    // the whole failure this option exists to fix is a request that goes out
-    // wrong without saying so. Fail where the mistake was made instead.
-    if (!isCredentialsMode(value)) {
-      throw new TypeError(
-        `<ag-ui-chat>: credentials must be one of ${CREDENTIALS_MODES.map((mode) => `"${mode}"`).join(", ")} ` +
-          `(got ${JSON.stringify(value)}).`,
-      );
-    }
-    this.setAttribute("credentials", value);
+    writeCredentials(this, value);
   }
 
   /**
@@ -2394,7 +2385,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set toolDisplay(value: ToolDisplayMode) {
-    this.setAttribute("data-tool-display", value);
+    this.#reflect("data-tool-display", value);
   }
 
   /**
@@ -2420,7 +2411,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set toolGroupDisplay(value: ToolGroupDisplayMode) {
-    this.setAttribute("data-tool-group-display", value);
+    this.#reflect("data-tool-group-display", value);
   }
 
   /**
@@ -2970,7 +2961,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set starters(prompts: readonly string[] | null) {
-    if (prompts === null || prompts.length === 0) {
+    if (prompts === null || prompts === undefined || prompts.length === 0) {
       this.removeAttribute("data-starters");
       return;
     }
@@ -3947,7 +3938,7 @@ export class AgUiChat extends HTMLElement {
   // Property setter (framework interop) — delegates to setCollapsed so a
   // `collapsed` prop assignment persists + emits the toggle event.
   set collapsed(value: boolean) {
-    this.setCollapsed(value);
+    this.setCollapsed(Boolean(value));
   }
 
   /**
@@ -4163,7 +4154,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set detachRuns(value: boolean) {
-    this.toggleAttribute("data-detach-runs", value);
+    this.toggleAttribute("data-detach-runs", Boolean(value));
   }
 
   /**
@@ -4185,7 +4176,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set retryUnauthorized(value: boolean) {
-    this.toggleAttribute("data-retry-unauthorized", value);
+    this.toggleAttribute("data-retry-unauthorized", Boolean(value));
   }
 
   /**
@@ -4202,7 +4193,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set retryUnauthorizedRun(value: boolean) {
-    this.toggleAttribute("data-retry-unauthorized-run", value);
+    this.toggleAttribute("data-retry-unauthorized-run", Boolean(value));
   }
 
   /**
