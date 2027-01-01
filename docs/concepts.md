@@ -358,8 +358,8 @@ offers nothing.
 - `ag-ui-run-finished` fires at the limit with `outcome: "round-limit"`, and again for the run
   Continue starts.
 - After a reload, or a switch of thread and back, the notice or the failure is there again with its
-  **Continue**, in the same browser tab: see
-  [Continue after a reload](#continue-after-a-reload).
+  **Continue**. With a server that keeps the conversation it is there in another tab or on another
+  device too: see [Continue after a reload](#continue-after-a-reload).
 - An answer to an approval is sent even if the limit is reached, so an approved call is not lost.
   A host that answers approvals in code, without a person, is therefore not held by the limit, whether
   it does so with an [`approvalRenderer`](#server-side-tool-approval-interrupts) on the element
@@ -371,29 +371,48 @@ offers nothing.
 
 ### Continue after a reload
 
-While **Continue** is offered, the chat keeps a small record of it in `sessionStorage`, beside the
-conversation: how the run ended (the limit, or the failure's message, code and status), which turn it
-was, and the results of its last round. A server's store (`data-threads-url`) needs those results. The
-run ended before the request that would have sent them, so the server has the calls alone. After a
-reload the cards say done, and the next request, from **Continue** or from a message, carries the real
-results. No page tool runs again. What the tools did to the page itself, such as a form they filled,
-is there after a reload only if your page keeps it.
+**A server can keep the stop.** At the limit the run ends before the request that would have sent the
+results of its last round. So with `data-threads-url` the chat sends the server those results and says
+that it stopped at its limit, in
+[a request of their own](contract/threads.md#a-run-that-met-the-round-limit). You set nothing for it;
+the server has to take it, as django-ag-ui does from 0.145.0. **Continue** is then offered wherever the
+conversation is opened: after a reload, in another tab, on another device, and with
+`data-threads-cache="false"`. The cards say how each call ended, and no page tool runs again. The offer
+ends when the next run starts, from any page. What the tools did to the page itself, such as a form
+they filled, is there only if your page keeps it.
 
-The record is dropped when a run starts at the server, on Stop, and when the thread is deleted. A
-request that fails before its run starts keeps it, and so does a page loaded again before the server
-answered. A change of
+The next run waits for the server's answer, for ten seconds at most, and so does this page when it
+opens the conversation again in that time. A Stop ends the wait of a run.
+
+**Otherwise this tab keeps it.** The chat then has a small record in `sessionStorage`, beside the
+conversation: how the run ended (the limit, or the failure's message, code and status), which turn it
+was, and the results of its last round. After a reload of the same tab, **Continue** is there again and
+goes on from those results. That is how it works:
+
+- without a server's history;
+- with a server that does not take the stop, such as django-ag-ui before 0.145.0, or that did not answer;
+- for a continued run that failed after it started, whatever the server. The server has no such reason to
+  keep, so another tab or device does not offer **Continue** for it.
+
+If a continued run fails before it starts, the server still has the stop. A page opened then says that
+the limit was met, and not the failure, with the same **Continue**.
+
+The record is dropped once the server has the stop, when a run starts there, on Stop, and when the
+thread is deleted. A request that fails before its run starts keeps it, and so does a page loaded again
+before the server answered. A change of
 [`user-key`](durability.md#who-the-stored-conversation-belongs-to-user-key) and
 `SessionStorageStore.purge` remove it with the conversation. It is used only if the history still ends
 at that turn. If another tab or device has moved the conversation on, or this browser's history holds a
 message the server refused, it is removed and nothing is offered.
 
-It is not offered:
+**Continue** is not offered:
 
-- in another tab or on another device, though a duplicated tab gets a copy of this tab's storage and
-  offers it too, and not with `data-threads-cache="false"` (`cacheMessages: false`), where nothing of
-  the conversation is kept in the browser. With a server's store the last round's calls come back
-  there as not finished, and the agent may make them again;
-- while the thread's run is still going or waits on an approval, or while the server cannot say so;
+- from this tab's record in another tab or on another device, though a duplicated tab gets a copy of this
+  tab's storage and offers it too, and not with `data-threads-cache="false"` (`cacheMessages: false`),
+  where nothing of the conversation is kept in the browser. A call whose result the server was not sent
+  comes back there as not finished, and the agent may make it again;
+- while the thread's run is still going or waits on an approval, and from this tab's record while the
+  server cannot say so;
 - over a store of your own without the optional `loadContinue(threadId)` and
   `saveContinue(threadId, record)`. To have it, keep the `ContinueRecord` you are given for the thread,
   forget it when `record` is `null` and in `clear(threadId)`, and return it from `loadContinue`. It holds

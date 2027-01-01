@@ -181,6 +181,7 @@ import type { ThreadsChangeDetail } from "./events/threads_change_detail.js";
 import type { ToggleDetail } from "./events/toggle_detail.js";
 import type { ToolRun } from "./events/tool_run.js";
 import type { UnreadDetail } from "./events/unread_detail.js";
+import { holdRequests } from "./hold_requests.js";
 import { LazyFeature } from "./lazy_feature.js";
 import type { MentionRef } from "./mention.js";
 import type { MessageActionsProvider } from "./message_actions_provider.js";
@@ -193,7 +194,12 @@ import { readJsonAttribute } from "./read_json_attribute.js";
 import { readMaxToolRounds } from "./read_max_tool_rounds.js";
 import { readPollMs } from "./read_poll_ms.js";
 import { readStallMs } from "./read_stall_ms.js";
-import { FORGET_LISTS, RemoteConversationStore } from "./remote_conversation_store.js";
+import {
+  FORGET_LISTS,
+  RemoteConversationStore,
+  type RoundStop,
+  TELL_STOP,
+} from "./remote_conversation_store.js";
 import type { RunErrorFormatter } from "./run_error_formatter.js";
 import { type FollowedStatus, type Heard, RunFollower } from "./run_follower.js";
 import { RunHandlers } from "./run_handlers.js";
@@ -1116,6 +1122,8 @@ export class AgUiChat extends HTMLElement {
   });
   /** The calls each thread's page was told of, whichever event did; one record a principal. */
   #toldCalls = this.#newToldCalls();
+  /** The last stop a server was told of in each thread, which ends once it has answered. */
+  readonly #stopsTold = new Map<string, Promise<boolean>>();
   /** What of the thread on screen no event has listed; a new one for each thread opened. */
   #missedCalls = new MissedCalls(this.#toldCalls);
   /** The approvals the person is being asked for, and how to stop asking without ending a run. */
@@ -1837,6 +1845,8 @@ export class AgUiChat extends HTMLElement {
         void this.#history.refreshDrawer();
       },
       offerContinue: (ending) => this.#runHandlers.restoreOffer(ending),
+      stopTold: (threadId) => this.#stopsTold.get(threadId),
+      roundLimit: () => readMaxToolRounds(this),
       threadDeleted: (threadId) => {
         this.#forgetUnread([threadId]);
         this.#childSessions.deleted(threadId);
@@ -6955,6 +6965,7 @@ export class AgUiChat extends HTMLElement {
             () => client.messages,
             // No tenure to check: a handover detaches the table these are kept through.
             (record) => this.conversationStore.saveContinue?.(threadId, record),
+            (stop) => this.#tellStop(threadId, stop),
           ),
         ),
         threadId,
@@ -7130,6 +7141,7 @@ export class AgUiChat extends HTMLElement {
       getEventsUrl: () => this.#runRoutes()?.eventsUrl(threadId),
       stallMs: () => readStallMs(this),
     });
+    holdRequests(agent, () => this.#stopsTold.get(threadId));
     // The run each round's stream declares is the chat's own, which the follower never joins.
     // One refused before that is still the chat's, by the id the round was sent with.
     agent.subscribe({
@@ -7146,6 +7158,17 @@ export class AgUiChat extends HTMLElement {
       onRunErrorEvent: () => this.#follower.ended(),
     });
     return agent;
+  }
+
+  /** Tell a server that keeps the threads of `stop`, which the thread's next run then waits for. */
+  #tellStop(threadId: string, stop: RoundStop): Promise<boolean> {
+    const store = this.conversationStore;
+    if (!(store instanceof RemoteConversationStore)) {
+      return Promise.resolve(true);
+    }
+    const told = store[TELL_STOP](threadId, stop);
+    this.#stopsTold.set(threadId, told);
+    return told;
   }
 
   /** Mirror the agent's applied state and tell the host it moved. */

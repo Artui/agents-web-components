@@ -32,7 +32,7 @@ One `AGUIServer.urls` mounted at a prefix serves these beside the run endpoint. 
 | `attachments/`, `transcribe/` | `data-attachments-url`, `data-transcribe-url` |
 | `connectors/`, `connectors/available/`, `connectors/<id>/authorize/`, `.../callback/` | `data-connectors-url` |
 | the agents directory | `data-agents-url`, `data-inbox-url` |
-| an answers mount | `src` of [`<ag-ui-answer>`](../answer.md) |
+| an answers mount | `src` of [`<ag-ui-answer>`](../answer.md); [the answers contract](answers.md) |
 
 With a run store, the mount serves `events/`, `cancel/` and `tasks/` beside each thread even
 when it serves no threads view; `read/` comes only with both the threads view and a conversation
@@ -41,7 +41,7 @@ store. `runs/`, `resume/` and `fork/` come only with a step store.
 ## Extras it sends
 
 What a conforming server may ignore and django-ag-ui sends: `run_id` on a waiting thread row (so
-an inbox row can be answered in place), `guides_offered` on a thread, the `ag_ui.*` custom events
+an inbox row can be answered in place), `guides_offered` and `stopped` on a thread, the `ag_ui.*` custom events
 listed in [Wire extensions](../extensions.md), `metadata.citations`, `metadata.connector`,
 `metadata.answered_by`, and an agent entry's `capabilities`. Its tool catalog and activity stamps
 carry the `x-*` keys the WC defines.
@@ -75,6 +75,8 @@ says what a server must serve; this is where the release lives.
 | A tools catalog entry's `result`, from django-spec-agents 0.41.0 | 0.103.0 |
 | A skill's `scopes`, its move between scopes, `createScopes` | 0.129.0 |
 | The whole run on every event stream of `threads/<id>/events/`, whatever `after` says; an older release starts after `after` | 0.131.0 |
+| `answers/<skill>/cancel/` ([Cancel](answers.md#cancel)), on an answers mount with `detach=True` | 0.141.0 |
+| `stopped` and `results` in a thread's `PATCH`, and `stopped` on the thread ([a run that met the round limit](threads.md#a-run-that-met-the-round-limit)); an older release answers `400` | 0.145.0 |
 
 ## Where its own docs are
 

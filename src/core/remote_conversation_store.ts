@@ -1,4 +1,5 @@
-import type { Interrupt, Message } from "@ag-ui/core";
+import type { Interrupt, Message, ToolMessage } from "@ag-ui/core";
+import { TOOL_OUTCOME } from "../constants.js";
 import {
   type ClientConversationStore,
   type ContinueRecord,
@@ -15,7 +16,7 @@ import { mintThread } from "./mint_thread.js";
 import type { PollWait } from "./poll_clock.js";
 import { threadTitleFrom } from "./thread_title_from.js";
 import { ThreadsWatch } from "./threads_watch.js";
-import { retryUnauthorized, withCredentials } from "./utils.js";
+import { inTime, metadataOrTopLevel, retryUnauthorized, withCredentials } from "./utils.js";
 import type { MaybeAsync } from "./when_ready.js";
 
 /**
@@ -58,6 +59,30 @@ type CredentialsProvider = () => RequestCredentials | undefined;
  * no entry exports, so that it is no part of what a host may call.
  */
 export const SERVER_MESSAGES: unique symbol = Symbol("ag-ui-chat server messages");
+
+/** The method by which the chat tells the server of a run at its round limit. Exported by no entry. */
+export const TELL_STOP: unique symbol = Symbol("ag-ui-chat tell stop");
+
+/** The method by which the chat asks whether the server said so. Exported by no entry. */
+export const STOPPED_AT: unique symbol = Symbol("ag-ui-chat stopped at");
+
+/** A run that met the page's round limit, and the results of its last round, which no run carried. */
+export interface RoundStop {
+  readonly runId: string;
+  readonly limit: number;
+  readonly results: readonly ToolMessage[];
+}
+
+/** The one reason django-ag-ui takes, from 0.145.0. */
+const ROUND_LIMIT = "round-limit";
+
+const OUTCOMES: readonly string[] = Object.values(TOOL_OUTCOME);
+
+/** The longest the next run waits for the answer to a stop. */
+const STOP_ANSWER_MS = 10_000;
+
+/** What says that the server took a stop or will not. Anything else, a sign-in or an outage, may pass. */
+const STOP_ANSWERS: readonly number[] = [200, 400, 404, 409];
 
 /** The method by which the chat has a store it keeps forget the titles of the person who left. */
 export const FORGET_LISTS: unique symbol = Symbol("ag-ui-chat forget lists");
@@ -122,6 +147,10 @@ export class RemoteConversationStore implements ClientConversationStore {
   #statusServed: boolean | null = null;
   /** The threads whose last load failed, rather than answered that there is nothing. */
   readonly #failed = new Set<string>();
+  /** The limit of each thread the server holds a stop of, `null` where it holds no number. */
+  readonly #stopped = new Map<string, number | null>();
+  /** Stands for the person whose lists and writes these are. */
+  #person = {};
   /** Whether a restore went unanswered since a list was handed on: the next is, changed or not. */
   #unanswered = false;
   /** Each thread read here, with the `updatedAt` it was read at: read until it moves on. */
@@ -241,8 +270,44 @@ export class RemoteConversationStore implements ClientConversationStore {
     return null;
   }
 
+  /** Nor is anything kept beside a stop the server holds, which a run that starts ends. */
   saveContinue(threadId: string, record: ContinueRecord | null): void {
-    this.#local.saveContinue?.(threadId, this.#cacheMessages ? record : null);
+    if (record === null) {
+      this.#stopped.delete(threadId);
+    }
+    const kept = this.#cacheMessages && !this.#stopped.has(threadId);
+    this.#local.saveContinue?.(threadId, kept ? record : null);
+  }
+
+  /**
+   * Tell the server of `stop`, and resolve, within ten seconds, whether it answered. What this tab
+   * kept goes only once the server has it: one from before 0.145.0 answers `400`, and a thread it
+   * lacks or that has moved on `404` or `409`.
+   */
+  async [TELL_STOP](threadId: string, { runId, limit, results }: RoundStop): Promise<boolean> {
+    const body = { stopped: { run_id: runId, reason: ROUND_LIMIT, limit }, results };
+    const person = this.#person;
+    const ask = async (signal: AbortSignal) => {
+      const response = await this.#mutate(threadId, "PATCH", body, "", signal);
+      const told = response?.ok === true ? await this.#readJson<StopAnswer>(response) : null;
+      return { status: response?.status ?? 0, told };
+    };
+    const { status, told } = await inTime(
+      new AbortController().signal,
+      ask,
+      { status: 0, told: null },
+      STOP_ANSWER_MS,
+    );
+    if (person === this.#person && told?.stopped?.reason === ROUND_LIMIT) {
+      this.#stopped.set(threadId, limit);
+      this.#local.saveContinue?.(threadId, null);
+    }
+    return STOP_ANSWERS.includes(status);
+  }
+
+  /** The limit `threadId` stopped at by the server's word, `null` if it gave none, or `undefined`. */
+  [STOPPED_AT](threadId: string): number | null | undefined {
+    return this.#stopped.get(threadId);
   }
 
   renameThread(threadId: string, title: string): void {
@@ -300,6 +365,7 @@ export class RemoteConversationStore implements ClientConversationStore {
    */
   [FORGET_LISTS](): void {
     this.#handedOver = true;
+    this.#person = {};
     this.#listingKept = this.#listingsSent;
     this.#rows = null;
     this.#listed = null;
@@ -530,6 +596,7 @@ export class RemoteConversationStore implements ClientConversationStore {
     threadId: string,
   ): Promise<{ readonly messages: readonly Message[] | null } | null> {
     this.#guides.delete(threadId);
+    this.#stopped.delete(threadId);
     this.#failed.delete(threadId);
     // Don't ask the server for a thread it cannot have, which would answer
     // `404` on every first visit; see `ClientConversationStore.isUnsent`.
@@ -552,6 +619,7 @@ export class RemoteConversationStore implements ClientConversationStore {
     const body = await this.#readJson<{
       messages?: readonly Message[];
       guides_offered?: unknown;
+      stopped?: StopAnswer["stopped"];
     }>(response);
     if (body === null) {
       this.#unanswered = true;
@@ -567,7 +635,12 @@ export class RemoteConversationStore implements ClientConversationStore {
         body.guides_offered.filter((name): name is string => typeof name === "string"),
       );
     }
-    return { messages: body.messages ?? null };
+    if (body.stopped?.reason === ROUND_LIMIT) {
+      const { limit } = body.stopped;
+      this.#stopped.set(threadId, typeof limit === "number" ? limit : null);
+      this.#local.saveContinue?.(threadId, null);
+    }
+    return { messages: body.messages?.map(withOutcome) ?? null };
   }
 
   guidesOffered(threadId: string): readonly string[] | null {
@@ -675,15 +748,22 @@ export class RemoteConversationStore implements ClientConversationStore {
   async #mutate(
     threadId: string,
     method: "PATCH" | "DELETE" | "POST",
-    body?: { title: string },
+    body?: object,
     route = "",
+    signal?: AbortSignal,
   ): Promise<Response | null> {
-    const send = (headers: Record<string, string>): Promise<Response> =>
-      fetch(
+    const person = this.#person;
+    const send = async (headers: Record<string, string>): Promise<Response> => {
+      // The headers may have come late, or be read again: by then they can be the next person's.
+      if (person !== this.#person) {
+        throw new Error("Another person is here.");
+      }
+      return fetch(
         `${this.#url}${encodeURIComponent(threadId)}/${route}`,
         withCredentials(
           {
             method,
+            ...(signal === undefined ? {} : { signal }),
             headers:
               body === undefined ? headers : { ...headers, "content-type": "application/json" },
             body: body === undefined ? null : JSON.stringify(body),
@@ -691,6 +771,7 @@ export class RemoteConversationStore implements ClientConversationStore {
           this.#credentials(),
         ),
       );
+    };
     try {
       return await retryUnauthorized(
         this.#headers(),
@@ -702,6 +783,24 @@ export class RemoteConversationStore implements ClientConversationStore {
       return null;
     }
   }
+}
+
+/** What a thread answers of its stop, off the wire. */
+interface StopAnswer {
+  readonly stopped?: { readonly reason?: unknown; readonly limit?: unknown } | null;
+}
+
+/**
+ * `message` with how its call ended in its metadata, read off its `error` where the metadata has
+ * none: the outcome's own word if a page sent one, and any other error a failure.
+ */
+function withOutcome(message: Message): Message {
+  const { error } = Object(message) as { error?: unknown };
+  if (typeof error !== "string" || metadataOrTopLevel(message, "outcome") !== undefined) {
+    return message;
+  }
+  const outcome = OUTCOMES.find((word) => word === error) ?? TOOL_OUTCOME.FAILED;
+  return { ...message, metadata: { ...message.metadata, outcome } };
 }
 
 /**

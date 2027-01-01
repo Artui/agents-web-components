@@ -1,0 +1,887 @@
+{
+  "generator": "scripts/record_round_limit_fixture.py",
+  "djangoAgUi": "0.148.0",
+  "djangoSpecAgents": "0.81.0",
+  "agUiProtocol": "1.0.1",
+  "canonicalized": [
+    "uuid ids",
+    "timestamps, order kept"
+  ],
+  "threadId": "t4",
+  "rounds": [
+    "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r1\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-1\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-1\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"timestamp\":0,\"toolCallId\":\"title\",\"toolCallName\":\"fill_field\",\"parentMessageId\":\"id-1\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"timestamp\":0,\"toolCallId\":\"title\",\"delta\":\"{\\\"field\\\": \\\"title\\\"}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"timestamp\":0,\"toolCallId\":\"title\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r1\",\"outcome\":{\"type\":\"success\"}}\n\n",
+    "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r2\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-2\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-2\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"timestamp\":0,\"toolCallId\":\"slug\",\"toolCallName\":\"fill_field\",\"parentMessageId\":\"id-2\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"timestamp\":0,\"toolCallId\":\"slug\",\"delta\":\"{\\\"field\\\": \\\"slug\\\"}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"timestamp\":0,\"toolCallId\":\"slug\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r2\",\"outcome\":{\"type\":\"success\"}}\n\n",
+    "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r3\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-3\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-3\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"timestamp\":0,\"toolCallId\":\"status\",\"toolCallName\":\"fill_field\",\"parentMessageId\":\"id-3\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"timestamp\":0,\"toolCallId\":\"status\",\"delta\":\"{\\\"field\\\": \\\"status\\\"}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"timestamp\":0,\"toolCallId\":\"status\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"timestamp\":0,\"toolCallId\":\"featured\",\"toolCallName\":\"fill_field\",\"parentMessageId\":\"id-3\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"timestamp\":0,\"toolCallId\":\"featured\",\"delta\":\"{\\\"field\\\": \\\"featured\\\"}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"timestamp\":0,\"toolCallId\":\"featured\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r3\",\"outcome\":{\"type\":\"success\"}}\n\n"
+  ],
+  "before": {
+    "row": {
+      "thread_id": "t4",
+      "title": "Fill the form.",
+      "updated_at": "2026-01-01T00:00:00.000000+00:00",
+      "preview": "Fill the form.",
+      "parent": null,
+      "routine": null,
+      "status": "waiting",
+      "last_read_at": null,
+      "interrupts": [
+        {
+          "id": "int-status",
+          "reason": "tool_call",
+          "message": "fill_field",
+          "toolCallId": "status",
+          "metadata": {
+            "destructive": false,
+            "kind": "external"
+          }
+        },
+        {
+          "id": "int-featured",
+          "reason": "tool_call",
+          "message": "fill_field",
+          "toolCallId": "featured",
+          "metadata": {
+            "destructive": false,
+            "kind": "external"
+          }
+        }
+      ],
+      "run_id": "r3"
+    },
+    "page": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "run_id": "r3",
+        "status": "waiting",
+        "events": [
+          {
+            "seq": 1,
+            "event": {
+              "type": "RUN_STARTED",
+              "timestamp": 0,
+              "threadId": "t4",
+              "runId": "r3",
+              "protocolVersion": "1.0",
+              "input": {
+                "threadId": "t4",
+                "runId": "r3",
+                "messages": [
+                  {
+                    "id": "page-slug",
+                    "role": "tool",
+                    "content": "\"filled\"",
+                    "toolCallId": "slug"
+                  }
+                ],
+                "tools": [],
+                "context": []
+              }
+            }
+          }
+        ],
+        "after": 1,
+        "done": false
+      }
+    },
+    "detail": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "messages": [
+          {
+            "id": "u-r1",
+            "role": "user",
+            "content": "Fill the form."
+          },
+          {
+            "id": "id-1",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "title",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"title\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "page-title",
+            "role": "tool",
+            "content": "\"filled\"",
+            "toolCallId": "title"
+          },
+          {
+            "id": "id-2",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "slug",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"slug\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "page-slug",
+            "role": "tool",
+            "content": "\"filled\"",
+            "toolCallId": "slug"
+          },
+          {
+            "id": "id-3",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "status",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"status\"}"
+                }
+              },
+              {
+                "id": "featured",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"featured\"}"
+                }
+              }
+            ]
+          }
+        ],
+        "guides_offered": []
+      }
+    }
+  },
+  "told": {
+    "stopped": {
+      "run_id": "r3",
+      "reason": "round-limit",
+      "limit": 3
+    },
+    "results": [
+      {
+        "id": "page-status",
+        "role": "tool",
+        "toolCallId": "status",
+        "content": "\"filled\""
+      },
+      {
+        "id": "page-featured",
+        "role": "tool",
+        "toolCallId": "featured",
+        "content": "User declined the action.",
+        "error": "denied"
+      }
+    ]
+  },
+  "answer": {
+    "status": 200,
+    "body": {
+      "thread_id": "t4",
+      "stopped": {
+        "run_id": "r3",
+        "reason": "round-limit",
+        "limit": 3
+      }
+    }
+  },
+  "again": {
+    "status": 200,
+    "body": {
+      "thread_id": "t4",
+      "stopped": {
+        "run_id": "r3",
+        "reason": "round-limit",
+        "limit": 3
+      }
+    }
+  },
+  "refused": {
+    "an earlier run": {
+      "status": 409,
+      "body": {
+        "error": "the thread does not end on that run",
+        "thread_id": "t4"
+      }
+    },
+    "a call left open by none": {
+      "status": 400,
+      "body": {
+        "error": "that run left no such call open",
+        "calls": [
+          "title"
+        ],
+        "thread_id": "t4"
+      }
+    },
+    "a thread it lacks": {
+      "status": 404,
+      "body": {
+        "error": "not found"
+      }
+    },
+    "a run that waits on a person": {
+      "status": 409,
+      "body": {
+        "error": "that run waits on a person",
+        "thread_id": "t4"
+      }
+    }
+  },
+  "after": {
+    "row": {
+      "thread_id": "t4",
+      "title": "Fill the form.",
+      "updated_at": "2026-01-01T00:00:01.000000+00:00",
+      "preview": "Fill the form.",
+      "parent": null,
+      "routine": null,
+      "status": "waiting",
+      "last_read_at": null,
+      "interrupts": [
+        {
+          "id": "int-status",
+          "reason": "tool_call",
+          "message": "fill_field",
+          "toolCallId": "status",
+          "metadata": {
+            "destructive": false,
+            "kind": "external"
+          }
+        },
+        {
+          "id": "int-featured",
+          "reason": "tool_call",
+          "message": "fill_field",
+          "toolCallId": "featured",
+          "metadata": {
+            "destructive": false,
+            "kind": "external"
+          }
+        }
+      ],
+      "run_id": "r3"
+    },
+    "page": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "run_id": "r3",
+        "status": "waiting",
+        "events": [
+          {
+            "seq": 1,
+            "event": {
+              "type": "RUN_STARTED",
+              "timestamp": 0,
+              "threadId": "t4",
+              "runId": "r3",
+              "protocolVersion": "1.0",
+              "input": {
+                "threadId": "t4",
+                "runId": "r3",
+                "messages": [
+                  {
+                    "id": "page-slug",
+                    "role": "tool",
+                    "content": "\"filled\"",
+                    "toolCallId": "slug"
+                  }
+                ],
+                "tools": [],
+                "context": []
+              }
+            }
+          }
+        ],
+        "after": 1,
+        "done": false
+      }
+    },
+    "detail": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "messages": [
+          {
+            "id": "u-r1",
+            "role": "user",
+            "content": "Fill the form."
+          },
+          {
+            "id": "id-1",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "title",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"title\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "page-title",
+            "role": "tool",
+            "content": "\"filled\"",
+            "toolCallId": "title"
+          },
+          {
+            "id": "id-2",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "slug",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"slug\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "page-slug",
+            "role": "tool",
+            "content": "\"filled\"",
+            "toolCallId": "slug"
+          },
+          {
+            "id": "id-3",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "status",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"status\"}"
+                }
+              },
+              {
+                "id": "featured",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"featured\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "page-status",
+            "role": "tool",
+            "content": "\"filled\"",
+            "toolCallId": "status"
+          },
+          {
+            "id": "page-featured",
+            "role": "tool",
+            "content": "User declined the action.",
+            "toolCallId": "featured",
+            "error": "denied"
+          }
+        ],
+        "guides_offered": [],
+        "stopped": {
+          "run_id": "r3",
+          "reason": "round-limit",
+          "limit": 3
+        }
+      }
+    }
+  },
+  "continued": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r4\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-4\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-4\",\"delta\":\"All four\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_CONTENT\",\"timestamp\":0,\"messageId\":\"id-4\",\"delta\":\" fields are filled.\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"metadata\":{\"model_id\":\"function:function::_stream\"},\"messageId\":\"id-4\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r4\",\"outcome\":{\"type\":\"success\"}}\n\n",
+  "going": {
+    "row": {
+      "thread_id": "t4",
+      "title": "Fill the form.",
+      "updated_at": "2026-01-01T00:00:02.000000+00:00",
+      "preview": "Fill the form.",
+      "parent": null,
+      "routine": null,
+      "status": "running",
+      "last_read_at": null
+    },
+    "page": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "run_id": "r4",
+        "status": "running",
+        "events": [
+          {
+            "seq": 1,
+            "event": {
+              "type": "RUN_STARTED",
+              "timestamp": 0,
+              "threadId": "t4",
+              "runId": "r4",
+              "protocolVersion": "1.0",
+              "input": {
+                "threadId": "t4",
+                "runId": "r4",
+                "messages": [
+                  {
+                    "id": "page-status",
+                    "role": "tool",
+                    "content": "\"filled\"",
+                    "toolCallId": "status"
+                  },
+                  {
+                    "id": "page-featured",
+                    "role": "tool",
+                    "content": "User declined the action.",
+                    "toolCallId": "featured",
+                    "error": "denied"
+                  }
+                ],
+                "tools": [],
+                "context": []
+              }
+            }
+          }
+        ],
+        "after": 1,
+        "done": false
+      }
+    },
+    "detail": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "messages": [
+          {
+            "id": "u-r1",
+            "role": "user",
+            "content": "Fill the form."
+          },
+          {
+            "id": "id-1",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "title",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"title\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "page-title",
+            "role": "tool",
+            "content": "\"filled\"",
+            "toolCallId": "title"
+          },
+          {
+            "id": "id-2",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "slug",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"slug\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "page-slug",
+            "role": "tool",
+            "content": "\"filled\"",
+            "toolCallId": "slug"
+          },
+          {
+            "id": "id-3",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "status",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"status\"}"
+                }
+              },
+              {
+                "id": "featured",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"featured\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "page-status",
+            "role": "tool",
+            "content": "\"filled\"",
+            "toolCallId": "status"
+          },
+          {
+            "id": "page-featured",
+            "role": "tool",
+            "content": "User declined the action.",
+            "toolCallId": "featured",
+            "error": "denied"
+          }
+        ],
+        "guides_offered": []
+      }
+    }
+  },
+  "done": {
+    "row": {
+      "thread_id": "t4",
+      "title": "Fill the form.",
+      "updated_at": "2026-01-01T00:00:03.000000+00:00",
+      "preview": "All four fields are filled.",
+      "parent": null,
+      "routine": null,
+      "status": "idle",
+      "last_read_at": null
+    },
+    "page": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "run_id": "r4",
+        "status": "idle",
+        "events": [
+          {
+            "seq": 1,
+            "event": {
+              "type": "RUN_STARTED",
+              "timestamp": 0,
+              "threadId": "t4",
+              "runId": "r4",
+              "protocolVersion": "1.0",
+              "input": {
+                "threadId": "t4",
+                "runId": "r4",
+                "messages": [
+                  {
+                    "id": "page-status",
+                    "role": "tool",
+                    "content": "\"filled\"",
+                    "toolCallId": "status"
+                  },
+                  {
+                    "id": "page-featured",
+                    "role": "tool",
+                    "content": "User declined the action.",
+                    "toolCallId": "featured",
+                    "error": "denied"
+                  }
+                ],
+                "tools": [],
+                "context": []
+              }
+            }
+          }
+        ],
+        "after": 1,
+        "done": false
+      }
+    },
+    "detail": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "messages": [
+          {
+            "id": "u-r1",
+            "role": "user",
+            "content": "Fill the form."
+          },
+          {
+            "id": "id-1",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "title",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"title\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "page-title",
+            "role": "tool",
+            "content": "\"filled\"",
+            "toolCallId": "title"
+          },
+          {
+            "id": "id-2",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "slug",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"slug\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "page-slug",
+            "role": "tool",
+            "content": "\"filled\"",
+            "toolCallId": "slug"
+          },
+          {
+            "id": "id-3",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "status",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"status\"}"
+                }
+              },
+              {
+                "id": "featured",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"featured\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "page-status",
+            "role": "tool",
+            "content": "\"filled\"",
+            "toolCallId": "status"
+          },
+          {
+            "id": "page-featured",
+            "role": "tool",
+            "content": "User declined the action.",
+            "toolCallId": "featured",
+            "error": "denied"
+          },
+          {
+            "id": "id-4",
+            "role": "assistant",
+            "metadata": {
+              "model_id": "function:function::_stream"
+            },
+            "content": "All four fields are filled."
+          }
+        ],
+        "guides_offered": []
+      }
+    }
+  },
+  "parkedRun": "data: {\"type\":\"RUN_STARTED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r5\",\"protocolVersion\":\"1.0\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_START\",\"timestamp\":0,\"messageId\":\"id-5\",\"role\":\"assistant\"}\n\ndata: {\"type\":\"TEXT_MESSAGE_END\",\"timestamp\":0,\"messageId\":\"id-5\"}\n\ndata: {\"type\":\"TOOL_CALL_START\",\"timestamp\":0,\"toolCallId\":\"purge\",\"toolCallName\":\"purge_drafts\",\"parentMessageId\":\"id-5\"}\n\ndata: {\"type\":\"TOOL_CALL_ARGS\",\"timestamp\":0,\"toolCallId\":\"purge\",\"delta\":\"{}\"}\n\ndata: {\"type\":\"TOOL_CALL_END\",\"timestamp\":0,\"toolCallId\":\"purge\"}\n\ndata: {\"type\":\"RUN_FINISHED\",\"timestamp\":0,\"threadId\":\"t4\",\"runId\":\"r5\",\"outcome\":{\"type\":\"interrupt\",\"interrupts\":[{\"id\":\"int-purge\",\"reason\":\"tool_call\",\"message\":\"Approve purge_drafts({})?\",\"toolCallId\":\"purge\",\"responseSchema\":{\"properties\":{\"approved\":{\"type\":\"boolean\"},\"editedArgs\":{\"type\":\"object\"},\"reason\":{\"type\":\"string\"}},\"required\":[\"approved\"],\"type\":\"object\"}}]}}\n\n",
+  "parked": {
+    "row": {
+      "thread_id": "t4",
+      "title": "Fill the form.",
+      "updated_at": "2026-01-01T00:00:04.000000+00:00",
+      "preview": "Now purge the drafts.",
+      "parent": null,
+      "routine": null,
+      "status": "waiting",
+      "last_read_at": null,
+      "interrupts": [
+        {
+          "id": "int-purge",
+          "reason": "tool_call",
+          "message": "purge_drafts",
+          "toolCallId": "purge",
+          "metadata": {
+            "destructive": true,
+            "kind": "approval"
+          }
+        }
+      ],
+      "run_id": "r5"
+    },
+    "page": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "run_id": "r5",
+        "status": "waiting",
+        "events": [
+          {
+            "seq": 1,
+            "event": {
+              "type": "RUN_STARTED",
+              "timestamp": 0,
+              "threadId": "t4",
+              "runId": "r5",
+              "protocolVersion": "1.0",
+              "input": {
+                "threadId": "t4",
+                "runId": "r5",
+                "messages": [
+                  {
+                    "id": "u-r5",
+                    "role": "user",
+                    "content": "Now purge the drafts."
+                  }
+                ],
+                "tools": [],
+                "context": []
+              }
+            }
+          }
+        ],
+        "after": 1,
+        "done": false
+      }
+    },
+    "detail": {
+      "status": 200,
+      "body": {
+        "thread_id": "t4",
+        "messages": [
+          {
+            "id": "u-r1",
+            "role": "user",
+            "content": "Fill the form."
+          },
+          {
+            "id": "id-1",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "title",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"title\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "page-title",
+            "role": "tool",
+            "content": "\"filled\"",
+            "toolCallId": "title"
+          },
+          {
+            "id": "id-2",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "slug",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"slug\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "page-slug",
+            "role": "tool",
+            "content": "\"filled\"",
+            "toolCallId": "slug"
+          },
+          {
+            "id": "id-3",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "status",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"status\"}"
+                }
+              },
+              {
+                "id": "featured",
+                "type": "function",
+                "function": {
+                  "name": "fill_field",
+                  "arguments": "{\"field\":\"featured\"}"
+                }
+              }
+            ]
+          },
+          {
+            "id": "page-status",
+            "role": "tool",
+            "content": "\"filled\"",
+            "toolCallId": "status"
+          },
+          {
+            "id": "page-featured",
+            "role": "tool",
+            "content": "User declined the action.",
+            "toolCallId": "featured",
+            "error": "denied"
+          },
+          {
+            "id": "id-4",
+            "role": "assistant",
+            "metadata": {
+              "model_id": "function:function::_stream"
+            },
+            "content": "All four fields are filled."
+          },
+          {
+            "id": "u-r5",
+            "role": "user",
+            "content": "Now purge the drafts."
+          },
+          {
+            "id": "id-5",
+            "role": "assistant",
+            "toolCalls": [
+              {
+                "id": "purge",
+                "type": "function",
+                "function": {
+                  "name": "purge_drafts",
+                  "arguments": "{}"
+                }
+              }
+            ]
+          }
+        ],
+        "guides_offered": []
+      }
+    }
+  },
+  "older": {
+    "djangoAgUi": "0.144.0",
+    "answer": {
+      "status": 400,
+      "body": {
+        "error": "a non-empty 'title' is required"
+      }
+    }
+  }
+}
