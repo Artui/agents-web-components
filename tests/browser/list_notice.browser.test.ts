@@ -180,24 +180,36 @@ describe("what <ag-ui-threads> says beside its rows (real browser)", () => {
     expect(strip.width).toBeGreaterThanOrEqual(90);
     const line = Number.parseFloat(getComputedStyle(words()).lineHeight);
     expect(words().offsetHeight).toBeLessThan(line * 2);
-    expect(words().offsetWidth).toBeGreaterThan(40);
+    expect(words().offsetWidth).toBeGreaterThan(55);
     expect(find(root, "list-notice").offsetHeight).toBeLessThanOrEqual(
       find(root, "row").offsetHeight,
     );
   });
 
-  it("draws a refused change after its pill, on the same line", async () => {
-    const { root } = await rail("260px", PILLS);
-    const height = find(root, "list").clientHeight;
-    root.querySelector<HTMLElement>(".delete")?.click();
-    root.querySelector<HTMLElement>(".yes")?.click();
-    await new Promise((done) => setTimeout(done));
-    const line = find(root, "row-refused").getBoundingClientRect();
-    const pill = find(root, "row").getBoundingClientRect();
-    expect(line.left).toBeGreaterThanOrEqual(pill.right);
-    expect(line.top).toBeLessThan(pill.bottom);
-    expect(find(root, "list").clientHeight).toBe(height);
-  });
+  it.each(["ltr", "rtl"])(
+    "draws a refused change after its pill, on the same line: %s",
+    async (dir) => {
+      const { root } = await rail("260px", { ...PILLS, dir });
+      const height = find(root, "list").clientHeight;
+      root.querySelector<HTMLElement>(".delete")?.click();
+      root.querySelector<HTMLElement>(".yes")?.click();
+      await new Promise((done) => setTimeout(done));
+      const line = find(root, "row-refused").getBoundingClientRect();
+      const pill = find(root, "row").getBoundingClientRect();
+      const strip = find(root, "list").getBoundingClientRect();
+      const middle = (box: DOMRect): number => box.top + box.height / 2;
+      expect(Math.abs(middle(line) - middle(pill))).toBeLessThan(1);
+      // Longer than the strip, so it is brought to where its first words are read.
+      if (dir === "rtl") {
+        expect(line.right).toBeLessThanOrEqual(pill.left);
+        expect(line.right).toBeCloseTo(strip.right, 0);
+      } else {
+        expect(line.left).toBeGreaterThanOrEqual(pill.right);
+        expect(line.left).toBeCloseTo(strip.left, 0);
+      }
+      expect(find(root, "list").clientHeight).toBe(height);
+    },
+  );
 
   it("is not laid out while it is hidden, as pills too", async () => {
     const { list, store } = await rail("260px", PILLS);

@@ -321,7 +321,7 @@ describe("the lists of a chat, through their elements", () => {
       expect(look(chat, list)).toMatchObject({
         empty: false,
         rows: ["Flights", "Hotels"],
-        says: "The list could not be refreshed, so it may be out of date.",
+        says: "May be out of date. The list could not be refreshed.",
       });
     });
 
@@ -383,7 +383,7 @@ describe("the lists of a chat, through their elements", () => {
     await tick();
     expect(look(chat, list)).toMatchObject({
       rows: ["Flights"],
-      says: "The list could not be refreshed, so it may be out of date.",
+      says: "May be out of date. The list could not be refreshed.",
     });
   });
 
@@ -495,7 +495,7 @@ describe("the lists of a chat, through their elements", () => {
       await tick();
       expect(look(chat, list)).toMatchObject({
         rows: ["Taxes"],
-        says: "The list could not be refreshed, so it may be out of date.",
+        says: "May be out of date. The list could not be refreshed.",
       });
     });
   });

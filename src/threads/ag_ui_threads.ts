@@ -417,7 +417,7 @@ export class AgUiThreads extends HTMLElement {
   readonly #onArrow = (event: KeyboardEvent): void => {
     const pills = this.variant === "pills";
     const keys = pills ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];
-    if (pills && getComputedStyle(this).direction === "rtl") {
+    if (pills && this.#rtl) {
       keys.reverse();
     }
     const key = keys.indexOf(event.key);
@@ -432,6 +432,10 @@ export class AgUiThreads extends HTMLElement {
       next.focus();
     }
   };
+
+  get #rtl(): boolean {
+    return getComputedStyle(this).direction === "rtl";
+  }
 
   #label(): void {
     this.#list.setAttribute("aria-label", this.#strings.label);
@@ -769,6 +773,13 @@ export class AgUiThreads extends HTMLElement {
     item.append(line);
     this.#refused = { threadId, item, line };
     this.#render();
+    // A strip too narrow for it is scrolled to where it starts.
+    const said = line.getBoundingClientRect();
+    const strip = this.#list.getBoundingClientRect();
+    if (said.left < strip.left || said.right > strip.right) {
+      const left = this.#rtl ? said.right - strip.right : said.left - strip.left;
+      this.#list.scrollBy({ left });
+    }
   }
 }
 
@@ -780,9 +791,9 @@ function markOf(row: ThreadRow, detail: boolean): ThreadsMark | null {
   return row.unread === true && !detail ? "unread" : null;
 }
 
-/** Whose conversations `chat` lists, as it reads its own `user-key`. */
+/** Whose conversations `chat` lists. Its attribute, which it has before its class is defined. */
 function ownerOf(chat: ThreadsChat): string {
-  return chat.getAttribute("user-key") ?? "";
+  return chat.getAttributeNode("user-key")?.value ?? "";
 }
 
 /** An element with its class, its part if it has one, and its text; a button never submits. */

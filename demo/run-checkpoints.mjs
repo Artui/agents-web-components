@@ -11,7 +11,9 @@
 // The "conversation that would not load" scenario uses it too: a thread asked for with
 // X-Demo-Load fails as that says, and POST /checkpoints/threads/<id>/elsewhere/ adds the
 // turn another page would. GET /checkpoints/capabilities/ names what is served here, and
-// fails or is late as X-Demo-Document says.
+// fails or is late as X-Demo-Document says. The thread list and the run index fail or are late
+// as X-Demo-List says, a PATCH or DELETE of a thread is refused with X-Demo-Change, and
+// X-Demo-Person: bob is given his own conversation in place of the others, and ann two more.
 //
 // A seeded run writes its thread as <run>'s turns and then its own, whatever the thread
 // held after them, and is refused with 409 for a thread that is another's. That is why a
@@ -27,6 +29,10 @@ const CHUNK_MS = 110;
 const FAIL_MS = 700;
 /** How long a late capabilities document takes, which is time to send a message in. */
 const LATE_MS = 6000;
+/** How long a slow list takes. */
+const SLOW_LIST_MS = 3000;
+/** Whose each conversation is that not everyone is given. */
+const OWNERS = { passport: "bob", venue: "ann", invites: "ann" };
 
 /** Thread id to its title, messages and last update. */
 const threads = new Map();
@@ -59,6 +65,53 @@ for (const [turn, [asked, answer]] of [
     { id: randomUUID(), role: "assistant", content: answer },
   ];
   store("launch", [...before, ...said], asked, Date.now() - (3 - turn) * 20 * 60_000);
+}
+
+for (const [threadId, asked, answer] of [
+  ["passport", "Renew my passport", "Book a slot at the town hall first."],
+  ["venue", "Find a venue for the launch", "The old cinema is free on the 14th."],
+  ["invites", "Draft the invitations", "Join us on the 14th at the old cinema."],
+]) {
+  const said = [
+    { id: randomUUID(), role: "user", content: asked },
+    { id: randomUUID(), role: "assistant", content: answer },
+  ];
+  store(threadId, said, asked);
+}
+
+/** Answer a list with `send`, or as the page asked for it to fail or to be late. */
+function list(req, res, send) {
+  const how = req.headers["x-demo-list"];
+  if (how === undefined) {
+    send();
+  } else if (how === "slow") {
+    setTimeout(send, SLOW_LIST_MS);
+  } else {
+    failLoad(res, how);
+  }
+}
+
+/** Rename or delete a thread, or refuse to, with a reason where the status is 409. */
+function change(req, res, threadId) {
+  const refused = req.headers["x-demo-change"];
+  if (refused !== undefined) {
+    json(res, Number(refused), refused === "409" ? { error: "a run of it still works" } : {});
+    return;
+  }
+  if (req.method === "DELETE") {
+    threads.delete(threadId);
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  let body = "";
+  req.on("data", (chunk) => {
+    body += chunk;
+  });
+  req.on("end", () => {
+    threads.get(threadId).title = JSON.parse(body).title;
+    json(res, 200, {});
+  });
 }
 
 function json(res, status, body) {
@@ -141,6 +194,8 @@ export function runCheckpointsRoute(req, res, path) {
   const continued = CONTINUE.exec(path);
   const threadId = THREAD.exec(path)?.[1];
   const row = threadId === undefined ? undefined : threads.get(decodeURIComponent(threadId));
+  const person = req.headers["x-demo-person"];
+  const theirs = (id) => OWNERS[id] === person || (OWNERS[id] === undefined && person !== "bob");
   if (req.method === "POST" && path === `${MOUNT}agent/`) {
     run(req, res, undefined);
   } else if (req.method === "POST" && continued !== null) {
@@ -153,17 +208,19 @@ export function runCheckpointsRoute(req, res, path) {
   } else if (path === `${MOUNT}capabilities/`) {
     capabilities(res, req.headers["x-demo-document"]);
   } else if (path === `${MOUNT}agent/runs/`) {
-    json(res, 200, { runs: runs.map(({ messages: _, ...listed }) => listed) });
+    const listed = runs.filter((each) => theirs(each.thread_id));
+    list(req, res, () => json(res, 200, { runs: listed.map(({ messages: _, ...each }) => each) }));
   } else if (path === `${MOUNT}threads/`) {
-    const listed = [...threads.entries()].sort(([, a], [, b]) => b.updatedAt - a.updatedAt);
-    json(res, 200, {
-      threads: listed.map(([id, each]) => ({
+    const listed = [...threads.entries()]
+      .filter(([id]) => theirs(id))
+      .sort(([, a], [, b]) => b.updatedAt - a.updatedAt)
+      .map(([id, each]) => ({
         thread_id: id,
         title: each.title,
         updated_at: new Date(each.updatedAt).toISOString(),
         preview: each.messages.at(-1)?.content ?? "",
-      })),
-    });
+      }));
+    list(req, res, () => json(res, 200, { threads: listed }));
   } else if (req.method === "POST" && ELSEWHERE.test(path)) {
     const id = decodeURIComponent(ELSEWHERE.exec(path)[1]);
     const asked = "And who books the room?";
@@ -177,10 +234,8 @@ export function runCheckpointsRoute(req, res, path) {
     failLoad(res, req.headers["x-demo-load"]);
   } else if (row === undefined) {
     json(res, 404, { error: "no such thread" });
-  } else if (req.method === "DELETE") {
-    threads.delete(decodeURIComponent(threadId));
-    res.writeHead(204);
-    res.end();
+  } else if (req.method === "DELETE" || req.method === "PATCH") {
+    change(req, res, decodeURIComponent(threadId));
   } else {
     json(res, 200, { messages: row.messages });
   }

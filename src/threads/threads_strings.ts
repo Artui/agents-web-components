@@ -7,7 +7,7 @@ export const DEFAULT_THREADS_STRINGS: ThreadsStrings = {
   empty: "No conversations yet",
   loading: "Loading conversations...",
   unavailable: "Conversations could not be loaded.",
-  outdated: "The list could not be refreshed, so it may be out of date.",
+  outdated: "May be out of date. The list could not be refreshed.",
   tryAgain: "Try again",
   delete: "Delete {title}",
   deleteConfirm: "Delete this conversation?",

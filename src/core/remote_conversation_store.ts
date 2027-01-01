@@ -581,6 +581,8 @@ export class RemoteConversationStore implements ClientConversationStore {
     const response = await this.#get(
       this.#url,
       listed === null ? {} : { "If-None-Match": listed.etag },
+      // The browser's cache would hold each of several listings until the one before has answered.
+      { cache: "no-store" },
     );
     if (response !== null && response.status === 304 && listed !== null) {
       return listed.rows;
@@ -648,13 +650,20 @@ export class RemoteConversationStore implements ClientConversationStore {
   }
 
   /** GET that resolves to the `Response`, or `null` on a network error. */
-  async #get(url: string, extra: Record<string, string> = {}): Promise<Response | null> {
+  async #get(
+    url: string,
+    extra: Record<string, string> = {},
+    init: RequestInit = {},
+  ): Promise<Response | null> {
     try {
       return await retryUnauthorized(
         this.#headers(),
         this.#headers,
         (headers) =>
-          fetch(url, withCredentials({ headers: { ...headers, ...extra } }, this.#credentials())),
+          fetch(
+            url,
+            withCredentials({ ...init, headers: { ...headers, ...extra } }, this.#credentials()),
+          ),
         this.#retryUnauthorized(),
       );
     } catch {
