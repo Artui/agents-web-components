@@ -79,6 +79,7 @@ server nothing and keeps the focus.
 | `strings` | Your text in place of the English. See [Text and styling](#text-and-styling). |
 | `exporters` | The formats you write, beside CSV and TSV. See [A format of your own](#a-format-of-your-own). |
 | `shared` | Only read: whether others see the widget too, as its fetch said or [a list on the page](#sharing) has moved it since. `null` while no widget is shown. |
+| `managed` | Only read: [who manages the widget](#who-manages-a-widget), or `null` for an ordinary one and while none is shown. |
 | `formatToolPayload` | Draws the arguments on the question before an action that writes; `null` keeps the list. The chat's [property of this name](tool-calls.md#on-a-card-that-asks), with `source: {kind: "widget", id}`. |
 | `argumentDisplays` | How those arguments read, a `Map` of tool name to `ArgumentDisplays`. See [Consent](#consent). |
 
@@ -856,6 +857,35 @@ of the same `data-widgets-url` that shows the widget reads itself again, once.
 An `<ag-ui-widget>` by itself draws no mark. Its [`shared`](#properties) says whether others
 see the widget, and follows such a move.
 
+### Who manages a widget
+
+Where the server says that somebody made a widget for others to use
+([the contract](contract/widgets.md#who-manages-a-widget)), a line under its title reads "Managed by Northwind",
+in the list and on an `<ag-ui-widget>` by itself. There is nothing to switch on, and the line locks nothing: the
+server still says for each widget whether it can be shared or deleted.
+
+All the server says of it is in the `managed` of `<ag-ui-widget>`, and in the list's `widgets` and its
+`ag-ui-widgets-loaded`: `{by, reason?, link?, custom?}` (the type `Managed`, with `ManagedLink`). The card shows
+`by` alone. A page that shows the reason or the link, or reads its own keys in `custom`, takes them from there.
+
+Your own logo can stand in place of the words. On a widget by itself it is a child in the slot `managed-mark`; in a
+list, a child of the list in the slot `managed-mark-` followed by the widget's id:
+
+```html
+<ag-ui-widget data-widgets-url="/agent/widgets/" widget-id="8">
+  <img slot="managed-mark" src="/static/northwind.svg" alt="Managed by Northwind" height="20" />
+</ag-ui-widget>
+
+<ag-ui-widgets data-widgets-url="/agent/widgets/">
+  <a slot="managed-mark-8" href="/templates/"><img src="/static/northwind.svg" alt="Managed by Northwind" height="20" /></a>
+</ag-ui-widgets>
+```
+
+Here a link is fine. It behaves as [your own mark on a shared card](#your-own-mark-on-a-shared-card) does: reading the
+list again keeps it and the focus in it, it shows only on a widget that somebody manages, and your own CSS styles it.
+Neither the words nor the logo are printed. For other words set `strings.managedBy`, with `{name}`; an empty text
+leaves the line out, and your own logo still shows.
+
 ### Following a delete or a share
 
 Two events tell your page what its viewer changed in a list, so that it can drop a copy of its own, log the
@@ -904,7 +934,7 @@ list without `pinned` does neither: there, the Pin button only changes.
 
 It fires one event, `ag-ui-widgets-loaded` (`WIDGETS_LOADED_EVENT`), each time it has drawn the list,
 with `{count, widgets}` as its `detail`: how many there are, and the `{id, title, shared}` of each, in the
-list's order. The cards fire [their own](#events), which bubble through it, and a
+list's order, with `managed` too on one that [somebody manages](#who-manages-a-widget). The cards fire [their own](#events), which bubble through it, and a
 delete or a share that failed is one of them. A list that fails fires none: `ag-ui-widget-error` is about one widget.
 
 Its own texts are keys of the same [`strings`](#text-and-styling): `listLoading`, `listFailed`,
@@ -914,7 +944,8 @@ Its own texts are keys of the same [`strings`](#text-and-styling): `listLoading`
 `shareWho`, `shareCheck`, `shareSnapshot`, `sharing`, `shareForbidden`, `shareFailed` and `shared`; for
 taking back `unshare`, `unsharePrompt`, `unshareWho`, `unsharing`, `unshareForbidden`, `unshareFailed` and
 `unshared`; for both `shareCancel` and `shareGone`; `shareFrozenPath` for a widget that cannot be shared, and
-`sharedMark` for one that is, where an empty text leaves the word out. The two prompts, `shared`, `unshared` and `shareGone`
+`sharedMark` for one that is, where an empty text leaves the word out; and `managedBy` (with `{name}`) for
+[who manages a widget](#who-manages-a-widget). The two prompts, `shared`, `unshared` and `shareGone`
 take `{title}`.
 
 ### The sentence on a list with nothing on it
@@ -1097,7 +1128,7 @@ carries the widget's data.
 | `ag-ui-widget-pinned` | A pin or unpin was saved, by these elements, or on the chat by a save under [`pinOnSave`](server-pushed-ui.md#saving-a-surface-as-a-widget). | `{id, pinned}` |
 | `ag-ui-widget-deleted` | A widget was [deleted](#deleting) from a list. | `{id}` |
 | `ag-ui-widget-shared` | A widget was [shared or taken back](#sharing) from a list. | `{id, shared}`; `shared` is `false` once it was taken back |
-| `ag-ui-widgets-loaded` | A [list](#what-the-list-says) was read and its cards are there. | `{count, widgets}`; `widgets` has the `{id, title, shared}` of each |
+| `ag-ui-widgets-loaded` | A [list](#what-the-list-says) was read and its cards are there. | `{count, widgets}`; `widgets` has the `{id, title, shared, managed?}` of each |
 | `ag-ui-chat-about` | [Chat about this](#chat-about-this) was pressed. | `{id, title, include}`; `include` is `widget`, `data` or `both` |
 | `ag-ui-widget-error` | A request failed: each one, a [try](#when-the-server-does-not-answer) made by the element included. | `{id, during, status}`; `during` is `load`, `refresh`, `action`, `pin` or, from a list, `delete` or `share` (Stop sharing too) |
 
@@ -1216,6 +1247,7 @@ Its parts:
 | `widget`, `header`, `title` | The card, its top row and its title |
 | `pin`, `refresh`, `print`, `export`, `chat-about`, `retry` | The buttons |
 | `pin-icon` (plus `pin-icon-pinned` while pinned) | The pin inside its button; see [Your own pin](#your-own-pin) |
+| `managed-mark` | The line under the title that says [who manages the widget](#who-manages-a-widget), on a card of the list too |
 | `saved` | A snapshot's line: when and by whom |
 | `surface` | What the agent drew; inside it are the [A2UI parts](server-pushed-ui.md#styling-a-surface) |
 | `messages`, `withheld`, `unread`, `status` (plus `status-failed` while it says that something failed) | The lines under the surface |

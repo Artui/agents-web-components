@@ -98,6 +98,23 @@ describe("who manages a widget, on its card", () => {
     expect(box(mark).bottom).toBeLessThanOrEqual(box(part(at, "surface")).top);
   });
 
+  it("is not on the paper, and is back under the title after it", async () => {
+    const papers: string[] = [];
+    vi.stubGlobal("print", () => {
+      window.dispatchEvent(new Event("beforeprint"));
+      papers.push(document.querySelector("ag-ui-print")?.shadowRoot?.textContent ?? "");
+      window.dispatchEvent(new Event("afterprint"));
+    });
+    const list = await mount(375);
+    const mark = part(card(list, "8"), "managed-mark");
+    part(card(list, "8"), "print").click();
+    await vi.waitFor(() => expect(papers).toHaveLength(1));
+    await vi.waitFor(() => expect(document.querySelector("ag-ui-print")).toBeNull());
+    expect(papers[0]).toContain(FETCHED.title);
+    expect(papers[0]).not.toContain("Northwind");
+    expect(mark.checkVisibility()).toBe(true);
+  });
+
   it.each(["light", "dark"])("is readable in %s", async (theme) => {
     document.documentElement.style.colorScheme = theme;
     document.body.style.background = "Canvas";

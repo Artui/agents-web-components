@@ -236,7 +236,7 @@ team keeps for its customers. Only `by` is required in it:
   it, and a later release of this contract may give it a meaning.
 
 `<ag-ui-skills>` and the chat's own panel show `by` on the row, and `reason` and `link` where a skill opens read
-only. They hand `managed` to the page in `ag-ui-skills-loaded`, and `<ag-ui-skills>` in its `skills` too.
+only. `<ag-ui-skills>` hands `managed` to the page in its `skills`.
 
 ## Scopes
 
