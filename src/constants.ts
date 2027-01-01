@@ -1037,12 +1037,6 @@ export const SKILL_DRAFT_EVENT = "ag-ui-skill-draft";
 export const SKILLS_CHANGE_EVENT = "ag-ui-skills-change";
 
 /**
- * The skill editor's list was read and drawn. Fired by `<ag-ui-skills>`, and by a chat for its
- * own panel. `detail` is {@link SkillsLoadedDetail}.
- */
-export const SKILLS_LOADED_EVENT = "ag-ui-skills-loaded";
-
-/**
  * Copy as my own was pressed on a skill the person may only read. Fired by `<ag-ui-skills>`, and
  * by a chat for its own panel. `detail` is {@link SkillCopyDetail}.
  *

@@ -864,7 +864,6 @@ export class AgUiWidget extends HTMLElement {
       id,
       mode: detail.live ? "live" : "snapshot",
       pinned: this.#pinned,
-      ...(detail.managed === null ? {} : { managed: structuredClone(detail.managed) }),
     });
     if (!life.signal.aborted) {
       this.#loading = null;

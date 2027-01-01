@@ -1,12 +1,6 @@
-import {
-  ICON_PLUS,
-  SKILL_COPY_EVENT,
-  SKILLS_CHANGE_EVENT,
-  SKILLS_LOADED_EVENT,
-} from "../../constants.js";
-import type { SkillCopyDetail, SkillCopyDraft } from "../../core/events/skill_copy_detail.js";
+import { ICON_PLUS, SKILL_COPY_EVENT, SKILLS_CHANGE_EVENT } from "../../constants.js";
+import type { SkillCopyDetail } from "../../core/events/skill_copy_detail.js";
 import type { SkillsChange, SkillsChangeDetail } from "../../core/events/skills_change_detail.js";
-import type { ListedSkill, SkillsLoadedDetail } from "../../core/events/skills_loaded_detail.js";
 import { ListReads } from "../../core/list_reads.js";
 import type { EditorSkill, EditorSkillDraft } from "../../skills/editor_skill.js";
 import type {
@@ -27,6 +21,7 @@ import { footerEnd } from "./footer_end.js";
 import { managedMark } from "./managed_mark.js";
 import type { SkillEditorStrings } from "./skill_editor_strings.js";
 import { SKILL_MOVES, SkillMove, type SkillMoveKind } from "./skill_move.js";
+import { skillReach } from "./skill_reach.js";
 import { skillScopeBadge } from "./skill_scope_badge.js";
 import { skillScopeChoice } from "./skill_scope_choice.js";
 import type { SkillScopePart } from "./skill_scope_part.js";
@@ -39,8 +34,6 @@ export interface SkillEditorHost {
   readonly strings: () => SkillEditorStrings & Pick<UiStrings, "tryAgain">;
   /** Leave the editor and ask the agent to draft a skill; `null` when no chat is there to ask. */
   readonly onDraft: (() => void) | null;
-  /** Hand `draft`, a copy of a skill, to the editor that is to open it; without it, `open` shows it here. */
-  readonly onCopy?: (draft: SkillCopyDraft, open: () => void) => void;
   /** A write landed: the palette's catalog is stale. */
   readonly onChanged: () => void;
   /** Leave the editor for the conversation. */
@@ -72,8 +65,8 @@ const BLANK: EditorSkillDraft = {
  * the caller may no longer see the skill.
  *
  * Each write the server kept is told to the page as {@link SKILLS_CHANGE_EVENT}
- * from the panel, so it is heard on whichever element owns the view, as the list read
- * ({@link SKILLS_LOADED_EVENT}) and a copy asked for ({@link SKILL_COPY_EVENT}) are.
+ * from the panel, so it is heard on whichever element owns the view, as a copy asked
+ * for ({@link SKILL_COPY_EVENT}) is.
  */
 export class SkillEditor {
   readonly #host: SkillEditorHost;
@@ -109,21 +102,9 @@ export class SkillEditor {
     return this.#screen !== "edit";
   }
 
-  /** The skills of the list as last read or written. Each time a copy, so a page that changes it changes nothing here. */
-  get listed(): readonly ListedSkill[] {
-    return this.#skills.map(({ id, name, editable, managed }) => ({
-      id,
-      name,
-      editable: editable !== false,
-      ...(managed === undefined ? {} : { managed: structuredClone(managed) }),
-    }));
-  }
-
-  /** Open the new-skill form with `draft`, as its own button does with an empty one. */
-  compose(draft: EditorSkillDraft): void {
-    if (this.isOpen) {
-      this.#edit(null, false, draft);
-    }
+  /** The skills of the list as last read or written. */
+  get listed(): readonly EditorSkill[] {
+    return this.#skills;
   }
 
   /** Open on the list, loaded fresh through `client`, one made for this opening. */
@@ -184,9 +165,9 @@ export class SkillEditor {
     return this.#screen === "edit" && this.#moved?.isConnected === true;
   }
 
-  /** Say `detail` to the page from the panel, and whether a listener took it over. */
+  /** Say `detail` to the page from the panel; `false` where a listener took it over. */
   #emit<T>(type: string, detail: T, cancelable = false): boolean {
-    return !this.#host.view.element.dispatchEvent(
+    return this.#host.view.element.dispatchEvent(
       new CustomEvent<T>(type, { detail, bubbles: true, composed: true, cancelable }),
     );
   }
@@ -197,14 +178,6 @@ export class SkillEditor {
       this.#skills = answer.value.skills;
       this.#createScopes = answer.value.createScopes;
     }
-    this.#show(answer);
-    if (answer.ok) {
-      const skills = this.listed;
-      this.#emit<SkillsLoadedDetail>(SKILLS_LOADED_EVENT, { count: skills.length, skills });
-    }
-  }
-
-  #show(answer: SkillEditorResult<SkillEditorList>): void {
     const here = this.#screen === "list";
     if (this.#screen === "edit" && !this.#leaving) {
       this.#owed ||= !answer.ok;
@@ -325,22 +298,12 @@ export class SkillEditor {
     const meta = document.createElement("span");
     meta.className = "skill-row-meta";
     meta.setAttribute("part", "skill-meta");
-    const reach = [
-      skill.enabled ? null : strings.skillOff,
-      skill.userInvocable ? strings.skillInMenu : null,
-      skill.modelInvocable ? strings.skillAgentMayLoad : null,
-    ];
-    for (const text of reach) {
-      if (text !== null) {
-        const tag = document.createElement("span");
-        tag.textContent = text;
-        meta.append(tag);
-      }
+    for (const text of skillReach(skill, strings)) {
+      const tag = document.createElement("span");
+      tag.textContent = text;
+      meta.append(tag);
     }
-    open.append(line, description, meta);
-    if (skill.managed !== undefined) {
-      meta.before(managedMark(skill.id, skill.managed, strings));
-    }
+    open.append(line, description, ...managedMark(skill, strings), meta);
     open.addEventListener("click", () => (readOnly ? this.#view(skill) : this.#edit(skill)));
     row.append(open);
     if (!skill.enabled && !readOnly) {
@@ -405,9 +368,8 @@ export class SkillEditor {
   /** Open the new-skill form with what `skill` says, unless the page opens one of its own. */
   #copy({ id, name, description, body, userInvocable, modelInvocable }: EditorSkill): void {
     const draft = { name, description, body, userInvocable, modelInvocable };
-    if (!this.#emit<SkillCopyDetail>(SKILL_COPY_EVENT, { id, draft }, true)) {
-      const open = (): void => this.compose(draft);
-      this.#host.onCopy === undefined ? open() : this.#host.onCopy(draft, open);
+    if (this.#emit<SkillCopyDetail>(SKILL_COPY_EVENT, { id, draft }, true) && this.isOpen) {
+      this.#edit(null, false, draft);
     }
   }
 

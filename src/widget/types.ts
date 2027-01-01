@@ -166,8 +166,6 @@ export interface WidgetLoadedDetail {
   readonly id: string;
   readonly mode: "live" | "snapshot";
   readonly pinned: boolean;
-  /** Who manages it; absent for an ordinary widget. */
-  readonly managed?: Managed;
 }
 
 /** `detail` of {@link WIDGET_REFRESHED_EVENT}: how many paths ended each way, never which or what. */

@@ -1,5 +1,4 @@
 import { BUSY_STYLES } from "../busy/busy_styles.js";
-import { ROUTINES_STYLES } from "../routines/routines_styles.js";
 import { BUTTON_STYLES } from "../shell/button_styles.js";
 import { CONTROL_STYLES } from "../shell/control_styles.js";
 import { inkOf } from "../shell/ink_of.js";
@@ -139,5 +138,4 @@ export const EDITOR_STYLES: string = [
   BUSY_STYLES,
   CONTROL_STYLES,
   SKILL_EDITOR_STYLES,
-  ROUTINES_STYLES,
 ].join("");
