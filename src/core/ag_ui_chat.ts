@@ -13,6 +13,7 @@ import {
   CONNECTORS_CHANGED_CUSTOM_NAME,
   CUSTOM_AGENT_EVENT,
   DOCK_WIDTH_EVENT,
+  HEADER_CONTROLS,
   ICON_MAXIMIZE,
   ICON_RESTORE,
   MAXIMIZE_EVENT,
@@ -108,13 +109,13 @@ import { type ToolDisplayMode, type ToolPayloadFormatter } from "../ui/progress/
 import type { RoutinesPanel } from "../ui/routines/routines_panel.js";
 import type { RoutinesViewHost } from "../ui/routines/routines_view.js";
 import { adoptStyles } from "../ui/shell/adopt_styles.js";
-import { buildHeader } from "../ui/shell/build_header.js";
+import { type BuiltHeader, buildHeader } from "../ui/shell/build_header.js";
 import { buildLauncher } from "../ui/shell/build_launcher.js";
 import { collapseGlyph } from "../ui/shell/collapse_glyph.js";
-import type { HeaderOverflow } from "../ui/shell/header_overflow.js";
 import { holdFocus } from "../ui/shell/hold_focus.js";
 import { isUnreadBadgeEnabled } from "../ui/shell/is_unread_badge_enabled.js";
 import { PanelView } from "../ui/shell/panel_view.js";
+import { parseHiddenControls } from "../ui/shell/parse_hidden_controls.js";
 import { readLauncherIconUrl } from "../ui/shell/read_launcher_icon_url.js";
 import { themeGlyph } from "../ui/shell/theme_glyph.js";
 import type { SkillEditorHost } from "../ui/skill_editor/skill_editor.js";
@@ -1013,13 +1014,8 @@ export class AgUiChat extends HTMLElement {
   #maximized = false;
   /** The maximized state listeners were last told, which a mount settles once. */
   #maximizedHeard = false;
-  /** The header's More button and menu, refitted when the row gains or loses a control. */
-  #headerOverflow: HeaderOverflow | null = null;
-  /** The header's maximize control, once rendered. */
-  #maximizeControl: { readonly button: HTMLButtonElement; readonly before: HTMLElement } | null =
-    null;
-  /** The header's collapse control, once rendered, repainted for its placement. */
-  #collapseControl: HTMLButtonElement | null = null;
+  /** The header's controls and its More menu, once rendered. */
+  #header: BuiltHeader | null = null;
   /** What the user has sent this session, newest first, for arrow-key recall. */
   readonly #sentDrafts: { readonly content: string; readonly mentions: readonly MentionRef[] }[] =
     [];
@@ -1866,6 +1862,7 @@ export class AgUiChat extends HTMLElement {
       "user-name",
       "data-tool-group-display",
       "data-collapse-icon",
+      "data-hidden-controls",
       "theme",
       "data-starters",
       "maxlength",
@@ -1941,6 +1938,20 @@ export class AgUiChat extends HTMLElement {
     }
     if (name === "data-collapse-icon") {
       this.#paintCollapseControl();
+      return;
+    }
+    if (name === "data-hidden-controls") {
+      if (previous === value) {
+        return;
+      }
+      const { unknown } = parseHiddenControls(value);
+      if (unknown.length > 0) {
+        console.warn(
+          `<ag-ui-chat>: data-hidden-controls names no header control by "${unknown.join('", "')}", ` +
+            `which is ignored. The names are ${HEADER_CONTROLS.join(", ")}.`,
+        );
+      }
+      this.#leaveOutControls();
       return;
     }
     // Whoever sets the scheme (a host, a picker, the toggle itself), the
@@ -3878,8 +3889,26 @@ export class AgUiChat extends HTMLElement {
 
   /** Show the More menu's Make this a routine only while the conversation has a prompt (the item exists only with a routines URL). */
   #syncMakeRoutine(): void {
-    if (this.#routinesUrl() !== null) {
-      this.#headerOverflow?.offer(this.routineSeed() !== null);
+    const header = this.#header;
+    const item = header?.named["make-routine"] ?? null;
+    if (header !== null && item !== null) {
+      header.overflow.offer(item, this.routineSeed() !== null);
+    }
+  }
+
+  /** Leave out of the header what `data-hidden-controls` names, and nothing else. */
+  #leaveOutControls(): void {
+    const header = this.#header;
+    if (header === null) {
+      return;
+    }
+    const { controls } = parseHiddenControls(this.getAttribute("data-hidden-controls"));
+    header.overflow.leaveOut(
+      controls.map((name) => header.named[name]).filter((button) => button !== null),
+    );
+    // The scheme may have changed while the toggle was out.
+    if (this.#themeToggle.isConnected) {
+      this.#syncThemeGlyph();
     }
   }
 
@@ -4464,21 +4493,18 @@ export class AgUiChat extends HTMLElement {
     if (!offered) {
       this.setMaximized(false);
     }
-    const control = this.#maximizeControl;
-    if (control === null) {
+    const header = this.#header;
+    if (header === null) {
       return;
     }
-    if (!offered) {
-      control.button.remove();
-    } else if (!control.button.isConnected) {
-      control.before.before(control.button);
-    }
-    this.#headerOverflow?.fit();
+    header.overflow.offer(header.maximize, offered);
+    // The placement's own rules hide controls too, as `page` hides Collapse.
+    header.overflow.fit();
   }
 
   /** Name the control for what pressing it does now. */
   #paintMaximizeControl(): void {
-    const button = this.#maximizeControl?.button;
+    const button = this.#header?.maximize;
     if (button === undefined) {
       return;
     }
@@ -4490,8 +4516,8 @@ export class AgUiChat extends HTMLElement {
 
   /** Draw the collapse mark data-collapse-icon chooses, or the placement's default. */
   #paintCollapseControl(): void {
-    const button = this.#collapseControl;
-    if (button === null) {
+    const button = this.#header?.collapse;
+    if (button === undefined) {
       return;
     }
     const glyph = collapseGlyph(
@@ -5339,7 +5365,7 @@ export class AgUiChat extends HTMLElement {
 
     const titleText = this.#titleText();
     const themed = this.getAttribute("data-theme-toggle") !== null;
-    const { header, checkpoints, maximize, collapse, overflow } = buildHeader({
+    const built = buildHeader({
       host: this,
       title: this.#title,
       titleText,
@@ -5375,6 +5401,7 @@ export class AgUiChat extends HTMLElement {
       onMaximize: () => this.toggleMaximized(),
       onToggleTheme: () => this.toggleTheme(),
     });
+    const { header, checkpoints, overflow } = built;
     if (themed) {
       this.#syncThemeGlyph();
       // Under auto (or a host color-scheme naming both) the drawn scheme is the
@@ -5387,10 +5414,9 @@ export class AgUiChat extends HTMLElement {
     // A panel is a window and a header is its title bar, except on a sheet, which the header pulls.
     this.#placement.enablePanelDrag(header, () => this.#sheet?.sheet.active === true);
     this.#buildSheet(header, signal);
-    this.#headerOverflow = overflow;
+    this.#header = built;
+    this.#leaveOutControls();
     this.#syncMakeRoutine();
-    this.#maximizeControl = { button: maximize, before: collapse };
-    this.#collapseControl = collapse;
     this.#paintCollapseControl();
     this.#syncMaximizeControl();
     this.#paintMaximizeControl();

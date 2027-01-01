@@ -126,6 +126,7 @@ another origin, add `credentials="include"` too; see
 | `data-page-actions` | — | Opt-in built-in page-action tools: a comma list of `scroll` / `drag` / `chat` (e.g. `"scroll,drag"`). See [Page-action tools](concepts.md#page-action-tools). |
 | `data-side` | — | For `placement="sidebar"`: which edge it docks to, `right` (default) / `left`. Styling, and read by script for the side `dockWidth` and `ag-ui-dock-width` report. Live. |
 | `data-collapse-icon` | — | The header collapse control's mark: `panel-close` (a window with its docked pane and an arrow into the edge, mirrored on `data-side="left"`) / `chevron-up` / `chevron-down` / `chevron-left` / `chevron-right`. Absent, or any other value, follows the placement: `panel-close` on `sidebar` (and `side`), `chevron-down` everywhere else. A host icon in `slot="icon-collapse"` wins over it. Live. |
+| `data-hidden-controls` | — | The controls the header leaves out, by name, apart by spaces or commas: `skills`, `routines`, `connectors`, `history`, `checkpoints`, `new`, `theme`, `maximize`, `collapse`, `make-routine`. Any other word is ignored with a console warning. What each did stays a method. Live. See [Leaving controls out of the header](header-and-panel.md#leaving-controls-out-of-the-header). |
 | `data-answer-well` | — | CSS-only boolean: box each assistant turn (its text, tool cards, and thinking) in one bordered "well". Off by default. See [The answer well](theming.md#the-answer-well). |
 | `collapsed` | `collapsed` | Reflected boolean; collapses the widget to its [launcher](header-and-panel.md#collapsing-to-the-launcher) (a rail under `placement="sidebar"`, the header bar under `embedded`). Persisted per tab. `placement="page"` has no collapsed state and ignores it. |
 | `collapse-to` | — | What the panel collapses to: `auto` (the default; absent or any other value reads the same) leaves every placement as it is, `bar` draws a strip along the bottom edge in place of the round launcher, `none` hides the collapsed widget so the host's own control brings it back, `peek` rests a [bottom sheet](theming.md#the-peek-strip) as a strip at the bottom edge (the launcher wherever the panel is not a sheet). Under `bar` or `none`, a corner panel still moves by its header and `moveTo` on a wide viewport, and remembers where it was dragged. Live. See [Collapsing to a bottom bar](header-and-panel.md#collapsing-to-a-bottom-bar). |
@@ -198,7 +199,7 @@ below, but is not observed, so a late write is inert and says nothing.
 
 **Live attributes.** Written at any time, before or after the element connects, and acted on
 either way: `title-text`, `placement`, `collapse-to`, `anchor`, `anchor-side`, `maximized`, `data-side`, `data-small-viewport`, `data-small-viewport-breakpoint`, `data-sheet-detents`, `data-sheet-dismissible`, `data-sheet-undimmed`, `data-threads-search`, `data-thread-status`, `data-poll-runs`, `data-poll-interval`, `credentials`, `user-key`,
-`user-name`, `data-tool-group-display`, `data-collapse-icon`, `theme`, `data-starters`, `maxlength`.
+`user-name`, `data-tool-group-display`, `data-collapse-icon`, `data-hidden-controls`, `theme`, `data-starters`, `maxlength`.
 
 **Connect-time attributes.** Read once, while the element connects, to decide what chrome exists at
 all — the tray, the mic, the skills menu, the header mark. Writing one afterwards has **no effect**;

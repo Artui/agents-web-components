@@ -16,10 +16,10 @@ export interface HeaderOverflowOptions {
   readonly row: readonly HTMLButtonElement[];
   /** The controls that may move into More, the first to go first. */
   readonly movable: readonly HTMLButtonElement[];
-  /** A control that lives only in the menu, and only while {@link HeaderOverflow.offer} says so. */
-  readonly menuOnly?: HTMLButtonElement | null;
-  /** Controls that live only in the menu and always show there, after every other item. */
-  readonly pinned?: readonly HTMLButtonElement[];
+  /** Controls that live only in the menu, in menu order, after the ones that moved into it. */
+  readonly menuOnly?: readonly HTMLButtonElement[];
+  /** Controls the header starts without; {@link HeaderOverflow.offer} brings each in. */
+  readonly unoffered?: readonly HTMLButtonElement[];
   readonly label: string;
   readonly signal: AbortSignal;
 }
@@ -36,10 +36,16 @@ export class HeaderOverflow {
   /** The menu, a sibling of the header so a press on it never drags the panel. */
   readonly menu: HTMLElement;
   readonly #options: HeaderOverflowOptions;
-  #offered = false;
+  /** The controls the element has no use for now, as Maximize on a placement without it. */
+  readonly #unoffered: Set<HTMLButtonElement>;
+  /** The controls the host left out. */
+  #leftOut: ReadonlySet<HTMLButtonElement> = new Set();
+  /** The controls a style hid as of the last fit: in the row, where they take no room. */
+  #undrawn: ReadonlySet<Element> = new Set();
 
   constructor(options: HeaderOverflowOptions) {
     this.#options = options;
+    this.#unoffered = new Set(options.unoffered);
     this.trigger = headerButton("more", options.label, ICON_MORE);
     this.trigger.setAttribute("aria-haspopup", "menu");
     this.trigger.setAttribute("aria-expanded", "false");
@@ -63,7 +69,16 @@ export class HeaderOverflow {
     document.addEventListener("pointerdown", (event) => this.#onOutside(event), { signal });
     const observer = new ResizeObserver(() => this.fit());
     observer.observe(options.header);
-    signal.addEventListener("abort", () => observer.disconnect());
+    // A style that hides or shows a control may leave the header's own size as it was. A frame
+    // later, because a refit resizes the other controls while their sizes are being reported.
+    const drawn = new ResizeObserver(() => requestAnimationFrame(() => this.#refitIfRestyled()));
+    for (const b of this.#all()) {
+      drawn.observe(b);
+    }
+    signal.addEventListener("abort", () => {
+      observer.disconnect();
+      drawn.disconnect();
+    });
   }
 
   /** Whether the menu is showing. */
@@ -80,58 +95,79 @@ export class HeaderOverflow {
     const held =
       active !== null && (controls.contains(active) || this.menu.contains(active)) ? active : null;
     this.close();
-    const present = row.filter((b) => movable.includes(b) || b.parentElement === controls);
-    controls.replaceChildren(...present);
-    for (const b of movable) {
+    const inHeader = (b: HTMLButtonElement): boolean =>
+      !this.#unoffered.has(b) && !this.#leftOut.has(b);
+    const menuOnly = (this.#options.menuOnly ?? []).filter(inHeader);
+    const inRow = row.filter(inHeader);
+    for (const b of this.#all()) {
       b.removeAttribute("role");
       b.removeAttribute("tabindex");
     }
     this.menu.replaceChildren();
-    const extra = this.#options.menuOnly ?? null;
-    if (extra !== null) {
-      extra.setAttribute("role", "menuitem");
-      extra.tabIndex = -1;
-    }
-    const pinned = this.#options.pinned ?? [];
-    for (const b of pinned) {
-      b.setAttribute("role", "menuitem");
-      b.tabIndex = -1;
-    }
-    const offered = extra !== null && this.#offered;
-    // The menu is in the row anyway, so the row's cap is the one beside More.
-    const seated = offered || pinned.length > 0;
-    if (seated) {
-      this.#seat();
+    // All in the row first, where a style's effect on each can be read; one it hides stays here,
+    // drawn nowhere, so the menu never holds an item nobody sees.
+    controls.replaceChildren(...menuOnly, ...inRow);
+    this.#undrawn = new Set([...controls.children].filter((b) => !isDrawn(b)));
+    for (const b of menuOnly) {
+      if (!this.#undrawn.has(b)) {
+        this.#move(b);
+      }
     }
     const laidOut = header.clientWidth > 0;
     const crowded = (): boolean =>
       laidOut && (header.scrollWidth > header.clientWidth + 1 || title.clientWidth < TITLE_MIN_PX);
-    // A menu of one is a button behind a click, so one control over the cap stays.
-    let inline = present.length;
+    // A menu of one is a button behind a click, so one control over the cap stays. The cap is
+    // the one beside More when the menu holds something anyway.
+    let inline = inRow.filter((b) => !this.#undrawn.has(b)).length;
     const overCap = (): boolean =>
-      inline > INLINE_CAP + 1 || ((seated || this.#moved()) && inline > INLINE_CAP);
+      inline > INLINE_CAP + 1 || (this.#moved() && inline > INLINE_CAP);
     for (const b of movable) {
+      if (!inRow.includes(b) || this.#undrawn.has(b)) {
+        continue;
+      }
       if (!overCap() && !crowded()) {
         break;
       }
       this.#move(b);
       inline -= 1;
     }
-    if (offered) {
-      this.menu.append(extra);
-    }
-    // Appended last: a moved control finds its place by row order, which a pinned one is not in.
-    this.menu.append(...pinned);
     if (was && this.#moved()) {
-      this.show(false);
+      this.#open(false);
     }
     this.#restore(held);
   }
 
-  /** Show or hide the menu-only control, which keeps the More button in the row while it shows. */
-  offer(offered: boolean): void {
-    if (this.#offered !== offered) {
-      this.#offered = offered;
+  /** Bring a control into the header, or take it out, as the element has a use for it. */
+  offer(button: HTMLButtonElement, offered: boolean): void {
+    if (this.#unoffered.has(button) === offered) {
+      if (offered) {
+        this.#unoffered.delete(button);
+      } else {
+        this.#unoffered.add(button);
+      }
+      this.fit();
+    }
+  }
+
+  /** Leave these controls out of the row and the menu, and put back any left out before. */
+  leaveOut(buttons: readonly HTMLButtonElement[]): void {
+    this.#leftOut = new Set(buttons);
+    this.fit();
+  }
+
+  /** Every control, in the order the row and then the menu shows them. */
+  #all(): HTMLButtonElement[] {
+    return [...this.#options.row, ...(this.#options.menuOnly ?? [])];
+  }
+
+  /**
+   * Refit when a style has hidden or shown a control since the last fit, unless
+   * the connection ended: the theme toggle is then in the next header's row.
+   */
+  #refitIfRestyled(): void {
+    const restyled = (b: HTMLButtonElement): boolean =>
+      b.isConnected && isDrawn(b) === this.#undrawn.has(b);
+    if (!this.#options.signal.aborted && this.#all().some(restyled)) {
       this.fit();
     }
   }
@@ -165,6 +201,12 @@ export class HeaderOverflow {
 
   /** Open the menu; `focus` moves focus to its first item, or its last when `"last"`. */
   show(focus: boolean | "last"): void {
+    // An item of a closed menu has no size to lose, so a style that hid one is found here.
+    this.#refitIfRestyled();
+    this.#open(focus);
+  }
+
+  #open(focus: boolean | "last"): void {
     const items = this.#items();
     if (items.length === 0) {
       return;
@@ -195,12 +237,12 @@ export class HeaderOverflow {
   }
 
   #move(button: HTMLButtonElement): void {
-    const { row } = this.#options;
+    const order = this.#all();
     this.#seat();
     button.setAttribute("role", "menuitem");
     button.tabIndex = -1;
     // The menu keeps the row's order, whichever went first.
-    const after = this.#items().find((item) => row.indexOf(item) > row.indexOf(button));
+    const after = this.#items().find((item) => order.indexOf(item) > order.indexOf(button));
     this.menu.insertBefore(button, after ?? null);
   }
 
@@ -208,7 +250,7 @@ export class HeaderOverflow {
   #seat(): void {
     const { controls } = this.#options;
     if (this.trigger.parentElement !== controls) {
-      const tail = controls.querySelector(".header-btn--maximize") ?? controls.lastElementChild;
+      const tail = controls.querySelector(".header-btn--maximize, .header-btn--collapse");
       controls.insertBefore(this.trigger, tail);
     }
   }
@@ -257,4 +299,9 @@ export class HeaderOverflow {
       this.close();
     }
   }
+}
+
+/** Whether a style draws it. Read from the control alone, so a closed menu or panel hides none. */
+function isDrawn(button: Element): boolean {
+  return getComputedStyle(button).display !== "none";
 }

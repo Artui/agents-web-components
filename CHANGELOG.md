@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`data-hidden-controls` on `<ag-ui-chat>`** lists the controls the header leaves out: `skills`, `routines`,
+  `connectors`, `history`, `checkpoints`, `new`, `theme`, `maximize`, `collapse` and `make-routine`. Each is then in
+  neither the row nor the More menu, and its method still does what it did. The attribute is live, and another word is
+  ignored with a console warning. `HEADER_CONTROLS` exports the names and `HeaderControl` is their type:
+  [Leaving controls out of the header](https://artui.github.io/agents-web-components/header-and-panel/#leaving-controls-out-of-the-header).
+
+  Host opt-in: set the attribute. Without it the header has the controls it had.
+
+### Fixed
+
+- **A header control hidden with `::part(...) { display: none }` no longer leaves an unseen item in the More menu.** The
+  menu could hold it, the arrow keys could not move past it, and with nothing else to hold More opened an empty box. A hidden
+  control now stays out of the menu, whether the rule is there from the start or arrives later.
+
+  Nothing to opt into. A hidden control also no longer counts toward the most controls the row holds, so a header that
+  hides one, or a `page` chat (which has no Collapse), may show in the row a control it used to keep in More.
+
 ## [0.86.0] — 2026-12-31
 
 ### Added

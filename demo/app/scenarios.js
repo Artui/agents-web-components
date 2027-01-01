@@ -64,7 +64,7 @@ export const SCENARIOS = [
     title: "Themes and tokens",
     since: "0.1.0",
     summary:
-      "The five themes in light, dark and auto, density, the brand-accent recipe and the tokens a host sets on the element.",
+      "The five themes in light, dark and auto, density, the brand-accent recipe and the tokens a host sets on the element. Any control can be left out of the header, by name or by its part (0.87.0).",
     prompts: [
       ["A turn with tools", "delegate this"],
       ["Three approvals", "import three rows"],
