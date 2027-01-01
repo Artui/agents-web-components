@@ -65,20 +65,21 @@ export class SkillEditorClient {
 
   /** Replace a skill's name, description, body and flags. */
   update(id: string, draft: EditorSkillDraft): Promise<SkillEditorResult<EditorSkill>> {
-    return this.#write(this.#item(id), "PUT", draft);
+    return this.#write(this.item(id), "PUT", draft);
   }
 
   /** Turn a skill off, or back on. */
   setEnabled(id: string, enabled: boolean): Promise<SkillEditorResult<EditorSkill>> {
-    return this.#write(this.#item(id), "PATCH", { enabled });
+    return this.#write(this.item(id), "PATCH", { enabled });
   }
 
   /** Move a skill to `scope`: only one of its own `scopes`, since an older server has no such call. */
   move(id: string, scope: string): Promise<SkillEditorResult<EditorSkill>> {
-    return this.#write(this.#item(id), "PATCH", { scope });
+    return this.#write(this.item(id), "PATCH", { scope });
   }
 
-  #item(id: string): string {
+  /** The address of one, which tells it from any other. */
+  item(id: string): string {
     return `${this.#url}${encodeURIComponent(id)}/`;
   }
 

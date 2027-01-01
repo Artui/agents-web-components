@@ -38,6 +38,7 @@ async function open(
   });
   const stub = {
     list: vi.fn(async () => ok({ skills, createScopes: [] })),
+    item: (id: string) => `/s/${id}/`,
     create: vi.fn(async () => ok(SHARED as EditorSkill)),
     update: vi.fn(async () => ok(PERSONAL as EditorSkill)),
     setEnabled: vi.fn(async () => ok(PERSONAL as EditorSkill)),

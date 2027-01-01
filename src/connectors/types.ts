@@ -264,8 +264,9 @@ export interface ConnectorsViewHost {
 
 /**
  * How an approval card's Always allow write ended: saved; refused by the host's
- * policy (a `403`, with the server's rule when it gave one); or failed, which is
- * every other answer, no answer, and a tool the connector has not approved.
+ * policy (a `403`, or a `409` for a connector that may not be used, with the server's
+ * rule when it gave one); or failed, which is every other answer, no answer, and a
+ * tool the connector has not approved.
  */
 export type AlwaysAllowOutcome =
   | { readonly kind: "saved" }

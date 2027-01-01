@@ -178,11 +178,11 @@ describe("a refused skill write that lands late", () => {
     const at = await mounted("skills");
     refuseLater("PATCH");
     at.inRow("2", "skill-turn-on").click();
-    at.inRow("2", "skill-turn-on").click();
     at.inRow("1", "skill-row-button").click();
     await land("PATCH");
     expect(at.status()).toBe("/weekly-report: No.");
     back(at);
+    at.inRow("2", "skill-turn-on").click();
     await land("PATCH");
     expect(at.status()).toBe("No.");
   });
