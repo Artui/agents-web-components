@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.87.0] — 2027-01-01
+
 ### Added
 
 - **`data-hidden-controls` on `<ag-ui-chat>`** lists the controls the header leaves out: `skills`, `routines`,
@@ -5164,7 +5166,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.86.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.87.0...HEAD
+[0.87.0]: https://github.com/Artui/agents-web-components/compare/v0.86.0...v0.87.0
 [0.86.0]: https://github.com/Artui/agents-web-components/compare/v0.85.0...v0.86.0
 [0.85.0]: https://github.com/Artui/agents-web-components/compare/v0.84.0...v0.85.0
 [0.84.0]: https://github.com/Artui/agents-web-components/compare/v0.83.0...v0.84.0
