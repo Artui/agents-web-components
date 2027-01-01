@@ -44,6 +44,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `AnswersServer(detach=True)`. Without it Stop sends nothing, as before. For a server, the route is an optional part of
   [the answers contract](https://artui.github.io/agents-web-components/contract/answers/#cancel).
 
+- **`reload()` on `<ag-ui-widget>`** fetches the widget again at once, drawing and data, when your page knows that it
+  was saved again. It does so inside `minRefreshSeconds`, and for a snapshot, where `refresh()` waits or does nothing.
+  On `<ag-ui-widgets>` the `reload()` you have takes `{ widgets }`, the ids of the cards to load again or `"all"`.
+  Where the server told a refresh to wait with `Retry-After`, the data waits and the widget does not. What is typed in
+  the card is lost: [Loading a widget again](https://artui.github.io/agents-web-components/widget/#loading-a-widget-again).
+
+  Host opt-in: call it, for example on `ag-ui-invalidate`. Nothing calls it for you, and `reload()` on the list without
+  an argument does what it did.
+
 ### Changed
 
 - **A tool call's card is there from the call's start**, before its arguments are written, in every `data-tool-display`
@@ -125,6 +134,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [When the widget was updated](https://artui.github.io/agents-web-components/widget/#when-the-widget-was-updated).
 
   Nothing to opt into. Meanwhile the part `widget` has an inline `min-height`, which wins over one your styles give it.
+- **An updated widget has the data your page holds at once.** After an update, what a widget reads with a tool that you
+  registered on it stayed empty until the next refresh the server allows, by default a minute. The element now asks that
+  tool as soon as the new drawing is in, with no more refreshes than before. Where data has to wait all the same, the
+  card says "It refreshes again in 12 seconds." in place of empty places with no line.
+
+  Nothing to opt into.
+- **A widget whose fetch is answered `429` with `Retry-After` is not fetched again before that time.** Try again,
+  `refresh()` and a changed `catalog` fetched at once. Now the card says "Could not load the widget. Trying again..."
+  and the fetch is made when the time is over. Another `widget-id` is fetched at once.
+
+  Nothing to opt into.
 - **Opening a conversation shows that it is loading.** A slow load, after a pick, a page load or `reload()`, left the
   transcript blank. After 300 ms it now says "Loading conversation..." at its top, until the messages are drawn or the
   line that it could not be loaded is. The row picked in `<ag-ui-threads>` has a spinner for as long:
@@ -248,8 +268,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Closing a connector's sign-in window ends the spinner.** The waiting screen went on turning after the window was
   closed, beside the line of a sign-in that had failed, and beside the line of a blocked popup. Once the list is read
   and holds no sign-in, the spinner goes and a line says that the window seems to be closed; a reported failure ends the
-  spinner too, and a blocked popup has none until Open again opens a window. The panel goes on listening, so a sign-in
-  in a popup the browser cut off still completes: [Connectors](https://artui.github.io/agents-web-components/connectors/).
+  spinner too, and a blocked popup has none. Under any of those lines, and under a sign-in that could not be checked, the
+  heading *Waiting for ...* and the sentence saying the panel carries on by itself are hidden too, for a screen reader as
+  well; the bar still says which connector this is, and all of it comes back when Open again opens a window. The panel
+  goes on listening, so a sign-in in a popup the browser cut off still completes:
+  [Connectors](https://artui.github.io/agents-web-components/connectors/).
 
   A **Sign in again** also said *Signed in* when its test could not be made or was refused, and the chat dropped its
   Connect row. Now only a test that lists the tools does. While the test cannot be made, the panel goes on waiting and,

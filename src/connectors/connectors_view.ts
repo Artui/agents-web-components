@@ -126,6 +126,8 @@ export class ConnectorsView {
   #line: HTMLElement | null = null;
   /** That screen's spinner, on it only while a sign-in may be under way. */
   #ring: HTMLElement | null = null;
+  /** Its heading and sentence, which say one is under way: hidden when the spinner goes. */
+  #underWay: readonly HTMLElement[] = [];
   /** The approval cards' Always allow writes, one after another: each reads the entry the last wrote. */
   #writes: Promise<unknown> = Promise.resolve();
   /** The connector whose screen is showing. */
@@ -957,6 +959,8 @@ export class ConnectorsView {
     const line = notice(strings.connectorBlocked);
     line.setAttribute("role", "alert");
     line.hidden = popup !== null;
+    const heading = element("h3", "", fill(strings.connectorWaiting, entry));
+    const sentence = element("p", "", strings.connectorWaitingBody);
     const again = button("skill-editor-btn", strings.connectorOpenAgain);
     again.setAttribute("part", "editor-button connector-open-again");
     again.addEventListener("click", () => {
@@ -965,9 +969,11 @@ export class ConnectorsView {
       line.textContent = strings.connectorBlocked;
       line.hidden = waiting.popup !== null;
       if (waiting.popup === null) {
-        ring.remove();
+        this.#halt();
       } else {
         wrap.prepend(ring);
+        heading.hidden = false;
+        sentence.hidden = false;
       }
       this.#watch();
     });
@@ -976,19 +982,13 @@ export class ConnectorsView {
     cancel.addEventListener("click", () => this.#showList());
     const buttons = element("div", "connector-wait-actions");
     buttons.append(again, cancel);
-    wrap.append(
-      ring,
-      element("h3", "", fill(strings.connectorWaiting, entry)),
-      element("p", "", strings.connectorWaitingBody),
-      address(entry.host),
-      line,
-      buttons,
-    );
-    if (popup === null) {
-      ring.remove();
-    }
+    wrap.append(ring, heading, sentence, address(entry.host), line, buttons);
     this.#line = line;
     this.#ring = ring;
+    this.#underWay = [heading, sentence];
+    if (popup === null) {
+      this.#halt();
+    }
     this.#host.view.show({ title: fill(strings.connectorConnectTitle, entry), body: [wrap] });
   }
 
@@ -1034,14 +1034,22 @@ export class ConnectorsView {
     this.#sayInWait(fill(this.#strings.connectorNotConnected, entry));
   }
 
-  /** In the waiting screen's alert, in place of its spinner; set only when it changes. */
+  /** In the waiting screen's alert, in place of what says a sign-in is under way; set only when it changes. */
   #sayInWait(text: string): void {
     const line = this.#line as HTMLElement;
     if (line.hidden || line.textContent !== text) {
       line.textContent = text;
       line.hidden = false;
     }
+    this.#halt();
+  }
+
+  /** Take away what says a sign-in is under way: beside a line saying it is not, it says the opposite. */
+  #halt(): void {
     (this.#ring as HTMLElement).remove();
+    for (const said of this.#underWay) {
+      said.hidden = true;
+    }
   }
 
   /**

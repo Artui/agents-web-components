@@ -483,9 +483,20 @@ export class AgUiWidgets extends HTMLElement {
    * Read the list again, and resolve once it is drawn, has failed, or was left
    * for a newer read. A card whose widget is still listed stays as it is.
    * While a try at a failed read is planned it is left to come, and this resolves at once.
+   *
+   * `widgets` names the cards whose widget is fetched again too, as by its own `reload()`: the ids,
+   * of which those not on the list are passed over, or `"all"`. Then it waits for these as well.
    */
-  reload(): Promise<void> {
-    return this.#clock.retrying ? Promise.resolve() : this.#load();
+  reload(options?: { readonly widgets?: "all" | readonly string[] }): Promise<void> {
+    const list = this.#clock.retrying ? Promise.resolve() : this.#load();
+    const asked = options?.widgets;
+    if (asked === undefined) {
+      return list;
+    }
+    const cards = [...this.#cards].flatMap(([id, { element }]) =>
+      asked === "all" || asked.includes(id) ? [element.reload()] : [],
+    );
+    return Promise.all([list, ...cards]).then(() => {});
   }
 
   connectedCallback(): void {
