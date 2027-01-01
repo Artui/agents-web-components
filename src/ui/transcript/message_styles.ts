@@ -170,11 +170,27 @@ export const MESSAGE_STYLES: string = `
   padding: 0;
 }
 
+/* Code reads from the left on any page. An inline piece needs the isolation too. */
+.message--assistant :is(pre, code) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
 /* The copy button sits inside the block, so it scrolls with wide code rather
    than floating over the bubble. Positioning is on the pre; the button only
    appears once one has been attached. */
 .message--assistant pre.has-copy {
   position: relative;
+}
+
+/* Copy keeps the direction of the page, so it stays at the far end. On a
+   right-to-left page the code starts there, so it begins below the button. */
+.code-copy:dir(rtl) {
+  direction: rtl;
+}
+
+.message--assistant pre.has-copy:dir(rtl) {
+  padding-top: calc(1.2em + 12px);
 }
 
 /* The only reader of --ag-ui-surface and --ag-ui-text. Their defaults are

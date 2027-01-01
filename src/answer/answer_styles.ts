@@ -84,6 +84,11 @@ button:focus-visible {
 .body pre {
   overflow-x: auto;
 }
+/* Code reads from the left on any page. An inline piece needs the isolation too. */
+.body :is(pre, code) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
 .status {
   margin: 0;
   color: var(--_ink-3);
@@ -197,7 +202,7 @@ button:focus-visible {
   content: attr(data-tooltip);
   position: absolute;
   bottom: calc(100% + 4px);
-  left: 0;
+  inset-inline-start: 0;
   z-index: 1;
   padding: 3px 6px;
   border-radius: 4px;
