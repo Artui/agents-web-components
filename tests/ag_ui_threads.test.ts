@@ -231,6 +231,22 @@ describe("binding", () => {
     expect(list.chat).toBe(chat);
   });
 
+  // React 19 assigns undefined when the prop goes away.
+  it("follows its provider again once its chat property is taken away", async () => {
+    const given = chatWith();
+    const other = chatWith();
+    other.id = "other";
+    const home = Object.assign(document.createElement("div"), { id: "home", chat: given });
+    const list = document.createElement(THREADS_TAG) as AgUiThreads;
+    list.setAttribute("agents", "home");
+    document.body.append(home, given, other, list);
+    await flush();
+
+    list.chat = other;
+    Object.assign(list, { chat: undefined });
+    expect(list.chat).toBe(given);
+  });
+
   it("rebinds when for changes and lets go on disconnect", async () => {
     const { chat, list } = mount();
     const other = chatWith();

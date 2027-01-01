@@ -13,6 +13,7 @@ import {
   CONNECTORS_CHANGED_CUSTOM_NAME,
   CUSTOM_AGENT_EVENT,
   DOCK_WIDTH_EVENT,
+  HEADER_CONTROLS,
   ICON_MAXIMIZE,
   ICON_RESTORE,
   MAXIMIZE_EVENT,
@@ -108,13 +109,13 @@ import { type ToolDisplayMode, type ToolPayloadFormatter } from "../ui/progress/
 import type { RoutinesPanel } from "../ui/routines/routines_panel.js";
 import type { RoutinesViewHost } from "../ui/routines/routines_view.js";
 import { adoptStyles } from "../ui/shell/adopt_styles.js";
-import { buildHeader } from "../ui/shell/build_header.js";
+import { type BuiltHeader, buildHeader } from "../ui/shell/build_header.js";
 import { buildLauncher } from "../ui/shell/build_launcher.js";
 import { collapseGlyph } from "../ui/shell/collapse_glyph.js";
-import type { HeaderOverflow } from "../ui/shell/header_overflow.js";
 import { holdFocus } from "../ui/shell/hold_focus.js";
 import { isUnreadBadgeEnabled } from "../ui/shell/is_unread_badge_enabled.js";
 import { PanelView } from "../ui/shell/panel_view.js";
+import { parseHiddenControls } from "../ui/shell/parse_hidden_controls.js";
 import { readLauncherIconUrl } from "../ui/shell/read_launcher_icon_url.js";
 import { themeGlyph } from "../ui/shell/theme_glyph.js";
 import type { SkillEditorHost } from "../ui/skill_editor/skill_editor.js";
@@ -206,7 +207,16 @@ import type { TranscribeHandler } from "./transcribe_audio.js";
 import type { UploadHandler } from "./upload_attachment.js";
 import { type UserTurn, userTurn } from "./user_turn.js";
 import { userTurnText } from "./user_turn_text.js";
-import { isSafeMethod, retryUnauthorized, warnOnCrossOriginCredentials } from "./utils.js";
+import {
+  CREDENTIALS_LIST,
+  isCredentialsMode,
+  isSafeMethod,
+  readCredentials,
+  reflectAttribute,
+  retryUnauthorized,
+  warnOnCrossOriginCredentials,
+  writeCredentials,
+} from "./utils.js";
 import { type MaybeAsync, whenReady } from "./when_ready.js";
 import { type WriteFailureReport, writeStoredItem } from "./write_stored_item.js";
 
@@ -293,13 +303,6 @@ interface HeldCapabilities {
   result: CapabilitiesRead | null;
 }
 
-/**
- * The cookie policies `fetch` accepts. Anything else is a configuration
- * mistake, and one that would otherwise surface as an unexplained 401 from a
- * request the browser silently sent anonymously.
- */
-const CREDENTIALS_MODES: readonly string[] = ["omit", "same-origin", "include"];
-
 /** How a server refuses an answer to an approval it does not wait on: unknown, or a run goes on. */
 const ANSWER_REFUSALS: readonly (number | undefined)[] = [404, 409];
 
@@ -321,11 +324,6 @@ function serverTitleFrom(messages: readonly Message[]): string {
 /** Say a chart renderer failed to load; the next chart asks for it again. */
 function warnChartLoad(error: unknown): void {
   console.warn("<ag-ui-chat>: loading the chart renderer failed", error);
-}
-
-/** Whether `value` is one of the three modes `fetch` understands. */
-function isCredentialsMode(value: string): value is RequestCredentials {
-  return CREDENTIALS_MODES.includes(value);
 }
 
 /** The `title-text` value that makes the header follow the thread on screen. */
@@ -547,9 +545,7 @@ export class AgUiChat extends HTMLElement {
    * Attachments are deliberately not restated here: the server derives its own
    * manifest from the refs riding the messages.
    */
-  getContext: () => Context[] = () => [
-    ...createPageMapContext(this.getPageMap, this.autoInjectPageMap),
-  ];
+  getContext: () => Context[] = () => this.#pageContext();
 
   /**
    * Navigable routes the agent can jump to via the built-in `route.*` tools.
@@ -628,10 +624,7 @@ export class AgUiChat extends HTMLElement {
    * reloads. Defaults to the landed URL; a host (e.g. the admin package) can
    * override to include a page snapshot or post-reload validation errors.
    */
-  navigationResult: (checkpoint: NavigationCheckpoint) => unknown = () => ({
-    navigated: true,
-    url: window.location.href,
-  });
+  navigationResult: (checkpoint: NavigationCheckpoint) => unknown = landedResult;
 
   /**
    * Named values used to fill a skill prompt's `{placeholder}`s before send
@@ -851,7 +844,7 @@ export class AgUiChat extends HTMLElement {
     // Late-bound: the history is built in the constructor, after this field.
     threadId: () => this.#history.threadId,
     follow: () => this.#transcript.follow(),
-    messageActions: () => this.messageActions,
+    messageActions: () => this.messageActions ?? null,
   });
 
   readonly #root: ShadowRoot;
@@ -1013,13 +1006,8 @@ export class AgUiChat extends HTMLElement {
   #maximized = false;
   /** The maximized state listeners were last told, which a mount settles once. */
   #maximizedHeard = false;
-  /** The header's More button and menu, refitted when the row gains or loses a control. */
-  #headerOverflow: HeaderOverflow | null = null;
-  /** The header's maximize control, once rendered. */
-  #maximizeControl: { readonly button: HTMLButtonElement; readonly before: HTMLElement } | null =
-    null;
-  /** The header's collapse control, once rendered, repainted for its placement. */
-  #collapseControl: HTMLButtonElement | null = null;
+  /** The header's controls and its More menu, once rendered. */
+  #header: BuiltHeader | null = null;
   /** What the user has sent this session, newest first, for arrow-key recall. */
   readonly #sentDrafts: { readonly content: string; readonly mentions: readonly MentionRef[] }[] =
     [];
@@ -1278,14 +1266,17 @@ export class AgUiChat extends HTMLElement {
   readonly #tools = new ToolCatalog({
     element: this,
     surfaceUrl: () => this.#surfaceUrl("tools"),
-    routeMap: () => this.routeMap,
-    navigate: () => this.navigate,
-    getPageMap: () => this.getPageMap,
+    routeMap: () => this.routeMap ?? [],
+    navigate: () => this.navigate ?? null,
+    getPageMap: () => this.getPageMap ?? null,
     pageWithheld: () => this.#place.withheld,
-    resolvePageTarget: (target) => this.resolvePageTarget(target),
-    getTools: () => this.getTools(),
+    resolvePageTarget: (target) =>
+      this.resolvePageTarget == null
+        ? resolvePageMapHandle(target)
+        : this.resolvePageTarget(target),
+    getTools: () => this.getTools?.() ?? this.#tools.defaultTools(),
     askUser: () => this.askUser,
-    askUserRenderer: () => this.askUserRenderer,
+    askUserRenderer: () => this.askUserRenderer ?? null,
     decision: this.#decision,
     setAsking: (callId, asking) => this.#transcript.setAsking(callId, asking),
     ensureGroup: () => this.#transcript.ensureGroup(),
@@ -1401,7 +1392,7 @@ export class AgUiChat extends HTMLElement {
       strings: () => this.#strings,
       allowImages: () => this.allowImages,
       resolveTool: (name) => this.#tools.resolve(name),
-      toolSummaries: () => this.toolSummaries,
+      toolSummaries: () => this.toolSummaries ?? {},
       serverSummary: (name) => this.#tools.summary(name),
       serverSummaryTemplate: (name) => this.#tools.summaryTemplate(name),
       argumentDisplays: (name) => this.#tools.argumentDisplays(name),
@@ -1426,13 +1417,13 @@ export class AgUiChat extends HTMLElement {
       strings: () => this.#strings,
       announce: (message) => this.#announcer.announce(message),
       autoConfirm: () => this.autoConfirm,
-      confirmPredicate: () => this.confirmPredicate,
-      navigate: () => this.navigate,
+      confirmPredicate: () => this.confirmPredicate ?? null,
+      navigate: () => this.navigate ?? null,
       approveWithEdits: () => this.approveWithEdits,
       locale: () => this.locale,
       formatToolPayload: (payload) => this.formatToolPayload?.(payload) ?? null,
-      approvalRenderer: () => this.approvalRenderer,
-      confirmationRenderer: () => this.confirmationRenderer,
+      approvalRenderer: () => this.approvalRenderer ?? null,
+      confirmationRenderer: () => this.confirmationRenderer ?? null,
       alwaysAllow: () => {
         const url = this.#connectorsUrl();
         return url === null
@@ -1527,7 +1518,7 @@ export class AgUiChat extends HTMLElement {
       fileInput: this.#fileInput,
       button: this.#attachButton,
       strings: () => this.#strings,
-      uploadHandler: () => (this.#declares("attachments") ? this.uploadHandler : null),
+      uploadHandler: () => (this.#declares("attachments") ? (this.uploadHandler ?? null) : null),
       surfaceUrl: () => this.#surfaceUrl("attachments"),
       headersFor: (url) => this.#headersFor(url),
       credentialsOption: () => this.#credentialsOption(),
@@ -1539,7 +1530,7 @@ export class AgUiChat extends HTMLElement {
       slot: this.#voiceSlot,
       input: this.#input,
       strings: () => this.#strings,
-      transcribeHandler: () => this.transcribeHandler,
+      transcribeHandler: () => this.transcribeHandler ?? null,
       surfaceUrl: () => this.#surfaceUrl("transcribe"),
       headersFor: (url) => this.#headersFor(url),
       credentialsOption: () => this.#credentialsOption(),
@@ -1610,7 +1601,7 @@ export class AgUiChat extends HTMLElement {
       input: this.#input,
       hint: this.#composerHint,
       strings: () => this.#strings,
-      context: () => this.skillContext(),
+      context: () => this.skillContext?.() ?? {},
       flag: (name) => readFlag(this, name),
       readJsonAttribute: (name) => readJsonAttribute(this, name),
       request: (url) => this.request(url),
@@ -1684,7 +1675,7 @@ export class AgUiChat extends HTMLElement {
       });
     });
     for (const list of [this.#drawer, this.#checkpoints]) {
-      list.readRelativeTimeFormatter(() => this.formatRelativeTime);
+      list.readRelativeTimeFormatter(() => this.formatRelativeTime ?? null);
     }
     this.#history = new ConversationHistory({
       element: this,
@@ -1701,7 +1692,7 @@ export class AgUiChat extends HTMLElement {
       strings: () => this.#strings,
       allowImages: () => this.allowImages,
       conversationStore: () => this.conversationStore,
-      navigationResult: () => this.navigationResult,
+      navigationResult: () => this.navigationResult ?? landedResult,
       headersFor: (url) => this.#headersFor(url),
       requestCredentials: () => this.#requestCredentials(),
       retryUnauthorized: () => this.retryUnauthorized,
@@ -1866,6 +1857,7 @@ export class AgUiChat extends HTMLElement {
       "user-name",
       "data-tool-group-display",
       "data-collapse-icon",
+      "data-hidden-controls",
       "theme",
       "data-starters",
       "maxlength",
@@ -1886,7 +1878,7 @@ export class AgUiChat extends HTMLElement {
       if (value !== null && !isCredentialsMode(value)) {
         console.error(
           `<ag-ui-chat>: credentials="${value}" is not a fetch credentials mode ` +
-            `(${CREDENTIALS_MODES.join(" / ")}) — it is being ignored, so requests use ` +
+            `(${CREDENTIALS_LIST}) — it is being ignored, so requests use ` +
             "the browser default and cross-origin cookies will not be sent.",
         );
       }
@@ -1941,6 +1933,20 @@ export class AgUiChat extends HTMLElement {
     }
     if (name === "data-collapse-icon") {
       this.#paintCollapseControl();
+      return;
+    }
+    if (name === "data-hidden-controls") {
+      if (previous === value) {
+        return;
+      }
+      const { unknown } = parseHiddenControls(value);
+      if (unknown.length > 0) {
+        console.warn(
+          `<ag-ui-chat>: data-hidden-controls names no header control by "${unknown.join('", "')}", ` +
+            `which is ignored. The names are ${HEADER_CONTROLS.join(", ")}.`,
+        );
+      }
+      this.#leaveOutControls();
       return;
     }
     // Whoever sets the scheme (a host, a picker, the toggle itself), the
@@ -2164,7 +2170,7 @@ export class AgUiChat extends HTMLElement {
   // props as element *properties* don't hit a read-only property. Read at
   // use-time, so a runtime change applies to the next run.
   set endpoint(value: string) {
-    this.setAttribute("endpoint", value);
+    reflectAttribute(this, "endpoint", value);
   }
 
   /**
@@ -2197,7 +2203,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set userKey(value: string) {
-    this.setAttribute("user-key", value);
+    reflectAttribute(this, "user-key", value);
   }
 
   /**
@@ -2214,7 +2220,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set userName(value: string) {
-    this.setAttribute("user-name", value);
+    reflectAttribute(this, "user-name", value);
   }
 
   /** Fill the greeting from the resolved string table and the current name. */
@@ -2243,25 +2249,11 @@ export class AgUiChat extends HTMLElement {
    * honours all three modes.
    */
   get credentials(): RequestCredentials | null {
-    const attr = this.getAttribute("credentials");
-    return attr !== null && isCredentialsMode(attr) ? attr : null;
+    return readCredentials(this);
   }
 
   set credentials(value: RequestCredentials | null) {
-    if (value === null) {
-      this.removeAttribute("credentials");
-      return;
-    }
-    // Thrown, not warned: an unrecognised mode is inert at request time, and
-    // the whole failure this option exists to fix is a request that goes out
-    // wrong without saying so. Fail where the mistake was made instead.
-    if (!isCredentialsMode(value)) {
-      throw new TypeError(
-        `<ag-ui-chat>: credentials must be one of ${CREDENTIALS_MODES.map((mode) => `"${mode}"`).join(", ")} ` +
-          `(got ${JSON.stringify(value)}).`,
-      );
-    }
-    this.setAttribute("credentials", value);
+    writeCredentials(this, value);
   }
 
   /**
@@ -2383,7 +2375,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set toolDisplay(value: ToolDisplayMode) {
-    this.setAttribute("data-tool-display", value);
+    reflectAttribute(this, "data-tool-display", value);
   }
 
   /**
@@ -2409,7 +2401,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set toolGroupDisplay(value: ToolGroupDisplayMode) {
-    this.setAttribute("data-tool-group-display", value);
+    reflectAttribute(this, "data-tool-group-display", value);
   }
 
   /**
@@ -2438,7 +2430,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set extraStyles(sheets: readonly CSSStyleSheet[]) {
-    this.#extraStyles = [...sheets];
+    this.#extraStyles = [...(sheets ?? [])];
     if (this.#builtInSheet !== null) {
       this.#root.adoptedStyleSheets = [this.#builtInSheet, ...this.#extraStyles];
     }
@@ -2815,7 +2807,9 @@ export class AgUiChat extends HTMLElement {
     return this.#input.value;
   }
 
-  set draft(text: string) {
+  set draft(value: string) {
+    // React assigns undefined when the prop goes away.
+    const text = value ?? "";
     const before = this.#input.value;
     this.#mentions.replace(text.startsWith(before) ? this.#mentions.standing(before) : []);
     this.#input.value = text;
@@ -2959,7 +2953,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set starters(prompts: readonly string[] | null) {
-    if (prompts === null || prompts.length === 0) {
+    if (prompts === null || prompts === undefined || prompts.length === 0) {
       this.removeAttribute("data-starters");
       return;
     }
@@ -3053,6 +3047,12 @@ export class AgUiChat extends HTMLElement {
       enumerable: true,
       get: () => held,
       set: (next: ClientConversationStore) => {
+        // Taken away: the store of a chat given none, scoped and wrapped as connecting does.
+        if (next == null) {
+          this.#holdStore(this.#storage.scopeStore(new SessionStorageStore(), this.userKey));
+          this.#wireThreadStore();
+          return;
+        }
         const changed = next !== held;
         held = next;
         // Connecting starts the watch itself, over the store it settles on.
@@ -3341,7 +3341,7 @@ export class AgUiChat extends HTMLElement {
     const wrapped = this.#threadStore;
     return wrapped !== null && this.conversationStore === wrapped.remote
       ? wrapped.inner
-      : this.conversationStore;
+      : (this.conversationStore ?? new SessionStorageStore());
   }
 
   /**
@@ -3711,7 +3711,7 @@ export class AgUiChat extends HTMLElement {
       .filter(
         ([surface, url]) =>
           this.#declares(surface) &&
-          (url !== null || (surface === "attachments" && this.uploadHandler !== null)),
+          (url !== null || (surface === "attachments" && this.uploadHandler != null)),
       )
       .map(([surface]) => surface)
       .join(",");
@@ -3878,9 +3878,25 @@ export class AgUiChat extends HTMLElement {
 
   /** Show the More menu's Make this a routine only while the conversation has a prompt (the item exists only with a routines URL). */
   #syncMakeRoutine(): void {
-    if (this.#routinesUrl() !== null) {
-      this.#headerOverflow?.offer(this.routineSeed() !== null);
+    const header = this.#header;
+    const item = header?.named["make-routine"] ?? null;
+    if (header !== null && item !== null) {
+      header.overflow.offer(item, this.routineSeed() !== null);
     }
+  }
+
+  /** Leave out of the header what `data-hidden-controls` names, and nothing else. */
+  #leaveOutControls(): void {
+    const header = this.#header;
+    if (header === null) {
+      return;
+    }
+    const { controls } = parseHiddenControls(this.getAttribute("data-hidden-controls"));
+    header.overflow.leaveOut(
+      controls.map((name) => header.named[name]).filter((button) => button !== null),
+    );
+    // The scheme may have changed while the toggle was out.
+    this.#syncThemeGlyph();
   }
 
   /**
@@ -3918,7 +3934,7 @@ export class AgUiChat extends HTMLElement {
   // Property setter (framework interop) — delegates to setCollapsed so a
   // `collapsed` prop assignment persists + emits the toggle event.
   set collapsed(value: boolean) {
-    this.setCollapsed(value);
+    this.setCollapsed(Boolean(value));
   }
 
   /**
@@ -3931,8 +3947,8 @@ export class AgUiChat extends HTMLElement {
     if (!this.isConnected) {
       return;
     }
-    const matched = placeFromRoute(this.routeMap, window.location.pathname);
-    if (this.getPlace === null) {
+    const matched = placeFromRoute(this.routeMap ?? [], window.location.pathname);
+    if (this.getPlace == null) {
       this.#place.update(matched);
       return;
     }
@@ -3985,6 +4001,11 @@ export class AgUiChat extends HTMLElement {
     this.#referenceThread = threadId;
   }
 
+  /** The page map, as {@link getContext} sends it unless a host replaces that. */
+  #pageContext(): Context[] {
+    return createPageMapContext(this.getPageMap ?? null, this.autoInjectPageMap ?? true);
+  }
+
   /**
    * A round's context: the host's, then its registered providers', then the
    * place, then the widget the conversation is about. A withheld place
@@ -3993,7 +4014,7 @@ export class AgUiChat extends HTMLElement {
    */
   #roundContext(): Context[] {
     const context = [
-      ...this.getContext(),
+      ...(this.getContext?.() ?? this.#pageContext()),
       ...this.#contextProviders.flatMap((provider) => provider.read()),
     ];
     const kept = this.#place.withheld
@@ -4134,7 +4155,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set detachRuns(value: boolean) {
-    this.toggleAttribute("data-detach-runs", value);
+    this.toggleAttribute("data-detach-runs", Boolean(value));
   }
 
   /**
@@ -4156,7 +4177,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set retryUnauthorized(value: boolean) {
-    this.toggleAttribute("data-retry-unauthorized", value);
+    this.toggleAttribute("data-retry-unauthorized", Boolean(value));
   }
 
   /**
@@ -4173,7 +4194,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set retryUnauthorizedRun(value: boolean) {
-    this.toggleAttribute("data-retry-unauthorized-run", value);
+    this.toggleAttribute("data-retry-unauthorized-run", Boolean(value));
   }
 
   /**
@@ -4211,7 +4232,7 @@ export class AgUiChat extends HTMLElement {
   }
 
   set anchor(value: Element | null) {
-    this.#anchor = value;
+    this.#anchor = value ?? null;
     this.#anchorWarned = false;
     this.#syncDock();
   }
@@ -4464,21 +4485,18 @@ export class AgUiChat extends HTMLElement {
     if (!offered) {
       this.setMaximized(false);
     }
-    const control = this.#maximizeControl;
-    if (control === null) {
+    const header = this.#header;
+    if (header === null) {
       return;
     }
-    if (!offered) {
-      control.button.remove();
-    } else if (!control.button.isConnected) {
-      control.before.before(control.button);
-    }
-    this.#headerOverflow?.fit();
+    header.overflow.offer(header.maximize, offered);
+    // The placement's own rules hide controls too, as `page` hides Collapse.
+    header.overflow.fit();
   }
 
   /** Name the control for what pressing it does now. */
   #paintMaximizeControl(): void {
-    const button = this.#maximizeControl?.button;
+    const button = this.#header?.maximize;
     if (button === undefined) {
       return;
     }
@@ -4490,8 +4508,8 @@ export class AgUiChat extends HTMLElement {
 
   /** Draw the collapse mark data-collapse-icon chooses, or the placement's default. */
   #paintCollapseControl(): void {
-    const button = this.#collapseControl;
-    if (button === null) {
+    const button = this.#header?.collapse;
+    if (button === undefined) {
       return;
     }
     const glyph = collapseGlyph(
@@ -5339,7 +5357,7 @@ export class AgUiChat extends HTMLElement {
 
     const titleText = this.#titleText();
     const themed = this.getAttribute("data-theme-toggle") !== null;
-    const { header, checkpoints, maximize, collapse, overflow } = buildHeader({
+    const built = buildHeader({
       host: this,
       title: this.#title,
       titleText,
@@ -5375,6 +5393,7 @@ export class AgUiChat extends HTMLElement {
       onMaximize: () => this.toggleMaximized(),
       onToggleTheme: () => this.toggleTheme(),
     });
+    const { header, checkpoints, overflow } = built;
     if (themed) {
       this.#syncThemeGlyph();
       // Under auto (or a host color-scheme naming both) the drawn scheme is the
@@ -5387,10 +5406,9 @@ export class AgUiChat extends HTMLElement {
     // A panel is a window and a header is its title bar, except on a sheet, which the header pulls.
     this.#placement.enablePanelDrag(header, () => this.#sheet?.sheet.active === true);
     this.#buildSheet(header, signal);
-    this.#headerOverflow = overflow;
+    this.#header = built;
+    this.#leaveOutControls();
     this.#syncMakeRoutine();
-    this.#maximizeControl = { button: maximize, before: collapse };
-    this.#collapseControl = collapse;
     this.#paintCollapseControl();
     this.#syncMaximizeControl();
     this.#paintMaximizeControl();
@@ -7043,6 +7061,7 @@ export class AgUiChat extends HTMLElement {
     initialMessages: readonly Message[],
   ): AbstractAgent {
     const runRoutes = this.#runRoutes();
+    this.agentFactory ??= createHttpAgent;
     const agent = this.agentFactory({
       endpoint,
       headers: this.#buildHeaders(),
@@ -7237,6 +7256,17 @@ function compactionRemoved(content: unknown): number | null {
   return typeof removed === "number" ? removed : null;
 }
 
+/** The default {@link AgUiChat.navigationResult}: where the navigation landed. */
+function landedResult(): unknown {
+  return { navigated: true, url: window.location.href };
+}
+
 function runOver(status: FollowedStatus): status is "ended" | "failed" {
   return status === "ended" || status === "failed";
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ag-ui-chat": AgUiChat;
+  }
 }

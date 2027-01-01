@@ -77,7 +77,8 @@ ${GROUPED} .tool-group-head {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 0 -6px;
+  margin: 0;
+  margin-inline-start: -6px;
   padding: 4px 6px;
   border: 0;
   border-radius: 6px;
@@ -86,7 +87,7 @@ ${GROUPED} .tool-group-head {
   font: inherit;
   font-size: var(--_text-sm);
   line-height: 1.3;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -129,7 +130,7 @@ ${GROUPED} .tool-group-meta {
    the label. */
 ${GROUPED} .tool-group-note::before {
   content: "\\00B7";
-  margin: 0 6px 0 2px;
+  margin-inline: 2px 6px;
 }
 
 /* The pre-approved count and the stopping note belong to the folded row:
@@ -192,6 +193,11 @@ ${GROUPED} .tool-group-chevron {
   transition: transform var(--_motion) var(--_ease);
 }
 
+/* Closed, it points at what it opens. Turned half a circle, so opening still turns it a quarter. */
+${GROUPED} .tool-group-chevron:dir(rtl) {
+  transform: rotate(180deg);
+}
+
 ${GROUPED} .tool-group[data-open="true"] .tool-group-chevron {
   transform: rotate(90deg);
 }
@@ -206,9 +212,10 @@ ${GROUPED} .tool-group-list {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: 2px 0 4px 6px;
-  padding-left: 13px;
-  border-left: 1px solid var(--_border);
+  margin-block: 2px 4px;
+  margin-inline-start: 6px;
+  padding-inline-start: 13px;
+  border-inline-start: 1px solid var(--_border);
 }
 
 ${GROUPED} .tool-group[data-open="false"] .tool-group-list {

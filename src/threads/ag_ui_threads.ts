@@ -12,6 +12,7 @@ import {
 import { earlyProperties } from "../core/early_properties.js";
 import type { ThreadsChangeDetail } from "../core/events/threads_change_detail.js";
 import { RowTimes } from "../core/row_times.js";
+import { reflectAttribute } from "../core/utils.js";
 import { markdownToText } from "../ui/history/markdown_to_text.js";
 import { nestThreads, type ThreadNode } from "../ui/history/nest_threads.js";
 import { threadsRelativeTime } from "./relative_time.js";
@@ -122,7 +123,7 @@ export class AgUiThreads extends HTMLElement {
   }
 
   set chat(chat: ThreadsChat | null) {
-    this.#explicit = chat;
+    this.#explicit = chat ?? null;
     this.#bind();
   }
 
@@ -132,7 +133,7 @@ export class AgUiThreads extends HTMLElement {
   }
 
   set variant(variant: ThreadsVariant) {
-    this.setAttribute("variant", variant);
+    reflectAttribute(this, "variant", variant);
   }
 
   /** Whether list rows draw their time, preview and unread mark (`data-row-detail`). */
@@ -141,7 +142,7 @@ export class AgUiThreads extends HTMLElement {
   }
 
   set rowDetail(on: boolean) {
-    this.toggleAttribute("data-row-detail", on);
+    this.toggleAttribute("data-row-detail", Boolean(on));
   }
 
   /** Whether rows carry a rename control that calls the chat's `renameThread` (`data-rename`). */
@@ -150,7 +151,7 @@ export class AgUiThreads extends HTMLElement {
   }
 
   set rename(on: boolean) {
-    this.toggleAttribute("data-rename", on);
+    this.toggleAttribute("data-rename", Boolean(on));
   }
 
   /** A host's content for each row, inside its select button; `null` (the default) draws the built-in. */
@@ -159,7 +160,7 @@ export class AgUiThreads extends HTMLElement {
   }
 
   set renderRow(render: ThreadsRowRenderer | null) {
-    this.#renderRow = render;
+    this.#renderRow = render ?? null;
     this.#render();
   }
 
@@ -634,4 +635,10 @@ function make<K extends "button" | "div" | "input" | "li" | "p" | "span" | "ul">
   }
   made.textContent = text;
   return made;
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ag-ui-threads": AgUiThreads;
+  }
 }

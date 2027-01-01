@@ -385,7 +385,7 @@ export class AgUiWidget extends HTMLElement {
 
   set catalog(catalog: A2uiHostCatalog | null) {
     this.#renderers = this.#renderersOf(catalog);
-    this.#catalog = catalog;
+    this.#catalog = catalog ?? null;
     this.#schedule();
   }
 
@@ -424,7 +424,7 @@ export class AgUiWidget extends HTMLElement {
   }
 
   set exporters(exporters: readonly WidgetExporter[]) {
-    this.#export.exporters = exporters;
+    this.#export.exporters = exporters ?? [];
     this.#offer();
   }
 
@@ -1469,4 +1469,10 @@ function frozenLine(names: readonly string[], strings: WidgetStrings): Node[] {
   }
   details.append(summary, list);
   return [details];
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ag-ui-widget": AgUiWidget;
+  }
 }

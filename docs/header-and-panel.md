@@ -69,6 +69,41 @@ The menu takes `::part(header-menu)` and the button `::part(more-button)`; its n
 on its first row (the up arrow on its last); the arrows, Home and End move between rows, Escape
 closes it and returns focus to More, and Tab or a click elsewhere closes it.
 
+### Leaving controls out of the header
+
+`data-hidden-controls` lists the controls the header leaves out, by name, apart by spaces or commas:
+
+```html
+<ag-ui-chat endpoint="/agent/" data-hidden-controls="history new"></ag-ui-chat>
+```
+
+A control it names is in neither the row nor the More menu, so Tab and a screen reader do not meet it. What
+it did stays one call away, for your own chrome to make:
+
+| Name | The control | Method |
+| --- | --- | --- |
+| `skills` | Skills (with `data-skill-editor-button`) | `openSkillEditor()` |
+| `routines` | Routines (with `data-routines-url`) | `openRoutines()` |
+| `connectors` | Connectors, the button or the More row (with `data-connectors-url`) | `openConnectors()` |
+| `history` | History | `openThreads()` |
+| `checkpoints` | Checkpoints (with `data-runs-url`) | `openCheckpoints()` |
+| `new` | New chat | `newChat()` |
+| `theme` | The theme toggle (with `data-theme-toggle`) | `toggleTheme()` |
+| `maximize` | Maximize, or Restore | `setMaximized(bool)` / `toggleMaximized()` |
+| `collapse` | Collapse | `setCollapsed(bool)` / `toggleCollapsed()` |
+| `make-routine` | Make this a routine, in the More menu (with `data-routines-url`) | `makeRoutine()` |
+
+These are all the names, and `HEADER_CONTROLS` exports them (`HeaderControl` is their type). Any other
+word is ignored with a console warning. More is not one of them: it is there only while its menu holds
+something. Naming a control this chat does not have changes nothing.
+
+The attribute is live: change it and the row follows, remove it and every control is back in its place.
+It is about the header alone. The drawer's New chat, the bottom bar's History and the peek strip's keep
+their places; hide those by their parts (`drawer-new`, `bar-history`, `sheet-strip-history`).
+
+A `::part` rule [works too](theming.md#parts-and-slots), and suits a control you hide only
+at some widths.
+
 ### Maximizing the panel
 
 The maximize control (two arrows pointing out, `maximize-button` part, `icon-maximize` slot) grows the open panel,

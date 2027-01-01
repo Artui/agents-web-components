@@ -242,8 +242,8 @@ describe("under a finger", () => {
     offer.detach();
   });
 
-  it("one line of code holds its copy button", () => {
-    const el = chat({});
+  it.each(["", "ledger"])("one line of code holds its copy button under theme '%s'", (theme) => {
+    const el = chat({ theme });
     const message = document.createElement("div");
     message.className = "message message--assistant";
     message.innerHTML = "<pre><code>ls</code></pre>";

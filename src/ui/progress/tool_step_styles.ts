@@ -197,7 +197,13 @@ export const TOOL_STEP_STYLES: string = `
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 0.92em;
   color: var(--_accent-text);
-  margin-right: 6px;
+  margin-inline-end: 6px;
+}
+
+/* Its own direction keeps the slash before the name, and its margin on the
+   page's side. */
+.skill-item-token:dir(rtl) {
+  unicode-bidi: plaintext;
 }
 
 /* The lasting record of a human decision on a gated call — without it an
@@ -247,6 +253,13 @@ export const TOOL_STEP_STYLES: string = `
 .tool-call-args[data-formatted],
 .tool-call-result[data-formatted] {
   white-space: normal;
+}
+
+/* Arguments as they were sent are JSON, which reads from the left. A result as
+   it came may be a sentence, so only one the card marked as JSON turns. */
+.tool-call-args:not([data-formatted]),
+.tool-call-result[data-json]:not([data-formatted]) {
+  direction: ltr;
 }
 
 /* The heading row of a region: its label, and the View raw control when the
@@ -475,7 +488,7 @@ ol.tool-call-field-items > .tool-call-field-item + .tool-call-field-item {
 }
 
 /* The collapsed row is the status and the expander at once, which is what keeps
-   a ten-step child one row until somebody opens it. Full width and left-aligned,
+   a ten-step child one row until somebody opens it. Full width, its text at the start,
    because it is a line of the card rather than a button on it. */
 .child-session-link {
   display: flex;
@@ -485,7 +498,7 @@ ol.tool-call-field-items > .tool-call-field-item + .tool-call-field-item {
   border: none;
   background: none;
   font: inherit;
-  text-align: left;
+  text-align: start;
   color: var(--_accent-text);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -531,7 +544,7 @@ ${THEME_HOST.quiet} .child-session-link:not([data-status="waiting"]) {
   border: none;
   background: none;
   font: inherit;
-  text-align: left;
+  text-align: start;
   color: var(--_muted);
   cursor: pointer;
 }
@@ -546,7 +559,7 @@ ${THEME_HOST.quiet} .child-session-link:not([data-status="waiting"]) {
 .subagent-row::after {
   content: var(--_disclosure-collapsed);
   flex: none;
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--_accent-text);
 }
 
@@ -636,9 +649,9 @@ ${THEME_HOST.quiet} .child-session-link:not([data-status="waiting"]) {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin-left: 4px;
-  padding-left: 10px;
-  border-left: 1px solid var(--_border);
+  margin-inline-start: 4px;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid var(--_border);
 }
 
 .subagent-steps[hidden] {

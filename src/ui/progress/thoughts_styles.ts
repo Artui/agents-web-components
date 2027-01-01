@@ -53,8 +53,9 @@ export const THOUGHTS_STYLES: string = `
 
 .thoughts-body {
   margin: 0;
-  padding: 4px 0 4px 10px;
-  border-left: 2px solid var(--_border);
+  padding: 4px 0;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--_border);
   max-height: 220px;
   overflow: auto;
   white-space: pre-wrap;

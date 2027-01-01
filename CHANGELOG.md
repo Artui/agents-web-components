@@ -7,6 +7,103 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.87.0] — 2027-01-01
+
+### Added
+
+- **`data-hidden-controls` on `<ag-ui-chat>`** lists the controls the header leaves out: `skills`, `routines`,
+  `connectors`, `history`, `checkpoints`, `new`, `theme`, `maximize`, `collapse` and `make-routine`. Each is then in
+  neither the row nor the More menu, and its method still does what it did. The attribute is live, and another word is
+  ignored with a console warning. `HEADER_CONTROLS` exports the names and `HeaderControl` is their type:
+  [Leaving controls out of the header](https://artui.github.io/agents-web-components/header-and-panel/#leaving-controls-out-of-the-header).
+
+  Host opt-in: set the attribute. Without it the header has the controls it had.
+- **TypeScript knows each element by its tag.** `document.querySelector("ag-ui-chat")` is an `AgUiChat | null` and
+  `document.createElement("ag-ui-chat")` an `AgUiChat`, with no cast, from every npm entry that reaches the class and
+  from the two vendored declaration files.
+
+  A host that declared a tag itself in `HTMLElementTagNameMap`: a declaration that names this package's class still
+  compiles. One that names any other type is now a TS2717 error, and deleting that line fixes it.
+
+  With or without such a declaration, annotating a looked-up element with a type of your own that disagrees with the
+  class is now a TS2322 error, and casting it to one can be a TS2352 error, as with a hand-written interface whose
+  `routeMap` is mutable: use the package's class, or go through `unknown`.
+- **The elements in JSX, typed**: the types-only entry `@artooi/agents-web-components/jsx` declares all ten elements for
+  React 19, with their attributes and their `onag-ui-...` events:
+  [The elements in JSX](https://artui.github.io/agents-web-components/install/#the-elements-in-jsx).
+  `@types/react` is a new optional peer dependency, of any version. No other entry needs it.
+
+  Host opt-in: add `import type {} from "@artooi/agents-web-components/jsx"` once. Then delete your own
+  `IntrinsicElements` declarations of these tags, which would be a TS2717 error beside it. Without the import they keep
+  working.
+
+### Changed
+
+- **A host's faint accent or red is readable as text and as an icon in every element.** 0.79.0 did this for the chat,
+  the answer and the editors. `<ag-ui-threads>`, `<ag-ui-inbox>`, `<ag-ui-widget>`, `<ag-ui-widgets>` and the error
+  messages of an A2UI surface still wrote in the colour as you gave it. Once you set `--ag-ui-accent` or
+  `--ag-ui-danger`, a host will notice a darker shade of it on a light panel, and a lighter one on a dark panel, on:
+
+  - a conversation's mark (running, failed, unread) and *Delete* under the pointer in the thread list;
+  - *destructive* and an answer that failed in the inbox;
+  - *View raw*, *Delete* with its line, and a failed refresh, delete, share or action on a widget;
+  - a field's error and a Save that failed on an A2UI surface.
+
+  Host opt-in: none. A colour clearly deep enough for a light panel, or light enough for a dark one, is drawn as you gave
+  it, and so are fills, other lines and checkboxes. The limits are the chat's:
+  [The accent and the status colours as text](https://artui.github.io/agents-web-components/theming/#the-accent-and-the-status-colours-as-text).
+  If you gave one of these parts a colour of its own to make it readable, you can drop that rule; until you do, it wins.
+
+### Fixed
+
+- **Setting `credentials` on `<ag-ui-agents>`, `<ag-ui-routines>`, `<ag-ui-skills>` and `<ag-ui-connectors>`**
+  writes the attribute, as on `<ag-ui-chat>`, where it threw: the property had no setter, so
+  `<ag-ui-agents credentials="include">` in React 19 failed. `null` or `undefined` removes the attribute, and another
+  word throws a `TypeError`. The JSX typings now take `credentials` on the four. No host change is needed; a host that
+  called `setAttribute` from a `ref` can write the prop instead.
+- **A property that React 19 takes away is removed, on every element.** When a prop goes away React assigns
+  `undefined`. On `<ag-ui-chat>`, `credentials`, `starters`, `draft` and `extraStyles` threw, `endpoint`, `userKey`,
+  `userName`, `toolDisplay` and `toolGroupDisplay` wrote the word `"undefined"`, `detachRuns`, `retryUnauthorized` and
+  `retryUnauthorizedRun` flipped their flag, and `anchor` then read `undefined`. The other elements did the same:
+  `agent` on `<ag-ui-agents>` and `variant` on `<ag-ui-threads>` and `<ag-ui-inbox>` wrote `"undefined"`;
+  `retryUnauthorized`, `rowDetail` and `rename` flipped; a `chat` taken away left `<ag-ui-routines>`, `<ag-ui-skills>`
+  and `<ag-ui-connectors>` throwing and `<ag-ui-threads>` deaf to its provider; and `renderRow`, `open` on
+  `<ag-ui-inbox>` and the properties of `<ag-ui-widget>` and `<ag-ui-widgets>` kept `undefined`. Each now removes its
+  attribute or restores its default, for `null` too, and `collapsed` reports a boolean in `ag-ui-toggle`. A plain
+  field reads `undefined` as its default as well, where it threw or did something else: `trustedOrigins` on the chat,
+  the answer and the widget, and on the chat `conversationStore`, `uploadHandler`, `autoInjectPageMap`, `getPlace` and
+  the other hooks, providers and maps. No host change is needed.
+- **A header control hidden with `::part(...) { display: none }` no longer leaves an unseen item in the More menu.** The
+  menu could hold it, the arrow keys could not move past it, and with nothing else to hold More opened an empty box. A hidden
+  control now stays out of the menu, whether the rule is there from the start or arrives later, and More leaves the row
+  with its last item. Focus on a control that goes this way moves to More, or else to the first control in the row. To
+  notice a late rule, the closed menu is now laid out and invisible, where it was `display: none`.
+
+  Nothing to opt into. A hidden control also no longer counts toward the most controls the row holds, so a header that
+  hides one, or a `page` chat (which has no Collapse), may show in the row a control it used to keep in More.
+- **A right-to-left page has its lines, indents and text on the side its text starts at.** They stayed on the left, or
+  the right, whatever the page. This covers the quotes, lists, tables and sources of an answer, *Copy* on a code block,
+  a bubble's small corner, the Thoughts, the steps, a delegated task and a child's report, the message box with its
+  counter and *Send*, a select's arrow, the starters, the skills, the lists of an A2UI text, the inbox's answers and the
+  history drawer, which now also slides out by the edge it stands at. It covers too the header's padding under the
+  `quiet` theme, the place and saved widget chips with their select's arrow, and the tooltips of an answer's buttons,
+  which grew out of the panel. A closed Details, Thoughts, delegated task or group of steps, and the drawer's link to the
+  parent conversation, have arrows that point the other way. Code in an answer or a child's report is laid out from the
+  left, as code is read, and its block starts below *Copy*. So are the exact arguments of a tool card, a confirmation, an
+  approval and a widget's consent, and the code of an A2UI text, whose long lines wrap there; a skill's `/name` keeps its
+  slash first. A tool's result that is a JSON object or array is laid out from the left wherever it shows as text, and
+  one that is a sentence follows the page. A left-to-right page is unchanged.
+
+  Host opt-in: none. A page that corrected one of these itself under `dir="rtl"` can drop its rule. A mark you gave with
+  `--ag-ui-disclosure-collapsed` is drawn as you gave it, so give a right-to-left page one that points left.
+- **A code block's *Copy* under the `ledger` theme has 2px corners and 11px semi-bold monospace capitals.** 0.82.0 gave
+  them to every text button and left this one out, and *Jump to latest* and the button that quotes a selection too,
+  which now have them as well. *Copy* keeps its 44px on a touch screen.
+
+  Host opt-in: none. `--ag-ui-control-radius` now sets the corner of the three, and the tokens that sized their text
+  still do. The string has not changed: a page that wants normal letters back sets `text-transform: none` on the part
+  `code-copy`.
+
 ## [0.86.0] — 2026-12-31
 
 ### Added
@@ -5069,7 +5166,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.86.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.87.0...HEAD
+[0.87.0]: https://github.com/Artui/agents-web-components/compare/v0.86.0...v0.87.0
 [0.86.0]: https://github.com/Artui/agents-web-components/compare/v0.85.0...v0.86.0
 [0.85.0]: https://github.com/Artui/agents-web-components/compare/v0.84.0...v0.85.0
 [0.84.0]: https://github.com/Artui/agents-web-components/compare/v0.83.0...v0.84.0

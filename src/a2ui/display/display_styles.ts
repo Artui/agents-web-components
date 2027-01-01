@@ -27,7 +27,16 @@ export const DISPLAY_STYLES: string = `
 [part~="a2ui-text"] h3 { font-size: 1.15em; }
 [part~="a2ui-text"] :is(h4, h5, h6) { font-size: 1em; }
 [part~="a2ui-text"] :is(ul, ol) {
-  padding-left: 1.4em;
+  padding-inline-start: 1.4em;
+}
+[part~="a2ui-text"] :is(code, pre) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+/* Past the right edge of a page that reads from the right, nothing scrolls,
+   so a long line of code wraps there. */
+[part~="a2ui-text"] pre:dir(rtl) {
+  white-space: pre-wrap;
 }
 
 [part~="a2ui-row"],

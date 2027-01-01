@@ -3,6 +3,7 @@
 // reaches it too. It sets no color-scheme: it sits in the host's own chrome.
 import { BUTTON_BOX, DECISION_BOX, HOVER_LOOK, PRIMARY_LOOK } from "../ui/shell/button_parts.js";
 import { FORCED_CHOSEN, FORCED_HOVER } from "../ui/shell/forced_styles.js";
+import { inkOf } from "../ui/shell/ink_of.js";
 import { readableOn } from "../ui/shell/readable_on.js";
 
 export const INBOX_STYLES: string = `
@@ -16,6 +17,7 @@ export const INBOX_STYLES: string = `
   --_hover: var(--ag-ui-hover, color-mix(in oklch, var(--_fg) 6%, var(--_bg)));
   --_ring: var(--ag-ui-ring, color-mix(in oklch, var(--_accent) 40%, var(--_fg)));
   --_danger: var(--ag-ui-danger, light-dark(#b91c1c, #f87171));
+  --_danger-text: var(--_danger);
   --_waiting: var(--ag-ui-waiting, light-dark(#b54708, #fdb022));
   --_radius: var(--ag-ui-radius, 8px);
   --_font: var(--ag-ui-font, inherit);
@@ -33,10 +35,13 @@ export const INBOX_STYLES: string = `
   font-size: 14px;
   line-height: 1.35;
 }
-/* The colour that reads on the accent, as the chat picks it. */
+/* The colour that reads on the accent, and the shade of a host's danger that reads on the
+   panel, as the chat makes them. */
 @supports (color: ${readableOn("red")}) {
   :host {
     --_on-accent: var(--ag-ui-on-accent, ${readableOn("var(--_accent)")});
+    --_danger-made: ${inkOf("var(--ag-ui-danger)")};
+    --_danger-text: var(--_danger-made, var(--_danger));
   }
 }
 @media (pointer: coarse) {
@@ -177,7 +182,8 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 0 10px 8px 28px;
+  padding-block: 0 8px;
+  padding-inline: 28px 10px;
 }
 .action {${BUTTON_BOX}${DECISION_BOX}
   border-radius: var(--_control-radius);
@@ -206,7 +212,7 @@ button {
 .answer-error {
   flex-basis: 100%;
   margin: 0;
-  color: var(--_danger);
+  color: var(--_danger-text);
   font-size: 13px;
 }
 button:focus-visible,
@@ -248,7 +254,8 @@ button:focus-visible,
    line at the limit is a first sign that a long one goes on. */
 .wording {
   max-height: 9.5lh;
-  margin: 0 10px 8px 28px;
+  margin-block: 0 8px;
+  margin-inline: 28px 10px;
   overflow-y: auto;
   color: var(--_fg);
   font-size: 13px;
@@ -282,7 +289,7 @@ button:focus-visible,
   font-weight: 600;
 }
 .destructive {
-  color: var(--_danger);
+  color: var(--_danger-text);
   font-weight: 600;
 }
 .empty,

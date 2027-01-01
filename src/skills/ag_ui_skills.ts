@@ -107,3 +107,9 @@ export class AgUiSkills extends EditorElement<AgUiSkillsStrings> {
     }
   };
 }
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ag-ui-skills": AgUiSkills;
+  }
+}

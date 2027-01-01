@@ -11,7 +11,7 @@ export const CHILD_SESSION_REPORT_STYLES: string = `
   min-width: 0;
   padding: 8px 12px;
   border: 1px solid var(--_border);
-  border-left: 3px solid var(--_accent);
+  border-inline-start: 3px solid var(--_accent);
   border-radius: 8px;
   /* Not anywhere: that takes a table column down to one letter. See .message. */
   overflow-wrap: break-word;
@@ -22,7 +22,7 @@ export const CHILD_SESSION_REPORT_STYLES: string = `
 }
 
 .child-report[data-outcome="failed"] {
-  border-left-color: var(--_danger);
+  border-inline-start-color: var(--_danger);
 }
 
 .child-report-title {
@@ -92,6 +92,22 @@ export const CHILD_SESSION_REPORT_STYLES: string = `
 
 .child-report-body pre:hover .code-copy {
   opacity: 1;
+}
+
+/* As in an answer: code reads from the left, below Copy on a right-to-left page. */
+.child-report-body :is(pre, code) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.child-report-body pre.has-copy:dir(rtl) {
+  padding-top: calc(1.2em + 12px);
+}
+
+@media (hover: none) {
+  .child-report-body pre.has-copy:dir(rtl) {
+    padding-top: calc(var(--_control-size-md) + 6px);
+  }
 }
 
 .child-report-body blockquote {

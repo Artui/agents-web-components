@@ -97,6 +97,22 @@ afterEach(() => {
 });
 
 describe("<ag-ui-agents> directory", () => {
+  it("mounts the first entry again once its agent property is taken away", async () => {
+    const warn = vi.spyOn(console, "warn");
+    const home = provider();
+    home.append(chat());
+    document.body.append(home);
+    await flush();
+    home.agent = SUPPORT.id;
+    expect(home.agent).toBe(SUPPORT.id);
+
+    // React 19 assigns undefined when the prop goes away.
+    Object.assign(home, { agent: undefined });
+    expect(home.agent).toBe(BOARD.id);
+    expect(home.hasAttribute("agent")).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("lists the directory and mounts its chat on the first entry, without a warning", async () => {
     const warn = vi.spyOn(console, "warn");
     const home = provider();
@@ -644,5 +660,26 @@ describe("<ag-ui-agents> directory requests", () => {
     await flush();
 
     expect(home.agents).toEqual([]);
+  });
+
+  it("writes the attribute for the credentials property, and removes it for none", () => {
+    const home = document.createElement(AGENTS_TAG) as AgUiAgents;
+    // React 19 assigns the property, and `undefined` when the prop goes away.
+    const assign = (credentials: unknown): void => {
+      Object.assign(home, { credentials });
+    };
+
+    for (const taken of [undefined, null]) {
+      assign("include");
+      expect(home.getAttribute("credentials")).toBe("include");
+      expect(home.credentials).toBe("include");
+
+      assign(taken);
+      expect(home.hasAttribute("credentials")).toBe(false);
+      expect(home.credentials).toBeNull();
+    }
+
+    expect(() => assign("always")).toThrow("<ag-ui-agents>: credentials must be one of");
+    expect(home.hasAttribute("credentials")).toBe(false);
   });
 });

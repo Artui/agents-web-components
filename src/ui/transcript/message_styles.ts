@@ -82,7 +82,7 @@ export const MESSAGE_STYLES: string = `
   align-self: flex-end;
   background: var(--_user-bg);
   color: var(--_user-fg);
-  border-bottom-right-radius: 4px;
+  border-end-end-radius: 4px;
 }
 
 /* A mention in a sent message. Weight alone: a tint over the user bubble would
@@ -116,7 +116,7 @@ export const MESSAGE_STYLES: string = `
 .message--assistant {
   align-self: flex-start;
   background: var(--_assistant-bg);
-  border-bottom-left-radius: 4px;
+  border-end-start-radius: 4px;
   /* Assistant bubbles hold rendered markdown/HTML, so collapse the source
      whitespace the renderer leaves between block tags. */
   white-space: normal;
@@ -141,7 +141,7 @@ export const MESSAGE_STYLES: string = `
 
 .message--assistant ul,
 .message--assistant ol {
-  padding-left: 1.3em;
+  padding-inline-start: 1.3em;
 }
 
 .message--assistant a {
@@ -170,11 +170,27 @@ export const MESSAGE_STYLES: string = `
   padding: 0;
 }
 
+/* Code reads from the left on any page. An inline piece needs the isolation too. */
+.message--assistant :is(pre, code) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
 /* The copy button sits inside the block, so it scrolls with wide code rather
    than floating over the bubble. Positioning is on the pre; the button only
    appears once one has been attached. */
 .message--assistant pre.has-copy {
   position: relative;
+}
+
+/* Copy keeps the direction of the page, so it stays at the far end. On a
+   right-to-left page the code starts there, so it begins below the button. */
+.code-copy:dir(rtl) {
+  direction: rtl;
+}
+
+.message--assistant pre.has-copy:dir(rtl) {
+  padding-top: calc(1.2em + 12px);
 }
 
 /* The only reader of --ag-ui-surface and --ag-ui-text. Their defaults are
@@ -183,7 +199,7 @@ export const MESSAGE_STYLES: string = `
 .code-copy {
   position: absolute;
   top: 4px;
-  right: 4px;
+  inset-inline-end: 4px;
   padding: 2px 8px;
   font: inherit;
   font-size: 0.75em;
@@ -230,8 +246,8 @@ export const MESSAGE_STYLES: string = `
 }
 
 .message--assistant blockquote {
-  padding-left: 10px;
-  border-left: 3px solid var(--_border);
+  padding-inline-start: 10px;
+  border-inline-start: 3px solid var(--_border);
   color: var(--_muted);
 }
 
@@ -252,7 +268,7 @@ export const MESSAGE_STYLES: string = `
 .message--assistant td {
   padding: 6px 10px;
   border: 1px solid var(--_border);
-  text-align: left;
+  text-align: start;
   vertical-align: top;
 }
 
@@ -269,7 +285,7 @@ export const MESSAGE_STYLES: string = `
   padding: 12px 14px;
   background: var(--_assistant-bg);
   border-radius: 14px;
-  border-bottom-left-radius: 4px;
+  border-end-start-radius: 4px;
 }
 
 .pending-dot {

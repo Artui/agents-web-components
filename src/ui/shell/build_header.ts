@@ -1,4 +1,5 @@
 import {
+  type HeaderControl,
   ICON_CHECKPOINTS,
   ICON_CHEVRON_DOWN,
   ICON_CONNECTORS,
@@ -54,10 +55,11 @@ export interface BuiltHeader {
    * handler for the checkpoints popover has to exclude it either way.
    */
   readonly checkpoints: HTMLButtonElement;
-  /** The maximize control, built detached: the element adds it where a placement offers it. */
+  /** The maximize control, out of the header until the element offers it for its placement. */
   readonly maximize: HTMLButtonElement;
-  /** The collapse control, which the maximize control is placed before. */
   readonly collapse: HTMLButtonElement;
+  /** Every control by the name a host leaves it out by; `null` is one this chat has no use for. */
+  readonly named: Readonly<Record<HeaderControl, HTMLButtonElement | null>>;
   /** The More button and its menu; the element puts the menu after the header and refits. */
   readonly overflow: HeaderOverflow;
 }
@@ -164,7 +166,6 @@ export function buildHeader(options: HeaderOptions): BuiltHeader {
     maximize,
     collapse,
   ]);
-  controls.append(...present([skills, routines, inRow, history, shown, newChat, toggle, collapse]));
   header.append(headerHeading(options.host, title, options.signal), headerActions, controls);
   const overflow = new HeaderOverflow({
     header,
@@ -173,11 +174,23 @@ export function buildHeader(options: HeaderOptions): BuiltHeader {
     row,
     // The first to leave the row as it narrows; new chat and the window controls never do.
     movable: present([toggle, inRow, skills, routines, shown, history]),
-    menuOnly: make,
-    pinned: inRow === null ? present([connectors]) : [],
+    menuOnly: present([make, inRow === null ? connectors : null]),
+    unoffered: present([make, maximize]),
     label: strings.moreControls,
     signal: options.signal,
   });
   overflow.fit();
-  return { header, checkpoints, maximize, collapse, overflow };
+  const named = {
+    skills,
+    routines,
+    connectors,
+    history,
+    checkpoints: shown,
+    new: newChat,
+    theme: toggle,
+    maximize,
+    collapse,
+    "make-routine": make,
+  };
+  return { header, checkpoints, maximize, collapse, named, overflow };
 }

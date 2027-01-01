@@ -95,6 +95,7 @@ The full walkthrough, with headers, attributes and sending from your own UI, is 
 
 ## Topics
 
+- [TypeScript and JSX](https://artui.github.io/agents-web-components/install/#typescript): each tag typed for `querySelector`, and for React 19 through `./jsx`.
 - [Authenticating requests](https://artui.github.io/agents-web-components/authentication/): headers (a sync or async `getHeaders`), cookies, trusted origins.
 - [Core concepts](https://artui.github.io/agents-web-components/concepts/): the run loop, stopping, tools, confirmation, DOM drivers.
 - [Header, collapse and resizing](https://artui.github.io/agents-web-components/header-and-panel/): the header, launcher, bottom bar, resizing.

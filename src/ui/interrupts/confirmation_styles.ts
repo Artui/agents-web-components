@@ -49,6 +49,12 @@ export const CONFIRMATION_STYLES: string = `
   white-space: normal;
 }
 
+/* The exact call reads from the left. What an embedded view asks to say is
+   words, in the same box. */
+.confirm:not([data-mcp-app-request="ui/message"]) > .confirm-args:not([data-formatted]) {
+  direction: ltr;
+}
+
 /* The tool card's own control, at the size of this card's text. Above the
    arguments, so it is not beside the buttons that answer. */
 .confirm > .tool-call-raw-toggle {
@@ -109,6 +115,7 @@ export const CONFIRMATION_STYLES: string = `
 }
 
 .approval-args {
+  direction: ltr;
   box-sizing: border-box;
   width: 100%;
   resize: vertical;

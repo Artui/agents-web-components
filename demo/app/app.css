@@ -829,3 +829,8 @@ ag-ui-chat.styled-mentions::part(mention) {
   text-decoration: underline dotted;
   text-underline-offset: 3px;
 }
+
+/* The recipe of docs/theming.md for one header control, the toggle being the first into More. */
+ag-ui-chat.no-theme-toggle::part(theme-toggle) {
+  display: none;
+}

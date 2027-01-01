@@ -5,6 +5,7 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "resolveJsonModule": true,
+    "jsx": "react-jsx",
     "allowJs": true,
     "allowImportingTsExtensions": false,
     "verbatimModuleSyntax": true,
@@ -35,6 +36,7 @@
   "include": [
     "src/**/*.ts",
     "tests/**/*.ts",
+    "tests/**/*.tsx",
     "vitest.config.ts",
     "esbuild.config.mjs",
     "build-plugins/*.d.mts"

@@ -18,6 +18,52 @@ export function withCredentials(
   return credentials === undefined ? init : { ...init, credentials };
 }
 
+const CREDENTIALS_MODES: readonly string[] = ["omit", "same-origin", "include"];
+
+/** The modes, as a message lists them. */
+export const CREDENTIALS_LIST: string = CREDENTIALS_MODES.join(" / ");
+
+/** Whether `value` is one of the three modes `fetch` understands. */
+export function isCredentialsMode(value: string): value is RequestCredentials {
+  return CREDENTIALS_MODES.includes(value);
+}
+
+/** The mode `element`'s attribute names, `null` when it names none. */
+export function readCredentials(element: Element): RequestCredentials | null {
+  const mode = element.getAttribute("credentials");
+  return mode !== null && isCredentialsMode(mode) ? mode : null;
+}
+
+/** Write `value` to `element`'s attribute; `null` or `undefined` removes it. */
+export function writeCredentials(element: Element, value: RequestCredentials | null): void {
+  if (value === null || value === undefined) {
+    element.removeAttribute("credentials");
+    return;
+  }
+  // Thrown, not warned: an unrecognised mode is inert at request time, and a request that goes
+  // out wrong without saying so is what the option is there to prevent.
+  if (!isCredentialsMode(value)) {
+    const modes = CREDENTIALS_MODES.map((mode) => `"${mode}"`).join(", ");
+    throw new TypeError(
+      `<${element.localName}>: credentials must be one of ${modes} (got ${JSON.stringify(value)}).`,
+    );
+  }
+  element.setAttribute("credentials", value);
+}
+
+/** Write a property's attribute; `undefined` (React's for a prop that went) or `null` removes it. */
+export function reflectAttribute(
+  element: Element,
+  name: string,
+  value: string | null | undefined,
+): void {
+  if (value === null || value === undefined) {
+    element.removeAttribute(name);
+    return;
+  }
+  element.setAttribute(name, value);
+}
+
 /**
  * Send the request `send` builds from `source`, the headers as first read,
  * and, when `retry` is on and the answer is a `401`, read `headers()` again and
@@ -96,7 +142,7 @@ export function warnOnCrossOriginCredentials(
   const destination = new URL(String(url), location.href).origin;
   if (
     destination === location.origin ||
-    trustedOrigins.includes(destination) ||
+    trustedOrigins?.includes(destination) ||
     warned.has(destination)
   ) {
     return;

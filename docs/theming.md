@@ -220,10 +220,8 @@ panel, or too deep on a dark one. So when you set `--ag-ui-accent`, `--ag-ui-dan
 `--ag-ui-success`, the text takes a shade made from your colour, darker on a light panel and lighter on a
 dark one, that holds 4.5:1 on the panel and on a row under the pointer.
 
-- **It covers** `<ag-ui-chat>`, `<ag-ui-answer>` and the standalone skills, routines and connectors editors.
-  `<ag-ui-threads>` (a conversation's mark, *Delete* under the pointer), `<ag-ui-inbox>` (*destructive*, a
-  failed answer), `<ag-ui-widget>` and the error messages of an A2UI surface draw your colour as you gave it, so
-  pick one that reads on their panel, or style the part.
+- **It covers every element**: `<ag-ui-chat>` and the A2UI surfaces in it, `<ag-ui-answer>`, `<ag-ui-threads>`,
+  `<ag-ui-inbox>`, `<ag-ui-widget>`, `<ag-ui-widgets>` and the standalone skills, routines and connectors editors.
 - **A colour at or below a WCAG relative luminance of 0.135 on a light panel, or at or above 0.33 on a dark
   one, is drawn exactly as you gave it.** Any other takes a shade. The limits leave room for a row under the
   pointer, so that takes in some colours that already read, which are drawn slightly darker or lighter:
@@ -784,7 +782,9 @@ and a panel sized from it runs under them.
 Marks are variables too, so one vocabulary covers a re-theme rather than
 leaving half the transcript in the built-in set: `--ag-ui-tool-icon-done` /
 `-error` / `-declined` for tool status, and `--ag-ui-disclosure-collapsed` /
-`--ag-ui-disclosure-expanded` for every expandable row.
+`--ag-ui-disclosure-expanded` for every expandable row. On a right-to-left
+page the built-in collapsed mark points left; a mark of your own is drawn as
+given, so give one that points left there.
 
 ```css
 ag-ui-chat {
@@ -970,9 +970,12 @@ component sets, so a new one cannot ship undocumented.
 > The built-in buttons call exactly these methods, so the two routes cannot drift. If you only want
 > to restyle the header, prefer `::part(header)` styling or the `header-actions` slot over hiding it.
 >
-> To drop single controls instead, hide their parts:
+> To drop single controls instead, name them in
+> [`data-hidden-controls`](header-and-panel.md#leaving-controls-out-of-the-header)
+> (`data-hidden-controls="history new"`), or hide their parts:
 > `ag-ui-chat::part(history-button), ag-ui-chat::part(new-button) { display: none }`.
-> `display: none` removes them from the accessibility tree and the tab order as well.
+> `display: none` removes them from the accessibility tree and the tab order as well, and the
+> [More menu](header-and-panel.md#the-header-row-and-its-more-menu) never holds a control a rule hides.
 
 To draw your own icon in a part that holds one, leave the built-in one undrawn and paint yours
 through a CSS mask:

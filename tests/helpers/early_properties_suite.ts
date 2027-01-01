@@ -59,7 +59,12 @@ const ELEMENTS: Readonly<Record<string, Row>> = {
   "ag-ui-agents": {
     markup: { agent: "echo" },
     fields: { headers: REQUESTS["headers"], getHeaders: REQUESTS["getHeaders"] },
-    setters: { agent: "status", chat: standIn(), retryUnauthorized: true },
+    setters: {
+      agent: "status",
+      chat: standIn(),
+      retryUnauthorized: true,
+      credentials: "include",
+    },
     asks: { "data-agents-url": "/agents/" },
   },
   "ag-ui-answer": {
@@ -100,7 +105,7 @@ const ELEMENTS: Readonly<Record<string, Row>> = {
   "ag-ui-connectors": {
     ...EDITOR,
     markup: { "data-connectors-url": "" },
-    setters: { chat: standIn(), strings: { connectors: "Services" } },
+    setters: { chat: standIn(), strings: { connectors: "Services" }, credentials: "include" },
   },
   "ag-ui-inbox": {
     markup: { variant: "badge" },
@@ -117,12 +122,12 @@ const ELEMENTS: Readonly<Record<string, Row>> = {
   "ag-ui-routines": {
     ...EDITOR,
     markup: { "data-routines-url": "" },
-    setters: { chat: standIn(), strings: { routines: "Schedules" } },
+    setters: { chat: standIn(), strings: { routines: "Schedules" }, credentials: "include" },
   },
   "ag-ui-skills": {
     ...EDITOR,
     markup: { "data-skill-editor-url": "" },
-    setters: { chat: standIn(), strings: { skills: "Prompts" } },
+    setters: { chat: standIn(), strings: { skills: "Prompts" }, credentials: "include" },
   },
   "ag-ui-threads": {
     markup: {},
@@ -235,7 +240,7 @@ function drawn(node: Node): string {
 }
 
 /** What there is to see of `el`: a property of it, its attributes and what it draws. */
-function seen(el: Element, name: string): unknown {
+function seen(el: Element, name: string) {
   return {
     value: Reflect.get(el, name),
     attributes: Object.fromEntries([...el.attributes].map((at) => [at.name, at.value])),
@@ -318,6 +323,38 @@ export function testEarlyProperties(): void {
         expect(Object.hasOwn(el, name)).toBe(false);
         expect(seen(el, name)).toEqual(seen(after, name));
         expect(seen(el, name)).not.toEqual(seen(plain, name));
+      });
+
+      const taken = Object.entries(row.setters).flatMap(([name, value]) =>
+        [undefined, null].map((gone) => [name, gone, value] as const),
+      );
+
+      // React 19 assigns undefined to the property of a prop that goes away.
+      it.each(taken)("gives %s back when it is set to %s", (name, gone, value) => {
+        const el = made(tag, row.markup);
+        document.body.append(el);
+        const markup = () =>
+          Object.fromEntries([...el.attributes].map((at) => [at.name, at.value]));
+        const before = markup();
+        Object.assign(el, { [name]: value });
+        const written = markup();
+        Object.assign(el, { [name]: gone });
+        // Twice: a flag that toggles is off after the first and on again after the second.
+        Object.assign(el, { [name]: gone });
+        // What the property wrote goes with it, over the markup's own value too.
+        const untouched = Object.entries(row.markup).filter(
+          ([attribute]) => before[attribute] === written[attribute],
+        );
+        const never = made(tag, Object.fromEntries(untouched));
+        document.body.append(never);
+        // Not what is drawn or where it sits, which keep what has happened, as does the side
+        // maximizing resized from.
+        const left = (of: Element) => {
+          const { value, attributes } = seen(of, name);
+          const { style: _style, "data-resize-anchor": _anchor, ...rest } = attributes;
+          return { value, attributes: rest };
+        };
+        expect(left(el)).toEqual(left(never));
       });
 
       it("connects, and says so, when the page wrote over what it only reads", () => {

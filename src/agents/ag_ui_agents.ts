@@ -13,7 +13,14 @@ import type { OpenThreadDetail } from "../core/events/open_thread_detail.js";
 import { readFlag } from "../core/read_flag.js";
 import { RemoteConversationStore } from "../core/remote_conversation_store.js";
 import { ThreadsWatch } from "../core/threads_watch.js";
-import { isSafeMethod, retryUnauthorized, withCredentials } from "../core/utils.js";
+import {
+  isSafeMethod,
+  readCredentials,
+  reflectAttribute,
+  retryUnauthorized,
+  withCredentials,
+  writeCredentials,
+} from "../core/utils.js";
 import { type MaybeAsync, whenReady } from "../core/when_ready.js";
 import { AgentStore } from "./agent_store.js";
 import type {
@@ -55,8 +62,6 @@ const KEPT_WHEN_ABSENT: readonly (keyof AgentEntry)[] = [
   "widgets_url",
   "mentions_url",
 ];
-
-const CREDENTIALS_MODES: readonly string[] = ["omit", "same-origin", "include"];
 
 /**
  * `<ag-ui-agents>`: a headless provider for an agents home. It reads the
@@ -158,7 +163,7 @@ export class AgUiAgents extends HTMLElement {
   }
 
   set agent(id: string) {
-    this.setAttribute("agent", id);
+    reflectAttribute(this, "agent", id);
   }
 
   /** The chat this provider mounts: the one set here, else the first `<ag-ui-chat>` inside it. */
@@ -182,13 +187,16 @@ export class AgUiAgents extends HTMLElement {
   }
 
   set retryUnauthorized(value: boolean) {
-    this.toggleAttribute("data-retry-unauthorized", value);
+    this.toggleAttribute("data-retry-unauthorized", Boolean(value));
   }
 
   /** The cookie policy of the directory and inbox requests, as on `<ag-ui-chat>`. */
   get credentials(): RequestCredentials | null {
-    const mode = this.getAttribute("credentials");
-    return mode !== null && CREDENTIALS_MODES.includes(mode) ? (mode as RequestCredentials) : null;
+    return readCredentials(this);
+  }
+
+  set credentials(value: RequestCredentials | null) {
+    writeCredentials(this, value);
   }
 
   connectedCallback(): void {
@@ -554,4 +562,10 @@ function toInboxRow(row: InboxServerRow): InboxRow {
       : {}),
     ...(row.status === "waiting" && typeof row.run_id === "string" ? { runId: row.run_id } : {}),
   };
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ag-ui-agents": AgUiAgents;
+  }
 }
