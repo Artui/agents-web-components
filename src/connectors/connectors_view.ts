@@ -54,6 +54,8 @@ interface Waiting {
   timer: ReturnType<typeof setInterval> | undefined;
   /** Where the callback page says the same to every page of its origin, or `null` without the API. */
   readonly channel: BroadcastChannel | null;
+  /** Set while a test that the callback's report asked for is on its way. */
+  reported?: boolean;
 }
 
 /** The two ways an editor's screen ends a connection. */
@@ -990,6 +992,8 @@ export class ConnectorsView {
     again.addEventListener("click", () => {
       const waiting = this.#waiting as Waiting;
       waiting.popup = window.open(this.#api.authorizeUrl(entry.id), POPUP_NAME, POPUP_FEATURES);
+      // What the new window reports is not covered by a test already on its way.
+      waiting.reported = false;
       line.textContent = strings.connectorBlocked;
       line.hidden = waiting.popup !== null;
       if (waiting.popup === null) {
@@ -1033,7 +1037,11 @@ export class ConnectorsView {
       return;
     }
     if (ok) {
-      this.#signedIn({ ...waiting.entry, authorized: true });
+      if (this.#signsInAgain(waiting.entry)) {
+        this.#recheck("reported");
+      } else {
+        this.#signedIn({ ...waiting.entry, authorized: true });
+      }
       return;
     }
     this.#sayNotConnected(waiting.entry);
@@ -1047,7 +1055,7 @@ export class ConnectorsView {
     const { entry } = this.#waiting as Waiting;
     const ok = callbackSays(event.data, entry.id);
     if (ok === true) {
-      this.#recheck();
+      this.#recheck("reported");
     } else if (ok === false) {
       this.#sayNotConnected(entry);
     }
@@ -1127,11 +1135,20 @@ export class ConnectorsView {
     window.removeEventListener("focus", this.#recheck);
   }
 
-  /** Complete the wait if the list now says the connector is signed in, or that it may not be used. */
-  readonly #recheck = (): void => {
-    const { id, authorized } = (this.#waiting as Waiting).entry;
-    if (authorized && this.#tests.get(id)?.kind === "signIn") {
-      this.#retest(id);
+  /** Whether the wait is a Sign in again, which only a test completes: the list reads signed in already. */
+  #signsInAgain({ id, authorized }: ListedConnector): boolean {
+    return authorized && this.#tests.get(id)?.kind === "signIn";
+  }
+
+  /**
+   * Complete the wait if the list now says the connector is signed in, or that it may not be used.
+   * `by` is `"reported"` where the callback says that a sign-in was made.
+   */
+  readonly #recheck = (by?: Event | "reported"): void => {
+    const waited = (this.#waiting as Waiting).entry;
+    const { id } = waited;
+    if (this.#signsInAgain(waited)) {
+      this.#retest(id, by === "reported");
       return;
     }
     this.#then(this.#api.available(), (answer) => {
@@ -1150,9 +1167,16 @@ export class ConnectorsView {
    * Complete a Sign in again by its test: the list already reads the connector
    * signed in, with the credential the server cannot use. Only its tools show that the new one works.
    */
-  #retest(id: string): void {
-    const entry = (this.#waiting as Waiting).entry as ConnectorEntry;
+  #retest(id: string, reported: boolean): void {
+    const waiting = this.#waiting as Waiting;
+    // A test asked for by a report reads the new sign-in: a close or a focus asks no second one.
+    if (waiting.reported) {
+      return;
+    }
+    waiting.reported = reported;
+    const entry = waiting.entry as ConnectorEntry;
     this.#then(this.#api.test(id), (test) => {
+      waiting.reported = false;
       if (test.kind === "unavailable") {
         this.#sayNotUsable(entry, test.reason);
       } else if (test.kind === "signIn") {

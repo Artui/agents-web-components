@@ -34,6 +34,8 @@ interface Kept {
   shown: { version: number; paths: Body[] } | null;
   /** The version whose first leg waits for the browser's results. */
   waiting: number | null;
+  /** The catalog it is saved under, where that is not the one the page registered. */
+  catalog?: string;
 }
 
 let kept: Map<string, Kept>;
@@ -67,7 +69,7 @@ function widget(id: string, change: Partial<Kept> = {}): Kept {
 }
 
 function detail(id: string, state: Kept): Body {
-  const { shown, version, mode, client } = state;
+  const { shown, version, mode, client, catalog = CATALOG_ID } = state;
   const values = shown?.version === version ? shown.paths : [];
   const value = (path: string) => values.find((each) => each["path"] === path)?.["value"] ?? null;
   const text = (name: string): Body => ({
@@ -83,13 +85,13 @@ function detail(id: string, state: Kept): Body {
     mode,
     pinned: true,
     version,
-    catalogId: CATALOG_ID,
+    catalogId: catalog,
     operations: [
       {
         version: "1.0",
         createSurface: {
           surfaceId: "s",
-          catalogId: CATALOG_ID,
+          catalogId: catalog,
           components: [
             { id: "root", component: "Column", children: ["count", "picked", "go"] },
             text("count"),
@@ -540,6 +542,17 @@ describe("reload() of a card with something to be answered first", () => {
     expect(sent.slice(0, 2)).toEqual(["POST 1/actions/", "GET 1/"]);
   });
 
+  it("does not take the place of a catalog changed earlier in the same task", async () => {
+    widget("1");
+    const element = await mount();
+    hold("POST 1/actions/");
+    press(element);
+    await settle();
+    element.catalog = { catalogId: CATALOG_ID, components: {}, renderers: {} };
+    await element.reload();
+    expect(sent.slice(0, 2)).toEqual(["POST 1/actions/", "GET 1/"]);
+  });
+
   it("keeps the line of an action that failed where the data has to wait", async () => {
     const state = widget("1");
     const element = await mount();
@@ -591,6 +604,30 @@ describe("reload() of a card with something to be answered first", () => {
 });
 
 describe("reload() and the page", () => {
+  it("reads the data at once again after a wait the server named is over", async () => {
+    const state = widget("1");
+    const element = await mount();
+    await pass(FLOOR);
+    instead.set("POST 1/refresh/", [{ status: 429, retryAfter: 30 }]);
+    await element.refresh();
+    await pass(30);
+    expect(shows(element, "count")).toBe("read 2");
+    sent = [];
+    state.from = 0;
+    await element.reload();
+    expect(sent).toEqual(["GET 1/", "POST 1/refresh/"]);
+  });
+
+  it("lets go of the card of an element that names no widget", async () => {
+    widget("1");
+    const element = await mount();
+    element.removeAttribute("widget-id");
+    await settle();
+    await element.reload();
+    expect(find(element, "widget").hasAttribute("data-held")).toBe(false);
+    expect(sent).toEqual([]);
+  });
+
   it("does nothing for an element that is not on the page", async () => {
     widget("1");
     const element = await mount();
@@ -664,13 +701,13 @@ describe("reload() and the page", () => {
 });
 
 describe("a fetch that the server said to wait with", () => {
-  /** A widget whose fetch was answered with a `429` that names 30 seconds. */
+  /** A widget whose first load was answered with a `429` that names 30 seconds. */
   async function waiting(): Promise<AgUiWidget> {
     widget("1");
     widget("2");
-    const element = await mount();
     instead.set("GET 1/", [{ status: 429, retryAfter: 30 }]);
-    await element.reload();
+    const element = place<AgUiWidget>(WIDGET_TAG, { "widget-id": "1" });
+    await settle();
     expect([sent, said(element)]).toEqual([["GET 1/"], TEXT.failed]);
     sent = [];
     return element;
@@ -751,6 +788,100 @@ describe("a fetch that the server said to wait with", () => {
     sent = [];
     await element.reload();
     expect(sent[0]).toBe("GET 2/");
+  });
+});
+
+describe("a reload() whose own fetch the server said to wait with", () => {
+  const held = (element: Element) => find(element, "widget").hasAttribute("data-held");
+  const refusal = (retryAfter = 30): Refusal => ({ status: 429, retryAfter });
+
+  /** Drawn, then loaded again, and that fetch answered as `answers` say. */
+  async function refused(...answers: Refusal[]): Promise<AgUiWidget> {
+    widget("1");
+    widget("2");
+    const element = await mount();
+    instead.set("GET 1/", answers.length > 0 ? answers : [refusal()]);
+    await element.reload();
+    return element;
+  }
+
+  it("is made once more by itself when the wait is over, and the card says so", async () => {
+    const element = await refused();
+    const retry = find(element, "retry");
+    expect([sent, said(element), retry.hidden, held(element)]).toEqual([
+      ["GET 1/"],
+      TEXT.retrying,
+      false,
+      true,
+    ]);
+    await pass(29.9);
+    expect(sent).toEqual(["GET 1/"]);
+    await pass(0.1);
+    expect(sent.slice(0, 2)).toEqual(["GET 1/", "GET 1/"]);
+    expect([title(element), retry.hidden, held(element)]).toEqual(["Version 1", true, false]);
+  });
+
+  it("is given up where that try is told to wait as well", async () => {
+    const element = await refused(refusal(), refusal());
+    await pass(30);
+    expect([sent, said(element)]).toEqual([["GET 1/", "GET 1/"], TEXT.failed]);
+    expect([find(element, "retry").hidden, held(element)]).toEqual([false, false]);
+    await pass(600);
+    expect(sent).toHaveLength(2);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("is made a second later where the server named no time to wait", async () => {
+    const element = await refused(refusal(0));
+    expect([sent, said(element)]).toEqual([["GET 1/"], TEXT.retrying]);
+    await pass(1);
+    expect(sent[1]).toBe("GET 1/");
+    expect(title(element)).toBe("Version 1");
+  });
+
+  it("is still one where reload(), refresh() and Try again ask meanwhile", async () => {
+    const element = await refused();
+    await pass(10);
+    await element.reload();
+    await element.refresh();
+    find(element, "retry").click();
+    await settle();
+    expect([sent, said(element)]).toEqual([["GET 1/"], TEXT.retrying]);
+    await pass(20);
+    expect(sent.filter((route) => route === "GET 1/")).toHaveLength(2);
+  });
+
+  it("leaves no timer behind where the element is taken off the page", async () => {
+    const element = await refused();
+    element.remove();
+    await settle();
+    expect(vi.getTimerCount()).toBe(0);
+    await pass(600);
+    expect(sent).toEqual(["GET 1/"]);
+  });
+
+  it("is dropped for another widget, whose own fetch is made at once", async () => {
+    const element = await refused();
+    element.setAttribute("widget-id", "2");
+    await settle();
+    await pass(600);
+    expect(sent.filter((route) => route.startsWith("GET"))).toEqual(["GET 1/", "GET 2/"]);
+    expect(title(element)).toBe("Version 1");
+  });
+
+  it("is planned for a card the list is told to load again", async () => {
+    widget("1");
+    listed = ["1"];
+    const list = place<AgUiWidgets>(WIDGETS_TAG, {});
+    await settle();
+    const card = find(list, "widgets").children[0] as AgUiWidget;
+    sent = [];
+    instead.set("GET 1/", [refusal()]);
+    await list.reload({ widgets: ["1"] });
+    expect(said(card)).toBe(TEXT.retrying);
+    await pass(30);
+    expect(sent.filter((route) => route === "GET 1/")).toHaveLength(2);
+    expect(title(card)).toBe("Version 1");
   });
 });
 
@@ -857,6 +988,54 @@ describe("an updated widget with data the page holds", () => {
     await element.refresh();
     await settle();
     expect([shows(element, "picked"), tooSoon]).toEqual(["picked", 0]);
+  });
+
+  it.each([
+    ["answered", null],
+    ["told to wait", { status: 429, retryAfter: 30 }],
+  ])(
+    "reads nothing for a drawing of a catalog the page lacks, its second leg %s",
+    async (_, second) => {
+      const element = await updated();
+      (kept.get("1") as Kept).catalog = "https://reload.test/other";
+      const handler = vi.fn(() => "picked");
+      element.registerTool({
+        name: "pick",
+        description: "",
+        parameters: { type: "object" },
+        refreshable: true,
+        handler,
+      });
+      const refreshed = vi.fn();
+      element.addEventListener("ag-ui-widget-refreshed", refreshed);
+      instead.set("POST 1/refresh/", [null, second]);
+      await element.refresh();
+      expect(sent).toEqual(["POST 1/refresh/", "GET 1/"]);
+      expect([handler.mock.calls.length, refreshed.mock.calls.length]).toEqual([0, 0]);
+      expect(find(element, "widget").hasAttribute("data-held")).toBe(false);
+    },
+  );
+
+  it("clears an action's line once a later refresh succeeds, after one that differed twice", async () => {
+    const element = await updated();
+    const state = kept.get("1") as Kept;
+    const fetched = hold("GET 1/");
+    void element.refresh();
+    await settle();
+    // Saved once more after the fetch read it, so the refresh of the new drawing differs too.
+    state.version = 3;
+    fetched();
+    await settle();
+    await pass(FLOOR);
+    expect(said(element)).toContain("Could not refresh.");
+    state.version = 2;
+    instead.set("POST 1/refresh/", [{ status: 429, retryAfter: 30 }]);
+    press(element);
+    await settle();
+    expect(said(element)).toBe(TEXT.actionOk);
+    state.from = 0;
+    await pass(30);
+    expect(said(element)).toBe("");
   });
 
   it("says when it comes where the widget was saved once more before the fetch", async () => {
