@@ -99,3 +99,9 @@ export class AgUiConnectors extends EditorElement<AgUiConnectorsStrings> {
     }
   };
 }
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ag-ui-connectors": AgUiConnectors;
+  }
+}

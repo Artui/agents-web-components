@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["src/**/*.ts", "tests/**/*.ts", "*.ts", "*.mjs", "*.json"]
+    "includes": ["src/**/*.ts", "tests/**/*.ts", "tests/**/*.tsx", "*.ts", "*.mjs", "*.json"]
   },
   "formatter": {
     "enabled": true,
@@ -80,6 +80,7 @@
                       "**/connectors.js",
                       "**/inbox.js",
                       "**/index.js",
+                      "**/jsx.js",
                       "**/mcp_apps.js",
                       "**/routines.js",
                       "**/skills.js",

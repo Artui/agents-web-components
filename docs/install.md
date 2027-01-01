@@ -22,6 +22,7 @@ The package ships two builds (see [`package.json` exports](https://github.com/Ar
 | `@artooi/agents-web-components/answer/bundle` | The same entry as a vendored file, minified, carrying no protocol package, no zod and none of the chat: it reads its run's stream itself | Beside `/bundle`, or alone, with no build step; the main bundle does not carry the answer. |
 | `@artooi/agents-web-components/widget` | `<ag-ui-widget>`, one [saved widget](widget.md) from a widgets mount on a conforming server, and `<ag-ui-widgets>`, the list of them: `AgUiWidget`, `AgUiWidgets`, `defineWidget` and `defineWidgets` | Beside anything, or alone; it needs no chat. |
 | `@artooi/agents-web-components/widget/bundle` | The same entry as a vendored file, minified, carrying the A2UI renderers and none of the chat | Beside `/bundle`, or alone, with no build step; the main bundle does not carry the widget. |
+| `@artooi/agents-web-components/jsx` | Types only: the ten elements as JSX tags, for React 19 | In a TypeScript host that writes the elements in JSX ([below](#the-elements-in-jsx)). |
 | `@artooi/agents-web-components/bundle` | The chat (`AgUiChat`, `defineChat`) as a vendored ESM file with `@ag-ui/client` and `@ag-ui/core` **inlined**, minified, importing its chunks from `agents-web-components.chunks/` beside it; it reads AG-UI over SSE only | With no build step: copy the file set ([below](#the-vendored-file-set)) and load it with one `<script type="module">`. |
 | `@artooi/agents-web-components/root/bundle` | The package root as a vendored file: `<ag-ui-agents>` and `defineAgents`, the DOM driver, the tool keys, `createChatSurfaceTools`, `BAR_HEIGHT_EVENT` and every other root export. It shares the chunk folder with `/bundle`, so the two are one module instance | Beside `/bundle`, when the page uses a root export. |
 | `@artooi/agents-web-components/build-plugins/esbuild` | The two size plugins the vendored bundle is built with, for esbuild: `zodNamespaceImport` and `protoStub` | In your esbuild build, so `./chat` bundles to the vendored bundle's size ([below](#bundling-the-npm-package)). |
@@ -192,16 +193,113 @@ needs nothing else: copy each `.d.ts` beside its `.js` and import the `.js` path
 
 ```ts
 // static/vendor/ holds the file set and the two .d.ts files
-import { type AgUiChat, defineChat } from "./static/vendor/agents-web-components.bundle.js";
+import { defineChat } from "./static/vendor/agents-web-components.bundle.js";
 import { createChatSurfaceTools } from "./static/vendor/agents-web-components.root.bundle.js";
 
 defineChat();
-const chat = document.querySelector("ag-ui-chat") as AgUiChat;
-chat.routeMap = [{ id: "home", path: "/", title: "Home" }];
-chat.navigate = (path) => history.pushState(null, "", path);
-const tools = createChatSurfaceTools(chat);
+const chat = document.querySelector("ag-ui-chat"); // AgUiChat | null
+if (chat !== null) {
+  chat.routeMap = [{ id: "home", path: "/", title: "Home" }];
+  chat.navigate = (path) => history.pushState(null, "", path);
+  const tools = createChatSurfaceTools(chat);
+}
 ```
 
 No `node_modules` and no `@types` package are involved; `pnpm build` type-checks exactly
 this kind of host (`scripts/bundle-types.mjs`) and fails if either file ever reaches for a
 package. A host with no TypeScript (templates only) copies no `.d.ts`.
+
+The chat's file types the `ag-ui-chat` tag and the root's types `ag-ui-agents`. The other
+vendored entries have no self-contained declaration file, and neither has the JSX typing below.
+
+## TypeScript
+
+### The elements by their tag
+
+Importing an entry tells TypeScript the class behind its tag, so `querySelector`,
+`createElement` and `closest` need no cast:
+
+```ts
+import { defineChat } from "@artooi/agents-web-components/chat";
+
+defineChat();
+const chat = document.querySelector("ag-ui-chat"); // AgUiChat | null
+```
+
+Each entry types the tags of the classes its own types mention. `./answer` types
+`ag-ui-answer` alone. Every other entry also types `ag-ui-chat` and `ag-ui-agents`, since its
+element binds to a chat. A typed tag is not a defined element: call the entry's `define...()`
+for that.
+
+If your project declared a tag itself, in `interface HTMLElementTagNameMap`, there are two cases:
+
+- It names the class from this package: nothing changes, and you can delete it.
+- It names any other type: the compiler reports TS2717, "Subsequent property declarations must
+  have the same type". Delete that one line. A cast of the looked-up element to a type of your
+  own may need to go through `unknown`.
+
+### The elements in JSX
+
+`./jsx` types all ten elements as JSX tags, with their attributes and events. It has no
+JavaScript, and it needs `@types/react`, which no other entry does. Import it once, anywhere in
+the project:
+
+```tsx
+import type {} from "@artooi/agents-web-components/jsx";
+
+export const Assistant = () => (
+  <ag-ui-chat
+    endpoint="/agent/"
+    placement="side"
+    data-poll-runs
+    onag-ui-run-finished={(event) => console.log(event.detail)}
+  />
+);
+```
+
+In `tsconfig.json`, `"types": ["@artooi/agents-web-components/jsx"]` does the same.
+
+**It describes React 19.** React 17 and 18 write every prop as a string attribute and never
+call an `onag-ui-...` handler, so the types would promise what does not happen. There, use the
+hook in [React 17 and 18](authentication.md#react-17-and-18-events-activity-renderers-and-styles).
+The `@types/react` peer is optional and accepts any version, so the package installs beside an
+older React.
+
+**If you declared the tags yourself**, in `React.JSX.IntrinsicElements`, your declaration keeps
+working until you import `./jsx`. Then each tag declared twice is a TS2717 error: delete yours.
+
+**Events** are `on` followed by the event's exact name: `ag-ui-submit` is `onag-ui-submit`. The
+handler gets the browser's `CustomEvent`, with `detail` typed.
+
+**Booleans** are typed by what React 19 writes, which is the bare attribute for `true`. For
+`false` it writes `"false"` on a `data-` name in the browser and leaves it out of a server render:
+
+| Kind | Example | Takes |
+| --- | --- | --- |
+| On when present | `data-poll-runs` | `true`. To turn it off, pass `undefined`: `data-poll-runs={polls ? true : undefined}` |
+| Off when `"false"` | `data-prompt-chips` | `true` or `false` |
+| On by default | `data-launcher-drag` | The strings `"true"` and `"false"`, because a server render drops the boolean |
+| Also a property | `collapsed` | `true` or `false` |
+
+**What is not typed**
+
+- **Properties**, such as `routeMap`, `getHeaders` and `strings`. React sets a property only when
+  the element is already defined as React creates it. Before that, an object becomes the
+  attribute `"[object Object]"` and a function is dropped, and hydration after a server render
+  never sets them. Set them through a `ref`, which is typed as the element's class, or build the
+  element by hand, as [the hook for React 17 and 18](authentication.md#react-17-and-18-events-activity-renderers-and-styles)
+  does.
+- **`anchor`** on `<ag-ui-chat>`. The attribute is a selector and the property an element, and
+  React would give the selector to the property. Call `setAttribute("anchor", ...)` from a `ref`.
+- **`credentials`** on `<ag-ui-agents>`, `<ag-ui-routines>`, `<ag-ui-skills>` and
+  `<ag-ui-connectors>`. Its property is read-only there, and React throws when it assigns it. Call
+  `setAttribute` from a `ref`.
+- **Attributes the element writes itself**, such as `data-running`.
+
+Two limits to know:
+
+- TypeScript accepts any JSX attribute with a hyphen in its name, so a misspelt `data-poll-run`
+  is not an error. A wrong value on a name spelt right is.
+- Give `<ag-ui-chat>` its `endpoint` and `credentials` on every render, once you have given them.
+  When a prop goes away React assigns `undefined` to the property, and the chat refuses that
+  value for `credentials`.

@@ -1470,3 +1470,9 @@ function frozenLine(names: readonly string[], strings: WidgetStrings): Node[] {
   details.append(summary, list);
   return [details];
 }
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ag-ui-widget": AgUiWidget;
+  }
+}

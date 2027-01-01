@@ -14,6 +14,7 @@ the tree, for hosts. Modules never import one.
 - **A new entry** is a line in `LIBRARY` in `esbuild.config.mjs`, a key in `exports` in
   `package.json` and a row in `tests/entries.test.ts`. A vendored one also has its own `*_BUNDLE`
   and a row in `BUNDLE_BUDGET`.
+- **A types-only entry** (`./jsx`) has an `exports` key with `types` alone and no line in `LIBRARY`.
 - **An element outside the chat is an entry of its own, and the main bundle carries none of it.** It
   reaches the chat only through the `chat` it is given or bound to. `<ag-ui-threads>` and
   `<ag-ui-inbox>` find `<ag-ui-agents>` by tag and property and never import it.

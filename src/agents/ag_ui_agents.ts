@@ -555,3 +555,9 @@ function toInboxRow(row: InboxServerRow): InboxRow {
     ...(row.status === "waiting" && typeof row.run_id === "string" ? { runId: row.run_id } : {}),
   };
 }
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ag-ui-agents": AgUiAgents;
+  }
+}

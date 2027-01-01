@@ -948,3 +948,9 @@ function dayOf(time: Date): string {
 function frameOf(card: AgUiWidget | undefined): HTMLElement | null {
   return card?.shadowRoot?.querySelector<HTMLElement>(".widget") ?? null;
 }
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "ag-ui-widgets": AgUiWidgets;
+  }
+}
