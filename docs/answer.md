@@ -102,6 +102,9 @@ attribute is read at each stop.
   whichever run it finds for the subject. Regenerate in the seconds after that meets the run being
   cancelled: the server answers `409`, the element follows that run, and when it ends unfinished the answer
   fails, with Try again or Regenerate to write a new one. Where that run stored its answer first, it is shown.
+- **Known limit: a run cancelled elsewhere looks finished.** An element that follows a run cancelled in another tab or
+  browser shows the text it got as the answer, because django-ag-ui 0.150.0 ends that stream as it ends a whole one.
+  The next open shows what the server has stored.
 
 ## A run that goes quiet
 
