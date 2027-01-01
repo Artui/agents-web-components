@@ -39,8 +39,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   marks an argument `x-hidden`, at any level. The list still leaves such an argument out, and now a line says
   "1 argument is not shown" or "3 arguments are not shown", with View raw beside it. Until now nothing on the
   card told a person that there was more to what they approved. The line is on the approval card, also while it
-  is edited in fields, on the tool card of a call a person is asked about, and on the confirmation. It also
-  describes the button that runs the call, for a screen reader. A card that leaves nothing out is unchanged.
+  is edited in fields, on the tool card of a call a person is asked about, on the confirmation, and on the
+  question `<ag-ui-widget>` and `<ag-ui-widgets>` ask before an action, whose list your `argumentDisplays`
+  mark. It also describes the button that runs the call, for a screen reader. A card that leaves nothing out is
+  unchanged. `WidgetStrings` takes `argumentNotShown` and `argumentsNotShown`: a host that translates a
+  widget's `strings` adds the two, or the line reads in English.
   How they are counted:
   [Arguments a card leaves out](https://artui.github.io/agents-web-components/tool-calls/#arguments-a-card-leaves-out).
 

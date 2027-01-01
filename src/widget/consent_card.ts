@@ -2,6 +2,8 @@ import { fillUiString } from "../ui/fill_ui_string.js";
 import { escapeUnseen } from "../ui/interrupts/escape_unseen.js";
 import type { AskedArguments } from "../ui/interrupts/fill_asked_arguments.js";
 import { fillAskedArguments } from "../ui/interrupts/fill_asked_arguments.js";
+import { notShownRow } from "../ui/interrupts/not_shown_row.js";
+import { describeByNotShown } from "../ui/progress/describe_by_not_shown.js";
 import type { WidgetConsent, WidgetStrings } from "./types.js";
 import { asQuestion, button, part } from "./utils.js";
 
@@ -12,7 +14,8 @@ import { asQuestion, button, part } from "./utils.js";
  * The prompt and the arguments may hold a value the person who saved the widget
  * chose, so each control, invisible or direction-changing character is spelled
  * out in them. The arguments are a labelled list with every level opened, unless the
- * host's formatter draws them; the exact JSON is under View raw.
+ * host's formatter draws them; the exact JSON is under View raw. A line beside it says
+ * how many arguments the list leaves out.
  * The card takes focus itself, not its Agree button: a key still held down from
  * the click must not answer it.
  */
@@ -35,12 +38,13 @@ export function consentCard(
   prompt.textContent =
     consent.prompt === null ? strings.consentPrompt : escapeUnseen(consent.prompt);
   tool.textContent = fillUiString(strings.consentTool, { tool: escapeUnseen(consent.tool) });
-  const raw = fillAskedArguments(args, strings, {
-    ...drawn,
-    toolName: consent.tool,
-    args: consent.arguments,
-    rawPart: "consent-raw-toggle",
-  });
+  const tally = { notShown: 0 };
+  const raw = fillAskedArguments(
+    args,
+    strings,
+    { ...drawn, toolName: consent.tool, args: consent.arguments, rawPart: "consent-raw-toggle" },
+    tally,
+  );
 
   const buttons = document.createElement("div");
   buttons.className = "consent-buttons";
@@ -52,6 +56,8 @@ export function consentCard(
   agree.addEventListener("click", () => answer(true));
   buttons.append(decline, agree);
 
-  card.append(prompt, tool, ...(raw === null ? [] : [raw]), args, buttons);
+  const above = raw === null ? [] : [notShownRow(raw, tally.notShown, strings)];
+  card.append(prompt, tool, ...above, args, buttons);
+  describeByNotShown(agree, card);
   return card;
 }

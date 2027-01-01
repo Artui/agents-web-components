@@ -334,6 +334,8 @@ text, quotes included. Control, invisible and direction-changing characters are 
 both, a tab and a line break aside.
 Set `argumentDisplays` to give the arguments titles, formats and choice labels, or to leave one out of the list, and
 `formatToolPayload` to draw them yourself. Under either, View raw still shows every argument.
+Where the list leaves one out, the question says how many beside View raw, as
+[every card that asks does](tool-calls.md#arguments-a-card-leaves-out).
 
 ```js
 const widget = document.querySelector("ag-ui-widget"); // or "ag-ui-widgets", for every card
@@ -1182,7 +1184,8 @@ The list of arguments in [the question before an action](#consent) has the chat'
 same keys: `toolPayloadViewRaw`, `toolPayloadHideRaw`, `toolPayloadYes`, `toolPayloadNo`,
 `toolPayloadEmpty`, `toolPayloadEmptyText`, `toolPayloadEmptyList`, `toolPayloadEmptyObject`,
 `toolPayloadItems`, `toolPayloadFields` and `toolPayloadItemOf`, whose `{index}` is an element's place
-in its list.
+in its list. The line about arguments the list leaves out is `argumentNotShown` for one and
+`argumentsNotShown`, with `{count}`, for more.
 
 Where part of a surface cannot be drawn, the words in its place are `noticeCatalog`, `noticeComponent`
 and `noticeCycle`, under [the keys a chat's surface has](i18n.md#the-words-of-an-a2ui-surface).
@@ -1225,6 +1228,7 @@ Its parts:
 | `export-question`, `export-prompt`, `export-incomplete`, `export-choice`, `export-item`, `export-formats`, `export-format`, `export-cancel` | What Export asks: its heading, the line that data is missing, the label and the list of what to export, the formats and the button of each, and Cancel |
 | `export-status` (plus `export-status-failed`) | The line that says what came of it |
 | `consent`, `consent-prompt`, `consent-tool`, `consent-arguments`, `consent-decline`, `consent-agree` | The question the server asks before it takes an action |
+| `arguments-not-shown`, `arguments-not-shown-row`, `consent-raw-toggle` | In that question, the line that says how many arguments the list leaves out, the line with its View raw, and that View raw |
 | `tool-card-raw-toggle`, `tool-card-fields`, `tool-card-field`, `tool-card-field-label`, `tool-card-field-value`, `tool-card-field-group`, `tool-card-field-items`, `tool-card-field-item`, `tool-card-field-item-label` | The arguments in that question and their View raw control, under [the names a chat's tool card gives them](tool-calls.md#readable-arguments-and-results) |
 
 The list has the parts below of its own, and passes on each card's parts above, so

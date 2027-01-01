@@ -7,6 +7,9 @@ import type { PayloadDisplay } from "../../src/ui/progress/readable_payload.js";
 import { ToolCallCard } from "../../src/ui/progress/tool_call_card.js";
 import { composeStyles } from "../../src/ui/styles.js";
 import { DEFAULT_UI_STRINGS, type UiStrings } from "../../src/ui/ui_strings.js";
+import { consentCard } from "../../src/widget/consent_card.js";
+import { DEFAULT_WIDGET_STRINGS } from "../../src/widget/widget_strings.js";
+import { WIDGET_STYLES } from "../../src/widget/widget_styles.js";
 
 /** The line about arguments a card leaves out, and its View raw, as a browser lays them out. */
 
@@ -23,12 +26,12 @@ const display: PayloadDisplay = {
   }) as NonNullable<PayloadDisplay["arguments"]>,
 };
 
-/** A shadow root with the chat's styles around a box `width` wide. */
-function stage(width: number): HTMLElement {
+/** A shadow root with `styles`, the chat's by default, around a box `width` wide. */
+function stage(width: number, styles = composeStyles()): HTMLElement {
   const host = document.createElement("div");
   const root = host.attachShadow({ mode: "open" });
   const style = document.createElement("style");
-  style.textContent = composeStyles();
+  style.textContent = styles;
   const box = document.createElement("div");
   box.style.width = `${width}px`;
   root.append(style, box);
@@ -52,6 +55,11 @@ const CARDS: Record<string, (box: HTMLElement, strings: UiStrings) => void> = {
     card.showExactArguments();
     box.append(card.element);
   },
+  "widget consent": (box, strings) => {
+    const consent = { token: "k", tool: "t", arguments: ARGS, prompt: null };
+    const said = { ...DEFAULT_WIDGET_STRINGS, ...strings };
+    box.append(consentCard(consent, said, () => {}, { display }));
+  },
 };
 
 const one = (box: ParentNode, selector: string): HTMLElement => {
@@ -70,8 +78,9 @@ afterEach(() => {
 
 describe.each(Object.keys(CARDS))("the line on a %s", (name) => {
   const draw = (width: number, strings: UiStrings): HTMLElement => {
-    const box = stage(width);
+    const box = stage(width, name === "widget consent" ? WIDGET_STYLES : undefined);
     CARDS[name]?.(box, strings);
+    expect(box.querySelector(".arguments-not-shown")).not.toBeNull();
     return box;
   };
 

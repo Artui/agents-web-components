@@ -2,9 +2,13 @@ import type { NoticeStrings } from "../a2ui/core/notice_strings.js";
 import type { OfferedData } from "../a2ui/core/offered_data.js";
 import type { Managed } from "../core/managed.js";
 import type { PayloadStrings } from "../ui/progress/payload_strings.js";
+import type { UiStrings } from "../ui/ui_strings.js";
 
 /** The element's text. A `{token}` is filled by the element. */
-export interface WidgetStrings extends PayloadStrings, Omit<NoticeStrings, "noticeUnsent"> {
+export interface WidgetStrings
+  extends PayloadStrings,
+    Pick<UiStrings, "argumentNotShown" | "argumentsNotShown">,
+    Omit<NoticeStrings, "noticeUnsent"> {
   readonly loading: string;
   /** The widget could not be fetched or drawn. */
   readonly failed: string;
