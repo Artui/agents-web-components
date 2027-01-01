@@ -56,10 +56,7 @@ one that ends the run when the request closes does not serve it, and still confo
 host that knows its server has it sets `data-cancel-on-stop` on the element, and without that the element never asks.
 
 With it, the element sends one such `POST` when the reader stops an answer (the Stop control or `stop()`),
-after closing its own request, with the headers, CSRF token and credentials of the answer's `POST`. It reads no answer.
-A server may end a cancelled run's stream with a plain `RUN_FINISHED`, as django-ag-ui 0.150.0 does. So when the element
-follows a run it asked to cancel, it shows the text as the answer only if the `GET` sent once the stream has closed gives
-that run's `run_id`, and fails otherwise:
+after closing its own request, with the headers, CSRF token and credentials of the answer's `POST`. It reads no answer:
 
 | Status | Meaning |
 | --- | --- |
@@ -71,6 +68,10 @@ that run's `run_id`, and fails otherwise:
 **A `202` does not promise that nothing is stored.** The run acts on the cancel when it next checks
 (django-ag-ui: within about ten seconds) and then stores nothing, so a previous answer stays. A run that
 completes before that still stores its answer. `GET` the answer to learn how it ended.
+
+A server may end a cancelled run's stream with a plain `RUN_FINISHED`, as django-ag-ui 0.150.0 does. So when the element
+follows a run after asking for a cancel, it shows the text as the answer only if the `GET` sent once the stream has
+closed gives that run's `run_id`, and fails otherwise.
 
 The request names an answer and not a run, so it stops whichever run is writing that answer when it arrives. Record the
 cancel before answering: the element holds its next `POST` for the same answer until this one is answered, or has gone

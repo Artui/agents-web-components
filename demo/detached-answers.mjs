@@ -8,6 +8,7 @@
 // lease, here every three seconds, and then stores nothing. It ends as a whole
 // one does, with RUN_FINISHED, so only the missing stored answer tells. A run that
 // completes first stores its answer whatever the cancel said.
+import { randomUUID } from "node:crypto";
 import RECORDED from "../tests/fixtures/answers.json" with { type: "json" };
 import CUT from "../tests/fixtures/cancelled_answer.json" with { type: "json" };
 
@@ -19,22 +20,33 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** The run in progress: the frames it has logged, and whether a cancel was recorded. */
 let run = null;
 
+/** The run id a recorded stream carries. */
+const idOf = (body) => /"runId": ?"([^"]+)"/.exec(body)[1];
+
+/** End the run: from here the answer's GET says what is stored. */
+function end(own) {
+  own.ended = true;
+  if (run === own) run = null;
+}
+
 /** Write the run to its end, whoever is reading, and store it unless a cancel ended it. */
 async function write(captured, store) {
-  const own = { log: [], cancelled: false, ended: false };
+  const own = { id: randomUUID(), log: [], cancelled: false, ended: false };
   run = own;
   const lease = setInterval(() => {
-    own.ended ||= own.cancelled;
+    if (own.cancelled) end(own);
   }, LEASE_MS);
-  for (const frame of captured.body.split(/(?<=\n\n)/)) {
+  // Each run has its own id, as on a real server: a stored answer is known by it.
+  const written = { ...captured, body: captured.body.replaceAll(idOf(captured.body), own.id) };
+  for (const frame of written.body.split(/(?<=\n\n)/)) {
+    if (own.log.length > 0) await wait(STEP_MS);
     if (own.ended) break;
     own.log.push(frame);
-    await wait(STEP_MS);
   }
   clearInterval(lease);
-  if (!own.ended) store(captured);
-  own.ended = true;
-  run = null;
+  if (own.ended) return;
+  store(written);
+  end(own);
 }
 
 /** The event that django-ag-ui 0.150.0 ends a cancelled run with, as recorded. */
@@ -48,7 +60,7 @@ async function follow(res, own) {
     if (sent < own.log.length) res.write(own.log[sent++]);
     else await wait(50);
   }
-  if (!own.log.at(-1).includes("RUN_FINISHED")) res.write(CUT_END);
+  if (!own.log.at(-1).includes("RUN_FINISHED")) res.write(CUT_END.replaceAll(idOf(CUT_END), own.id));
   res.end();
 }
 
