@@ -2854,6 +2854,7 @@ export class AgUiChat extends HTMLElement {
    * Stop the run in flight, as the Stop button does. The Promise resolves once
    * the run has settled, after `ag-ui-run-finished`, and at once when idle. A chat
    * that lets go of the run first, as a new conversation or a move does, resolves it then.
+   * A conversation still loading goes on loading, and what is sent next still waits for it.
    */
   stop(): Promise<void> {
     // As the Stop button; a send held before its run starts, or a checkpoint
@@ -3393,8 +3394,8 @@ export class AgUiChat extends HTMLElement {
     const started = this.#runsStarted;
     void this.#history.rehydrate(null, {
       clear: () => {
-        // A run sent once a Stop let go of the restore's hold is not to be dropped under it, nor
-        // one the person's own answer is resuming.
+        // A run started under the restore's hold, as the person's own answer resumes one, is not
+        // to be dropped under it.
         if (this.#runsStarted !== started) {
           return null;
         }

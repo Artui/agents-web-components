@@ -6,8 +6,10 @@ chat's panel use) asks for, and what it reads from the answers. It is written fr
 server, django-ag-ui ([its profile](django-ag-ui-profile.md)). Its schema is
 [`skill-editor.schema.json`](skill-editor.schema.json), and it states only the required part.
 
-Every example below is quoted from `tests/fixtures/skill_editor.json`, recorded by
-`scripts/record_skill_editor_fixture.py` against django-ag-ui installed from PyPI.
+The examples below are quoted from `tests/fixtures/skill_editor.json`, recorded by
+`scripts/record_skill_editor_fixture.py` against django-ag-ui installed from PyPI. Those of
+[read-only skills](#skills-the-caller-may-only-read) and of [who manages a row](#who-manages-a-row) are
+written by hand, since no server has sent those keys yet, and a test validates each against the schema.
 
 ## Routes
 
@@ -19,6 +21,7 @@ Every example below is quoted from `tests/fixtures/skill_editor.json`, recorded 
 | Route | Answers | Required by the component |
 | --- | --- | --- |
 | `GET <url>` | `200 {"skills": [skill, ...]}` | yes: the list |
+| `GET <url>?include=readonly` | the same, with the skills the caller may only read | no: [read-only skills](#skills-the-caller-may-only-read) |
 | `POST <url>` with a draft | `201` a skill; `400` `{"error", "field"}`; `409` at the server's limit | create |
 | `PUT <url><id>/` with a draft | `200` a skill; `400`; `404` | replace |
 | `PATCH <url><id>/` with `{"enabled"}` | `200` a skill; `404` | turn off and on |
@@ -61,7 +64,9 @@ As recorded:
 }
 ```
 
-Two keys are optional. `scope` (a string, such as `personal` or `shared`) is where the skill is, which
+The other keys are optional. `editable` and `copyable` belong to
+[a skill the caller may only read](#skills-the-caller-may-only-read), and `managed` says
+[who manages the skill](#who-manages-a-row). `scope` (a string, such as `personal` or `shared`) is where the skill is, which
 a server adds when skills can be shared. The component shows it, and a replace never changes it: only
 [a move](#scopes) does. `scopes` lists where the caller may move it. As recorded from a
 server that moves none, with `scope` alone:
@@ -98,7 +103,8 @@ server that moves none, with `scope` alone:
 
 ## The list
 
-`GET <url>` lists every skill the caller may write, disabled ones included. A body without a
+`GET <url>` lists every skill the caller may write, disabled ones included, and no other: those the
+caller may only read are sent [when they are asked for](#skills-the-caller-may-only-read). A body without a
 `skills` array is a failed read:
 
 ```json
@@ -111,6 +117,124 @@ server that moves none, with `scope` alone:
 ```
 
 One key is optional, `createScopes`: the [scopes](#scopes) a create may use.
+
+## Skills the caller may only read
+
+All of this is optional. A server may also let a caller read a skill that the caller uses and may not
+change, such as one a colleague shares or [a team manages](#who-manages-a-row). It sends such a skill only
+when the request asks for it:
+
+```text
+GET <url>?include=readonly
+```
+
+The answer is [the list](#the-list) with those skills added, each with `editable: false`:
+
+<!-- def: list -->
+```json
+{
+  "skills": [
+    {
+      "id": "1",
+      "name": "weekly-report",
+      "description": "Summarise the week.",
+      "body": "Collect the tickets.",
+      "userInvocable": true,
+      "modelInvocable": false,
+      "enabled": true
+    },
+    {
+      "id": "102",
+      "name": "renewal-brief",
+      "description": "Prepare a renewal call.",
+      "body": "Read the account, then list the open risks.",
+      "userInvocable": true,
+      "modelInvocable": true,
+      "enabled": true,
+      "editable": false,
+      "managed": { "by": "Northwind" }
+    }
+  ]
+}
+```
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `editable` | boolean | `false`: the caller may read the skill and not write it. Absent, the caller may write it. |
+| `copyable` | boolean | `false`: an element offers no copy of this read-only skill. Absent, it may. |
+
+**A server never sends `editable: false` to a request that did not ask.** A component older than these keys
+offers Edit on every skill it gets, and it does not ask. An element reads a skill as read only by that
+flag alone, never by `managed` or by an empty `scopes`.
+
+- **A server without this part** ignores the parameter and answers the plain list, or answers `404` or
+  `405`. A client that gets either of those reads the plain list instead. Any other value of `include` adds
+  nothing.
+- **Whoever is sent a skill can read it**, its `body` included: a read-only skill has all seven required keys.
+  A server leaves out a skill whose text the caller should not see. It may leave out a disabled one too.
+- **Every write to it is refused**, a `PUT` or either `PATCH`, with `403` or `404`, whatever the list said.
+  `editable` only tells an element what to offer, and an element offers no write on such a skill, even if
+  it has `scopes`.
+- **A copy is an ordinary create**: a `POST` with the skill's `name`, `description`, `body`, `userInvocable`
+  and `modelInvocable`, once the person has changed what they like and saved. It names no original, and later
+  changes of the original do not reach it. The server checks it as it does any create. `copyable: false` keeps
+  nothing secret, since the caller has read the text.
+- **The list may hold two skills of one name**, the original and the caller's copy. `id` tells them apart.
+
+No element of this package asks for these skills yet, so each still shows only the ones the caller may write.
+
+## Who manages a row
+
+A skill here, a skill in [the catalog](skills.md) and [a widget](widgets.md#who-manages-a-widget) may say who
+manages it, as `managed`. It is for a row that someone made for others to use, such as a skill a vendor's
+team keeps for its customers. Only `by` is required in it:
+
+<!-- def: skill -->
+```json
+{
+  "id": "102",
+  "name": "renewal-brief",
+  "description": "Prepare a renewal call.",
+  "body": "Read the account, then list the open risks.",
+  "userInvocable": true,
+  "modelInvocable": true,
+  "enabled": true,
+  "editable": false,
+  "copyable": true,
+  "managed": {
+    "by": "Northwind",
+    "reason": "Customer Success keeps it up to date with each release.",
+    "link": { "url": "https://help.example/templates", "label": "About templates" },
+    "custom": { "templateId": "renewal-brief-3" }
+  }
+}
+```
+
+| Key of `managed` | Type | Meaning |
+| --- | --- | --- |
+| `by` | string, not empty | Who manages the row, as a person reads it: "Managed by Northwind". |
+| `reason` | string, optional | A sentence or two on why, or on what to do to have it changed. |
+| `link` | `{"url", "label"}`, optional | Where to read more. Both are required in it, and `url` is absolute, `https:` or `http:`. |
+| `custom` | object, optional | The app's own keys, for the page. |
+
+- **It is a label and locks nothing.** What the caller may do is said by `editable`, by a widget's `deletable`
+  and `scopes`, and checked by the server at each write. A row may have `managed` and be editable, as it is for
+  the team that manages it, or be read only without it.
+- **Absent, the row is an ordinary one.** An element reads a `managed` that is no object, or has no `by`, as
+  absent, and leaves out a `reason` or a `link` of another form. It never drops the row for it.
+- **Only the server says it.** A server takes `managed`, `editable` and `copyable` from no write, and an element
+  sends none of them, in a copy either.
+- **The texts are plain text**, never read as Markdown or HTML.
+- **The link is untrusted**, as is anything a server sends. An element parses `url` and shows a link only if it
+  is an absolute `http:` or `https:` URL, so never for `javascript:`, `data:` or a relative path. It opens it
+  only when the person picks it, in a new tab with `rel="noopener noreferrer"`. It never fetches, frames or
+  prefetches it, and never sends the host's headers there.
+- **`custom` is where an app puts keys of its own.** An element draws nothing from it, and where it hands the
+  row to the page it hands `custom` on as it was served. The page reads it as it would any answer of the
+  server's, and nothing secret belongs in it. An unknown key anywhere else is valid too, but an element may drop
+  it, and a later release of this contract may give it a meaning.
+
+No element shows `managed` yet or hands it to the page.
 
 ## Scopes
 
@@ -321,6 +445,12 @@ sign-in (`401`), a caller who may not write the skill (`403`), and the cap on en
   }
 }
 ```
+
+## The conformance kit
+
+The [kit](conformance.md) reads the list, then asks for it again with `?include=readonly`, where a `404` or a
+`405` reads `absent`. It fails a server whose plain list holds a skill with `editable: false`. It tries no write
+on a read-only skill, because it writes only to the one it created.
 
 ## The event
 

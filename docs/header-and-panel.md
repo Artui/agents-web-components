@@ -195,6 +195,8 @@ one on screen with the drawer's own paths:
   `ag-ui-run-finished` event, so `await chat.stop()` leaves the composer idle. A send that has not started its run yet, or a
   checkpoint continuation that is not streaming yet, is ended too, so no run starts after it. When nothing is in flight it does nothing and resolves
   at once. A chat that lets go of the run first, by a new conversation or a move, resolves it then.
+  A conversation still loading is not stopped: it goes on loading, and a send made after `stop()` waits for it, or is
+  refused where the load resumes a run.
 - `draft` — the composer's text, typed and not yet sent. Setting it replaces the text and grows
   the box to fit; append with `chat.draft += text`. Unlike `sendMessage()`, nothing is sent, and
   unlike `quote()`, the text is plain rather than a quotation.

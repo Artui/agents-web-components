@@ -13,7 +13,9 @@ checkout of the released tag, with the published wheel installed over it::
         && ANSWER_FIXTURE=<this repository>/tests/fixtures/answers.json \
         .venv/bin/python -m pytest record_answer_fixtures.py -p no:cacheprovider --no-cov -q)
 
-Ids and timestamps
+``-k cancelled`` records only ``tests/fixtures/cancelled_answer.json``: a run that outlives
+its request (``detach=True``) and is cancelled while it writes, which takes the server about
+ten seconds. Ids and timestamps
 change on each run, so regenerate and diff rather than patch by hand.
 """
 
@@ -82,7 +84,9 @@ class _Public:
         return AnswerSubject("Event 42", "v1", None, id="event:42")
 
 
-def _server(model: _Model, run_store: Any, conv_store: Any) -> AnswersServer:
+def _server(
+    model: _Model, run_store: Any, conv_store: Any, *, detach: bool = False
+) -> AnswersServer:
     skill = AnswerSkill(SKILL, "Explain event {label}.", _Subjects())
     shared = AnswerSkill(
         SHARED, "Explain event {label}.", _Subjects(), shared_subject=_Public()
@@ -95,6 +99,7 @@ def _server(model: _Model, run_store: Any, conv_store: Any) -> AnswersServer:
         csrf_exempt=True,
         run_store=run_store,
         conversation_store=conv_store,
+        detach=detach,
         config=build_ag_ui_config(heartbeat_seconds=0, run_timeout_seconds=300),
     )
 
@@ -238,3 +243,35 @@ async def test_record() -> None:
     _write_json("sharedPost403", await _post(server, SHARED, regenerate=True))
     assert shared.calls == 1
     OUT.write_text(json.dumps(RECORDED, indent=2, ensure_ascii=False) + "\n")
+
+
+@pytest.mark.django_db(transaction=True)
+async def test_record_cancelled() -> None:
+    RECORDED.clear()
+    RECORDED["generator"] = "scripts/record_answer_fixtures.py"
+    RECORDED["djangoAgUi"] = version("django-ag-ui")
+    held = _Model("**Event 42** was *cut short*.", hold=True)
+    server = _server(held, DefaultRunStore(), DefaultConversationStore(), detach=True)
+    response = await _post(server)
+    written: list[bytes] = []
+    cancelled = False
+    async for chunk in response.streaming_content:
+        written.append(chunk if isinstance(chunk, bytes) else chunk.encode())
+        if b"short" in written[-1] and not cancelled:
+            cancelled = True
+            _write_json("post409", await _post(server, regenerate=True))
+            request = _request(
+                "POST", f"/answers/{SKILL}/cancel/", {"subject": "42"}
+            )
+            _write_json(
+                "cancel202",
+                await _route(server, "answer_cancel")(request, skill=SKILL),
+            )
+    _write_sse("cancelledStream", response, b"".join(written))
+    # With no wait: the element asks as soon as the stream has closed.
+    gone = await _get(server)
+    assert gone.status_code == 404, gone.content
+    _write_json("get404", gone)
+    OUT.with_name("cancelled_answer.json").write_text(
+        json.dumps(RECORDED, indent=2, ensure_ascii=False) + "\n"
+    )

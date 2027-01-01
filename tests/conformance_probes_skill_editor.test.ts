@@ -41,6 +41,7 @@ describe("skillEditorProbe", () => {
       "pass",
       "pass",
       "pass",
+      "pass",
       "skipped",
     ]);
   });
@@ -49,6 +50,7 @@ describe("skillEditorProbe", () => {
     const surface = await run(recordings());
 
     expect(surface.routes.map((route) => route.state)).toEqual([
+      "pass",
       "pass",
       "skipped",
       "skipped",
@@ -83,7 +85,7 @@ describe("skillEditorProbe", () => {
     );
 
     expect(replay.requests.filter((request) => request.path.includes("someone-elses"))).toEqual([]);
-    expect(replay.requests).toHaveLength(4);
+    expect(replay.requests).toHaveLength(5);
   });
 
   /** A server whose skill is `placed`, and whose PATCH is `toggle`'s answer or `move`'s. */
@@ -137,7 +139,7 @@ describe("skillEditorProbe", () => {
     const placed = { scope: "personal", scopes: ["personal", "shared", "team"] };
     const surface = await run(placing(placed, answering), true);
 
-    expect(surface.routes.map((route) => route.state)).toEqual(Array(5).fill("pass"));
+    expect(surface.routes.map((route) => route.state)).toEqual(Array(6).fill("pass"));
     expect(patches()).toEqual([{ enabled: false }, { scope: "shared" }]);
   });
 
@@ -183,6 +185,47 @@ describe("skillEditorProbe", () => {
     );
 
     expect(patches()).toEqual([{ enabled: false }]);
+  });
+
+  /** A server whose two lists answer what `lists` says, each given the recorded skills. */
+  function listing(lists: (asked: boolean, skills: object[]) => Recorded) {
+    const list = recordings().get("skill-editor GET ") as Recorded;
+    const { skills } = list.body as { skills: object[] };
+    return new Map<string, Recorded | Responder>([
+      ["skill-editor GET ", (request) => lists(request.path.endsWith("?include=readonly"), skills)],
+    ]);
+  }
+  const readOnly = (skills: object[]) => ({
+    status: 200,
+    body: { skills: [...skills, { ...skills[0], id: "102", editable: false }] },
+  });
+
+  it("passes a server that sends read-only skills to the request that asks for them", async () => {
+    const surface = await run(
+      listing((asked, skills) => (asked ? readOnly(skills) : { status: 200, body: { skills } })),
+    );
+
+    expect(replay?.requests.map((request) => request.path)).toEqual([
+      "/skill-editor/",
+      "/skill-editor/?include=readonly",
+    ]);
+    expect(surface.state).toBe("pass");
+  });
+
+  it("fails a server that sends them to a request that does not", async () => {
+    const surface = await run(listing((_, skills) => readOnly(skills)));
+
+    expect(surface.routes.slice(0, 2).map((route) => route.state)).toEqual(["fail", "pass"]);
+    expect(surface.routes[0]?.reason).toContain("did not ask for: 102");
+  });
+
+  it.each([404, 405])("reads a list of read-only skills answered %i as absent", async (status) => {
+    const surface = await run(
+      listing((asked, skills) => (asked ? { status } : { status: 200, body: { skills } })),
+    );
+
+    expect(surface.routes.slice(0, 2).map((route) => route.state)).toEqual(["pass", "absent"]);
+    expect(surface.state).toBe("pass");
   });
 
   it("fails a recorded body without body", async () => {
