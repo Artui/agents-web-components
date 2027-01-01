@@ -29,6 +29,30 @@ export const MCP_APP_VIEW_STYLES: string = `
   height: auto !important;
 }
 
+.mcp-app-view-frame {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+
+/* In the frame's place during the read, as high as the entry makes the frame at first, then a line
+   under it while its app boots, which covers nothing the app has painted. */
+.mcp-app-view-loading {
+  display: grid;
+  place-items: center;
+  height: 320px;
+}
+
+.mcp-app-view-frame + .mcp-app-view-loading {
+  height: auto;
+}
+
+.mcp-app-view-loading > p {
+  margin: 0;
+  padding: 4px 12px;
+  color: var(--_muted);
+}
+
 .mcp-app-view-exit {
   display: block;
   flex: none;

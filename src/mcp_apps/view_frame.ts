@@ -13,6 +13,8 @@ import type {
 } from "./types.js";
 import { type McpAppViewConsent, viewConsent } from "./view_consent.js";
 import { viewCsp } from "./view_csp.js";
+import { viewLoading } from "./view_loading.js";
+import { viewPart } from "./view_part.js";
 import { renderViewProvenance } from "./view_provenance.js";
 import { withCspMeta } from "./with_csp_meta.js";
 
@@ -32,6 +34,8 @@ export interface McpAppViewChannel {
   post(message: unknown): void;
   /** Whether the view may act now: a redraw of its message can change it. */
   readonly live: boolean;
+  /** Takes the loading box off the frame: the view has shown that it runs. */
+  ready(): void;
   /** Tears the view down, drawing the notice in its place. */
   close(): void;
   /** How the view is shown, inline or fullscreen, and what switches it. */
@@ -51,15 +55,10 @@ export type McpAppViewConnect = (
   services: McpAppsServices,
 ) => () => void;
 
+/** The frame's height until its app says another, which the sheet gives the loading box in the read. */
 const FRAME_HEIGHT = "320px";
 
 function noop(): void {}
-
-function showNotice(node: HTMLElement, view: McpAppView, services: McpAppsServices): void {
-  node.replaceChildren(
-    renderMcpAppNotice(view.activity, services.host.uiStrings.mcpAppUnsupported),
-  );
-}
 
 /** JSON-RPC's code for a refusal on who is asking, which a conforming server gives an unconnected connector. */
 const UNAUTHORIZED = -32001;
@@ -89,11 +88,12 @@ function toResource(result: Readonly<Record<string, unknown>>): McpAppResource {
   const first: unknown = Array.isArray(contents) ? contents[0] : undefined;
   const text = field(first, "text");
   const blob = field(first, "blob");
+  const csp = field(field(field(first, "_meta"), "ui"), "csp");
   if (typeof text === "string") {
-    return { html: text, csp: field(field(field(first, "_meta"), "ui"), "csp") };
+    return { html: text, csp };
   }
   if (typeof blob === "string") {
-    return { html: decodeBase64(blob), csp: field(field(field(first, "_meta"), "ui"), "csp") };
+    return { html: decodeBase64(blob), csp };
   }
   throw new Error("its resources/read result has no text or blob content");
 }
@@ -124,6 +124,8 @@ function readResource(
 interface Visit {
   /** Whether the node is still on the visit that opened the view. */
   readonly current: () => boolean;
+  /** Takes what to call as the node leaves: a read may never answer, so nothing may wait for one. */
+  readonly onLeave: (abandon: () => void) => void;
   /** Stops watching for the node's removal: no frame was opened. */
   readonly unwatch: () => void;
   /** Stops watching the node for good: the view was closed to the notice. */
@@ -139,36 +141,53 @@ async function openView(
   connect: McpAppViewConnect,
   visit: Visit,
 ): Promise<(notice: boolean) => void> {
-  const { current } = visit;
   const { connector } = view.activity;
   const uri = view.activity.resourceUri;
   const strings = services.host.uiStrings;
   const proxyUrl = services.sandboxProxyUrl;
+  const showNotice = (text: string): void =>
+    node.replaceChildren(renderMcpAppNotice(view.activity, text));
   if (connector !== undefined && proxyUrl === undefined) {
     // A third party's view is never drawn srcdoc, whoever let it this far.
-    node.replaceChildren(renderMcpAppNotice(view.activity, strings.connectorViewWithheld));
+    showNotice(strings.connectorViewWithheld);
     visit.unwatch();
     return noop;
   }
+  // The frame's box, which fullscreen fixes over the page: restyled, never moved.
+  const stage = viewPart("div", "stage");
+  const exit = viewPart("button", "exit");
+  exit.type = "button";
+  exit.textContent = strings.mcpAppExitFullscreen;
+  exit.hidden = true;
+  const loading = viewLoading(strings.mcpAppLoading);
+  stage.append(exit, loading.element);
+  let nameRefused: (domains: readonly string[]) => void = noop;
+  if (connector !== undefined) {
+    const provenance = renderViewProvenance(connector, [], strings);
+    exit.after(provenance);
+    nameRefused = (domains) =>
+      provenance.replaceWith(renderViewProvenance(connector, domains, strings));
+  }
+  node.replaceChildren(stage);
+  visit.onLeave(() => {
+    loading.end();
+    stage.remove();
+  });
   let resource: McpAppResource;
   try {
     resource = await readResource(services, view.activity);
   } catch (error) {
+    loading.end();
     console.warn(`ag-ui-chat: the MCP App view ${uri} could not be read`, error);
-    if (connector !== undefined && needsSignIn(error)) {
-      node.replaceChildren(
-        renderMcpAppNotice(
-          view.activity,
-          fillUiString(strings.connectorViewSignIn, { name: connector.name }),
-        ),
-      );
-    } else {
-      showNotice(node, view, services);
-    }
+    showNotice(
+      connector !== undefined && needsSignIn(error)
+        ? fillUiString(strings.connectorViewSignIn, { name: connector.name })
+        : services.host.uiStrings.mcpAppUnsupported,
+    );
     visit.unwatch();
     return noop;
   }
-  if (!current()) {
+  if (!visit.current()) {
     return noop;
   }
   const csp =
@@ -178,30 +197,11 @@ async function openView(
           connectDomains: view.activity.connectDomains ?? [],
           hostOrigin: window.location.origin,
         });
+  nameRefused(csp.refusedConnectDomains);
   const iframe = document.createElement("iframe");
   iframe.className = "mcp-app-view-frame";
   iframe.title = uri;
-  Object.assign(iframe.style, {
-    display: "block",
-    width: "100%",
-    height: FRAME_HEIGHT,
-    border: "0",
-  });
-  // The frame's box, which fullscreen fixes over the page: restyled, never moved.
-  const stage = document.createElement("div");
-  stage.className = "mcp-app-view-stage";
-  stage.setAttribute("part", "mcp-app-stage");
-  const exit = document.createElement("button");
-  exit.type = "button";
-  exit.className = "mcp-app-view-exit";
-  exit.setAttribute("part", "mcp-app-exit");
-  exit.textContent = services.host.uiStrings.mcpAppExitFullscreen;
-  exit.hidden = true;
-  stage.append(exit);
-  if (connector !== undefined) {
-    stage.append(renderViewProvenance(connector, csp.refusedConnectDomains, strings));
-  }
-  stage.append(iframe);
+  iframe.style.height = FRAME_HEIGHT;
   const display = displayMode(node, stage, exit, services.overlay);
   const consent = viewConsent(
     stage,
@@ -219,13 +219,14 @@ async function openView(
       return;
     }
     closed = true;
+    loading.end();
     disconnect();
     consent.dispose();
     dispose();
     display.dispose();
     stage.remove();
     if (notice) {
-      showNotice(node, view, services);
+      showNotice(services.host.uiStrings.mcpAppUnsupported);
       visit.end();
     }
   };
@@ -255,7 +256,8 @@ async function openView(
     }
     navigated();
   });
-  node.replaceChildren(stage);
+  loading.element.before(iframe);
+  loading.framed();
   disconnect = connect(
     {
       iframe,
@@ -267,6 +269,7 @@ async function openView(
       get live() {
         return state.live;
       },
+      ready: loading.end,
       close: () => close(true),
       display,
       consent,
@@ -300,9 +303,11 @@ export function viewFrame(connect: McpAppViewConnect): McpAppViewMount {
     // time it is in view it is framed again, from the cached resource.
     let opening: Promise<(notice: boolean) => void> | null = null;
     let visits = 0;
+    let abandon = noop;
     const leave = (): void => {
       removal.disconnect();
       visits += 1;
+      abandon();
       const leaving = opening;
       opening = null;
       void leaving?.then((close) => close(false));
@@ -329,6 +334,9 @@ export function viewFrame(connect: McpAppViewConnect): McpAppViewMount {
         watch();
         opening = openView(node, view, services, state, connect, {
           current: () => visit === visits,
+          onLeave: (stop) => {
+            abandon = stop;
+          },
           unwatch: () => removal.disconnect(),
           end: () => {
             removal.disconnect();

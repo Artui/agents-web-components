@@ -33,4 +33,15 @@ describe("showLate", () => {
     done();
     expect(place.textContent).toBe("Before. ");
   });
+
+  it("tells its caller once the line is there, and not for a load that ended first", () => {
+    const told: string[] = [];
+    const tell = () => told.push(place.textContent);
+    showLate(place, "Loading...", tell)();
+    vi.advanceTimersByTime(300);
+    expect(told).toEqual([]);
+    showLate(place, "Loading...", tell);
+    vi.advanceTimersByTime(300);
+    expect(told).toEqual(["Loading..."]);
+  });
 });

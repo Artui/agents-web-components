@@ -534,11 +534,16 @@ describe("fixes from the second review pass", () => {
     // The redraw is for the first call only; a second one must not throw the
     // transcript away and rebuild it.
     const el = mount(() => {}, ["tool"]);
+    const settle = async (): Promise<void> => {
+      for (let i = 0; i < 20; i += 1) {
+        await Promise.resolve();
+      }
+    };
+    // The first restore has to be over, or its end is what the markup shows.
+    await settle();
     const before = shadow(el).innerHTML;
     el.enableCharts(["tool"]);
-    for (let i = 0; i < 4; i += 1) {
-      await Promise.resolve();
-    }
+    await settle();
     expect(shadow(el).innerHTML).toBe(before);
   });
 });

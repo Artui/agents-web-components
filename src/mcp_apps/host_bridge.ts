@@ -250,6 +250,7 @@ export function hostBridge(): McpAppViewConnect {
         return;
       }
       if (method === "ui/request-display-mode") {
+        channel.ready();
         const mode = channel.live && !tornDown ? display.request(params["mode"]) : display.mode;
         answer(id, { mode });
         tellChanges();
@@ -277,6 +278,7 @@ export function hostBridge(): McpAppViewConnect {
     const onNotification = (method: string, params: Params): void => {
       if (method === "ui/notifications/initialized") {
         initialized = true;
+        channel.ready();
         told ??= context();
         send({
           method: "ui/notifications/tool-input",
@@ -287,6 +289,7 @@ export function hostBridge(): McpAppViewConnect {
         return;
       }
       if (method === "ui/notifications/size-changed") {
+        channel.ready();
         // Kept while fullscreen, where the sheet overrides it, for the return inline.
         const height = params["height"];
         if (typeof height === "number" && Number.isFinite(height)) {

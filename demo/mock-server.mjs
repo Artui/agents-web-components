@@ -1249,8 +1249,10 @@ async function handleAgent(res, body, host) {
     const named = !/\bwithout\b/i.test(prompt);
     // "on load": the view calls its tool as soon as it has its input, before anyone clicks.
     const onLoad = /\bon load\b/i.test(prompt);
+    // "slowly": the read takes 3 seconds, and the app 3 more. "in silence": it never says it is initialized.
+    const name = /\bslowly\b/i.test(prompt) ? "slow" : /\bin silence\b/i.test(prompt) ? "silent" : "week";
     const content = {
-      resourceUri: "ui://sales/week.html",
+      resourceUri: `ui://sales/${name}.html`,
       toolInput: { week: "current", ...(onLoad ? { refresh: "on load" } : {}) },
       result: { content: [{ type: "text", text: "12 orders this week" }] },
       ...(named ? { serverId: "sales", serverHash: "sales" } : {}),
@@ -2715,6 +2717,18 @@ const CONNECTOR_VIEW = `<!doctype html>
     });
 </script></body></html>`;
 
+// The sales view, which starts to speak 3 seconds after it is framed and paints nothing until then.
+const SLOW_MCP_APP_VIEW = MCP_APP_VIEW.replace("<style>", "<style>\n  body:not(.booted) { visibility: hidden; }").replace(
+  '  call("ui/initialize"',
+  '  new Promise((resolve) => setTimeout(resolve, 3000)).then(() => document.body.classList.add("booted"))\n' +
+    '    .then(() => call("ui/initialize"',
+).replace(/protocolVersion: "2026-01-26" }\)\.then/, 'protocolVersion: "2026-01-26" })).then');
+
+// A page that paints at once and speaks no bridge: the loading line goes after its limit.
+const SILENT_MCP_APP_VIEW = `<!doctype html><body style="margin:0;padding:12px 14px;font:14px system-ui;background:#fff;color:#222">
+<h3 style="margin:0 0 8px">A page that says nothing</h3>
+<button onclick="this.textContent = 'Clicked ' + ++this.value" value="0" style="position:fixed;inset:120px 30% auto;height:80px">Click me, at once</button></body>`;
+
 let salesCalls = 0;
 
 // The host's mcp-apps/ route: the view's resource, and the tool it calls. It
@@ -2754,7 +2768,12 @@ function handleMcpApps(res, body) {
     return;
   }
   if (method === "resources/read") {
-    json({ result: { contents: [{ uri: params?.uri, mimeType: "text/html;profile=mcp-app", text: MCP_APP_VIEW }] } });
+    const slow = params?.uri === "ui://sales/slow.html";
+    const text = slow ? SLOW_MCP_APP_VIEW : params?.uri === "ui://sales/silent.html" ? SILENT_MCP_APP_VIEW : MCP_APP_VIEW;
+    setTimeout(
+      () => json({ result: { contents: [{ uri: params?.uri, mimeType: "text/html;profile=mcp-app", text }] } }),
+      slow ? 3000 : 0,
+    );
     return;
   }
   if (method === "tools/call") {
@@ -3395,11 +3414,21 @@ function answerRequest(req, res, waited = false) {
   }
   if (req.method === "POST" && req.url === "/transcribe/") {
     // Voice input: a real backend would run STT on the posted clip;
-    // the demo just drains the body and returns a canned transcript.
+    // the demo just drains the body and returns a canned transcript after two
+    // seconds, or an error while the page asks for one.
     req.on("data", () => {});
     req.on("end", () => {
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ text: "Draft an article about sea otters." }));
+      setTimeout(() => {
+        const fails = req.headers["x-demo-transcribe"] === "fail";
+        res.writeHead(fails ? 503 : 200, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify(
+            fails
+              ? { error: "The recording could not be transcribed. Try again." }
+              : { text: "Draft an article about sea otters." },
+          ),
+        );
+      }, 2000);
     });
     return;
   }

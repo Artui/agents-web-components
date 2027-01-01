@@ -2,6 +2,8 @@
 // aliases on :host only, as the chat's token styles do, so a theme set on an
 // ancestor reaches the list too. It sets no color-scheme: it sits in the host's
 // own chrome, so it inherits the page's, and light-dark picks that half.
+import { BUSY_STYLES } from "../ui/busy/busy_styles.js";
+import { LOAD_FAILURE_STYLES } from "../ui/history/load_failure_styles.js";
 import { BUTTON_BOX, HOVER_LOOK } from "../ui/shell/button_parts.js";
 import { FORCED_HOVER } from "../ui/shell/forced_styles.js";
 import { inkOf } from "../ui/shell/ink_of.js";
@@ -25,9 +27,14 @@ export const THREADS_STYLES: string = `
   --_border: var(--ag-ui-border, var(--ag-ui-line, color-mix(in oklch, var(--_fg) 20%, var(--_bg))));
   --_on-danger: var(--ag-ui-on-danger, color-mix(in srgb, #ffffff, var(--ag-ui-danger) 0%));
   --_text-sm: var(--ag-ui-text-sm, 12.5px);
+  --_muted: var(--_ink-3);
+  --_space: var(--ag-ui-space, 10px);
+  --_pad: 10px;
   --_control-size-md: var(--ag-ui-control-size-md, 30px);
   --_control-radius: var(--ag-ui-control-radius, calc(var(--ag-ui-radius, 12px) * 2 / 3));
   --_control-size-sm: var(--ag-ui-control-size-sm, 24px);
+  --_spinner-size-set: var(--ag-ui-spinner-size);
+  --_tool-spin-duration: var(--ag-ui-tool-spin-duration, 0.7s);
   display: block;
   box-sizing: border-box;
   min-width: 0;
@@ -87,9 +94,14 @@ button {
   font: inherit;
   cursor: pointer;
 }
-button:focus-visible {
+button:focus-visible,
+.empty:focus-visible {
   outline: 2px solid var(--_ring);
   outline-offset: -2px;
+}
+/* Takes the focus where a strip has no pill to give it to, and has no size to draw it round. */
+.list-notice:focus {
+  outline: none;
 }
 .row {
   display: flex;
@@ -148,6 +160,25 @@ button:focus-visible {
 .unread {
   background: currentColor;
   box-shadow: none;
+}
+${BUSY_STYLES}
+/* Its word is for a screen reader, as a mark's is, so the ring has a size of its own. */
+.opening {
+  flex: none;
+  margin-inline-end: 10px;
+  color: var(--_ink-3);
+  font-size: 0;
+}
+.opening:empty {
+  display: none;
+}
+.opening > p {
+  margin: 0;
+}
+.opening .busy-spinner {
+  margin: 0;
+  font-size: var(--_spinner-size-set, 12px);
+  vertical-align: middle;
 }
 .row-main[data-detail] {
   flex-direction: column;
@@ -225,7 +256,8 @@ button:focus-visible {
 .confirm span {
   flex: 1 1 auto;
 }
-.confirm button {${BUTTON_BOX}
+.confirm button,
+.load-failure-retry {${BUTTON_BOX}
   border-radius: var(--_control-radius);
   /* Around the fill, not in it; a pill's scrolling row cuts off more than this. */
   outline-offset: 1px;
@@ -235,17 +267,74 @@ button:focus-visible {
   background: var(--_danger);
   color: var(--_on-danger, light-dark(#ffffff, #111111));
 }
-.confirm button:hover {${HOVER_LOOK}
+.confirm button:hover,
+.load-failure-retry:hover {${HOVER_LOOK}
 }
 .empty {
   padding: 8px 10px;
   color: var(--_ink-3);
 }
+${LOAD_FAILURE_STYLES}
+.list-notice > p {
+  padding: 8px 10px;
+}
+.list-notice > .load-failure {
+  margin-block-end: 6px;
+}
+/* An item of its own after the row's, so that a strip of pills keeps its one line. */
+.refused {
+  margin: 0;
+  padding: 0 10px 8px;
+  color: var(--_danger-text);
+  font-size: var(--_text-sm);
+  overflow-wrap: anywhere;
+}
+/* What the strip says stands before it. The attribute is named again for weight over the display. */
+:host([variant="pills"]:not([hidden])) {
+  display: flex;
+  align-items: center;
+}
 :host([variant="pills"]) .list {
   flex-direction: row;
+  /* What is said before it has the rest at most, so that a pill is always in reach. */
+  flex: 1 0 40%;
   gap: 6px;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: thin;
+}
+:host([variant="pills"]) .list-notice:not(:empty) {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-inline-end: 6px;
+}
+/* Where the bar is too narrow for both, the words are cut short and not the button. */
+:host([variant="pills"]) :is(.list-notice > p, .load-failure-text) {
+  overflow: hidden;
+  padding: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:host([variant="pills"]) .load-failure {
+  flex-wrap: nowrap;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+:host([variant="pills"]) .load-failure-text {
+  flex: 0 1 auto;
+}
+:host([variant="pills"]) .load-failure-retry {
+  flex: none;
+  min-height: var(--_control-size-sm);
+  padding-block: 1px;
+}
+:host([variant="pills"]) .refusal {
+  align-self: center;
+}
+:host([variant="pills"]) .refused {
+  padding: 0;
+  white-space: nowrap;
 }
 /* One line still: a child's pill follows its parent's, told apart by its dashed edge. */
 :host([variant="pills"]) .children {
@@ -306,7 +395,8 @@ button:focus-visible {
 /* The marks keep their shapes, filled or a ring, and two colours in place of three: the
    highlight for a run that goes on or an answer not read yet, the text's for the others. */
 @media (forced-colors: active) {
-  .confirm button:hover {${FORCED_HOVER}
+  .confirm button:hover,
+  .load-failure-retry:hover {${FORCED_HOVER}
   }
   .mark,
   .unread {

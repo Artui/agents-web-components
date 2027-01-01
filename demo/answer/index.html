@@ -82,7 +82,8 @@
         <code>data-stall-seconds="5"</code> against runs that start and then send only heartbeat
         comments: 46 shows "Could not load the answer." five seconds after it starts; 47 writes its
         answer, and its Regenerate fails the same way, then shows the answer the server kept under
-        "Could not regenerate the answer." with its note, copy and rating, and Regenerate offered again. The log
+        "Could not regenerate the answer." with its note, copy and rating, and Regenerate offered again. Event 48 is slow, and refused the
+        first time: it shows the loading line, then Try again, which writes it. The log
         lists every <code>ag-ui-answer-*</code> event with its detail and the ids. <a href="/scenarios/answer/">Back to the demo</a>
       </p>
       <section class="event">
@@ -139,6 +140,10 @@
           data-message-actions="copy,feedback"
         >
         </ag-ui-answer>
+      </section>
+      <section class="event">
+        <h2>Event 48: slow, and refused once</h2>
+        <ag-ui-answer src="/answers/" skill="explain-event" subject="48" version="1"></ag-ui-answer>
       </section>
       <section class="event">
         <h2>Event log</h2>

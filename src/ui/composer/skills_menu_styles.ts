@@ -90,12 +90,17 @@ export const SKILLS_MENU_STYLES: string = `
   color: var(--_muted);
 }
 
-/* The mentions menu saying that its search failed. */
+/* The mentions menu saying that a search is out, found nothing or failed. */
 .mention-note {
   padding: 8px 12px;
   font-size: 0.9em;
   color: var(--_muted);
 }
+
+.mention-note > p {
+  margin: 0;
+}
+
 @media (forced-colors: active) {
   .skill-item[aria-selected="true"] {${FORCED_CHOSEN}
   }

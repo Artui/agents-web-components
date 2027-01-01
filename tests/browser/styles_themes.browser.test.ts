@@ -1007,10 +1007,11 @@ describe("the checkpoints panel's fill (real browser)", () => {
     const first = row();
     const second = row();
 
-    // Layout offsets, which the panel's opening scale does not touch.
-    expect(second.offsetTop - (first.offsetTop + first.offsetHeight)).toBe(
-      Number.parseFloat(getComputedStyle(part(el, ".checkpoints")).rowGap),
-    );
+    // Layout offsets, which the panel's opening scale does not touch. Each is rounded.
+    const gap = Number.parseFloat(getComputedStyle(part(el, ".checkpoints")).rowGap);
+    expect(gap).toBeGreaterThan(2);
+    const between = second.offsetTop - (first.offsetTop + first.offsetHeight);
+    expect(Math.abs(between - gap)).toBeLessThanOrEqual(1);
   });
 
   it("keeps classic's tinted surface on the panel", () => {

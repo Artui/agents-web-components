@@ -116,7 +116,8 @@ describe("<ag-ui-answer>", () => {
     part(element, "trigger").click();
     expect(element.open).toBe(true);
     expect(element.state).toBe("loading");
-    expect(part(element, "status").textContent).toBe("Loading the answer...");
+    // An answer that comes fast flashes no line.
+    expect(part(element, "status").textContent).toBe("");
     await settled(element);
     expect(element.state).toBe("done");
     expect(part(element, "body").textContent).toContain("was created by the importer.");

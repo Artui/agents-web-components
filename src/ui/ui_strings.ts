@@ -154,6 +154,10 @@ export interface UiStrings extends ConnectorsStrings {
   skillNeeds: string;
   /** Said in the mentions menu when a search for what to mention failed. */
   mentionsFailed: string;
+  /** Said in the mentions menu when a search found nothing. */
+  mentionsNone: string;
+  /** Said in the mentions menu while a search is out and there are no rows to keep. */
+  mentionsSearching: string;
   /** Notice shown when the agent condensed earlier turns. Token: `{count}`. */
   historyCompacted: string;
   /** Notice shown when the agent loads an agent skill. Token: `{name}`. */
@@ -168,6 +172,8 @@ export interface UiStrings extends ConnectorsStrings {
   citationDocument: string;
   /** Notice in place of an MCP App's view, which this element cannot show. Token: `{uri}`. */
   mcpAppUnsupported: string;
+  /** Line in place of an MCP App's view, while it is read and until the app runs. */
+  mcpAppLoading: string;
   /** Alternative text of an image the model made. */
   modelFileImage: string;
   /** Button that saves a file the model made. */
@@ -210,6 +216,8 @@ export interface UiStrings extends ConnectorsStrings {
    * the server: a composer hint for a resume and for a message, and the run's error in a fork.
    */
   conversationNotLoaded: string;
+  /** Said in the chat while the conversation loads, once that has taken a moment. */
+  conversationLoading: string;
   /** Said in the chat when the conversation could not be loaded and none of it is on screen. */
   conversationUnavailable: string;
   /** The same, under the older copy of the conversation that this tab kept. */
@@ -243,8 +251,10 @@ export interface UiStrings extends ConnectorsStrings {
   stopRecording: string;
   /** Mic button while the clip is being transcribed. */
   transcribing: string;
-  /** Mic button fallback message when transcription fails. */
+  /** Composer hint when a transcription fails and its error says nothing better. */
   transcriptionFailed: string;
+  /** Composer hint when the microphone was refused, is missing or cannot record. */
+  microphoneUnavailable: string;
   /**
    * Mic button message after a recording hit its length cap and stopped itself.
    * The clip is kept and transcribed, so this explains the silence rather than
@@ -485,6 +495,20 @@ export interface UiStrings extends ConnectorsStrings {
   chats: string;
   /** Empty-state line when there are no threads. */
   noConversations: string;
+  /** Line in the drawer while its list is on its way, once that takes a moment. */
+  threadsLoading: string;
+  /** Said in the drawer when the list could not be read and no row is known. Over `tryAgain`. */
+  threadsUnavailable: string;
+  /** The same over the rows that are still known. */
+  threadsOutdated: string;
+  /** Said at a row whose rename was not made, when the server gave no reason. */
+  threadRenameFailed: string;
+  /** The same with the server's reason. Token: `{reason}`. */
+  threadRenameRefused: string;
+  /** Said at a row whose delete was not made, when the server gave no reason. */
+  threadDeleteFailed: string;
+  /** The same with the server's reason. Token: `{reason}`. */
+  threadDeleteRefused: string;
   /** Rename row button (`title`). */
   rename: string;
   /** Rename row button `aria-label`. */
@@ -503,7 +527,7 @@ export interface UiStrings extends ConnectorsStrings {
   manageSkills: string;
   /** The back arrow out of a full-panel view. */
   backToConversation: string;
-  /** The button under the line that says such a view could not be loaded. */
+  /** The button under the line that says such a view, or a list of conversations or runs, could not be loaded. */
   tryAgain: string;
   /** The list view's add button. */
   newSkill: string;
@@ -764,6 +788,12 @@ export interface UiStrings extends ConnectorsStrings {
   checkpoints: string;
   /** Empty state when no run can be continued. */
   noCheckpoints: string;
+  /** Line in the panel while its runs are on their way, once that takes a moment. */
+  checkpointsLoading: string;
+  /** Said in the panel when the runs could not be read and none is known. Over `tryAgain`. */
+  checkpointsUnavailable: string;
+  /** The same over the runs that are still known. */
+  checkpointsOutdated: string;
   /** Action: continue a run from its last checkpoint. */
   resumeRun: string;
   /** Action: branch a run without touching the original. */
@@ -925,6 +955,9 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   copyFailed: "Copy failed",
   checkpoints: "Continue a run",
   noCheckpoints: "Nothing to continue yet.",
+  checkpointsLoading: "Loading runs...",
+  checkpointsUnavailable: "The runs to continue could not be loaded.",
+  checkpointsOutdated: "May be out of date. The list could not be refreshed.",
   resumeRun: "Resume",
   forkRun: "Fork",
   forkedRun: "branched",
@@ -975,6 +1008,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   citations: "Sources ({count})",
   citationDocument: "Document",
   mcpAppUnsupported: "An app view can't be shown here: {uri}",
+  mcpAppLoading: "Loading the app view...",
   modelFileImage: "Image made by the assistant",
   modelFileDownload: "Download",
   modelFileDownloadLabel: "Download {name}",
@@ -996,6 +1030,7 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
     "That run can't be resumed any more. Fork it to continue from there in a new conversation.",
   conversationNotLoaded:
     "The conversation couldn't be loaded from the server, so nothing was sent. Try again.",
+  conversationLoading: "Loading conversation...",
   conversationUnavailable:
     "This conversation couldn't be loaded. You can send a message once it has loaded.",
   conversationOutdated:
@@ -1003,6 +1038,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   conversationTryAgain: "Try again",
   skillNeeds: "“{title}” needs {fields} — fill it in below, then send.",
   mentionsFailed: "The search failed. Keep typing to try again.",
+  mentionsNone: "No matches",
+  mentionsSearching: "Searching...",
 
   message: "Message",
   inputPlaceholder: "Ask anything...",
@@ -1016,6 +1053,8 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
   stopRecording: "Stop recording",
   transcribing: "Transcribing...",
   transcriptionFailed: "Transcription failed",
+  microphoneUnavailable:
+    "The microphone could not be used. Allow it for this page, then try again.",
   recordingLimit: "Stopped at the {n}-minute limit — transcribing what was recorded.",
   placeShared: "The agent is told you are on {label}",
   placeWithheld: "{label} is not sent with your next message",
@@ -1117,6 +1156,13 @@ export const DEFAULT_UI_STRINGS: UiStrings = {
 
   chats: "Chats",
   noConversations: "No conversations yet.",
+  threadsLoading: "Loading conversations...",
+  threadsUnavailable: "Conversations could not be loaded.",
+  threadsOutdated: "May be out of date. The list could not be refreshed.",
+  threadRenameFailed: "This conversation could not be renamed.",
+  threadRenameRefused: "This conversation could not be renamed: {reason}",
+  threadDeleteFailed: "This conversation could not be deleted.",
+  threadDeleteRefused: "This conversation could not be deleted: {reason}",
   rename: "Rename",
   renameConversation: "Rename conversation",
   delete: "Delete",

@@ -43,6 +43,7 @@ import { keptContinue } from "./kept_continue.js";
 import { LoadFailure } from "./load_failure.js";
 import { postToFork } from "./post_to_fork.js";
 import { resumableRun } from "./resumable_run.js";
+import { showRestoring } from "./show_restoring.js";
 import type { ThreadDrawer } from "./thread_drawer.js";
 
 /** A restore of the conversation already on screen, which stays until the new one has loaded. */
@@ -350,8 +351,22 @@ export class ConversationHistory {
   #unresumed = false;
   /** The hold of a restore that does not know yet whether the server keeps the conversation. */
   #awaiting: RunHold | null = null;
+  /** Takes away what says that the conversation is loading; `null` while nothing is to say so. */
+  #endLoading: (() => void) | null = null;
   /** The thread switch under way and the promise that settles it, or `null`. */
   #switching: { readonly threadId: string; readonly done: Promise<void> } | null = null;
+  /** Counts the listings of the drawer and of the checkpoints, whose latest alone is drawn. */
+  #listing = 0;
+  #runListing = 0;
+  /** The rows the drawer holds and the store they are of, whose next listing may fail. */
+  #listed: {
+    readonly store: ClientConversationStore;
+    readonly threads: readonly ThreadMeta[];
+  } | null = null;
+  /** The last change asked of each thread, whose refusal alone is said. Emptied for the next person. */
+  readonly #asked = new Map<string, object>();
+  /** The store beside which the checkpoint panel's runs were read, or `null` before any were. */
+  #runsOf: ClientConversationStore | null = null;
 
   constructor(host: ConversationHistoryHost) {
     this.#host = host;
@@ -448,6 +463,7 @@ export class ConversationHistory {
   forgetRestored(): void {
     this.#forgetSeeded();
     this.#awaiting = null;
+    this.#sayLoaded();
     // A restore still loading or replaying must stop too, or New chat during a
     // slow load would draw the conversation being left into the new one and hand
     // it to the new chat's client as its history.
@@ -581,10 +597,61 @@ export class ConversationHistory {
     }
   }
 
-  /** Rename a thread, then reload the list that shows its title. */
-  renameThread(threadId: string, title: string): void {
+  /**
+   * Rename a thread, then reload the list that shows its title. `refused` is called with the list
+   * that holds the old title again, if the store could not keep the new one.
+   */
+  renameThread(
+    threadId: string,
+    title: string,
+    refused: (threads: readonly ThreadMeta[]) => void,
+  ): void {
     this.#host.conversationStore().renameThread(threadId, title);
+    void this.#sayRefused(threadId, "rename", refused);
     void this.refreshDrawer();
+  }
+
+  /** Wait for the change just asked of the store, and say at the thread's row if it was refused. */
+  async #sayRefused(
+    threadId: string,
+    change: "rename" | "delete",
+    refused?: (threads: readonly ThreadMeta[]) => void,
+  ): Promise<void> {
+    const ask = {};
+    this.#asked.set(threadId, ask);
+    const inDrawer = this.#host.drawer.asking;
+    const refusal = (await this.#host.conversationStore().changeRefused?.(threadId)) ?? null;
+    if (refusal === null || !this.#host.element.isConnected) {
+      return;
+    }
+    await this.refreshDrawer();
+    const last = this.#asked.get(threadId);
+    if (last === undefined) {
+      return;
+    }
+    refused?.(this.#listed?.threads ?? []);
+    if (last === ask) {
+      this.#host.drawer.setRefused(threadId, change, refusal.reason, inDrawer);
+    }
+  }
+
+  /** Another person is here: let go of the last one's lists, those still on their way included. */
+  forgetLists(): void {
+    this.#listing += 1;
+    this.#runListing += 1;
+    this.#listed = null;
+    this.#runsOf = null;
+    this.#asked.clear();
+    this.#host.drawer.forget();
+    this.#host.checkpoints.setRuns([]);
+  }
+
+  /** Read the lists again after {@link forgetLists}: the drawer's, and the runs while they are open. */
+  refreshLists(): void {
+    void this.refreshDrawer();
+    if (this.#host.checkpoints.open_) {
+      void this.#refreshCheckpoints();
+    }
   }
 
   /** Delete a thread; if it was the active one, fall back to a fresh chat. */
@@ -594,6 +661,7 @@ export class ConversationHistory {
       this.#host.stopRun();
     }
     this.#host.conversationStore().clear(threadId);
+    void this.#sayRefused(threadId, "delete");
     this.#host.threadDeleted(threadId);
     if (wasActive) {
       this.#host.resetState();
@@ -605,17 +673,63 @@ export class ConversationHistory {
     void this.refreshDrawer();
   }
 
-  /** Reload the drawer's thread list, marking the active thread. */
+  /**
+   * Reload the drawer's thread list, marking the active thread. A list that could not be read says
+   * so over the rows the store still gives, or over the ones there are where the store rejects.
+   */
   async refreshDrawer(): Promise<void> {
-    const threads = await this.#host.conversationStore().listThreads();
-    this.#host.drawer.setThreads(threads, this.#threadId);
-    this.#host.threadsListed(threads);
+    this.#listing += 1;
+    const listing = this.#listing;
+    const store = this.#host.conversationStore();
+    // A list known to be empty keeps saying so: a refresh follows each run, and would blink it.
+    if (this.#listed?.store !== store) {
+      this.#host.drawer.setLoading();
+    }
+    let threads: readonly ThreadMeta[] | null = null;
+    try {
+      threads = await store.listThreads();
+    } catch {
+      // A store that rejects has not read its list either.
+    }
+    if (listing !== this.#listing) {
+      return;
+    }
+    if (store !== this.#host.conversationStore()) {
+      // The host gave another meanwhile, as it may for another person.
+      return this.refreshDrawer();
+    }
+    const failed = threads === null || store.listFailed?.() === true;
+    const rows = threads ?? (this.#listed?.store === store ? this.#listed.threads : []);
+    this.#listed = { store, threads: rows };
+    this.#host.drawer.setThreads(rows, this.#threadId, failed ? () => this.refreshDrawer() : null);
+    if (threads !== null) {
+      this.#host.threadsListed(threads);
+    }
   }
 
   /** Load the checkpoint panel with the runs that can actually be continued. */
   async #refreshCheckpoints(): Promise<void> {
+    this.#runListing += 1;
+    const listing = this.#runListing;
+    const store = this.#host.conversationStore();
     const index = this.runs();
+    if (this.#runsOf !== store) {
+      this.#host.checkpoints.setLoading();
+    }
     const runs = (await index?.list()) ?? [];
+    if (listing !== this.#runListing) {
+      return;
+    }
+    if (index?.listFailed() === true) {
+      if (this.#runsOf !== null && this.#runsOf !== store) {
+        // The rows are another agent's.
+        this.#runsOf = null;
+        this.#host.checkpoints.setRuns([]);
+      }
+      this.#host.checkpoints.setFailed(() => this.#refreshCheckpoints());
+      return;
+    }
+    this.#runsOf = store;
     // Found among all of them, before the rows without a snapshot are dropped:
     // a newest run that cannot be resumed must not hand its place to an older one.
     this.#host.checkpoints.setRuns(
@@ -1269,27 +1383,29 @@ export class ConversationHistory {
       // layout held for good, and only by the restore that is still current.
       if (inPlace === undefined) {
         this.#host.element.setAttribute("data-restoring", "");
+        this.#sayLoading();
       }
       let messages: readonly Message[] | null;
       let failed: boolean;
+      let answered: readonly Interrupt[] | null = NO_APPROVALS;
       try {
         messages = await (inPlace === undefined
           ? store.loadMessages(threadId)
           : this.#loadAnew(store, threadId));
         failed = store.loadFailed?.(threadId) === true;
+        // Still restoring: nothing is drawn before these have answered either.
+        if (parked !== null) {
+          answered = await parked;
+        }
+        // Nothing on screen goes until this too has answered, and it may say that a run the
+        // approvals are unknown of is over.
+        if (inPlace !== undefined || answered === null) {
+          await live;
+        }
       } finally {
         if (generation === this.#generation && this.#awaiting === null) {
-          this.#host.element.removeAttribute("data-restoring");
+          this.#endRestoring();
         }
-      }
-      let answered: readonly Interrupt[] | null = NO_APPROVALS;
-      if (parked !== null) {
-        answered = await parked;
-      }
-      // Nothing on screen goes until this too has answered, and it may say that a run the
-      // approvals are unknown of is over.
-      if (inPlace !== undefined || answered === null) {
-        await live;
       }
       // Stopped while the store answered. Going on drew the conversation being
       // left into the chat that replaced it, and resumed its run there, on a
@@ -1366,6 +1482,10 @@ export class ConversationHistory {
           ),
         );
         this.#restored = restored;
+        if (restored.length > 0) {
+          // Here too, as the restore may go on past the copy of this tab.
+          this.#sayLoaded();
+        }
         // The run that asked is not over: this restore ends by going on with it.
         if (checkpoint !== null || approvals.length > 0) {
           this.#host.actions.hold();
@@ -1487,7 +1607,27 @@ export class ConversationHistory {
 
   #knowsThreads(): void {
     this.#awaiting = null;
+    this.#endRestoring();
+  }
+
+  #endRestoring(): void {
     this.#host.element.removeAttribute("data-restoring");
+    this.#sayLoaded();
+  }
+
+  /** Say that the conversation is loading, where there is nothing on screen yet. */
+  #sayLoading(): void {
+    if (this.#host.transcript.isEmpty()) {
+      this.#endLoading = showRestoring(
+        this.#host.element,
+        this.#host.strings().conversationLoading,
+      );
+    }
+  }
+
+  #sayLoaded(): void {
+    this.#endLoading?.();
+    this.#endLoading = null;
   }
 
   /** Say under what is drawn that the conversation could not be loaded, and offer to load it again. */

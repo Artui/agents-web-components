@@ -6,6 +6,7 @@ import {
   SessionStorageStore,
   type ThreadMeta,
   type ThreadParent,
+  type ThreadRefusal,
   type ThreadRoutine,
   type ThreadStatus,
   type ThreadsTransport,
@@ -58,6 +59,9 @@ type CredentialsProvider = () => RequestCredentials | undefined;
  */
 export const SERVER_MESSAGES: unique symbol = Symbol("ag-ui-chat server messages");
 
+/** The method by which the chat has a store it keeps forget the titles of the person who left. */
+export const FORGET_LISTS: unique symbol = Symbol("ag-ui-chat forget lists");
+
 /**
  * A {@link ClientConversationStore} backed by a server thread-index endpoint —
  * django-ag-ui's owner-scoped `ThreadsView`, the URL passed to `<ag-ui-chat>`
@@ -71,8 +75,8 @@ export const SERVER_MESSAGES: unique symbol = Symbol("ag-ui-chat server messages
  * Wraps a local store (default {@link SessionStorageStore}) for the client-only
  * concerns — active thread id, navigation checkpoint, message cache — and as
  * the fallback when a request fails. Rename and delete apply optimistically via
- * a local overlay, so the drawer reflects them before the fire-and-forget
- * round-trip lands.
+ * a local overlay, so the drawer reflects them before the round-trip lands, and
+ * one the server refuses is taken back out of it ({@link changeRefused}).
  *
  * Pass `cacheMessages: false` to keep message bodies out of the browser
  * entirely; see the constructor.
@@ -86,7 +90,10 @@ export class RemoteConversationStore implements ClientConversationStore {
   readonly #retryUnauthorized: () => boolean;
   readonly #wait: PollWait | undefined;
   readonly #dropped = new Set<string>();
-  readonly #renamed = new Map<string, string>();
+  /** The renames made here and not refused, per thread, the latest last. */
+  readonly #renamed = new Map<string, { readonly title: string }[]>();
+  /** How each thread's last rename or delete ended, once it has. */
+  readonly #changes = new Map<string, Promise<ThreadRefusal | null>>();
   /** The `guides_offered` each thread's history last came with; absent where the server sent none. */
   readonly #guides = new Map<string, readonly string[]>();
   /**
@@ -99,6 +106,18 @@ export class RemoteConversationStore implements ClientConversationStore {
   #active: string | null = null;
   /** The last list the server sent and its ETag, which a `304` confirms. */
   #listed: { readonly etag: string; readonly rows: readonly ServerThreadRow[] } | null = null;
+  /** The rows of the last list that could be read, which a listing that fails answers with. */
+  #rows: readonly ServerThreadRow[] | null = null;
+  #listFailed = false;
+  /** The listings sent, and the latest of them whose answer is kept, which an older one never replaces. */
+  #listingsSent = 0;
+  #listingKept = 0;
+  /** Whether the last list was someone else's, so that the local store's rows may be too. */
+  #handedOver = false;
+  /** The local store's rows as last listed in place of the server's. */
+  #own: readonly ThreadMeta[] = [];
+  /** The rows among those whose delete was refused, which the local store no longer holds. */
+  readonly #returned = new Map<string, ThreadMeta>();
   /** Whether the last list carried status, so the server mounts the read route; `null` before one. */
   #statusServed: boolean | null = null;
   /** The threads whose last load failed, rather than answered that there is nothing. */
@@ -227,9 +246,17 @@ export class RemoteConversationStore implements ClientConversationStore {
   }
 
   renameThread(threadId: string, title: string): void {
-    this.#local.renameThread(threadId, title);
-    this.#renamed.set(threadId, title);
-    void this.#mutate(threadId, "PATCH", { title });
+    const rename = { title };
+    const renames = this.#renamed.get(threadId) ?? [];
+    renames.push(rename);
+    this.#renamed.set(threadId, renames);
+    this.#change(threadId, this.#mutate(threadId, "PATCH", { title }), (made) => {
+      if (made) {
+        this.#local.renameThread(threadId, title);
+      } else {
+        renames.splice(renames.indexOf(rename), 1);
+      }
+    });
   }
 
   clear(threadId: string): void {
@@ -237,15 +264,107 @@ export class RemoteConversationStore implements ClientConversationStore {
     this.#dropped.add(threadId);
     this.#provisional.delete(threadId);
     this.#heldReads.delete(threadId);
-    void this.#mutate(threadId, "DELETE");
+    const own = this.#own.find((row) => row.threadId === threadId);
+    // A `404` is a thread the server does not have, which is what was asked for.
+    const sent = this.#mutate(threadId, "DELETE").then((response) =>
+      response?.status === 404 ? "gone" : response,
+    );
+    this.#change(threadId, sent, (made) => {
+      if (made) {
+        return;
+      }
+      this.#dropped.delete(threadId);
+      if (own !== undefined) {
+        this.#returned.set(threadId, own);
+      }
+    });
   }
 
+  /**
+   * The server's list. One that cannot be read answers with the last that could, or with the local
+   * store's rows before any, and {@link listFailed} then says so.
+   */
   async listThreads(): Promise<readonly ThreadMeta[]> {
-    const rows = await this.#fetchThreads();
-    if (rows === null) {
-      return this.#local.listThreads();
+    const read = await this.#fetchThreads();
+    this.#listFailed = read === null;
+    const rows = read ?? this.#rows;
+    if (rows !== null) {
+      return this.#metasFrom(rows);
     }
-    return this.#metasFrom(rows);
+    return this.#handedOver ? [] : this.#ownThreads();
+  }
+
+  /**
+   * Another person is here: forget every title the last one's lists or changes left, a list still on
+   * its way included. Until theirs is read, one that fails answers with no rows.
+   */
+  [FORGET_LISTS](): void {
+    this.#handedOver = true;
+    this.#listingKept = this.#listingsSent;
+    this.#rows = null;
+    this.#listed = null;
+    this.#own = [];
+    this.#returned.clear();
+    this.#renamed.clear();
+    this.#provisional.clear();
+    this.#heldReads.clear();
+  }
+
+  /** Whether the last {@link listThreads} could not be read: out of reach, refused, or no JSON. */
+  listFailed(): boolean {
+    return this.#listFailed;
+  }
+
+  /**
+   * How the last rename or delete of `threadId` ended: `null` once the server made it, or what it
+   * answered instead. No answer at all is a refusal too. A delete answered `404` is made, as the
+   * thread is gone.
+   */
+  changeRefused(threadId: string): Promise<ThreadRefusal | null> {
+    return this.#changes.get(threadId) ?? Promise.resolve(null);
+  }
+
+  /** The local store's rows, under the changes made here. */
+  async #ownThreads(): Promise<readonly ThreadMeta[]> {
+    const listed = await this.#local.listThreads();
+    const returned = [...this.#returned.values()].filter(
+      (row) => !listed.some((each) => each.threadId === row.threadId),
+    );
+    this.#own =
+      returned.length === 0
+        ? listed
+        : [...listed, ...returned].sort((a, b) => b.updatedAt - a.updatedAt);
+    return this.#own
+      .filter((row) => !this.#dropped.has(row.threadId))
+      .map((row) => ({ ...row, title: this.#titleOf(row.threadId, row.title) }));
+  }
+
+  /** The title the thread was last given here, unless that was refused, else `title`. */
+  #titleOf(threadId: string, title: string): string {
+    return this.#renamed.get(threadId)?.at(-1)?.title ?? title;
+  }
+
+  /** Keep how a change ends for {@link changeRefused}, once `settle` has kept it or taken it back. */
+  #change(
+    threadId: string,
+    sent: Promise<Response | "gone" | null>,
+    settle: (made: boolean) => void,
+  ): void {
+    const ended = sent.then(async (response) => {
+      if (response === "gone" || response?.ok === true) {
+        settle(true);
+        return null;
+      }
+      settle(false);
+      return { reason: response === null ? null : await this.#reasonOf(response) };
+    });
+    this.#changes.set(threadId, ended);
+  }
+
+  /** The `error` a refusal's JSON body carries, or `null`. */
+  async #reasonOf(response: Response): Promise<string | null> {
+    const body = await this.#readJson<{ readonly error?: unknown } | null>(response);
+    return typeof body?.error === "string" && body.error !== "" ? body.error : null;
   }
 
   /**
@@ -306,7 +425,8 @@ export class RemoteConversationStore implements ClientConversationStore {
         return listed.rows;
       },
       seen: (etag, rows) => {
-        this.#seen(etag, rows);
+        this.#listingsSent += 1;
+        this.#seen(this.#listingsSent, etag, rows);
         this.#unanswered = false;
         handed = etag;
       },
@@ -338,7 +458,13 @@ export class RemoteConversationStore implements ClientConversationStore {
     return rows?.find((listed) => listed.thread_id === threadId)?.interrupts ?? [];
   }
 
-  #seen(etag: string | null, rows: readonly ServerThreadRow[]): void {
+  /** Keep the list that answered the `sent`-th listing, unless a later one has answered. */
+  #seen(sent: number, etag: string | null, rows: readonly ServerThreadRow[]): void {
+    if (sent <= this.#listingKept) {
+      return;
+    }
+    this.#listingKept = sent;
+    this.#rows = rows;
     this.#statusServed = rows.some((row) => row.status !== undefined);
     this.#listed = etag === null ? null : { etag, rows };
     if (this.#statusServed) {
@@ -383,7 +509,7 @@ export class RemoteConversationStore implements ClientConversationStore {
     if (row === undefined) {
       return null;
     }
-    return { ...row, title: this.#renamed.get(row.threadId) ?? row.title };
+    return { ...row, title: this.#titleOf(row.threadId, row.title) };
   }
 
   async loadMessages(threadId: string): Promise<readonly Message[] | null> {
@@ -450,9 +576,13 @@ export class RemoteConversationStore implements ClientConversationStore {
 
   async #fetchThreads(): Promise<Listing> {
     const listed = this.#listed;
+    this.#listingsSent += 1;
+    const sent = this.#listingsSent;
     const response = await this.#get(
       this.#url,
       listed === null ? {} : { "If-None-Match": listed.etag },
+      // The browser's cache would hold each of several listings until the one before has answered.
+      { cache: "no-store" },
     );
     if (response !== null && response.status === 304 && listed !== null) {
       return listed.rows;
@@ -465,7 +595,7 @@ export class RemoteConversationStore implements ClientConversationStore {
       return null;
     }
     const rows = body.threads ?? [];
-    this.#seen(response.headers.get("ETag"), rows);
+    this.#seen(sent, response.headers.get("ETag"), rows);
     return rows;
   }
 
@@ -482,7 +612,7 @@ export class RemoteConversationStore implements ClientConversationStore {
     const updatedAt = updatedAtOf(row);
     const meta: ThreadMeta = {
       threadId: row.thread_id,
-      title: this.#renamed.get(row.thread_id) ?? row.title,
+      title: this.#titleOf(row.thread_id, row.title),
       updatedAt,
       preview: row.preview,
       ...parentOf(row),
@@ -520,13 +650,20 @@ export class RemoteConversationStore implements ClientConversationStore {
   }
 
   /** GET that resolves to the `Response`, or `null` on a network error. */
-  async #get(url: string, extra: Record<string, string> = {}): Promise<Response | null> {
+  async #get(
+    url: string,
+    extra: Record<string, string> = {},
+    init: RequestInit = {},
+  ): Promise<Response | null> {
     try {
       return await retryUnauthorized(
         this.#headers(),
         this.#headers,
         (headers) =>
-          fetch(url, withCredentials({ headers: { ...headers, ...extra } }, this.#credentials())),
+          fetch(
+            url,
+            withCredentials({ ...init, headers: { ...headers, ...extra } }, this.#credentials()),
+          ),
         this.#retryUnauthorized(),
       );
     } catch {
@@ -534,14 +671,13 @@ export class RemoteConversationStore implements ClientConversationStore {
     }
   }
 
-  /** Fire a best-effort write to the thread endpoint; failures are tolerated. */
+  /** Send a write to the thread endpoint: its answer, or `null` when none came. It never rejects. */
   async #mutate(
     threadId: string,
     method: "PATCH" | "DELETE" | "POST",
     body?: { title: string },
     route = "",
-  ): Promise<void> {
-    const source = this.#headers();
+  ): Promise<Response | null> {
     const send = (headers: Record<string, string>): Promise<Response> =>
       fetch(
         `${this.#url}${encodeURIComponent(threadId)}/${route}`,
@@ -556,9 +692,14 @@ export class RemoteConversationStore implements ClientConversationStore {
         ),
       );
     try {
-      await retryUnauthorized(source, this.#headers, send, this.#retryUnauthorized());
+      return await retryUnauthorized(
+        this.#headers(),
+        this.#headers,
+        send,
+        this.#retryUnauthorized(),
+      );
     } catch {
-      // Best-effort; the optimistic overlay keeps the drawer consistent.
+      return null;
     }
   }
 }

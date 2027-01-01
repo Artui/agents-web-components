@@ -7,6 +7,97 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.89.0] — 2027-01-01
+
+### Changed
+
+- **Saved widgets and answers show when they are waiting, and a failed answer can be tried again.**
+
+  - *Loading the widget...*, *Loading the answer...* and the widget list's loading line have the shared spinner and come
+    after 300 ms, in room kept for them. Refresh, Export, Share, Delete and a widget's own actions show the spinner
+    while they work.
+  - Print and Print all are busy while images or cards are on their way, and say *Preparing to print...*. None of it is
+    on the printed page.
+  - A failed answer has **Try again**, which repeats the request that failed:
+    [Trying a failed answer again](https://artui.github.io/agents-web-components/answer/#trying-a-failed-answer-again).
+  - A refresh that failed says when the data on the card was read: *This is the data read Nov 30, 2026, 5:30 PM.*
+
+  New: the widget strings `printPreparing` and `readBefore`, the answer string `retry`, and the parts `print-status`,
+  `widgets-print-status`, `retry` on the answer, and `spinner` on all three elements.
+
+  Host opt-in: none. A page that translates the strings owes the three new ones. Its own `refreshFailed`,
+  `refreshRetrying` and `refreshSignInExpired` stay as they are, and name the time once they have `{time}`:
+  [Text and styling](https://artui.github.io/agents-web-components/widget/#text-and-styling).
+
+### Fixed
+
+- **The conversation lists tell loading and failed from empty.** The history drawer said *No conversations yet.* until
+  its list arrived and when it could not be read, *Continue a run* said *Nothing to continue yet.* for any failure, and a
+  failed refresh emptied `<ag-ui-threads>`. Now each says that it is loading, once that takes a moment, or that it could
+  not be loaded, with Try again. A failed refresh keeps the rows there were.
+- **A change of `user-key` clears the earlier person's conversations at once** from the history drawer, *Continue a run*
+  and `<ag-ui-threads>`. Their titles stayed on screen until the next person's list came, and for good in *Continue a run*
+  when it failed. A list still on its way, a rename being typed and a line about a refused change go with them. A
+  `RemoteConversationStore` you assigned yourself forgets them too. Any other store that outlives the change has to do
+  so itself. The first `user-key` of a page clears nothing.
+- **A rename or a delete that the server refuses is put back, and says why.** The status was ignored, so a conversation
+  that was not deleted left the list and came back after a reload. Its row now returns, in the drawer and in
+  `<ag-ui-threads>`, whichever of them it was changed in. The server's `error` is under it in the drawer, and in
+  `<ag-ui-threads>` for a change made there. A delete answered `404` still counts as made.
+
+  Nothing to opt into with `data-threads-url` and `data-runs-url`. A store of your own joins in with two optional methods,
+  `listFailed()` and `changeRefused(threadId)` (type `ThreadRefusal`), and behaves as before without them. A
+  `RunIndex` you call yourself still resolves `[]` on a failure, which its new `listFailed()` tells from an empty list.
+  While the server cannot be read, `RemoteConversationStore.listThreads()` now resolves the last list it read, and this tab's own only
+  before any. A store whose `listThreads` rejects is now drawn as a failed list with its rows kept, in the drawer and in
+  `<ag-ui-threads>`. The list is asked for with `cache: "no-store"`, since the browser otherwise holds each of several
+  requests until the one before has answered. A page that translates the strings owes `threadsLoading`, `threadsUnavailable`, `threadsOutdated`,
+  `threadRenameFailed`, `threadRenameRefused`, `threadDeleteFailed`, `threadDeleteRefused`, `checkpointsLoading`,
+  `checkpointsUnavailable` and `checkpointsOutdated`, and on `<ag-ui-threads>` `loading`, `unavailable`, `outdated`,
+  `tryAgain`, `renameFailed`, `renameRefused`, `deleteFailed` and `deleteRefused`. The new parts are `list-notice`,
+  `drawer-row-refused` and, on `<ag-ui-threads>`, `row-refused`; a failed list draws the `load-failure` parts:
+  [A list that could not be read](https://artui.github.io/agents-web-components/durability/#a-list-that-could-not-be-read).
+- **The history drawer keeps what you are doing in a row when its list is read again.** A rename being typed was sent
+  half typed in Chromium, and a delete question went. Both now stay, with the focus and the selection. Nothing to opt
+  into.
+- **Opening a conversation shows that it is loading.** A slow load, after a pick, a page load or `reload()`, left the
+  transcript blank. After 300 ms it now says "Loading conversation..." at its top, until the messages are drawn or the
+  line that it could not be loaded is. The row picked in `<ag-ui-threads>` has a spinner for as long:
+  [While a conversation loads](https://artui.github.io/agents-web-components/durability/#while-a-conversation-loads).
+
+  Nothing to opt into. A host that translates the chat adds the string `conversationLoading`, and on the list `opening`;
+  until then they read in English. The new parts are `conversation-loading` and `row-opening`. Starter prompts and your
+  `empty` slot are now hidden while a conversation loads, as the greeting was, and all three stay hidden until the
+  approvals its run waits for are read too, where the greeting used to show for that moment.
+- **An MCP App says that it is loading.** Its place was empty while the view was read, and then a blank frame until the app
+  drew. Now a box as high as the frame is there from the start of the read, and after 300 ms it says "Loading the app
+  view...". Once the frame is there the line stands under it until the app runs, and for an app that never says that it
+  runs it goes after five seconds: [MCP Apps views](https://artui.github.io/agents-web-components/server-pushed-ui/#mcp-apps-views).
+
+  Host opt-in: none. The words are the new string `mcpAppLoading`, and the box is the new part `mcp-app-loading`.
+- **Voice input says why it failed, and shows that it is working.** A failure changed only the microphone's tooltip, and a
+  refused microphone read "Transcription failed". The line over the composer now says it and a screen reader hears it,
+  with words of its own for a microphone that was refused, is missing or cannot record (the string
+  `microphoneUnavailable`). While a clip is transcribed the spinner turns in the button, which was dimmed, and the button
+  keeps the focus: it is `aria-disabled` and no longer `disabled`. The line also says that a recording stopped at its
+  two-minute limit. What your `transcribeHandler` throws was the
+  microphone's tooltip, and is now a warning in the console: the page says `transcriptionFailed`. The `error` of your
+  endpoint's answer is text on the page, so word it for the person: [Voice input](https://artui.github.io/agents-web-components/theming/#voice-input).
+- **The mentions menu says that it is searching, and that it found nothing.** A slow first search showed nothing, and one
+  that found nothing closed the menu. After 300 ms the menu says "Searching...", and "No matches" where there are none (the
+  strings `mentionsSearching` and `mentionsNone`, the part `mention-note`). Enter still sends the message over either
+  line. Escape closes it first, and stops a run only when pressed again.
+
+  Host opt-in: none for either. A table in `strings` or `data-strings` has three new keys to translate.
+- **A name chosen in the mentions menu is followed by a space**, so typing on does not run into it: `@ana`, Enter and "in"
+  gave "@Ana Silvain". Closing punctuation typed right after takes the place of that space ("@Ana Silva?"), also after Undo
+  and Redo, while a space the person typed or that was already there is kept. A space typed right after the
+  added one stands for it, and is not a second. Backspace takes out the space first and the whole mention next. The space
+  is in neither the reference nor the message sent:
+  [A chosen mention](https://artui.github.io/agents-web-components/mentions/#a-chosen-mention).
+
+  Host opt-in: none. A test of yours that reads the composer after a choice finds the space there.
+
 ## [0.88.0] — 2027-01-01
 
 ### Changed
@@ -5226,7 +5317,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.88.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.89.0...HEAD
+[0.89.0]: https://github.com/Artui/agents-web-components/compare/v0.88.0...v0.89.0
 [0.88.0]: https://github.com/Artui/agents-web-components/compare/v0.87.0...v0.88.0
 [0.87.0]: https://github.com/Artui/agents-web-components/compare/v0.86.0...v0.87.0
 [0.86.0]: https://github.com/Artui/agents-web-components/compare/v0.85.0...v0.86.0

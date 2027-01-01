@@ -305,7 +305,7 @@ describe("asking for the list while it tries by itself", () => {
     await pass(7);
     expect(asked()).toBe(3);
     find(element, "widgets-retry").click();
-    expect([said(element), offered(element)]).toEqual(["Loading the widgets...", false]);
+    expect([said(element), offered(element)]).toEqual(["", false]);
     await settle();
     expect([asked(), said(element)]).toEqual([4, RETRYING]);
     await pass(600);
@@ -452,7 +452,7 @@ describe("what the list says of it", () => {
     expect([said(element), offered(element)]).toEqual([FAILED, true]);
     held = [];
     find(element, "widgets-retry").click();
-    await settle();
+    await vi.advanceTimersByTimeAsync(300);
     expect([said(element), offered(element), ids(element)]).toEqual([
       DEFAULT_WIDGET_STRINGS.listLoading,
       false,

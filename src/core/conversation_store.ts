@@ -106,6 +106,12 @@ export interface ThreadParent {
   readonly scope: string | null;
 }
 
+/** Why a store did not keep a change, as {@link ClientConversationStore.changeRefused} answers it. */
+export interface ThreadRefusal {
+  /** What the server said, in its own words; `null` when it said nothing, or was out of reach. */
+  readonly reason: string | null;
+}
+
 /** A thread's run status, as {@link ThreadMeta.status} reports it. */
 export type ThreadStatus = "idle" | "running" | "waiting" | "failed";
 
@@ -247,6 +253,24 @@ export interface ClientConversationStore {
    * empty, or that the server does not know.
    */
   loadFailed?(threadId: string): boolean;
+  /**
+   * Whether the last {@link listThreads} could not read the list, so that what it returned is the
+   * rows the store still knows, or none. The element then draws those and says so with a button that
+   * lists again, rather than that there are no conversations.
+   *
+   * Optional: asked as each listing resolves. A store without it is taken at its word.
+   */
+  listFailed?(): boolean;
+  /**
+   * How the last {@link renameThread} or {@link clear} of `threadId` ended: `null` once it is made,
+   * or why it was not. A store that refuses one lists the thread as it was from then on, and the
+   * element lists again and says why.
+   *
+   * Optional: asked right after each rename or delete, and by `<ag-ui-threads>` of any row that left
+   * its list or got another title, as by a change made in the drawer. A store without it is taken to
+   * have made it. It must not reject.
+   */
+  changeRefused?(threadId: string): Promise<ThreadRefusal | null>;
 }
 
 /**
