@@ -151,6 +151,28 @@ describe("the row picked", () => {
     },
   );
 
+  it("keeps the mark while the list is read again, and when that fails", async () => {
+    const { chat, list, pick, marks, switches } = await mount();
+    let fail = (): void => {};
+    chat.conversationStore.listThreads = () =>
+      new Promise((_resolve, reject) => {
+        fail = () => reject(new Error("down"));
+      });
+    pick("a");
+    await wait(300);
+    void list.refresh();
+    await wait(1000);
+    expect(marks()).toEqual(["a: Opening"]);
+
+    fail();
+    await wait(0);
+    expect(list.shadowRoot?.querySelector(".load-failure")).not.toBeNull();
+    expect(marks()).toEqual(["a: Opening"]);
+    switches[0]?.open();
+    await wait(0);
+    expect(marks()).toEqual([]);
+  });
+
   it("has it beside a host's own content, in the host's words", async () => {
     const { list, pick, marks } = await mount();
     list.renderRow = (row) => document.createTextNode(row.title);

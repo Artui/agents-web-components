@@ -59,6 +59,9 @@ type CredentialsProvider = () => RequestCredentials | undefined;
  */
 export const SERVER_MESSAGES: unique symbol = Symbol("ag-ui-chat server messages");
 
+/** The method by which the chat has a store it keeps forget the titles of the person who left. */
+export const FORGET_LISTS: unique symbol = Symbol("ag-ui-chat forget lists");
+
 /**
  * A {@link ClientConversationStore} backed by a server thread-index endpoint —
  * django-ag-ui's owner-scoped `ThreadsView`, the URL passed to `<ag-ui-chat>`
@@ -106,6 +109,11 @@ export class RemoteConversationStore implements ClientConversationStore {
   /** The rows of the last list that could be read, which a listing that fails answers with. */
   #rows: readonly ServerThreadRow[] | null = null;
   #listFailed = false;
+  /** The listings sent, and the latest of them whose answer is kept, which an older one never replaces. */
+  #listingsSent = 0;
+  #listingKept = 0;
+  /** Whether the last list was someone else's, so that the local store's rows may be too. */
+  #handedOver = false;
   /** The local store's rows as last listed in place of the server's. */
   #own: readonly ThreadMeta[] = [];
   /** The rows among those whose delete was refused, which the local store no longer holds. */
@@ -280,7 +288,26 @@ export class RemoteConversationStore implements ClientConversationStore {
     const read = await this.#fetchThreads();
     this.#listFailed = read === null;
     const rows = read ?? this.#rows;
-    return rows === null ? this.#ownThreads() : this.#metasFrom(rows);
+    if (rows !== null) {
+      return this.#metasFrom(rows);
+    }
+    return this.#handedOver ? [] : this.#ownThreads();
+  }
+
+  /**
+   * Another person is here: forget every title the last one's lists or changes left, a list still on
+   * its way included. Until theirs is read, one that fails answers with no rows.
+   */
+  [FORGET_LISTS](): void {
+    this.#handedOver = true;
+    this.#listingKept = this.#listingsSent;
+    this.#rows = null;
+    this.#listed = null;
+    this.#own = [];
+    this.#returned.clear();
+    this.#renamed.clear();
+    this.#provisional.clear();
+    this.#heldReads.clear();
   }
 
   /** Whether the last {@link listThreads} could not be read: out of reach, refused, or no JSON. */
@@ -398,7 +425,8 @@ export class RemoteConversationStore implements ClientConversationStore {
         return listed.rows;
       },
       seen: (etag, rows) => {
-        this.#seen(etag, rows);
+        this.#listingsSent += 1;
+        this.#seen(this.#listingsSent, etag, rows);
         this.#unanswered = false;
         handed = etag;
       },
@@ -430,7 +458,12 @@ export class RemoteConversationStore implements ClientConversationStore {
     return rows?.find((listed) => listed.thread_id === threadId)?.interrupts ?? [];
   }
 
-  #seen(etag: string | null, rows: readonly ServerThreadRow[]): void {
+  /** Keep the list that answered the `sent`-th listing, unless a later one has answered. */
+  #seen(sent: number, etag: string | null, rows: readonly ServerThreadRow[]): void {
+    if (sent <= this.#listingKept) {
+      return;
+    }
+    this.#listingKept = sent;
     this.#rows = rows;
     this.#statusServed = rows.some((row) => row.status !== undefined);
     this.#listed = etag === null ? null : { etag, rows };
@@ -543,6 +576,8 @@ export class RemoteConversationStore implements ClientConversationStore {
 
   async #fetchThreads(): Promise<Listing> {
     const listed = this.#listed;
+    this.#listingsSent += 1;
+    const sent = this.#listingsSent;
     const response = await this.#get(
       this.#url,
       listed === null ? {} : { "If-None-Match": listed.etag },
@@ -558,7 +593,7 @@ export class RemoteConversationStore implements ClientConversationStore {
       return null;
     }
     const rows = body.threads ?? [];
-    this.#seen(response.headers.get("ETag"), rows);
+    this.#seen(sent, response.headers.get("ETag"), rows);
     return rows;
   }
 

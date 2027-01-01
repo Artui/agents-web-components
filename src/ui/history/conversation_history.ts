@@ -363,7 +363,9 @@ export class ConversationHistory {
     readonly store: ClientConversationStore;
     readonly threads: readonly ThreadMeta[];
   } | null = null;
-  /** The store of the person whose runs the checkpoint panel holds. */
+  /** The last change asked of each thread, whose refusal alone is said. Emptied for the next person. */
+  readonly #asked = new Map<string, object>();
+  /** The store beside which the checkpoint panel's runs were read, or `null` before any were. */
   #runsOf: ClientConversationStore | null = null;
 
   constructor(host: ConversationHistoryHost) {
@@ -615,17 +617,40 @@ export class ConversationHistory {
     change: "rename" | "delete",
     refused?: (threads: readonly ThreadMeta[]) => void,
   ): Promise<void> {
-    const store = this.#host.conversationStore();
-    const refusal = (await store.changeRefused?.(threadId)) ?? null;
-    if (refusal === null) {
+    const ask = {};
+    this.#asked.set(threadId, ask);
+    const refusal = (await this.#host.conversationStore().changeRefused?.(threadId)) ?? null;
+    if (refusal === null || !this.#host.element.isConnected) {
       return;
     }
     await this.refreshDrawer();
-    if (store !== this.#host.conversationStore()) {
+    const last = this.#asked.get(threadId);
+    if (last === undefined) {
       return;
     }
     refused?.(this.#listed?.threads ?? []);
-    this.#host.drawer.setRefused(threadId, change, refusal.reason);
+    if (last === ask) {
+      this.#host.drawer.setRefused(threadId, change, refusal.reason);
+    }
+  }
+
+  /** Another person is here: let go of the last one's lists, those still on their way included. */
+  forgetLists(): void {
+    this.#listing += 1;
+    this.#runListing += 1;
+    this.#listed = null;
+    this.#runsOf = null;
+    this.#asked.clear();
+    this.#host.drawer.forget();
+    this.#host.checkpoints.setRuns([]);
+  }
+
+  /** Read the lists again after {@link forgetLists}: the drawer's, and the runs while they are open. */
+  refreshLists(): void {
+    void this.refreshDrawer();
+    if (this.#host.checkpoints.open_) {
+      void this.#refreshCheckpoints();
+    }
   }
 
   /** Delete a thread; if it was the active one, fall back to a fresh chat. */
@@ -655,7 +680,10 @@ export class ConversationHistory {
     this.#listing += 1;
     const listing = this.#listing;
     const store = this.#host.conversationStore();
-    this.#host.drawer.setLoading();
+    // A list known to be empty keeps saying so: a refresh follows each run, and would blink it.
+    if (this.#listed?.store !== store) {
+      this.#host.drawer.setLoading();
+    }
     let threads: readonly ThreadMeta[] | null = null;
     try {
       threads = await store.listThreads();
@@ -664,6 +692,10 @@ export class ConversationHistory {
     }
     if (listing !== this.#listing) {
       return;
+    }
+    if (store !== this.#host.conversationStore()) {
+      // The host gave another meanwhile, as it may for another person.
+      return this.refreshDrawer();
     }
     const failed = threads === null || store.listFailed?.() === true;
     const rows = threads ?? (this.#listed?.store === store ? this.#listed.threads : []);
@@ -680,14 +712,16 @@ export class ConversationHistory {
     const listing = this.#runListing;
     const store = this.#host.conversationStore();
     const index = this.runs();
-    this.#host.checkpoints.setLoading();
+    if (this.#runsOf !== store) {
+      this.#host.checkpoints.setLoading();
+    }
     const runs = (await index?.list()) ?? [];
     if (listing !== this.#runListing) {
       return;
     }
     if (index?.listFailed() === true) {
       if (this.#runsOf !== null && this.#runsOf !== store) {
-        // The rows are of whoever was here before.
+        // The rows are another agent's.
         this.#runsOf = null;
         this.#host.checkpoints.setRuns([]);
       }

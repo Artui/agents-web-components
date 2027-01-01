@@ -3,6 +3,7 @@ import { ELEMENT_TAG, THREADS_TAG } from "../src/constants.js";
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { SessionStorageStore, type ThreadMeta } from "../src/core/conversation_store.js";
 import { defineChat } from "../src/core/define_chat.js";
+import { RemoteConversationStore } from "../src/core/remote_conversation_store.js";
 import type { AgUiThreads } from "../src/threads/ag_ui_threads.js";
 import { defineThreads } from "../src/threads/define_threads.js";
 import { ThreadDrawer } from "../src/ui/history/thread_drawer.js";
@@ -162,11 +163,12 @@ class ListServer {
     if (init?.method === "PATCH" || init?.method === "DELETE") {
       return reply(this.refuseWrites ?? { status: 200, body: {} });
     }
+    const asked = this.rows;
     await this.gate;
     if (url !== "/threads/" && url !== "/agent/runs/") {
       return reply({ status: 404, body: {} });
     }
-    const runs = this.rows.map((row) => ({
+    const runs = asked.map((row) => ({
       run_id: `r-${row.thread_id}`,
       thread_id: row.thread_id,
       parent_run_id: null,
@@ -174,7 +176,7 @@ class ListServer {
       continuable: true,
       preview: row.title,
     }));
-    return reply(this.refuse ?? { status: 200, body: { threads: this.rows, runs } });
+    return reply(this.refuse ?? { status: 200, body: { threads: asked, runs } });
   };
 
   /** Keep the lists from answering until the function returned is called. */
@@ -231,8 +233,8 @@ describe("the lists of a chat, through their elements", () => {
   async function mount(
     list: (typeof LISTS)[keyof typeof LISTS],
     attributes: Record<string, string> = {},
+    chat = document.createElement(ELEMENT_TAG) as AgUiChat,
   ): Promise<AgUiChat> {
-    const chat = document.createElement(ELEMENT_TAG) as AgUiChat;
     const given = { endpoint: "/agent/", "data-threads-url": "/threads/", ...attributes };
     for (const [name, value] of Object.entries({ "data-runs-url": "/agent/runs/", ...given })) {
       if (value !== "") {
@@ -385,18 +387,163 @@ describe("the lists of a chat, through their elements", () => {
     });
   });
 
-  it("shows no one the runs of the person before when theirs cannot be read", async () => {
-    const list = LISTS["Continue a run"];
-    const chat = await mount(list, { "user-key": "ann" });
-    list.read(chat);
+  it.each([DRAWER, LISTS["Continue a run"], RAIL])(
+    "keeps the text of a list known to be empty through a refresh: $row",
+    async (list) => {
+      server.rows = [];
+      const chat = await mount(list);
+      list.read(chat);
+      await tick();
+      const release = server.hold();
+      list.read(chat);
+      await tick(1000);
+      expect(look(chat, list)).toMatchObject({ empty: true, says: null });
+      release();
+    },
+  );
+
+  it.each([DRAWER, RAIL])(
+    "reads again when the host gave another store meanwhile: $row",
+    async (list) => {
+      const chat = await mount(list);
+      const release = server.hold();
+      list.read(chat);
+      await tick();
+      const own = new SessionStorageStore("own");
+      own.saveMessages("t9", [{ id: "u1", role: "user", content: "Trains" }]);
+      chat.conversationStore = own;
+      release();
+      await tick();
+      expect(look(chat, list).rows).toEqual(["Trains"]);
+    },
+  );
+
+  /** Who keeps the list of a chat: the element, or the host, in a store that outlives the person. */
+  const KEEPERS = {
+    "the element's own store": async (list: (typeof LISTS)[keyof typeof LISTS]) =>
+      mount(list, { "user-key": "ann" }),
+    "a store of the host's": async (list: (typeof LISTS)[keyof typeof LISTS]) => {
+      const chat = await mount(list, { "user-key": "ann", "data-threads-url": "" });
+      chat.conversationStore = new RemoteConversationStore("/threads/");
+      return chat;
+    },
+    "a store of the host's behind the element's": async (
+      list: (typeof LISTS)[keyof typeof LISTS],
+    ) => {
+      const chat = document.createElement(ELEMENT_TAG) as AgUiChat;
+      chat.conversationStore = new (class extends SessionStorageStore {})("host");
+      return mount(list, { "user-key": "ann" }, chat);
+    },
+  } as const;
+
+  const HANDOVERS = Object.entries(LISTS).flatMap(([name, list]) =>
+    Object.entries(KEEPERS).map(([keeper, open]) => [name, keeper, list, open] as const),
+  );
+
+  describe.each(HANDOVERS)("the next person at %s, over %s", (_name, _keeper, list, open) => {
+    async function leave(): Promise<AgUiChat> {
+      const chat = await open(list);
+      list.read(chat);
+      await tick();
+      expect(look(chat, list).rows).toEqual(["Flights", "Hotels"]);
+      return chat;
+    }
+    const NEXT = [
+      { thread_id: "t7", title: "Taxes", updated_at: "2026-12-14T12:00:00Z", preview: "" },
+    ];
+
+    it("sees none of the last one's rows while theirs are on their way", async () => {
+      const chat = await leave();
+      const release = server.hold();
+      server.rows = NEXT;
+      chat.setAttribute("user-key", "bob");
+      // Once the microtasks are done, which is before anything is painted.
+      await tick();
+      expect(look(chat, list)).toMatchObject({ rows: [], empty: false, says: null });
+      await tick(300);
+      expect(look(chat, list)).toMatchObject({ rows: [], empty: false, says: list.loading });
+      release();
+      await tick();
+      expect(look(chat, list)).toMatchObject({ rows: ["Taxes"], empty: false, says: null });
+    });
+
+    it("sees none of them when theirs cannot be read, then or later", async () => {
+      const chat = await leave();
+      server.refuse = DOWN;
+      chat.setAttribute("user-key", "bob");
+      await tick();
+      expect(look(chat, list)).toMatchObject({ rows: [], empty: false, says: list.unavailable });
+      look(chat, list).retry?.click();
+      await tick();
+      expect(look(chat, list)).toMatchObject({ rows: [], empty: false, says: list.unavailable });
+    });
+
+    it("sees none of a list the last one asked for that comes late", async () => {
+      const chat = await leave();
+      const release = server.hold();
+      list.read(chat);
+      await tick();
+      server.gate = Promise.resolve();
+      server.rows = NEXT;
+      chat.setAttribute("user-key", "bob");
+      await tick();
+      release();
+      await tick();
+      expect(look(chat, list).rows).toEqual(["Taxes"]);
+      server.refuse = DOWN;
+      list.read(chat);
+      await tick();
+      expect(look(chat, list)).toMatchObject({
+        rows: ["Taxes"],
+        says: "The list could not be refreshed, so it may be out of date.",
+      });
+    });
+  });
+
+  it.each(Object.entries(LISTS))(
+    "clears %s of a chat handed over while it was off the page",
+    async (_name, list) => {
+      const chat = await mount(list, { "user-key": "ann" });
+      list.read(chat);
+      await tick();
+      chat.remove();
+      chat.setAttribute("user-key", "bob");
+      const release = server.hold();
+      await tick();
+      document.body.prepend(chat);
+      await tick();
+      expect(look(chat, list)).toMatchObject({ rows: [], empty: false });
+      release();
+    },
+  );
+
+  it.each(Object.entries(LISTS))(
+    "keeps the rows of %s when the person already here is named",
+    async (_name, list) => {
+      const chat = await mount(list);
+      list.read(chat);
+      await tick();
+      const release = server.hold();
+      chat.setAttribute("user-key", "ann");
+      await tick();
+      expect(look(chat, list).rows).toEqual(["Flights", "Hotels"]);
+      release();
+    },
+  );
+
+  it("drops a watched list of the last person's that comes late", async () => {
+    const chat = await mount(RAIL, { "user-key": "ann", "data-threads-url": "" });
+    chat.setAttribute("data-thread-status", "poll");
+    const release = server.hold();
+    chat.conversationStore = new RemoteConversationStore("/threads/");
     await tick();
-    expect(look(chat, list).rows).toHaveLength(2);
-    server.refuse = DOWN;
+    server.gate = Promise.resolve();
+    server.rows = [];
     chat.setAttribute("user-key", "bob");
     await tick();
-    list.read(chat);
+    release();
     await tick();
-    expect(look(chat, list)).toMatchObject({ rows: [], says: list.unavailable });
+    expect(look(chat, RAIL).rows).toEqual([]);
   });
 
   describe("a change the server refuses", () => {
@@ -452,7 +599,68 @@ describe("the lists of a chat, through their elements", () => {
       chat.renameThread("t1", "Journey");
       await tick();
       expect(chat.threadTitle).toBe("Journey");
+      expect(look(chat, DRAWER).rows).toEqual(["Journey", "Hotels"]);
+      // The last change was made, so there is nothing to say of the one before.
+      expect(drawer(chat, ".drawer-row-refused")).toBeNull();
     });
+
+    it("says nothing in <ag-ui-threads> of a rename that a later one replaced", async () => {
+      const chat = await mount(RAIL);
+      for (const [title, refuse] of [
+        ["Trip", BUSY],
+        ["Journey", null],
+      ] as const) {
+        server.refuseWrites = refuse;
+        rail(".rename")?.click();
+        const field = rail(".rename-input") as HTMLInputElement;
+        field.value = title;
+        field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+      }
+      await tick();
+      expect(look(chat, RAIL).rows).toEqual(["Journey", "Hotels"]);
+      expect(rail(".refused")).toBeNull();
+    });
+
+    it("asks for no list once the chat is off the page", async () => {
+      const chat = await mount(DRAWER);
+      await tick();
+      const fetched = vi.spyOn(server, "fetch");
+      vi.stubGlobal("fetch", server.fetch);
+      chat.renameThread("t1", "Trip");
+      chat.remove();
+      await tick();
+      expect(fetched.mock.calls.map(([, init]) => init?.method ?? "GET")).toEqual(["PATCH", "GET"]);
+    });
+
+    it.each([
+      [
+        "the history drawer",
+        DRAWER,
+        ".drawer-row-delete",
+        ".drawer-confirm-yes",
+        "drawer-row-refused",
+      ],
+      ["<ag-ui-threads>", RAIL, ".delete", ".yes", "row-refused"],
+    ] as const)(
+      "takes what %s says of it away with the person",
+      async (_name, list, remove, yes, part) => {
+        const chat = await mount(list, { "user-key": "ann" });
+        const find = (selector: string) => list.root(chat).querySelector<HTMLElement>(selector);
+        list.read(chat);
+        await tick();
+        find(remove)?.click();
+        find(yes)?.click();
+        await tick();
+        expect(find(`[part="${part}"]`)).not.toBeNull();
+        const release = server.hold();
+        chat.setAttribute("user-key", "bob");
+        await tick();
+        expect(find(`[part="${part}"]`)).toBeNull();
+        release();
+        await tick();
+        expect(find(`[part="${part}"]`)).toBeNull();
+      },
+    );
 
     it("puts a deleted row back in <ag-ui-threads>, and says why after it until the next pick", async () => {
       const chat = await mount(RAIL);

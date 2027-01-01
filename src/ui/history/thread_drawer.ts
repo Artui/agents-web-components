@@ -72,6 +72,8 @@ export class ThreadDrawer {
   #again: (() => Promise<void>) | null = null;
   /** The change last refused, said at its row until the next one or a close. */
   #refused: { readonly threadId: string; readonly line: HTMLElement } | null = null;
+  /** Set while the rows are let go, when a rename field losing its focus is no commit. */
+  #forgetting = false;
   #activeId = "";
   /** Dismisses the list without starting a new conversation. */
   #closeButton: HTMLButtonElement;
@@ -303,6 +305,14 @@ export class ThreadDrawer {
     this.#forgetRefused();
     this.#refused = { threadId, line };
     this.#renderList();
+  }
+
+  /** Let go of the rows, and of what was being done to one: another person is here. */
+  forget(): void {
+    this.#forgetRefused();
+    this.#forgetting = true;
+    this.setThreads([], "");
+    this.#forgetting = false;
   }
 
   #forgetRefused(): void {
@@ -552,7 +562,11 @@ export class ThreadDrawer {
         cancel();
       }
     });
-    input.addEventListener("blur", () => commit());
+    input.addEventListener("blur", () => {
+      if (!this.#forgetting) {
+        commit();
+      }
+    });
     row.replaceChildren(input);
     input.focus();
     input.select();

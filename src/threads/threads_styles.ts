@@ -278,6 +278,7 @@ ${LOAD_FAILURE_STYLES}
 }
 /* An item of its own after the row's, so that a strip of pills keeps its one line. */
 .refused {
+  margin: 0;
   padding: 0 10px 8px;
   color: var(--_danger-text);
   font-size: var(--_text-sm);
@@ -301,9 +302,12 @@ ${LOAD_FAILURE_STYLES}
   min-width: 0;
   margin-inline-end: 6px;
 }
-:host([variant="pills"]) .list-notice > p {
+/* Where the bar is too narrow for both, the words are cut short and not the button. */
+:host([variant="pills"]) :is(.list-notice > p, .load-failure-text) {
+  overflow: hidden;
   padding: 0;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 :host([variant="pills"]) .load-failure {
   flex-wrap: nowrap;

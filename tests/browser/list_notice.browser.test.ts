@@ -1,8 +1,11 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { ELEMENT_TAG } from "../../src/constants.js";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ELEMENT_TAG, THREADS_TAG } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import type { ThreadMeta } from "../../src/core/conversation_store.js";
 import { defineChat } from "../../src/core/define_chat.js";
+import type { AgUiThreads } from "../../src/threads/ag_ui_threads.js";
+import { defineThreads } from "../../src/threads/define_threads.js";
+import type { ThreadsChat } from "../../src/threads/types.js";
 import { CheckpointMenu } from "../../src/ui/history/checkpoint_menu.js";
 import { ThreadDrawer } from "../../src/ui/history/thread_drawer.js";
 import { inkContrast } from "../helpers/ink_contrast.js";
@@ -96,5 +99,148 @@ describe("what a list says beside its rows (real browser)", () => {
     const line = find(root, "drawer-row-refused");
     expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
     expect(inkContrast(line)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+/** An `<ag-ui-threads>` this wide, over a store whose list fails once `down` is set. */
+async function rail(width: string, attributes: Record<string, string> = {}) {
+  const rows = ["Flights to Lisbon", "Hotels", "Visa"].map((title, at) => ({
+    ...ROW,
+    threadId: `t${at + 1}`,
+    title,
+  }));
+  const store = {
+    down: false,
+    listThreads: async () => rows,
+    listFailed: () => store.down,
+    changeRefused: async () => ({ reason: "a run of it still works" }),
+  };
+  const chat = Object.assign(document.createElement("div"), {
+    threadId: "t1",
+    conversationStore: store,
+    deleteThread: () => {},
+    switchThread: async () => {},
+  }) as unknown as ThreadsChat;
+  const list = document.createElement(THREADS_TAG) as AgUiThreads;
+  for (const [name, value] of Object.entries(attributes)) {
+    list.setAttribute(name, value);
+  }
+  list.style.width = width;
+  list.chat = chat;
+  document.body.append(chat, list);
+  await list.refresh();
+  return { list, store, root: list.shadowRoot as ShadowRoot };
+}
+
+const PILLS = { variant: "pills" };
+const inside = (inner: DOMRect, outer: DOMRect): boolean =>
+  inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5;
+
+describe("what <ag-ui-threads> says beside its rows (real browser)", () => {
+  beforeAll(() => {
+    defineThreads();
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+    document.documentElement.removeAttribute("style");
+  });
+
+  it.each(["180px", "320px"])(
+    "keeps its failure in its width and over the rows at %s",
+    async (width) => {
+      const { list, store, root } = await rail(width);
+      store.down = true;
+      await list.refresh();
+      const box = list.getBoundingClientRect();
+      const notice = find(root, "list-notice");
+      expect(inside(find(root, "load-failure-retry").getBoundingClientRect(), box)).toBe(true);
+      expect(notice.scrollWidth).toBeLessThanOrEqual(notice.clientWidth);
+      expect(notice.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        find(root, "list").getBoundingClientRect().top,
+      );
+    },
+  );
+
+  it.each([
+    ["ltr", "260px"],
+    ["rtl", "260px"],
+    ["ltr", "700px"],
+  ])("keeps a strip of pills on its one line, %s at %s", async (direction, width) => {
+    const { list, store, root } = await rail(width, { ...PILLS, dir: direction });
+    const words = (): HTMLElement => find(root, "load-failure-text");
+    expect(find(root, "list-notice").offsetWidth).toBe(0);
+    store.down = true;
+    await list.refresh();
+    const retry = find(root, "load-failure-retry").getBoundingClientRect();
+    const strip = find(root, "list").getBoundingClientRect();
+    expect(inside(retry, list.getBoundingClientRect())).toBe(true);
+    // The button stands before the strip, and leaves it room for a pill to be reached.
+    expect(direction === "rtl" ? strip.right <= retry.left : retry.right <= strip.left).toBe(true);
+    expect(strip.width).toBeGreaterThanOrEqual(90);
+    const line = Number.parseFloat(getComputedStyle(words()).lineHeight);
+    expect(words().offsetHeight).toBeLessThan(line * 2);
+    expect(words().offsetWidth).toBeGreaterThan(40);
+    expect(find(root, "list-notice").offsetHeight).toBeLessThanOrEqual(
+      find(root, "row").offsetHeight,
+    );
+  });
+
+  it("draws a refused change after its pill, on the same line", async () => {
+    const { root } = await rail("260px", PILLS);
+    const height = find(root, "list").clientHeight;
+    root.querySelector<HTMLElement>(".delete")?.click();
+    root.querySelector<HTMLElement>(".yes")?.click();
+    await new Promise((done) => setTimeout(done));
+    const line = find(root, "row-refused").getBoundingClientRect();
+    const pill = find(root, "row").getBoundingClientRect();
+    expect(line.left).toBeGreaterThanOrEqual(pill.right);
+    expect(line.top).toBeLessThan(pill.bottom);
+    expect(find(root, "list").clientHeight).toBe(height);
+  });
+
+  it("is not laid out while it is hidden, as pills too", async () => {
+    const { list, store } = await rail("260px", PILLS);
+    store.down = true;
+    await list.refresh();
+    list.hidden = true;
+    expect(getComputedStyle(list).display).toBe("none");
+  });
+
+  it.each(["light", "dark"])("is legible on a %s page", async (scheme) => {
+    document.documentElement.style.colorScheme = scheme;
+    document.documentElement.style.background = "Canvas";
+    const { list, store, root } = await rail("260px");
+    root.querySelector<HTMLElement>(".delete")?.click();
+    root.querySelector<HTMLElement>(".yes")?.click();
+    await new Promise((done) => setTimeout(done));
+    store.down = true;
+    await list.refresh();
+    for (const part of ["row-refused", "load-failure-text", "load-failure-retry"]) {
+      expect(inkContrast(find(root, part)), part).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("gives up a rename under way with the person whose row it was", async () => {
+    defineChat();
+    sessionStorage.clear();
+    const chat = document.createElement(ELEMENT_TAG) as AgUiChat;
+    chat.setAttribute("endpoint", "/agent/");
+    chat.setAttribute("placement", "embedded");
+    chat.setAttribute("user-key", "ann");
+    document.body.append(chat);
+    chat.conversationStore.saveMessages("t1", [{ id: "u1", role: "user", content: "Flights" }]);
+    chat.openThreads();
+    await new Promise((done) => setTimeout(done));
+    const root = chat.shadowRoot as ShadowRoot;
+    find(root, "drawer-row-rename").click();
+    const field = find(root, "drawer-rename-input") as HTMLInputElement;
+    field.value = "Private";
+    expect(root.activeElement).toBe(field);
+    const renamed = vi.spyOn(chat, "renameThread");
+    chat.userKey = "bob";
+    await new Promise((done) => setTimeout(done));
+    expect(root.querySelector(".drawer-rename-input")).toBeNull();
+    expect(renamed).not.toHaveBeenCalled();
   });
 });

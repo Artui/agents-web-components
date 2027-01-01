@@ -102,6 +102,11 @@ export class AgUiThreads extends HTMLElement {
   readonly #notice = new ListNotice();
   /** Whether the last listing failed, which a redraw says over the rows. */
   #failed = false;
+  /** The last change asked of each row, whose refusal alone is said. Emptied with the rows. */
+  readonly #asked = new Map<string, object>();
+  /** The chat's `user-key`, whose rows these are. Watched, as the chat reports its own change only once loaded. */
+  #owner = "";
+  readonly #ownerWatch = new MutationObserver(() => this.#onOwner());
   /** The store the rows are of; `null` before the chat's first list. */
   #listedOf: ThreadsChat["conversationStore"] | null = null;
   /** The rename field's text, kept so a redraw mid-edit hands it to the new field. */
@@ -262,8 +267,12 @@ export class AgUiThreads extends HTMLElement {
     } catch {
       // A store that rejects has not read its list either.
     }
-    if (listing !== this.#listing || chat !== this.#chat) {
+    if (listing !== this.#listing) {
       return;
+    }
+    if (store !== chat.conversationStore) {
+      // The host gave another meanwhile, as it may for another person.
+      return this.refresh();
     }
     const failed = rows === null || store.listFailed?.() === true;
     this.#take(rows ?? (store === this.#listedOf ? this.#rows : []), failed);
@@ -297,7 +306,39 @@ export class AgUiThreads extends HTMLElement {
       chat.addEventListener(type, this.#onChatEvent);
     }
     chat.addEventListener(THREADS_CHANGE_EVENT, this.#onThreadsChange);
+    this.#owner = ownerOf(chat);
+    this.#ownerWatch.observe(chat, { attributes: true, attributeFilter: ["user-key"] });
     void this.refresh();
+  }
+
+  /** Another person is at the chat: the rows go now, and not once theirs are here. */
+  #onOwner(): void {
+    const chat = this.#chat as ThreadsChat;
+    const left = this.#owner;
+    this.#owner = ownerOf(chat);
+    // A first key names whoever is here already.
+    if (left === "" || left === this.#owner) {
+      return;
+    }
+    this.#forget();
+    // Off the page the chat still has the last person's store; back on it, it reports its thread.
+    if (chat.isConnected) {
+      void this.refresh();
+    }
+  }
+
+  /** Let go of the rows, those still on their way included, and of what was being done to one. */
+  #forget(): void {
+    this.#endOpening();
+    this.#refused = null;
+    this.#confirming = null;
+    this.#asked.clear();
+    this.#listing += 1;
+    this.#rows = [];
+    this.#listedOf = null;
+    this.#failed = false;
+    this.#notice.clear();
+    this.#render();
   }
 
   #unbind(): void {
@@ -309,11 +350,9 @@ export class AgUiThreads extends HTMLElement {
       chat.removeEventListener(type, this.#onChatEvent);
     }
     chat.removeEventListener(THREADS_CHANGE_EVENT, this.#onThreadsChange);
+    this.#ownerWatch.disconnect();
     this.#chat = null;
-    this.#endOpening();
-    this.#refused = null;
-    this.#listing += 1;
-    this.#take([], false);
+    this.#forget();
   }
 
   #lookup(): ThreadsChat | null {
@@ -711,13 +750,14 @@ export class AgUiThreads extends HTMLElement {
 
   /** Wait for the change just asked of the chat, and say after the thread's row if it was refused. */
   async #sayRefused(threadId: string, change: "rename" | "delete"): Promise<void> {
-    const store = this.#chat?.conversationStore;
-    const refusal = (await store?.changeRefused?.(threadId)) ?? null;
+    const ask = {};
+    this.#asked.set(threadId, ask);
+    const refusal = (await this.#chat?.conversationStore.changeRefused?.(threadId)) ?? null;
     if (refusal === null) {
       return;
     }
     await this.refresh();
-    if (store !== this.#chat?.conversationStore) {
+    if (this.#asked.get(threadId) !== ask) {
       return;
     }
     const strings = this.#strings;
@@ -738,6 +778,11 @@ function markOf(row: ThreadRow, detail: boolean): ThreadsMark | null {
     return row.status;
   }
   return row.unread === true && !detail ? "unread" : null;
+}
+
+/** Whose conversations `chat` lists, as it reads its own `user-key`. */
+function ownerOf(chat: ThreadsChat): string {
+  return chat.getAttribute("user-key") ?? "";
 }
 
 /** An element with its class, its part if it has one, and its text; a button never submits. */

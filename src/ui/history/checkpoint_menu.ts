@@ -141,7 +141,6 @@ export class CheckpointMenu {
     }
   }
 
-  /** Re-localize a panel built before the host's strings resolved. */
   /**
    * Where to read the host's timestamp formatter, `null` for the built-in. Read
    * at every write, since a host may set the property at any time.
@@ -161,6 +160,7 @@ export class CheckpointMenu {
     return format !== null ? format(timestamp) : relativeTime(timestamp, Date.now(), this.#strings);
   }
 
+  /** Re-localize a panel built before the host's strings resolved. */
   setStrings(strings: UiStrings): void {
     this.#strings = strings;
     this.element.setAttribute("aria-label", strings.checkpoints);
