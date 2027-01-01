@@ -63,8 +63,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `retryUnauthorized`, `rowDetail` and `rename` flipped; a `chat` taken away left `<ag-ui-routines>`, `<ag-ui-skills>`
   and `<ag-ui-connectors>` throwing and `<ag-ui-threads>` deaf to its provider; and `renderRow`, `open` on
   `<ag-ui-inbox>` and the properties of `<ag-ui-widget>` and `<ag-ui-widgets>` kept `undefined`. Each now removes its
-  attribute or restores its default, for `null` too, and `collapsed` reports a boolean in `ag-ui-toggle`. No host
-  change is needed.
+  attribute or restores its default, for `null` too, and `collapsed` reports a boolean in `ag-ui-toggle`. A plain
+  field reads `undefined` as its default as well, where it threw or did something else: `trustedOrigins` on the chat,
+  the answer and the widget, and on the chat `conversationStore`, `uploadHandler`, `autoInjectPageMap`, `getPlace` and
+  the other hooks, providers and maps. No host change is needed.
 - **A header control hidden with `::part(...) { display: none }` no longer leaves an unseen item in the More menu.** The
   menu could hold it, the arrow keys could not move past it, and with nothing else to hold More opened an empty box. A hidden
   control now stays out of the menu, whether the rule is there from the start or arrives later.
