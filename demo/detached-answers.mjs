@@ -5,9 +5,11 @@
 // - POST /answers/answers/explain-event/cancel/  202, or 404 with no run in progress
 //
 // As on the real server the run acts on a cancel only when it next renews its
-// lease, here every three seconds, and then stores nothing. A run that
+// lease, here every three seconds, and then stores nothing. It ends as a whole
+// one does, with RUN_FINISHED, so only the missing stored answer tells. A run that
 // completes first stores its answer whatever the cancel said.
 import RECORDED from "../tests/fixtures/answers.json" with { type: "json" };
+import CUT from "../tests/fixtures/cancelled_answer.json" with { type: "json" };
 
 export const DETACHED_SUBJECT = "49";
 const STEP_MS = 900;
@@ -35,7 +37,10 @@ async function write(captured, store) {
   run = null;
 }
 
-/** Send a run's log from its start, then what it adds; a run cut short ends in RUN_ERROR. */
+/** The event that django-ag-ui 0.150.0 ends a cancelled run with, as recorded. */
+const CUT_END = CUT.cancelledStream.body.split(/(?<=\n\n)/).findLast((frame) => frame !== "");
+
+/** Send a run's log from its start, then what it adds. */
 async function follow(res, own) {
   res.writeHead(200, { "Content-Type": RECORDED.postStream.content_type });
   let sent = 0;
@@ -43,9 +48,7 @@ async function follow(res, own) {
     if (sent < own.log.length) res.write(own.log[sent++]);
     else await wait(50);
   }
-  if (!own.log.at(-1).includes("RUN_FINISHED")) {
-    res.write('data: {"type":"RUN_ERROR","message":"the run was interrupted"}\n\n');
-  }
+  if (!own.log.at(-1).includes("RUN_FINISHED")) res.write(CUT_END);
   res.end();
 }
 
