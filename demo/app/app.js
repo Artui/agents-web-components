@@ -2163,6 +2163,7 @@ function mount(pathname, restart) {
   $("cs-parent").addEventListener("click", () => void chat.switchThread("children-parent"), { signal });
   $("cs-offsite").addEventListener("click", () => void chat.switchThread("children-offsite"), { signal });
   $("cs-reports").addEventListener("click", () => void chat.switchThread("children-reports"), { signal });
+  $("cs-agents").addEventListener("click", () => void chat.switchThread("children-named"), { signal });
   const agentNames = {
     researcher: "Invoice research",
     "supplier-check": "Supplier desk",

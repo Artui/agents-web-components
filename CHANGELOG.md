@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The link to a task and the card of its report show an agent's name.** Where a `delegate_to`
+  receipt carries `shown_name`, or a report's `metadata.task` carries `shownName`
+  (django-spec-agents 0.82.0 with django-ag-ui 0.151.0), they read the name instead of the handle,
+  and a report is named even when no link to it is on screen. A report also reads its `agentHandle`.
+  Where two agents in the conversation would read the same, each name takes its handle beside it,
+  as `Weekly report (weekly-report-7f3a)`. `formatAgentName` is still given configuration ids only,
+  and `data-agent-id` and what a click opens are unchanged. A payload without these keys draws as
+  before. Nothing is owed by a host.
+
 ## [0.93.0] — 2027-01-02
 
 ### Added

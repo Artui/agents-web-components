@@ -4,6 +4,7 @@ import type { OpenThreadDetail } from "../../core/events/open_thread_detail.js";
 import { ParentBreadcrumb } from "../history/parent_breadcrumb.js";
 import type { UiStrings } from "../ui_strings.js";
 import { type AgentNameFormatter, agentDisplayName } from "./agent_display_name.js";
+import { agentLabel, type DrawnAgent } from "./agent_label.js";
 import { ChildSessionLink } from "./child_session_link.js";
 import type { ChildSessionMessage } from "./child_session_message.js";
 import { childSessionReceipt } from "./child_session_receipt.js";
@@ -48,6 +49,7 @@ export class ChildSessions {
   /** What each report and question card draws, for as long as the card is held elsewhere. */
   readonly #reports = new WeakMap<Element, ChildSessionMessage>();
   #threads: readonly ThreadMeta[] = [];
+  #rewordQueued = false;
   readonly #gone = new Set<string>();
 
   constructor(host: ChildSessionsHost) {
@@ -78,9 +80,11 @@ export class ChildSessions {
       receipt.handle ?? mentionedHandle(toolName, card.approvedArgs ?? card.args),
       (target) => this.#open(target.agentId, target.threadId),
     );
-    this.#word(link);
+    // Among no others yet: the rewording that follows sets it apart from any it reads like.
+    this.#word(link, []);
     card.subagentSlot.appendChild(link.element);
     this.#links.add(link);
+    this.#rewordSoon();
   }
 
   /** The card for what a child sent its parent, renamed from here on when a name changes. */
@@ -89,9 +93,10 @@ export class ChildSessions {
       message,
       this.#host.strings(),
       allowImages,
-      this.#reporter(message),
+      this.#reportLabel(message, []),
     );
     this.#reports.set(card, message);
+    this.#rewordSoon();
     return card;
   }
 
@@ -102,7 +107,7 @@ export class ChildSessions {
         ? withoutParent(meta)
         : meta,
     );
-    this.#wordLinks();
+    this.#reword();
     this.shown();
   }
 
@@ -124,14 +129,7 @@ export class ChildSessions {
 
   /** Name every agent again, after the host's formatter changed. */
   renamed(): void {
-    this.#wordLinks();
-    for (const card of this.#host.transcript().querySelectorAll(".child-report")) {
-      // A host's activity renderer can use the class too, and its card is its own.
-      const message = this.#reports.get(card);
-      if (message !== undefined) {
-        wordChildReport(card, message, this.#host.strings(), this.#reporter(message));
-      }
-    }
+    this.#reword();
   }
 
   /** Word everything again, after the strings changed. */
@@ -140,40 +138,85 @@ export class ChildSessions {
     this.shown();
   }
 
-  #wordLinks(): void {
-    const transcript = this.#host.transcript();
-    for (const link of this.#links) {
-      if (transcript.contains(link.element)) {
-        this.#word(link);
-      } else {
-        this.#links.delete(link);
-      }
+  /**
+   * A new link or card can make two agents read the same, on ones drawn before it. The
+   * caller puts a report's card in the transcript after it is returned, so this waits.
+   */
+  #rewordSoon(): void {
+    if (!this.#rewordQueued) {
+      this.#rewordQueued = true;
+      queueMicrotask(() => {
+        this.#rewordQueued = false;
+        this.#reword();
+      });
     }
   }
 
-  #word(link: ChildSessionLink): void {
+  /** Word every link and report card in the transcript, dropping the links drawn over. */
+  #reword(): void {
+    const transcript = this.#host.transcript();
+    for (const link of this.#links) {
+      if (!transcript.contains(link.element)) {
+        this.#links.delete(link);
+      }
+    }
+    const cards = this.#reportCards();
+    const everyone = [
+      ...[...this.#links].map(linkedAgent),
+      ...cards.map(([, message]) => this.#reportedAgent(message)),
+    ];
+    for (const link of this.#links) {
+      this.#word(link, everyone);
+    }
+    for (const [card, message] of cards) {
+      const label = this.#reportLabel(message, everyone);
+      wordChildReport(card, message, this.#host.strings(), label);
+    }
+  }
+
+  #reportCards(): (readonly [Element, ChildSessionMessage])[] {
+    const drawn: (readonly [Element, ChildSessionMessage])[] = [];
+    for (const card of this.#host.transcript().querySelectorAll(".child-report")) {
+      // A host's activity renderer can use the class too, and its card is its own.
+      const message = this.#reports.get(card);
+      if (message !== undefined) {
+        drawn.push([card, message]);
+      }
+    }
+    return drawn;
+  }
+
+  #word(link: ChildSessionLink, everyone: readonly DrawnAgent[]): void {
     const row = this.#threads.find((meta) => meta.threadId === link.receipt.threadId);
     link.update(
       this.#host.strings(),
       row?.status ?? null,
-      link.handle ?? this.#named(link.receipt.agentId),
+      agentLabel(linkedAgent(link), everyone, () => this.#named(link.receipt.agentId)),
     );
   }
 
   /**
-   * Who a report or a question is from. The server names the configuration there too, so
-   * one from a thread a card here handed to a mentioned agent takes the handle of that
-   * card's link: the agent has one name in one conversation.
+   * Who a report or a question is from: the agent it names itself. One that names none, as
+   * from an older server, takes that of the link of its thread: the agent has one name in
+   * one conversation.
    */
-  #reporter(message: ChildSessionMessage): string {
-    for (const { element, handle, receipt } of this.#links) {
-      // A link drawn over, as by another thread, is held until the links are worded again.
-      const shown = this.#host.transcript().contains(element);
-      if (shown && handle !== null && receipt.threadId === message.threadId) {
-        return handle;
-      }
+  #reportedAgent(message: ChildSessionMessage): DrawnAgent {
+    // A link drawn over, as by another thread, is held until the links are worded again.
+    const link = [...this.#links].find(
+      ({ element, handle, receipt }) =>
+        this.#host.transcript().contains(element) &&
+        handle !== null &&
+        receipt.threadId === message.threadId,
+    );
+    const { agentHandle, shownName } = message;
+    if (agentHandle === null && shownName === null && link !== undefined) {
+      return linkedAgent(link);
     }
-    return this.#named(message.agentName);
+    return { handle: agentHandle ?? link?.handle ?? null, name: shownName };
+  }
+
+  #reportLabel(message: ChildSessionMessage, everyone: readonly DrawnAgent[]): string {
+    return agentLabel(this.#reportedAgent(message), everyone, () => this.#named(message.agentName));
   }
 
   #named(agentId: string): string {
@@ -203,6 +246,10 @@ export class ChildSessions {
       this.#host.open(threadId);
     }
   }
+}
+
+function linkedAgent(link: ChildSessionLink): DrawnAgent {
+  return { handle: link.handle, name: link.receipt.shownName };
 }
 
 function withoutParent(meta: ThreadMeta): ThreadMeta {

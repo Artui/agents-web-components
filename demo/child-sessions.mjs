@@ -19,6 +19,9 @@
 //
 // The quarter-close thread holds what three children sent back: two long reports,
 // a short one and a long question. "Report back" as a prompt sends the same live.
+//
+// The named-agents thread hands work to agents with names, two of them the same one, as
+// django-spec-agents 0.82.0 records it on the receipt and on the report.
 import { createHash } from "node:crypto";
 
 const THREADS = /^\/children\/threads\/(?:([^/]+)\/(read\/)?)?$/;
@@ -43,6 +46,53 @@ const delegate = (callId, handle, task) => ({
   type: "function",
   function: { name: "delegate_to", arguments: JSON.stringify({ handle, task }) },
 });
+
+const NAMED = [
+  ["weekly-report-7f3a", "Weekly report"],
+  ["weekly-report-b21c", "Weekly report"],
+  ["invoice-filer-2c", "Invoice filer"],
+];
+
+const namedThread = () => [
+  { id: "n-u1", role: "user", content: "Have both weekly report agents and the invoice filer look at March." },
+  {
+    id: "n-a1",
+    role: "assistant",
+    content: "",
+    toolCalls: NAMED.map(([handle], i) => delegate(`n-call-${i}`, handle, "Look at March")),
+  },
+  ...NAMED.map(([handle, shown_name], i) => ({
+    id: `n-r${i}`,
+    role: "tool",
+    toolCallId: `n-call-${i}`,
+    content: JSON.stringify({
+      agent_id: "assistant",
+      thread_id: `children-${handle}`,
+      run_id: null,
+      note: NOTE,
+      handle,
+      shown_name,
+    }),
+  })),
+  { id: "n-a2", role: "assistant", content: "All three have it." },
+  ...NAMED.map(([agentHandle, shownName], i) => ({
+    id: `n-report-${i}`,
+    role: "user",
+    content: `<task_output agent_name="assistant">\nMarch is done.\n</task_output>`,
+    metadata: {
+      origin: "task_output",
+      task: {
+        taskId: `children-${agentHandle}`,
+        threadId: `children-${agentHandle}`,
+        agentName: "assistant",
+        agentHandle,
+        shownName,
+        outcome: "ok",
+        body: "March is done.",
+      },
+    },
+  })),
+];
 
 const start = (callId, agent, prompt) => ({
   id: callId,
@@ -134,6 +184,10 @@ const reportsFor = (prefix) => [
 const REPORTS_ANSWER = "The quarter can close once you decide where the credit note goes.";
 
 const threads = new Map([
+  [
+    "children-named",
+    { title: "Named agents", updated: -150000, parent: null, status: "idle", messages: namedThread() },
+  ],
   [
     "children-reports",
     {

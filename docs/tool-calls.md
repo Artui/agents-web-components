@@ -816,10 +816,10 @@ A slot cannot be used, since the row repeats and a named slot can only be filled
 A child session (the agent runtime's `start_session`, or `delegate_to` for an
 agent the person mentioned) runs headless in a thread of its own and sends
 nothing into the parent's stream. What persists is its receipt, the call's tool
-result (`{ agent_id, thread_id, run_id, note }`), so the link is read from that,
-on the live result and on a restore alike: **the card that started a child links
-to the child's thread, and still does after a reload.** A refusal, or any other
-result, draws no link.
+result (`{ agent_id, thread_id, run_id, note }`, and from `delegate_to` also
+`handle` and `shown_name`), so the link is read from that, on the live result and
+on a restore alike: **the card that started a child links to the child's thread,
+and still does after a reload.** A refusal, or any other result, draws no link.
 
 `delegate_to` only queues the work, so its receipt's `run_id` is `null`. Until a
 worker starts it, a server may hold nothing for the thread (django-ag-ui lists no
@@ -869,29 +869,38 @@ the transcript is drawn again, and a link past the cut opens the report when foc
 #### What an agent is called
 
 A receipt's `agent_id` and a report's `agentName` name the configuration an agent runs on, which is
-often a slug, and which several named agents may share. So the links and the titles above say:
+often a slug, and which several named agents may share. So the links and the titles above say, first
+of these that there is:
 
-- **the handle of the mentioned agent the work went to**, on the link of a `delegate_to` card, live
-  and after a reload. It is read from the receipt's `handle`, which django-spec-agents sends from
-  0.67.0 on, so a call approved with another handle (under `approveWithEdits`) keeps the approved one.
-  A report or a question from the thread that card started says it too, while the card is in the
-  transcript. For a receipt with no `handle` the call's own argument is read, and with neither the
-  next line applies. The stored call holds the handle first proposed, so with an older server an
-  approved change shows only until the transcript is drawn again (a reload, the thread opened again,
-  or a Retry);
-- **`formatAgentName`** for any other agent, given its id, where you set it;
+- **the agent's name**, on a server that sends one: the receipt's `shown_name` and a report's
+  `metadata.task.shownName` (django-spec-agents 0.82.0 and django-ag-ui 0.151.0). Neither is sent for
+  an agent whose name says no more than its handle. A report reads its own `shownName`, so it is
+  named even where the card that started the child is not on screen;
+- **the handle of the agent the work went to**. On the link of a `delegate_to` card it is read from
+  the receipt's `handle`, which django-spec-agents sends from 0.67.0 on, so a call approved with
+  another handle (under `approveWithEdits`) keeps the approved one. A report or a question says its
+  own `agentHandle`. One that carries neither key takes the name or handle of the link to its thread,
+  while that card is in the transcript. For a receipt with no `handle` the call's own argument is
+  read, and with neither the next line applies. The stored call holds the handle first proposed, so
+  with an older server an approved change shows only until the transcript is drawn again (a reload,
+  the thread opened again, or a Retry);
+- **`formatAgentName`** for any other agent, given its configuration's id, where you set it;
 - **the id** otherwise.
+
+**Where two agents in the conversation would read the same**, because two share a name, or one's name
+is another's handle, each name takes its handle beside it, as `Weekly report (weekly-report-7f3a)`,
+on the links and reports already drawn too. An agent shown by its handle alone stays as it is.
 
 ```js
 const names = { "invoice-research-v2": "Invoice research" };
 chat.formatAgentName = (agentId) => names[agentId] ?? agentId;
 ```
 
-It is not asked for a mentioned handle, which is already the name the person typed. Setting the property
-renames the links and the titles on screen, and `null` puts the ids back; when your names arrive late, set
-it again. What it returns is set as text, never as markup. If it throws, the console says so and the id
-stands; the id stands too for a blank name or anything but a string, a promise included.
-`data-agent-id` and the event below keep the id.
+It is not asked for a name or a handle, which already say who the agent is. Setting the property
+renames the links and the titles on screen, and `null` puts the ids back; when your names arrive late,
+set it again. Names, handles and what it returns are set as text, never as markup. If it throws, the
+console says so and the id stands; the id stands too for a blank name or anything but a string, a
+promise included. `data-agent-id` and the event below keep the id.
 
 **Opening a thread asks first.** A link, a report's link or the breadcrumb dispatches
 **`ag-ui-open-thread`** (`OPEN_THREAD_EVENT`, detail `{ agentId, threadId }`,

@@ -1,13 +1,17 @@
+import { shownText } from "./shown_text.js";
+
 /**
  * What a `start_session` or `delegate_to` call returns when it handed work to a
  * child: the child's agent and thread, the two things a link to it needs, and
- * the handle of the agent the work was given to.
+ * the handle and name of the agent the work was given to.
  */
 export interface ChildSessionReceipt {
   readonly agentId: string;
   readonly threadId: string;
   /** `null` from `start_session`, and from a server that does not send it yet. */
   readonly handle: string | null;
+  /** `null` where the agent has no name that says more than its handle. */
+  readonly shownName: string | null;
 }
 
 /** The tool that hands a task to an agent the person mentioned, by its `handle`. */
@@ -44,10 +48,15 @@ export function childSessionReceipt(
   if (typeof parsed !== "object" || parsed === null) {
     return null;
   }
-  const { agent_id: agentId, thread_id: threadId, handle } = parsed as Record<string, unknown>;
+  const {
+    agent_id: agentId,
+    thread_id: threadId,
+    handle,
+    shown_name: shownName,
+  } = parsed as Record<string, unknown>;
   if (typeof agentId !== "string" || typeof threadId !== "string" || threadId === "") {
     return null;
   }
   const named = typeof handle === "string" && handle.trim() !== "";
-  return { agentId, threadId, handle: named ? handle : null };
+  return { agentId, threadId, handle: named ? handle : null, shownName: shownText(shownName) };
 }

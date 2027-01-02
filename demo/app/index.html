@@ -2729,6 +2729,7 @@
                 <button type="button" id="cs-parent">chat.switchThread("children-parent")</button>
                 <button type="button" id="cs-offsite">chat.switchThread("children-offsite")</button>
                 <button type="button" id="cs-reports">chat.switchThread("children-reports")</button>
+                <button type="button" id="cs-agents">chat.switchThread("children-named")</button>
               </span>
             </div>
             <label class="ctl check" title="Call preventDefault() on ag-ui-open-thread, as a host routing threads across agents would"
@@ -2765,6 +2766,12 @@
               <strong>The mentioned agent (0.63.0).</strong> The third card handed its task to
               @archivist, which runs on the configuration <code>assistant</code>: its link reads
               "Open the archivist task", from the call's own arguments, after a reload too.
+            </li>
+            <li>
+              <strong>Agents with names.</strong> Open "children-named": the invoice filer's link and
+              report read "Invoice filer", and the two agents both named "Weekly report" show their
+              handles beside the name, as "Weekly report (weekly-report-7f3a)".
+              chat.formatAgentName does not change any of them.
             </li>
             <li>
               <strong>Names for agent ids (0.63.0).</strong> Tick chat.formatAgentName: the first two
