@@ -39,7 +39,7 @@ A refusal carries `{"error": "<message>"}`, and may [name its field](#a-refusal-
 | `nextFireAt` | ISO 8601 string or `null` | `null` while paused. |
 | `preapprovedTools` | `[{"name", "destructive"}]` | The tools each firing may run unasked. |
 | `lastThreadId` | string or `null` | The thread of the latest firing. |
-| `actor` | string | Optional, and not read: the handle of the named agent it runs as, `""` for none. |
+| `actor` | string | Optional: the handle of the [named agent](named-agents.md) it runs as, `""` for none. The named agents panel reads it, to list an agent's scheduled work. |
 | `standingDuty` | boolean | Optional, and not read: whether it is a standing duty, which nobody requested. |
 | `canOpenThread` | boolean | Optional: whether its firings' threads are the caller's. Absent reads as yes. |
 

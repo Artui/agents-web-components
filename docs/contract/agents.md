@@ -88,8 +88,8 @@ additions, so the contract version does not change with them.
 ### The named agents URL
 
 `named_agents_url` is optional: a string, or `null` where the mount does not serve its
-[named agents](named-agents.md). **The provider does not read it yet**, and it fills no attribute, since no
-element reads that surface. A server may send it already. Like the three keys above that an older server may
+[named agents](named-agents.md). **The provider does not read it yet**, and fills no attribute from it. A
+server may send it already. Like the three keys above that an older server may
 not send, it belongs in every entry or in none.
 
 ### `capabilities`

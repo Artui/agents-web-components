@@ -22,7 +22,7 @@ Each surface's URL is given under its gate attribute, as on the element: `--endp
 `--data-tools-url`, `--data-skills-url`, `--data-skill-editor-url`, `--data-routines-url`,
 `--data-connectors-url`, `--data-capabilities-url`, `--data-agents-url`, `--data-inbox-url`,
 `--data-widgets-url`, `--data-mentions-url`, `--data-named-agents-url` (the
-[named agents](named-agents.md), which no element reads yet), and
+[named agents](named-agents.md)), and
 the kit's own two: `--data-mcp-apps-url` (the `url` handed to `registerMcpApps`) and `--src` (an
 `<ag-ui-answer src>`). A surface given no URL reads `unconfigured` and is not sent anything.
 `thread-runs` is reached through `--data-threads-url`, as the chat reaches it.

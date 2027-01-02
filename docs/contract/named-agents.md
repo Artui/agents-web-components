@@ -5,13 +5,13 @@ its own, limits, and a person who answers for it. This page is the contract of a
 agents and lets people create and edit them. Its schema is
 [`named-agents.schema.json`](named-agents.schema.json).
 
-**No element of this package reads the surface yet.** The names `<ag-ui-named-agents>` and
-`data-named-agents-url` are reserved for the one that will. In this release they do nothing on a page:
-`--data-named-agents-url` is only an option of the [conformance kit](#the-conformance-kit). Where this page
-says what a client does, it says what that element has to do.
+**`<ag-ui-named-agents>` and the chat's `data-named-agents-url` read this surface.** Where this page says
+what a client does, it says what they do. `--data-named-agents-url` is also an option of the
+[conformance kit](#the-conformance-kit).
 
-**Every example is written by hand**, since no released server serves the surface yet. A test holds each to
-its `$defs` entry in the schema.
+**Every answer shown is recorded from django-ag-ui 0.152.0** with django-spec-agents 0.83.0, and a test holds
+each to that recording and to its `$defs` entry in the schema. Request bodies are written by hand, and the
+recording sends each to the same server.
 
 The surface sits beside the [levels](index.md#levels), as [mentions](mentions.md) do: its level is `null`, so
 it never changes the level a server reaches, and a server without it conforms as before. A server that
@@ -59,7 +59,7 @@ no route that reads one agent, and none that deletes one: turning it off is enou
 `GET <url>` answers every named agent the caller may see, on and off, in the server's order and with no
 paging. A caller who sees none gets `[]`. A body without an `agents` array is a failed read.
 
-<!-- def: list -->
+<!-- def: list recorded: listEditor -->
 ```json
 {
   "agents": [
@@ -71,12 +71,12 @@ paging. A caller who sees none gets `[]`. A body without an `agents` array is a 
       "instructions": "Be brief. Name the three largest changes first.",
       "state": "on",
       "pausedReason": "",
-      "steward": "Ana Silva",
       "ownTools": ["list_invoices"],
       "canMention": true,
       "canWrite": true,
       "canSetLimits": true,
-      "limits": { "runUsd": "0.50", "dayUsd": null }
+      "steward": "Ana Silva",
+      "limits": { "runUsd": "0.5000", "dayUsd": null }
     },
     {
       "id": "15",
@@ -86,11 +86,11 @@ paging. A caller who sees none gets `[]`. A body without an `agents` array is a 
       "instructions": "",
       "state": "paused",
       "pausedReason": "Its own work failed too often in a row.",
-      "steward": "Marc Roux",
       "ownTools": [],
       "canMention": false,
       "canWrite": false,
-      "canSetLimits": false
+      "canSetLimits": false,
+      "steward": "Marc Roux"
     }
   ],
   "canCreate": true,
@@ -207,10 +207,10 @@ An agent runs only while somebody answers for it. Turning on one whose steward i
 answer for it, is a `409` with the code `needs_steward`, and changes nothing. So is turning on one that is
 already `on`, when its steward has gone since.
 
-<!-- def: needsSteward -->
+<!-- def: needsSteward recorded: needsSteward -->
 ```json
 {
-  "error": "Nobody answers for this agent any more.",
+  "error": "Nobody answers for this agent, so it cannot be on.",
   "code": "needs_steward"
 }
 ```
@@ -258,7 +258,7 @@ A write replaces both amounts and `ownTools`, so all three are required:
 }
 ```
 
-<!-- def: agent -->
+<!-- def: agent recorded: limited -->
 ```json
 {
   "id": "12",
@@ -268,11 +268,11 @@ A write replaces both amounts and `ownTools`, so all three are required:
   "instructions": "Be brief. Name the three largest changes first.",
   "state": "on",
   "pausedReason": "",
-  "steward": "Ana Silva",
   "ownTools": ["list_invoices", "send_reminder"],
   "canMention": true,
   "canWrite": true,
   "canSetLimits": true,
+  "steward": "Ana Silva",
   "limits": { "runUsd": "0.5000", "dayUsd": "5.0000" }
 }
 ```
@@ -307,7 +307,7 @@ A `400` says more where it can, as [a routine's](routines.md#a-refusal-and-its-f
 | `code` | string, optional | The rule that was broken, so that a page can word it in its own language. For a text that is too long: `name_too_long`, `description_too_long` or `instructions_too_long`. Any other is the server's own word. |
 | `params` | object, optional | The values a text for that rule needs, such as `limit`. |
 
-<!-- def: error -->
+<!-- def: error recorded: nameTooLong -->
 ```json
 {
   "error": "An agent's name has at most 120 characters.",
@@ -319,19 +319,21 @@ A `400` says more where it can, as [a routine's](routines.md#a-refusal-and-its-f
 
 A server that scans instructions refuses flagged ones the same way:
 
-<!-- def: error -->
+<!-- def: error recorded: instructionsFlagged -->
 ```json
 {
-  "error": "The content scanner refused these instructions.",
+  "error": "The content scanner refused these instructions: it asks the agent to ignore its other instructions",
   "field": "instructions"
 }
 ```
 
 A `400` with no `field`, to a `PATCH` that holds both keys:
 
-<!-- def: error -->
+<!-- def: error recorded: bothKeys -->
 ```json
-{ "error": "Send exactly one of 'enabled' and 'limits'." }
+{
+  "error": "Send exactly one of 'enabled' and 'limits'."
+}
 ```
 
 ## The conformance kit
