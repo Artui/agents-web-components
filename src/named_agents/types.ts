@@ -162,7 +162,7 @@ export interface NamedAgentsStrings {
   namedAgentAmount: string;
   namedAgentNoLimit: string;
   namedAgentLimitsSave: string;
-  /** Said after a save of the limits. Token: `{name}`. */
+  /** Said after a save of the limits and tools. Token: `{name}`. */
   namedAgentLimitsSaved: string;
   /** Who answers for the agent. */
   namedAgentSteward: string;

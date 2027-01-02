@@ -581,6 +581,8 @@ describe("the limits", () => {
     ]);
     (screen.root.querySelector('[name="send_reminder"]') as HTMLInputElement).click();
     await screen.type("runUsd", " 0.75 ");
+    // One button saves the amounts and the tools, and says so.
+    expect(screen.part("named-agent-limits-save").textContent).toBe("Save limits and tools");
     const sent: Event[] = [];
     screen.part("named-agent-limits-form").addEventListener("submit", (event) => sent.push(event));
     await screen.press("named-agent-limits-save");
@@ -599,7 +601,7 @@ describe("the limits", () => {
         },
       },
     ]);
-    expect(screen.said()).toBe("Saved the limits of Weekly report");
+    expect(screen.said()).toBe("Saved the limits and tools of Weekly report");
     expect(changes()).toMatchObject([{ change: "limited" }]);
   });
 
@@ -640,7 +642,7 @@ describe("the limits", () => {
 });
 
 describe("Ask it on a page with changes that are not saved", () => {
-  const LINE = "Save your changes first, or Ask it will lose them.";
+  const LINE = "Save your changes before you ask it.";
 
   /** Whether Ask it is held, and what its line says while it is. */
   function held(screen: NamedAgentsScreen): string | null {

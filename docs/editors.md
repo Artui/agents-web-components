@@ -120,7 +120,7 @@ Words and looks are the host's to change:
 A button that writes is busy from the press to the answer: it has the [spinner](theming.md#the-spinner),
 keeps the focus, and pressing it again does nothing. So are Create and Save, a routine's Pause, Resume
 and Run now, a skill's Turn on and Turn off, a connector's Turn on, Turn off, Sign out, Remove and
-Save, and a named agent's switch, Save and Save limits. A routine's Delete and a skill's Share say so in a line under their question instead.
+Save, and a named agent's switch, Save, and Save limits and tools. A routine's Delete and a skill's Share say so in a line under their question instead.
 
 One routine, skill, connector or named agent takes one write at a time. Its other buttons that write, or that ask
 before they do, are off until the answer, so a skill cannot be saved while it is turned off or shared. Other rows are free.

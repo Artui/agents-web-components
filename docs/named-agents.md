@@ -107,7 +107,7 @@ changed here: a routine is edited in the routines panel.
 ### Limits
 
 An agent may have a most it can spend in one run, and a most in one day. Amounts are in US dollars, an empty
-field is no limit, and a day starts at midnight UTC. They hold whoever asked for the run. **Save limits**
+field is no limit, and a day starts at midnight UTC. They hold whoever asked for the run. **Save limits and tools**
 saves them, as Enter in an amount does.
 
 **May use on its own** are the tools it may use in work that nobody asked for, such as its scheduled work. A
@@ -135,8 +135,8 @@ sends nothing: the person writes the rest and sends it. The message then carries
 mention](mentions.md#a-chosen-mention) does. It needs no `data-mentions-url`.
 
 On an agent's page, Ask it is off while a text or a limit is not saved, since it closes the page, and a line
-above it says: "Save your changes first, or Ask it will lose them." Saving, or typing the old value back,
-turns it on again.
+above it says: "Save your changes before you ask it." Saving, or typing the old value back, turns
+it on again.
 
 On `<ag-ui-named-agents>` the mention goes to the chat the element is bound to. Bound to no chat, it only fires
 the event below.

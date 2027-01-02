@@ -81,7 +81,9 @@ describe("Enter in an amount", () => {
     await screen.type(key, "2");
     screen.input(key).focus();
     await userEvent.keyboard("{Enter}");
-    await vi.waitFor(() => expect(screen.said()).toBe("Saved the limits of Weekly report"));
+    await vi.waitFor(() =>
+      expect(screen.said()).toBe("Saved the limits and tools of Weekly report"),
+    );
     expect(server.written()).toHaveLength(1);
   });
 });
