@@ -149,6 +149,19 @@ describe("the list", () => {
     await (screen.el as unknown as { refresh(): Promise<void> }).refresh();
     expect(screen.names()).toEqual(["Weekly report", "triage"]);
   });
+
+  it.each([
+    [{ state: "off", pausedReason: "An old reason" }],
+    [{ state: "paused", pausedReason: "" }],
+  ])(
+    "gives a reason only for one that is paused, and only where there is one: %o",
+    async (keys) => {
+      const screen = await mounted([{ ...WEEKLY, ...keys }]);
+      expect(screen.parts("named-agent-reason")).toHaveLength(0);
+      await screen.press("named-agent-row-button");
+      expect(screen.part("named-agent-reason").hidden).toBe(true);
+    },
+  );
 });
 
 describe("the search box", () => {
