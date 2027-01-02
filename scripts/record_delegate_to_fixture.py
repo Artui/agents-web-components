@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import django
+from asgiref.sync import sync_to_async
 from django.conf import settings
 from django.db import connection, models
 from pydantic_ai import RunContext
@@ -49,6 +50,8 @@ from django_ag_ui.agent.agui_server import AGUIServer  # noqa: E402
 from django_ag_ui.config.build_ag_ui_config import build_ag_ui_config  # noqa: E402
 from django_spec_agents import AgentDeps  # noqa: E402
 from django_spec_agents.child_sessions.report_frame import report_frame  # noqa: E402
+from django_spec_agents.child_sessions.stored_shown_agent import stored_shown_agent  # noqa: E402
+from django_spec_agents.child_sessions.utils import shown_keys  # noqa: E402
 from django_spec_agents.contrib.store.default_conversation_store import (  # noqa: E402
     DefaultConversationStore,
 )
@@ -107,24 +110,37 @@ class RecordedWork(AbstractWorkItem):
         return WorkQueue(_Queue(), "work")
 
 
-async def _drive(messages: list, info: Any) -> Any:
-    """The parent's model: hands the task on, its arguments in pieces, then reads the report."""
-    done = sum(isinstance(p, ToolReturnPart) for m in messages for p in m.parts)
-    if done == 0:
-        yield {0: DeltaToolCall(name="delegate_to", json_args='{"handle":"resea', tool_call_id="c1")}
-        yield {0: DeltaToolCall(json_args='rcher","task":"Check the ')}
-        yield {0: DeltaToolCall(json_args='March invoices"}')}
-    elif done == 1:
-        yield {0: DeltaToolCall(name="collect", json_args="{}", tool_call_id="c2")}
-    else:
-        yield "The researcher is done."
+def _driver(handles: tuple[str, ...]) -> Any:
+    """The parent's model: hands a task to each handle, its arguments in pieces, then reads."""
+
+    async def _drive(messages: list, info: Any) -> Any:
+        done = sum(isinstance(p, ToolReturnPart) for m in messages for p in m.parts)
+        call = f"c{done + 1}"
+        if done < len(handles):
+            head, tail = handles[done][:5], handles[done][5:]
+            opening = f'{{"handle":"{head}'
+            yield {0: DeltaToolCall(name="delegate_to", json_args=opening, tool_call_id=call)}
+            yield {0: DeltaToolCall(json_args=f'{tail}","task":"Check the ')}
+            yield {0: DeltaToolCall(json_args='March invoices"}')}
+        elif done == len(handles):
+            yield {0: DeltaToolCall(name="collect", json_args="{}", tool_call_id=call)}
+        else:
+            yield "The researcher is done."
+
+    return _drive
 
 
 async def _collect(ctx: RunContext[Any]) -> str:
-    """Hands on the report of the work, as a worker does once the agent is done."""
-    item = await RecordedWork.objects.aget()
-    child = ThreadRef(item.thread_id, item.agent_id)
-    ctx.enqueue(report_frame(child, agent_id=item.agent_id, output="All four are paid."))
+    """Hands on the reports of the work, as a worker does once an agent is done."""
+    async for item in RecordedWork.objects.order_by("pk"):
+        child = ThreadRef(item.thread_id, item.agent_id)
+        # The names `send_report` puts on the frame, read as the delegation read them.
+        shown = await sync_to_async(stored_shown_agent)(RecordedAgent, item.agent)
+        ctx.enqueue(
+            report_frame(
+                child, agent_id=item.agent_id, output="All four are paid.", **shown_keys(shown)
+            )
+        )
     return "ok"
 
 
@@ -134,16 +150,16 @@ def _request(user: Any, method: str, path: str, **kwargs: Any) -> Any:
     return request
 
 
-def _server(*, gated: bool) -> AGUIServer:
+def _server(handles: tuple[str, ...], *, gated: bool) -> AGUIServer:
     delegation = DelegationToolset("main", work_items=RecordedWork)
     delegation.add_function(_collect, name="collect")
     asks = delegation.approval_required(lambda ctx, tool, args: tool.name == "delegate_to")
     return AGUIServer(
         ToolRegistry(),
-        model=FunctionModel(stream_function=_drive),
+        model=FunctionModel(stream_function=_driver(handles)),
         toolsets=[asks if gated else delegation],
         deps_factory=lambda request: AgentDeps(
-            user=request.user, mentioned_agents=("researcher", "writer")
+            user=request.user, mentioned_agents=("researcher", "writer", *handles)
         ),
         config=build_ag_ui_config(),
         csrf_exempt=True,
@@ -165,13 +181,19 @@ async def _stored(views: dict[str, Any], user: Any, thread_id: str) -> list[dict
     return json.loads(thread.content)["messages"]
 
 
-async def _record(user: Any, thread_id: str, approved: dict[str, Any] | None) -> dict[str, Any]:
+async def _record(
+    user: Any,
+    thread_id: str,
+    approved: dict[str, Any] | None,
+    handles: tuple[str, ...] = ("researcher",),
+) -> dict[str, Any]:
     """What the endpoint streams, and what the thread route gives back once the work is reported.
 
     With `approved`, the call waits for a person, who approves it with those arguments instead.
+    A task is handed to each of `handles`, and their child threads are `child-1`, `child-2`.
     """
-    views = {p.name: p.callback for p in _server(gated=approved is not None).urls[0]}
-    asked = {"id": "u1", "role": "user", "content": "@researcher check the March invoices"}
+    views = {p.name: p.callback for p in _server(handles, gated=approved is not None).urls[0]}
+    asked = {"id": "u1", "role": "user", "content": f"@{handles[0]} check the March invoices"}
     sse = await _post(views, user, {"threadId": thread_id, "runId": "r1", "messages": [asked]})
     if approved is not None:
         events = [json.loads(line[6:]) for line in sse.splitlines() if line.startswith("data: ")]
@@ -182,24 +204,43 @@ async def _record(user: Any, thread_id: str, approved: dict[str, Any] | None) ->
         body = {"threadId": thread_id, "runId": "r2", "messages": held, "resume": [answer]}
         sse += await _post(views, user, body)
     stored = json.dumps(await _stored(views, user, thread_id))
-    item = await RecordedWork.objects.aget()
-    sse, stored = (text.replace(item.thread_id, "child-1") for text in (sse, stored))
+    children = [item.thread_id async for item in RecordedWork.objects.order_by("pk")]
+    for n, child in enumerate(children, start=1):
+        sse, stored = (text.replace(child, f"child-{n}") for text in (sse, stored))
     for n, old in enumerate(dict.fromkeys(re.findall(UUID, sse + stored))):
         sse, stored = sse.replace(old, f"m{n}"), stored.replace(old, f"m{n}")
-    await item.adelete()
+    await RecordedWork.objects.all().adelete()
     return {"sse": re.sub(r'"timestamp":\d+,', "", sse), "stored": json.loads(stored)}
 
 
 async def _runs(user: Any) -> dict[str, Any]:
     changed = {"handle": "writer", "task": "Check the March invoices"}
-    return {
+    unnamed = {
         **await _record(user, "t1", None),
         "approvedForAnother": (await _record(user, "t2", changed))["stored"],
+    }
+    twins = ("weekly-report-7f3a", "weekly-report-b21c")
+    for handle in twins:
+        await RecordedAgent.objects.acreate(
+            handle=handle,
+            name="Weekly report",
+            agent_id="assistant",
+            identity_key=handle,
+            steward=user,
+        )
+    return {
+        **unnamed,
+        "named": await _record(user, "t3", None, twins[:1]),
+        "sameName": (await _record(user, "t4", None, twins))["stored"],
     }
 
 
 def record() -> dict[str, Any]:
-    """A task handed to `researcher`, and one a person gave to `writer`: both run on `assistant`."""
+    """Tasks handed to agents that all run on `assistant`, named and not.
+
+    `researcher`, and one a person gave to `writer`, have no name beyond their handle. The two
+    `weekly-report-` agents are both named "Weekly report".
+    """
     call_command("migrate", verbosity=0)
     with connection.schema_editor() as editor:
         editor.create_model(RecordedAgent)

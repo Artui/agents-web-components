@@ -405,6 +405,21 @@ export const SCENARIOS = [
     attrs: { "data-tools-url": "/tools/" },
   },
   {
+    slug: "named-agents",
+    group: "Tools and approvals",
+    title: "Named agents",
+    since: "0.94.0",
+    summary:
+      "The agents people know by name: the Agents row in the header's More menu opens the list, one agent's page and New. Ask it puts a mention of the agent in the message box. <ag-ui-named-agents> alone is on the editors page.",
+    prompts: [],
+    link: ["Open the editors page", "/editors/"],
+    attrs: {
+      "data-named-agents-url": "/named-agents/",
+      "data-routines-url": "/routines/routines/",
+      "data-mentions-url": "/mentions/",
+    },
+  },
+  {
     slug: "connectors",
     group: "Tools and approvals",
     title: "Connectors",
@@ -706,7 +721,7 @@ export const SCENARIOS = [
     title: "Child sessions",
     since: "0.10.0",
     summary:
-      "A start_session card links to the child session it started, read from the receipt in its result, so the link survives a reload, and a delegate_to card links the same way to work that is still queued, whose thread opens empty, named by the handle the person mentioned; chat.formatAgentName puts a host's own names in place of agent ids; a child parked on a person reads needs-you in the parent and is answered only in its own thread; a child thread opens with a breadcrumb back to its parent; the drawer nests children under their parents. A child's report is drawn as an answer is, and a long one is cut behind Show more.",
+      "A start_session card links to the child session it started, read from the receipt in its result, so the link survives a reload, and a delegate_to card links the same way to work that is still queued, whose thread opens empty, named by the agent's name, or its handle where it has none, with the handle beside a name two agents share; chat.formatAgentName puts a host's own names in place of agent ids; a child parked on a person reads needs-you in the parent and is answered only in its own thread; a child thread opens with a breadcrumb back to its parent; the drawer nests children under their parents. A child's report is drawn as an answer is, and a long one is cut behind Show more.",
     prompts: [
       ["Start a child session", "Compare the supplier prices"],
       ["Have the children report", "Report back on the quarter"],

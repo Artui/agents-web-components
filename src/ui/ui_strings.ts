@@ -1,5 +1,7 @@
 import { DEFAULT_CONNECTORS_STRINGS } from "../connectors/connectors_strings.js";
 import type { ConnectorsStrings } from "../connectors/types.js";
+import { DEFAULT_NAMED_AGENTS_STRINGS } from "../named_agents/named_agents_strings.js";
+import type { NamedAgentsStrings } from "../named_agents/types.js";
 
 /**
  * The flat table of every user-facing string the chat shell renders — labels,
@@ -12,7 +14,7 @@ import type { ConnectorsStrings } from "../connectors/types.js";
  * in; the token names are noted on each key, and a translation must keep them
  * verbatim.
  */
-export interface UiStrings extends ConnectorsStrings {
+export interface UiStrings extends ConnectorsStrings, NamedAgentsStrings {
   // ── Header ────────────────────────────────────────────────────────────────
   /** Default header title (the `title-text` attribute overrides per element). */
   title: string;
@@ -953,6 +955,8 @@ export interface UiStrings extends ConnectorsStrings {
 export const DEFAULT_UI_STRINGS: UiStrings = {
   // The connectors panel's text, which <ag-ui-connectors> carries alone too.
   ...DEFAULT_CONNECTORS_STRINGS,
+  // The named agents panel's text, which <ag-ui-named-agents> carries alone too.
+  ...DEFAULT_NAMED_AGENTS_STRINGS,
   connectorProvenance: "From {name} ({host}), your connector",
   connectorProvenanceShared: "From {name} ({host}), a shared connector",
   approvalSharedAsks: "Every call to a shared connector asks you first.",

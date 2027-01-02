@@ -96,7 +96,7 @@ function hosted(...nodes: readonly Node[]): HTMLElement {
 }
 
 it("names a child session's link while the child waits on a person, and only then", () => {
-  const receipt = { agentId: "helper", threadId: "c1", handle: null };
+  const receipt = { agentId: "helper", threadId: "c1", handle: null, shownName: null };
   const link = new ChildSessionLink(receipt, null, () => {});
   const host = hosted(link.element);
   const waiting = () => reached(host, "div::part(child-session-link-waiting)");
@@ -119,6 +119,8 @@ it("tells a child's question, and the report of a child that failed, from other 
       {
         origin: "task_output",
         agentName: "helper",
+        agentHandle: null,
+        shownName: null,
         threadId: "c1",
         body: "text",
         outcome: null,

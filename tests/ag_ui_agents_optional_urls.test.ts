@@ -1,6 +1,6 @@
 /**
  * The directory keys an older server does not send (`connectors_url`,
- * `widgets_url`): a URL fills the chat's attribute, `null` removes it, and an
+ * `named_agents_url`, `widgets_url`, `mentions_url`): a URL fills the chat's attribute, `null` removes it, and an
  * entry without the key leaves the chat's attribute as it is.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -69,6 +69,7 @@ async function mounted(
 
 describe.each([
   ["connectors_url", "data-connectors-url"],
+  ["named_agents_url", "data-named-agents-url"],
   ["widgets_url", "data-widgets-url"],
   ["mentions_url", "data-mentions-url"],
 ] as const)("<ag-ui-agents> and an entry's optional %s", (key, attribute) => {

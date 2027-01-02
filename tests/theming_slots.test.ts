@@ -46,9 +46,9 @@ const DYNAMIC: Record<string, readonly string[]> = {
 /**
  * Every `createElement("slot")` in the chat's tree, and how many of them are
  * named by a literal in the same file; the rest are the helpers' own, and
- * managed_mark's, whose name ends with a skill's id.
+ * those of managed_mark and agent_mark, whose names end with a skill's or an agent's id.
  */
-const CREATED = { slots: 18, named: 12 };
+const CREATED = { slots: 19, named: 12 };
 
 function files(dir: string): { path: string; text: string }[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

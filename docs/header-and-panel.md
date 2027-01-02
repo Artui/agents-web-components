@@ -58,7 +58,8 @@ readable. With `data-routines-url` set, More also holds Make this a routine (in 
 while the conversation on screen has a prompt, and it counts toward that cap, so the first prompt
 may move a control into the menu. With `data-connectors-url` set, More always holds a Connectors
 row, which opens the [connectors panel](connectors.md); with
-`data-connectors-button` it is a header button instead, which moves into More like the others. With `data-welcome` set, the last item of More is always
+`data-connectors-button` it is a header button instead, which moves into More like the others. With `data-named-agents-url` set, More
+always holds an Agents row, which opens the [named agents](named-agents.md). With `data-welcome` set, the last item of More is always
 [How this works](welcome.md#how-this-works).
 
 Nothing to opt into, and nothing a host drives changes: a control in the menu is the same
@@ -86,6 +87,7 @@ it did stays one call away, for your own chrome to make:
 | `skills` | Skills (with `data-skill-editor-button`) | `openSkillEditor()` |
 | `routines` | Routines (with `data-routines-url`) | `openRoutines()` |
 | `connectors` | Connectors, the button or the More row (with `data-connectors-url`) | `openConnectors()` |
+| `named-agents` | Agents, in the More menu (with `data-named-agents-url`) | `openNamedAgents()` |
 | `history` | History | `openThreads()` |
 | `checkpoints` | Checkpoints (with `data-runs-url`) | `openCheckpoints()` |
 | `new` | New chat | `newChat()` |

@@ -10,6 +10,7 @@ import type { UserAction } from "../src/a2ui/core/user_action.js";
 import type { Route } from "../src/conformance/types.js";
 import { validateBody } from "../src/conformance/validate.js";
 import type { McpAppsRouteRequest } from "../src/mcp_apps/types.js";
+import type { NamedAgentDraft, NamedAgentLimitsDraft } from "../src/named_agents/types.js";
 import type { EditorSkillDraft } from "../src/skills/editor_skill.js";
 import type { RoutineDraft } from "../src/ui/routines/routines_client.js";
 import {
@@ -24,19 +25,17 @@ const MAP = routeMap();
 
 // Routes defined ahead of any element that sends them, so there is nothing to pin them to;
 // contract_widgets_schema.test.ts fails the day another source file names their gate.
-// The skill's move shares its method and path with the toggle, so its key names its body too.
+// A skill's move, and a named agent's limits, share the method and path of the toggle, so the key
+// names the body too.
 const MOVE = "skill-editor PATCH {skill}/ scope";
+const LIMITS = "named-agents PATCH {agent}/ limits";
 const AHEAD: ReadonlySet<string> = new Set(["widgets GET ?scope=personal"]);
 
-// Surfaces defined ahead of any element that reads them: nothing in src names their gate, so there
-// is nothing to pin. contract_named_agents_schema.test.ts fails the day a source file does.
-const SURFACES_AHEAD: ReadonlySet<string> = new Set(["named-agents"]);
-
 function keyOf(name: string, route: Route): string {
+  const body = (route.request?.json as object) ?? {};
+  const second = { "skill-editor": "scope", "named-agents": "limits" }[name];
   const key = `${name} ${route.method} ${route.path}`;
-  return name === "skill-editor" && "scope" in ((route.request?.json as object) ?? {})
-    ? `${key} scope`
-    : key;
+  return second !== undefined && second in body ? `${key} ${second}` : key;
 }
 
 let replay: Replay | undefined;
@@ -84,6 +83,7 @@ const MENTIONS = "src/ui/composer/mentions_menu_view.ts";
 const SKILL_EDITOR = "src/skills/skill_editor_client.ts";
 const ROUTINES = "src/ui/routines/routines_client.ts";
 const CONNECTORS = "src/connectors/connectors_view.ts";
+const NAMED_AGENTS = "src/named_agents/named_agents_client.ts";
 const ANSWER = "src/answer/ag_ui_answer.ts";
 const WIDGET = "src/widget/widget_client.ts";
 const SAVE = "src/a2ui/save_control.ts";
@@ -102,6 +102,7 @@ const GATES: Record<string, readonly [string, string]> = {
   "data-skill-editor-url": [CHAT, '["skill-editor", readUrl(this, "data-skill-editor-url")]'],
   "data-routines-url": [CHAT, '["routines", readUrl(this, "data-routines-url")]'],
   "data-connectors-url": [CHAT, '["connectors", readUrl(this, "data-connectors-url")]'],
+  "data-named-agents-url": [CHAT, '["named-agents", readUrl(this, "data-named-agents-url")]'],
   "data-mcp-apps-url": ["src/mcp_apps/types.ts", "readonly url: string | (() => string);"],
   "data-agents-url": ["src/agents/ag_ui_agents.ts", 'readUrl(this, "data-agents-url")'],
   "data-inbox-url": ["src/agents/ag_ui_agents.ts", 'readUrl(this, "data-inbox-url")'],
@@ -210,6 +211,17 @@ const ROUTES: Record<string, readonly [string, ...string[]]> = {
     'method: "POST",',
     "body: JSON.stringify(request),",
   ],
+  "named-agents GET ": [
+    NAMED_AGENTS,
+    'this.#call(this.#url, { method: "GET", signal }, parseList)',
+  ],
+  "named-agents POST ": [NAMED_AGENTS, 'this.#write(this.#url, "POST", draft)'],
+  "named-agents PUT {agent}/": [NAMED_AGENTS, 'this.#write(this.item(id), "PUT", draft)'],
+  "named-agents PATCH {agent}/": [
+    NAMED_AGENTS,
+    'this.item(id),\n      "PATCH",\n      answerForIt ? { enabled, answerForIt } : { enabled },',
+  ],
+  [LIMITS]: [NAMED_AGENTS, 'this.#write(this.item(id), "PATCH", { limits })'],
   "agents GET ": ["src/agents/ag_ui_agents.ts", 'const url = readUrl(this, "data-agents-url");'],
   "inbox GET ": ["src/agents/ag_ui_agents.ts", 'const url = readUrl(this, "data-inbox-url");'],
   "answers GET answers/{answer}/?subject={subject}": [
@@ -280,6 +292,16 @@ const ROUTINE_DRAFT = keysOf<RoutineDraft>({
   preapprovedTools: true,
   confirmDestructive: true,
 });
+const NAMED_AGENT_DRAFT = keysOf<NamedAgentDraft>({
+  name: true,
+  description: true,
+  instructions: true,
+});
+const NAMED_AGENT_LIMITS = keysOf<NamedAgentLimitsDraft>({
+  runUsd: true,
+  dayUsd: true,
+  ownTools: true,
+});
 // What @ag-ui/client posts for a checkpoint's resume or fork: the input less its optional keys.
 const RUN_INPUT = keysOf<Omit<RunAgentInput, "protocolVersion" | "parentRunId" | "resume">>({
   threadId: true,
@@ -327,6 +349,17 @@ const BODIES: Record<string, readonly [string, string, (readonly string[])?]> = 
     'this.#write(this.item(id), "PATCH", { enabled }, parseRoutine)',
   ],
   "routines POST {routine}/run/": [ROUTINES, 'this.#write(`${this.item(id)}run/`, "POST", {}'],
+  "named-agents POST ": [NAMED_AGENTS, 'this.#write(this.#url, "POST", draft)', NAMED_AGENT_DRAFT],
+  "named-agents PUT {agent}/": [
+    NAMED_AGENTS,
+    'this.#write(this.item(id), "PUT", draft)',
+    NAMED_AGENT_DRAFT,
+  ],
+  "named-agents PATCH {agent}/": [
+    NAMED_AGENTS,
+    "answerForIt ? { enabled, answerForIt } : { enabled },",
+  ],
+  [LIMITS]: [NAMED_AGENTS, 'this.#write(this.item(id), "PATCH", { limits })'],
   "mcp-apps POST ": [
     "src/mcp_apps/server_route.ts",
     "body: JSON.stringify(request),",
@@ -382,13 +415,14 @@ const DRAFTS: Record<string, string> = {
   "skill-editor PUT {skill}/": "skill-editor.schema.json",
   "routines POST ": "routines.schema.json",
   "routines PUT {routine}/": "routines.schema.json",
+  "named-agents POST ": "named-agents.schema.json",
+  "named-agents PUT {agent}/": "named-agents.schema.json",
 };
 
 describe("the route map", () => {
   const surfaces = Object.entries(MAP.surfaces);
-  const read = surfaces.filter(([name]) => !SURFACES_AHEAD.has(name));
   const routes = new Map<string, Route>(
-    read
+    surfaces
       .flatMap(([name, surface]) =>
         surface.routes.map((route) => [keyOf(name, route), route] as const),
       )
@@ -421,7 +455,7 @@ describe("the route map", () => {
   });
 
   it("pins every gate to where the component reads it", () => {
-    const gates = new Set(read.map(([, surface]) => surface.gate));
+    const gates = new Set(surfaces.map(([, surface]) => surface.gate));
     expect(Object.keys(GATES).sort()).toEqual([...gates].sort());
     for (const [gate, [file, text]] of Object.entries(GATES)) {
       expect(readFileSync(file, "utf8"), gate).toContain(text);
@@ -446,6 +480,11 @@ describe("the route map", () => {
       const sent = Object.keys(routes.get(key)?.request?.json as object);
       expect([...sent].sort(), key).toEqual([...keys].sort());
     }
+  });
+
+  it("sends a named agent's limits the keys the component sends", () => {
+    const sent = routes.get(LIMITS)?.request?.json as { readonly limits: object } | undefined;
+    expect(Object.keys(sent?.limits ?? {}).sort()).toEqual([...NAMED_AGENT_LIMITS].sort());
   });
 
   it("sends no body where the component sends none", () => {

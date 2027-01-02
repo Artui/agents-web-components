@@ -35,7 +35,7 @@
         "widgets_url": { "$ref": "#/$defs/url" },
         "mentions_url": { "$ref": "#/$defs/url" },
         "named_agents_url": {
-          "description": "The mount's named agents (named-agents.md), which the provider does not read yet.",
+          "description": "The mount's named agents (named-agents.md).",
           "$ref": "#/$defs/url"
         },
         "capabilities": {

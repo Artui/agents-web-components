@@ -85,6 +85,7 @@ export interface LazyStyles {
   readonly routines?: string;
   readonly howItWorks?: string;
   readonly connectors?: string;
+  readonly namedAgents?: string;
   readonly subagents?: string;
   readonly skillsMenu?: string;
 }
@@ -172,6 +173,7 @@ export function composeStyles(lazy: LazyStyles = {}): string {
     HEADER_MENU_STYLES,
     // Appended after the whole sheet, where the chat added it before it loaded apart.
     lazy.connectors ?? "",
+    lazy.namedAgents ?? "",
     CONNECTOR_PROVENANCE_STYLES,
   ].join("");
 }

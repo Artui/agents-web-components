@@ -50,11 +50,15 @@
       }
       .settings {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(max(300px, 34%), 1fr));
         grid-template-rows: repeat(3, auto);
-        grid-auto-rows: minmax(0, 1fr);
+        grid-auto-rows: minmax(380px, 1fr);
         gap: 16px;
         min-height: 0;
+        overflow-y: auto;
+      }
+      main.alone .settings {
+        grid-template-columns: repeat(auto-fit, minmax(max(280px, 20%), 1fr));
       }
       main.narrow {
         height: auto;
@@ -124,7 +128,7 @@
           </span></p>
         <p class="try">
           <button type="button" id="elsewhere">Add one of each elsewhere</button>
-          <button type="button" id="refresh">Call refresh() on all three</button>
+          <button type="button" id="refresh">Call refresh() on all four</button>
           <label>Their lists
             <select id="lists">
               <option value="up">answer at once</option>
@@ -137,7 +141,7 @@
               <option value="slow">take 4 seconds</option>
               <option value="refused">are refused after 4 seconds</option>
             </select></label>
-          <button type="button" id="reopen">Open all three again</button>
+          <button type="button" id="reopen">Open all four again</button>
           <label id="code" hidden><input type="checkbox" id="code-down" /> The code of the chat's panels cannot be
             read</label>
           <label><input type="checkbox" id="on-change" /> Call refresh() from each change event</label>

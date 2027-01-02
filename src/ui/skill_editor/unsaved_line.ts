@@ -1,17 +1,15 @@
-import type { SkillEditorStrings } from "./skill_editor_strings.js";
-
 /**
  * The line that says to save first, hidden until the form holds changes, and what turns off a
- * button that acts on the skill as it is saved.
+ * button that acts on what is saved. `name` is the line's id and its own class and part.
  */
 export class UnsavedLine {
   readonly element: HTMLParagraphElement = document.createElement("p");
 
-  constructor(strings: SkillEditorStrings) {
-    this.element.id = "skill-share-unsaved";
-    this.element.setAttribute("part", "editor-hint skill-share-unsaved");
-    this.element.className = "skill-field-hint skill-share-unsaved";
-    this.element.textContent = strings.skillMoveUnsaved;
+  constructor(name: string, text: string) {
+    this.element.id = name;
+    this.element.setAttribute("part", `editor-hint ${name}`);
+    this.element.className = `skill-field-hint ${name}`;
+    this.element.textContent = text;
     this.element.hidden = true;
   }
 

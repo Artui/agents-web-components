@@ -7,6 +7,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.94.0] — 2027-01-02
+
+### Added
+
+- **Named agents: the agents people make, name and ask.** A panel in the chat, and the new element
+  `<ag-ui-named-agents>` for a page of your own. A person sees the agents they may see, asks one, reads how it works, who
+  answers for it and what it does on a schedule. Where the server lets them, they also create one, change its texts, turn
+  it on and off, and set what it may spend and use on its own:
+  [Named agents](https://artui.github.io/agents-web-components/named-agents/).
+
+  Opt in with `data-named-agents-url` on the chat, which adds an **Agents** row to the header's More menu, or with the
+  element, from `./named-agents` or `./named-agents/bundle`. It requires django-ag-ui 0.152.0, or any server that serves
+  [the contract](https://artui.github.io/agents-web-components/contract/named-agents/).
+
+  **A page that sets nothing can change too.** Under `<ag-ui-agents>`, a directory entry that sends `named_agents_url`
+  now turns the panel on, and a server that serves named agents may send it already. Its chat then shows the Agents row, and
+  a More button where its header had none. To leave it out, set `data-hidden-controls="named-agents"` on the chat. A page
+  without that key and without the attribute shows nothing new and sends no new request. What a host may want to do:
+
+  - **Open a chat of its own on Ask it**: cancel the new event `ag-ui-named-agent-ask`, and the panel does nothing
+    more. Otherwise Ask it puts a mention of the agent in the message box.
+  - **Show a mark or picture of its own** beside each agent: a child in the slot `named-agent-mark-<id>`, filled from the
+    new event `ag-ui-named-agents-list`, which has each agent with the server's own keys.
+  - **Hear what was changed**, from the new event `ag-ui-named-agents-change`.
+  - **Show scheduled work** on an agent's page: set `data-routines-url` too.
+  - **Open it on its own page**: under `data-editors="external"` the row fires `ag-ui-open-editor` with the new value
+    `namedAgents` as `editor`. A listener that handles each value by name needs this one.
+  - **Translate it**: the new strings are `namedAgents` and every key that starts with `namedAgent`, in the chat's
+    `strings` and in the element's. A string `namedAgentRefused:<code>` words a refusal.
+
+  New too are the methods `openNamedAgents(id?)` and `closeNamedAgents()`, the slots `icon-named-agents` and
+  `icon-new-named-agent`, the part `named-agents-button`, and the parts that start with `named-agent-`.
+- **`chat.mention()` puts a mention in the message box.** Call it with `{ id, kind, label }`, for a button of your own
+  such as "Ask about Ana". The mention goes after what is already typed, and nothing is sent. The message then carries the
+  same reference as one chosen from the menu:
+  [A mention from your page](https://artui.github.io/agents-web-components/mentions/#a-mention-from-your-page).
+
+  Nothing to opt in to, and it needs no `data-mentions-url`. Your server has to read mentions for it to mean more than its
+  text. The type of what it takes is exported as `MentionMatch`.
+
+### Changed
+
+- **The link to a task and the card of its report show an agent's name.** Where a `delegate_to`
+  receipt carries `shown_name`, or a report's `metadata.task` carries `shownName`
+  (django-spec-agents 0.82.0 with django-ag-ui 0.151.0), they read the name instead of the handle,
+  and a report is named even when no link to it is on screen. A report also reads its `agentHandle`.
+  Where two agents in the conversation would read the same, each name takes its handle beside it,
+  as `Weekly report (weekly-report-7f3a)`. `formatAgentName` is still given configuration ids only,
+  and `data-agent-id` and what a click opens are unchanged. A payload without these keys draws as
+  before. Nothing is owed by a host.
+- **The named agents contract's answers are recorded.** Each response example on the contract page is
+  what django-ag-ui 0.152.0 answered, held by a test, where it was written by hand. The pages no longer
+  say that nothing reads the surface, and say that a routine's `actor` is read. No schema or contract
+  version changes, and nothing is owed by a host or a server.
+
+### Fixed
+
+- **Back points to the right in a right-to-left page.** The chevron that steps back in the routines, skills, connectors
+  and How this works panels, and in the editor elements, pointed the left-to-right way in either direction. An icon of
+  your own in the slot `icon-back` is drawn as you gave it. No host has to opt in.
+
 ## [0.93.0] — 2027-01-02
 
 ### Added
@@ -5663,7 +5724,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.93.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.94.0...HEAD
+[0.94.0]: https://github.com/Artui/agents-web-components/compare/v0.93.0...v0.94.0
 [0.93.0]: https://github.com/Artui/agents-web-components/compare/v0.92.0...v0.93.0
 [0.92.0]: https://github.com/Artui/agents-web-components/compare/v0.91.0...v0.92.0
 [0.91.0]: https://github.com/Artui/agents-web-components/compare/v0.90.0...v0.91.0

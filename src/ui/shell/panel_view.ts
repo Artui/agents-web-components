@@ -210,7 +210,14 @@ export class PanelView {
     const place = active === null ? null : placeOf(active);
     const row = active === null ? "" : rowOf(active);
     draw();
-    if (place === null || active?.isConnected === true) {
+    if (place === null) {
+      return;
+    }
+    if (active?.isConnected === true) {
+      // Drawn again around the same control: a browser takes focus from an element that is moved.
+      if ((this.element.getRootNode() as Document | ShadowRoot).activeElement === null) {
+        (active as HTMLElement).focus({ preventScroll: true });
+      }
       return;
     }
     const drawn = [...this.element.querySelectorAll<HTMLElement>("[part]")];
@@ -251,7 +258,13 @@ export class PanelView {
     this.#sub.textContent = screen.sub ?? "";
     this.#sub.hidden = screen.sub === undefined;
     this.#actions.replaceChildren(...(screen.actions ?? []));
-    this.#body.replaceChildren(...screen.body);
+    const held = this.#body.childNodes;
+    const isHeld =
+      held.length === screen.body.length && screen.body.every((node, at) => node === held[at]);
+    // Taking a node out to put it back scrolls a textarea inside it to its top.
+    if (!isHeld) {
+      this.#body.replaceChildren(...screen.body);
+    }
     this.#footer.replaceChildren(...(screen.footer ?? []));
     this.#footer.hidden = screen.footer === undefined || screen.footer.length === 0;
     this.element.setAttribute("aria-label", screen.title);

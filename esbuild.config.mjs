@@ -13,6 +13,7 @@
 //   - dist/agents-web-components.skills.bundle.js — the skill editor alone, likewise
 //   - dist/agents-web-components.answer.bundle.js — the answer alone, likewise
 //   - dist/agents-web-components.connectors.bundle.js — the connectors panel alone, likewise
+//   - dist/agents-web-components.named-agents.bundle.js — the named agents panel alone, likewise
 //   - dist/agents-web-components.widget.bundle.js — one saved widget and the list of them, likewise
 //   - dist/sandbox-proxy.html — the MCP Apps sandbox proxy page, its script inlined
 //   - dist/conformance.js and dist/agui-conformance.js — the conformance kit for Node, its
@@ -115,6 +116,7 @@ export const LIBRARY = {
     "src/skills.ts",
     "src/answer.ts",
     "src/connectors.ts",
+    "src/named_agents.ts",
     "src/widget.ts",
   ],
   outdir: "dist",
@@ -245,6 +247,18 @@ export const CONNECTORS_BUNDLE = {
   ...SHARED,
   entryPoints: ["src/connectors.ts"],
   outfile: "dist/agents-web-components.connectors.bundle.js",
+  minify: true,
+};
+
+/**
+ * The named agents panel as a vendored file of its own, the same way as the routines.
+ *
+ * @type {import("esbuild").BuildOptions}
+ */
+export const NAMED_AGENTS_BUNDLE = {
+  ...SHARED,
+  entryPoints: ["src/named_agents.ts"],
+  outfile: "dist/agents-web-components.named-agents.bundle.js",
   minify: true,
 };
 
@@ -407,6 +421,7 @@ export const VENDORED_BUNDLES = [
   SKILLS_BUNDLE,
   ANSWER_BUNDLE,
   CONNECTORS_BUNDLE,
+  NAMED_AGENTS_BUNDLE,
   WIDGET_BUNDLE,
 ];
 
@@ -424,7 +439,7 @@ export const LAZY_CHUNK = `dist/${VENDORED_CHUNKS}/ (each chunk loaded by import
  * feature fits and a regression the size of a dependency does not. The main
  * row was lowered by what moving the root to its own file took out of it, and
  * again by the features the chat loads on first use (the skill editor,
- * routines and connectors panels, the upload tray, the mic, the sub-agent
+ * routines, connectors and named agents panels, the upload tray, the mic, the sub-agent
  * progress, the chart renderer, the skills menu, the mentions menu); the lazy row is the
  * largest of those chunks, the connectors panel, plus 3%.
  * Raising one is a one-line diff a reviewer sees (tests/bundle_budget.test.ts).
@@ -440,9 +455,10 @@ export const BUNDLE_BUDGET = {
   "dist/agents-web-components.threads.bundle.js": { minified: 100_000, gzip: 33_000 },
   "dist/agents-web-components.inbox.bundle.js": { minified: 25_000, gzip: 9_000 },
   "dist/agents-web-components.routines.bundle.js": { minified: 58_000, gzip: 19_000 },
-  "dist/agents-web-components.skills.bundle.js": { minified: 50_000, gzip: 16_000 },
+  "dist/agents-web-components.skills.bundle.js": { minified: 51_000, gzip: 16_000 },
   "dist/agents-web-components.answer.bundle.js": { minified: 136_000, gzip: 47_000 },
   "dist/agents-web-components.connectors.bundle.js": { minified: 72_000, gzip: 21_000 },
+  "dist/agents-web-components.named-agents.bundle.js": { minified: 64_000, gzip: 20_000 },
   "dist/agents-web-components.widget.bundle.js": { minified: 277_000, gzip: 92_000 },
 };
 

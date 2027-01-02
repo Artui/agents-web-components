@@ -1,10 +1,16 @@
 import type {
+  NAMED_AGENT_ASK_EVENT,
+  NAMED_AGENTS_CHANGE_EVENT,
+  NAMED_AGENTS_LIST_EVENT,
   ROUTINES_CHANGE_EVENT,
   ROUTINES_OPEN_THREAD_EVENT,
   SKILL_COPY_EVENT,
   SKILL_DRAFT_EVENT,
   SKILLS_CHANGE_EVENT,
 } from "../constants.js";
+import type { NamedAgentAskDetail } from "../core/events/named_agent_ask_detail.js";
+import type { NamedAgentsChangeDetail } from "../core/events/named_agents_change_detail.js";
+import type { NamedAgentsListDetail } from "../core/events/named_agents_list_detail.js";
 import type { RoutinesChangeDetail } from "../core/events/routines_change_detail.js";
 import type { SkillCopyDetail } from "../core/events/skill_copy_detail.js";
 import type { SkillsChangeDetail } from "../core/events/skills_change_detail.js";
@@ -24,6 +30,17 @@ interface EditorAttributes {
 export interface ConnectorsAttributes extends EditorAttributes {
   "data-connector-presets": string;
   "data-connectors-url": string;
+}
+
+export interface NamedAgentsAttributes extends EditorAttributes {
+  "data-named-agents-url": string;
+  "data-routines-url": string;
+}
+
+export interface NamedAgentsEvents {
+  [NAMED_AGENT_ASK_EVENT]: NamedAgentAskDetail;
+  [NAMED_AGENTS_CHANGE_EVENT]: NamedAgentsChangeDetail;
+  [NAMED_AGENTS_LIST_EVENT]: NamedAgentsListDetail;
 }
 
 export interface RoutinesAttributes extends EditorAttributes {

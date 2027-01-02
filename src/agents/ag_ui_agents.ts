@@ -51,6 +51,7 @@ const CHAT_ATTRIBUTES = [
   ["transcribe_url", "data-transcribe-url"],
   ["capabilities_url", "data-capabilities-url"],
   ["connectors_url", "data-connectors-url"],
+  ["named_agents_url", "data-named-agents-url"],
   ["widgets_url", "data-widgets-url"],
   ["mentions_url", "data-mentions-url"],
 ] as const satisfies readonly (readonly [keyof AgentEntry, string])[];
@@ -61,6 +62,7 @@ const CHAT_ATTRIBUTES = [
  */
 const KEPT_WHEN_ABSENT: readonly (keyof AgentEntry)[] = [
   "connectors_url",
+  "named_agents_url",
   "widgets_url",
   "mentions_url",
 ];

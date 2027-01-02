@@ -27,6 +27,8 @@ export interface Routine {
   readonly lastThreadId: string | null;
   /** Whether its firings' threads are the caller's; an older server says nothing, read as yes. */
   readonly canOpenThread: boolean;
+  /** The handle of the named agent it runs as; absent for none. */
+  readonly actor?: string;
 }
 
 /** The body of a create or a full replace. */
@@ -311,6 +313,9 @@ function parseRoutine(raw: unknown): Routine | null {
     preapprovedTools: Array.isArray(tools) ? parseTools(tools) : [],
     lastThreadId: parseString(lastThreadId),
     canOpenThread: entry["canOpenThread"] !== false,
+    ...(typeof entry["actor"] === "string" && entry["actor"] !== ""
+      ? { actor: entry["actor"] }
+      : {}),
   };
 }
 

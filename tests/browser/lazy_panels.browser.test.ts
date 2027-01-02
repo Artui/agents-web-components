@@ -26,6 +26,7 @@ const PANELS = [
   ["routines_panel", (el: AgUiChat) => el.openRoutines()],
   ["skill_editor_panel", (el: AgUiChat) => el.openSkillEditor()],
   ["connectors_panel", (el: AgUiChat) => el.openConnectors()],
+  ["named_agents_panel", (el: AgUiChat) => el.openNamedAgents()],
   ["how_it_works_panel", (el: AgUiChat) => el.openHowItWorks()],
 ] as const;
 
@@ -40,13 +41,14 @@ function fetched(): string[] {
 function mount(): AgUiChat {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => Response.json({ routines: [], skills: [], connectors: [] })),
+    vi.fn(async () => Response.json({ routines: [], skills: [], connectors: [], agents: [] })),
   );
   const el = document.createElement("ag-ui-chat") as AgUiChat;
   el.setAttribute("endpoint", "/agent/");
   el.setAttribute("data-routines-url", "/agent/routines/");
   el.setAttribute("data-skill-editor-url", "/agent/skills/editor/");
   el.setAttribute("data-connectors-url", "/agent/connectors/");
+  el.setAttribute("data-named-agents-url", "/agent/named-agents/");
   el.setAttribute("data-welcome", "card");
   document.body.appendChild(el);
   return el;
@@ -54,6 +56,13 @@ function mount(): AgUiChat {
 
 describe("the vendored chat's panels", () => {
   it("fetch no panel's chunk until it is opened, and each one when it is", async () => {
+    // First, while nothing is loaded: without its URL a panel has nothing to fetch a chunk for.
+    const without = mount();
+    without.removeAttribute("data-named-agents-url");
+    without.openNamedAgents();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(fetched()).toEqual([]);
+    without.remove();
     const el = mount();
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(fetched()).toEqual([]);

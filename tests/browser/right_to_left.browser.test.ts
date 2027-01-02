@@ -302,6 +302,25 @@ describe.each(["ltr", "rtl"] as const)("on a page that is %s", (dir) => {
     expect.soft(getComputedStyle(row, "::after").content).toBe('"+"');
   });
 
+  it("a panel's Back points to where the reader came from, in a chat and on a page", async () => {
+    vi.stubGlobal("fetch", placesFetch);
+    const turned = dir === "ltr" ? "none" : "matrix(-1, 0, 0, -1, 0, 0)";
+    const back = (el: HTMLElement): string =>
+      getComputedStyle(one(el, ".header-btn--back .glyph")).transform;
+    for (const name of ["skills", "routines", "connectors"] as const) {
+      expect.soft(back(await editor(name, {}, "chat")), name).toBe(turned);
+    }
+    const alone = await editor("routines");
+    one(alone, ".header-btn--new-routine").click();
+    expect.soft(back(alone)).toBe(turned);
+    // A host's own mark is drawn as it was given.
+    const own = document.createElement("b");
+    own.slot = "icon-back";
+    own.className = "glyph";
+    alone.append(own);
+    expect.soft(getComputedStyle(own).transform).toBe("none");
+  });
+
   it("a tooltip grows from its button's starting edge and stays in the panel", async () => {
     const el = await sidedChat({}, PLAIN, { "data-message-actions": "copy,retry,feedback,edit" });
     const buttons = all(el, ".message-action");

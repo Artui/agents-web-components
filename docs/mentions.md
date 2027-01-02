@@ -87,6 +87,24 @@ can open for a trigger again as the person types. Text put in front of the dismi
 A page that sends a message itself passes its mentions to
 [`sendMessage`](quickstart.md#mentions-in-a-message-you-send).
 
+## A mention from your page
+
+To help a person ask about something your page shows, put the mention in the message box for them:
+
+```js
+chat.mention({ id: "42", kind: "person", label: "Ana Silva" });
+```
+
+It puts `@Ana Silva` and a space after what is already typed, and the caret behind it. It sends nothing. The message
+then carries the same reference that choosing it from the menu gives, as long as the text stands. `id` and `kind` are
+your server's words for what it names, and the server still resolves the id as the run's user.
+
+- It always writes `@`, needs no `data-mentions-url` and asks the server nothing.
+- It opens a collapsed chat and closes a panel that is over the conversation, and focuses the message box.
+- What the draft already mentions is not put in twice. A blank `label` does nothing.
+
+It is what **Ask it** does in the [Agents panel](named-agents.md#ask-it).
+
 ## When the triggers are read
 
 Once when the chat connects, and again on `reload()` and when `user-key` changes. Each read and each

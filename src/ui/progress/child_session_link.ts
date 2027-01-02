@@ -55,9 +55,11 @@ export class ChildSessionLink {
     } else {
       this.element.setAttribute("data-status", status);
     }
-    this.element.textContent = fillUiString(
-      waiting ? strings.childSessionNeedsYou : strings.childSessionOpen,
-      { agent: agentName },
-    );
+    const text = fillUiString(waiting ? strings.childSessionNeedsYou : strings.childSessionOpen, {
+      agent: agentName,
+    });
+    if (this.element.textContent !== text) {
+      this.element.textContent = text;
+    }
   }
 }

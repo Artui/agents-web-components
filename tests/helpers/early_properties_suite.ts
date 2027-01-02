@@ -119,6 +119,11 @@ const ELEMENTS: Readonly<Record<string, Row>> = {
       strings: { heading: "Waiting" },
     },
   },
+  "ag-ui-named-agents": {
+    ...EDITOR,
+    markup: { "data-named-agents-url": "" },
+    setters: { chat: standIn(), strings: { namedAgents: "Helpers" }, credentials: "include" },
+  },
   "ag-ui-routines": {
     ...EDITOR,
     markup: { "data-routines-url": "" },

@@ -99,6 +99,7 @@ nav:
       - One-click answers: answer.md
       - Saved widgets: widget.md
       - Connectors: connectors.md
+      - Named agents: named-agents.md
       - Wire extensions: extensions.md
   - Server contract:
       - The contract: contract/index.md

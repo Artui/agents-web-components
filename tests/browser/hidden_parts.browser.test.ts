@@ -8,12 +8,14 @@ import {
   CONNECTORS_TAG,
   ELEMENT_TAG,
   INBOX_TAG,
+  NAMED_AGENTS_TAG,
   THREADS_TAG,
 } from "../../src/constants.js";
 import type { AgUiChat } from "../../src/core/ag_ui_chat.js";
 import { SessionStorageStore } from "../../src/core/conversation_store.js";
 import { defineChat } from "../../src/core/define_chat.js";
 import { defineInbox } from "../../src/inbox/define_inbox.js";
+import { defineNamedAgents } from "../../src/named_agents/define_named_agents.js";
 import type { AgUiThreads } from "../../src/threads/ag_ui_threads.js";
 import { defineThreads } from "../../src/threads/define_threads.js";
 import { SKILLS_MENU_STYLES } from "../../src/ui/composer/skills_menu_styles.js";
@@ -31,6 +33,7 @@ beforeAll(() => {
   defineInbox();
   defineAnswer();
   defineConnectors();
+  defineNamedAgents();
 });
 
 afterEach(() => {
@@ -169,6 +172,21 @@ const ELEMENT_NODES: readonly (readonly [tag: string, nodes: readonly Node[]])[]
       ["panel-view-sub", "panel-view-sub", "panel-view"],
       ["panel-view-footer", "panel-view-footer", "panel-view"],
       ["header-btn", "header-button", "panel-view"],
+    ],
+  ],
+  [
+    NAMED_AGENTS_TAG,
+    [
+      ["panel-view"],
+      ["header-btn", "header-button", "panel-view"],
+      ["named-agent-section", "named-agent-section", "panel-view"],
+      ["named-agent-reason", "named-agent-reason", "panel-view"],
+      ["skill-form-error named-agent-error", "editor-error", "panel-view"],
+      [
+        "skill-field-hint named-agent-ask-unsaved",
+        "editor-hint named-agent-ask-unsaved",
+        "panel-view",
+      ],
     ],
   ],
   [INBOX_TAG, [["badge"], ["panel"], ["list"], ["empty"], ["failed"]]],

@@ -481,6 +481,7 @@ export const HEADER_CONTROLS = [
   "skills",
   "routines",
   "connectors",
+  "named-agents",
   "history",
   "checkpoints",
   "new",
@@ -732,6 +733,8 @@ export const ICON_HISTORY = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden=
 /** The skill editor's header control (a page with lines). */
 export const ICON_SKILLS = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></svg>`;
 
+/** The named agents panel's More row (a small robot's head). */
+export const ICON_NAMED_AGENTS = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v4M9.5 13.5v1M14.5 13.5v1M2.5 13v3M21.5 13v3"/><rect x="5" y="8" width="14" height="12" rx="3"/></svg>`;
 /** The connectors panel's header control and More row (a plug). */
 export const ICON_CONNECTORS = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg>`;
 
@@ -1082,6 +1085,28 @@ export const ROUTINES_CHANGE_EVENT = "ag-ui-routines-change";
  * `defaultPrevented` as answered; one that is not answered is the host's to place.
  */
 export const OPEN_EDITOR_EVENT = "ag-ui-open-editor";
+
+/** The Custom Element tag name registered by {@link defineNamedAgents}. */
+export const NAMED_AGENTS_TAG = "ag-ui-named-agents";
+
+/**
+ * A person's write in the named agents view was kept by the server. Fired by
+ * `<ag-ui-named-agents>`, and by a chat for its own panel. `detail` is {@link NamedAgentsChangeDetail}.
+ */
+export const NAMED_AGENTS_CHANGE_EVENT = "ag-ui-named-agents-change";
+
+/**
+ * The named agents view read its list, each time it does. `detail` is {@link NamedAgentsListDetail},
+ * the rows as the server sent them, so a page can read keys of its own and place a mark of its own
+ * in each row's `named-agent-mark-<id>` slot.
+ */
+export const NAMED_AGENTS_LIST_EVENT = "ag-ui-named-agents-list";
+
+/**
+ * A person pressed Ask it on a named agent. Cancelable, and `detail` is {@link NamedAgentAskDetail}:
+ * a page that opens a chat of its own calls `preventDefault()`, and nothing else happens.
+ */
+export const NAMED_AGENT_ASK_EVENT = "ag-ui-named-agent-ask";
 
 /** The Custom Element tag name registered by {@link defineConnectors}. */
 export const CONNECTORS_TAG = "ag-ui-connectors";

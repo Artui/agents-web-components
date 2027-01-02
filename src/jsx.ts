@@ -26,12 +26,15 @@ import type {
 } from "./jsx/conversation_props.js";
 import type {
   ConnectorsAttributes,
+  NamedAgentsAttributes,
+  NamedAgentsEvents,
   RoutinesAttributes,
   RoutinesEvents,
   SkillsAttributes,
   SkillsEvents,
 } from "./jsx/editor_props.js";
 import type { ElementProps } from "./jsx/element_props.js";
+import type { AgUiNamedAgents } from "./named_agents/ag_ui_named_agents.js";
 import type { AgUiRoutines } from "./routines/ag_ui_routines.js";
 import type { AgUiSkills } from "./skills/ag_ui_skills.js";
 import type { AgUiThreads } from "./threads/ag_ui_threads.js";
@@ -46,6 +49,7 @@ declare module "react" {
       "ag-ui-chat": ElementProps<AgUiChat, ChatAttributes, ChatEvents>;
       "ag-ui-connectors": ElementProps<AgUiConnectors, ConnectorsAttributes, object>;
       "ag-ui-inbox": ElementProps<AgUiInbox, InboxAttributes, InboxEvents>;
+      "ag-ui-named-agents": ElementProps<AgUiNamedAgents, NamedAgentsAttributes, NamedAgentsEvents>;
       "ag-ui-routines": ElementProps<AgUiRoutines, RoutinesAttributes, RoutinesEvents>;
       "ag-ui-skills": ElementProps<AgUiSkills, SkillsAttributes, SkillsEvents>;
       "ag-ui-threads": ElementProps<AgUiThreads, ThreadsAttributes, ThreadsEvents>;

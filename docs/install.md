@@ -18,11 +18,13 @@ The package ships two builds (see [`package.json` exports](https://github.com/Ar
 | `@artooi/agents-web-components/routines/bundle` | The same entry as a vendored file, minified, inlining none of the chat or the provider | Beside `/bundle`, or alone, with no build step. |
 | `@artooi/agents-web-components/skills` | `<ag-ui-skills>`, the stored-skill editor as an element of its own: `AgUiSkills` and `defineSkills` | When the skills live on a page of their own, away from the chat. |
 | `@artooi/agents-web-components/skills/bundle` | The same entry as a vendored file, minified, inlining none of the chat or the provider | Beside `/bundle`, or alone, with no build step. |
+| `@artooi/agents-web-components/named-agents` | `<ag-ui-named-agents>`, the [named agents](named-agents.md) as an element of their own: `AgUiNamedAgents` and `defineNamedAgents` | When the agents live on a page of their own, away from the chat. |
+| `@artooi/agents-web-components/named-agents/bundle` | The same entry as a vendored file, minified, inlining none of the chat or the provider | Beside `/bundle`, or alone, with no build step. |
 | `@artooi/agents-web-components/answer` | `<ag-ui-answer>`, a one-click answer about one subject from an answers mount on a conforming server: `AgUiAnswer` and `defineAnswer` | Beside anything, or alone; it needs no chat. |
 | `@artooi/agents-web-components/answer/bundle` | The same entry as a vendored file, minified, carrying no protocol package, no zod and none of the chat: it reads its run's stream itself | Beside `/bundle`, or alone, with no build step; the main bundle does not carry the answer. |
 | `@artooi/agents-web-components/widget` | `<ag-ui-widget>`, one [saved widget](widget.md) from a widgets mount on a conforming server, and `<ag-ui-widgets>`, the list of them: `AgUiWidget`, `AgUiWidgets`, `defineWidget` and `defineWidgets` | Beside anything, or alone; it needs no chat. |
 | `@artooi/agents-web-components/widget/bundle` | The same entry as a vendored file, minified, carrying the A2UI renderers and none of the chat | Beside `/bundle`, or alone, with no build step; the main bundle does not carry the widget. |
-| `@artooi/agents-web-components/jsx` | Types only: the ten elements as JSX tags, for React 19 | In a TypeScript host that writes the elements in JSX ([below](#the-elements-in-jsx)). |
+| `@artooi/agents-web-components/jsx` | Types only: the eleven elements as JSX tags, for React 19 | In a TypeScript host that writes the elements in JSX ([below](#the-elements-in-jsx)). |
 | `@artooi/agents-web-components/bundle` | The chat (`AgUiChat`, `defineChat`) as a vendored ESM file with `@ag-ui/client` and `@ag-ui/core` **inlined**, minified, importing its chunks from `agents-web-components.chunks/` beside it; it reads AG-UI over SSE only | With no build step: copy the file set ([below](#the-vendored-file-set)) and load it with one `<script type="module">`. |
 | `@artooi/agents-web-components/root/bundle` | The package root as a vendored file: `<ag-ui-agents>` and `defineAgents`, the DOM driver, the tool keys, `createChatSurfaceTools`, `BAR_HEIGHT_EVENT` and every other root export. It shares the chunk folder with `/bundle`, so the two are one module instance | Beside `/bundle`, when the page uses a root export. |
 | `@artooi/agents-web-components/build-plugins/esbuild` | The two size plugins the vendored bundle is built with, for esbuild: `zodNamespaceImport` and `protoStub` | In your esbuild build, so `./chat` bundles to the vendored bundle's size ([below](#bundling-the-npm-package)). |
@@ -141,8 +143,8 @@ one directory, keeping their names:
   path, and the chunk names carry a content hash that changes with each release, so a re-vendor
   replaces the folder rather than adding to it.
 
-Not every chunk loads with the page. The skill editor, the routines and the connectors panel
-are each a chunk the chat imports with `import()` the first time it opens that panel (or, for
+Not every chunk loads with the page. The skill editor, the routines, the connectors and the
+named agents panel are each a chunk the chat imports with `import()` the first time it opens that panel (or, for
 the connectors, when an approval card's Always allow is pressed), so a chat that never opens
 one never fetches it. The upload tray and the mic load when a connect finds uploads or
 transcription configured, the skills menu when it finds prompt chips or slash commands on, the
@@ -249,7 +251,7 @@ with a hand-written interface whose `routeMap` is mutable. Use the package's cla
 
 ### The elements in JSX
 
-`./jsx` types all ten elements as JSX tags, with their attributes and events. It has no
+`./jsx` types all eleven elements as JSX tags, with their attributes and events. It has no
 JavaScript, and it needs `@types/react`, which no other entry does. Import it once, anywhere in
 the project:
 

@@ -17,6 +17,7 @@ import {
   AGENTS_TAG,
   CONNECTORS_TAG,
   ELEMENT_TAG,
+  NAMED_AGENTS_TAG,
   OPEN_EDITOR_EVENT,
   ROUTINES_TAG,
   RUN_FINISHED_EVENT,
@@ -26,19 +27,21 @@ import {
 import type { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { defineChat } from "../src/core/define_chat.js";
 import type { OpenEditorDetail } from "../src/core/events/open_editor_detail.js";
+import type { AgUiNamedAgents } from "../src/named_agents/ag_ui_named_agents.js";
+import { defineNamedAgents } from "../src/named_agents/define_named_agents.js";
 import type { AgUiRoutines } from "../src/routines/ag_ui_routines.js";
 import { defineRoutines } from "../src/routines/define_routines.js";
 import type { AgUiSkills } from "../src/skills/ag_ui_skills.js";
 import { defineSkills } from "../src/skills/define_skills.js";
 
-type Editor = AgUiRoutines | AgUiSkills | AgUiConnectors;
+type Editor = AgUiRoutines | AgUiSkills | AgUiConnectors | AgUiNamedAgents;
 
 interface Spec {
   readonly tag: string;
   readonly attribute: string;
   readonly surface: string;
   readonly editor: OpenEditorDetail["editor"];
-  readonly entryKey: "routines_url" | "skill_editor_url" | null;
+  readonly entryKey: "routines_url" | "skill_editor_url" | "named_agents_url" | null;
   readonly title: string;
   readonly unavailable: string;
 }
@@ -70,6 +73,15 @@ const SPECS: readonly Spec[] = [
     entryKey: null,
     title: "Connectors",
     unavailable: "Connectors could not be loaded.",
+  },
+  {
+    tag: NAMED_AGENTS_TAG,
+    attribute: "data-named-agents-url",
+    surface: "named-agents",
+    editor: "namedAgents",
+    entryKey: "named_agents_url",
+    title: "Agents",
+    unavailable: "Agents could not be loaded.",
   },
 ];
 
@@ -184,6 +196,7 @@ function entry(spec: Spec): AgentEntry {
     skills_url: null,
     skill_editor_url: spec.entryKey === "skill_editor_url" ? URL : null,
     routines_url: spec.entryKey === "routines_url" ? URL : null,
+    named_agents_url: spec.entryKey === "named_agents_url" ? URL : null,
     attachments_url: null,
     transcribe_url: null,
     capabilities_url: DOC,
@@ -209,6 +222,7 @@ describe.each(SPECS)("a bound <$tag> and the chat's capabilities document", (spe
     defineRoutines();
     defineSkills();
     defineConnectors();
+    defineNamedAgents();
   });
 
   beforeEach(() => {
@@ -232,7 +246,7 @@ describe.each(SPECS)("a bound <$tag> and the chat's capabilities document", (spe
           }
           return body === null ? json({}, 404) : json(body);
         }
-        return json({ routines: [], grantable: [], skills: [], connectors: [] });
+        return json({ routines: [], grantable: [], skills: [], connectors: [], agents: [] });
       }),
     );
   });

@@ -3,6 +3,17 @@ import type { RoutineSchedule } from "./routines_client.js";
 import type { RoutinesStrings } from "./routines_strings.js";
 import { MONDAY, weekdayName } from "./utils.js";
 
+/** The words a schedule is written in. */
+export type ScheduleStrings = Pick<
+  RoutinesStrings,
+  | "routineDaily"
+  | "routineEveryHours"
+  | "routineHourly"
+  | "routineInZone"
+  | "routineOnDays"
+  | "routineWeekdays"
+>;
+
 /**
  * A routine's schedule in plain words ("Weekdays at 8:00 AM", "Every 3 hours"),
  * naming the routine's own timezone when it is not the viewer's, since a weekly
@@ -11,7 +22,7 @@ import { MONDAY, weekdayName } from "./utils.js";
 export function scheduleInWords(
   schedule: RoutineSchedule,
   timezone: string,
-  strings: RoutinesStrings,
+  strings: ScheduleStrings,
   locale: string,
   viewerZone: string = Intl.DateTimeFormat().resolvedOptions().timeZone,
 ): string {

@@ -6,6 +6,7 @@ import {
   ICON_HISTORY,
   ICON_HOW_IT_WORKS,
   ICON_MAXIMIZE,
+  ICON_NAMED_AGENTS,
   ICON_NEW_CHAT,
   ICON_ROUTINES,
   ICON_SKILLS,
@@ -38,6 +39,8 @@ export interface HeaderOptions {
   readonly onMakeRoutine: (() => void) | null;
   /** Opens the connectors panel; `null` when the host did not configure one. */
   readonly onConnectors: (() => void) | null;
+  /** Opens the named agents panel; `null` when the host did not configure one. */
+  readonly onNamedAgents: (() => void) | null;
   /** Whether the connectors entry is a header button rather than a More row. */
   readonly connectorsButton: boolean;
   readonly onHowItWorks: () => void;
@@ -140,6 +143,12 @@ export function buildHeader(options: HeaderOptions): BuiltHeader {
     connectors = headerButton("connectors", strings.connectors, ICON_CONNECTORS);
     connectors.addEventListener("click", options.onConnectors);
   }
+  // Menu-only.
+  let namedAgents: HTMLButtonElement | null = null;
+  if (options.onNamedAgents !== null) {
+    namedAgents = headerButton("named-agents", strings.namedAgents, ICON_NAMED_AGENTS);
+    namedAgents.addEventListener("click", options.onNamedAgents);
+  }
   // Menu-only, and only while the chat has a welcome.
   const how = headerButton("how-it-works", strings.howItWorks, ICON_HOW_IT_WORKS);
   how.addEventListener("click", options.onHowItWorks);
@@ -179,7 +188,7 @@ export function buildHeader(options: HeaderOptions): BuiltHeader {
     row,
     // The first to leave the row as it narrows; new chat and the window controls never do.
     movable: present([toggle, inRow, skills, routines, shown, history]),
-    menuOnly: present([make, inRow === null ? connectors : null, how]),
+    menuOnly: present([make, namedAgents, inRow === null ? connectors : null, how]),
     unoffered: present([make, maximize, how]),
     label: strings.moreControls,
     signal: options.signal,
@@ -189,6 +198,7 @@ export function buildHeader(options: HeaderOptions): BuiltHeader {
     skills,
     routines,
     connectors,
+    "named-agents": namedAgents,
     history,
     checkpoints: shown,
     new: newChat,

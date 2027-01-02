@@ -41,7 +41,7 @@ export interface EditorOpenThreadDetail {
 }
 
 /** The directory keys an editor element may take its URL from under a provider. */
-export type EditorEntryKey = "routines_url" | "skill_editor_url";
+export type EditorEntryKey = "named_agents_url" | "routines_url" | "skill_editor_url";
 
 /**
  * The base of an editor that stands on the page as an element of its own
@@ -77,6 +77,8 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
   #opened: string | null = null;
   /** The chat or provider the view was opened through, so a request is never left on a route since replaced. */
   #through: EditorChat | EditorProvider | null = null;
+  /** What that document declares, or `null` when the chat names none. */
+  #surfaces: readonly unknown[] | null = null;
   /** Whether the bound chat's capabilities document holds the opened URL shut: pending, unread or without the surface. */
   #gated = false;
   /** The last time the chat was asked for its document, so an earlier answer is dropped. */
@@ -168,18 +170,23 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
 
   /** The URL the editor reads: its own attribute, else the bound chat's, else the provider's entry. */
   get url(): string | null {
-    const own = readUrl(this, this.urlAttribute);
+    return this.urlOf(this.urlAttribute, this.entryKey);
+  }
+
+  /** A URL found as {@link url} is, by the attribute that names it or the provider's key for it. */
+  protected urlOf(attribute: string, entryKey: EditorEntryKey): string | null {
+    const own = readUrl(this, attribute);
     if (own !== null) {
       return own;
     }
     if (this.#direct) {
-      return this.#chat === null ? null : readUrl(this.#chat, this.urlAttribute);
+      return this.#chat === null ? null : readUrl(this.#chat, attribute);
     }
     const provider = this.#provider;
     const entry: AgentEntry | undefined = provider?.agents.find(
       (agent) => agent.id === provider.agent,
     );
-    const listed = entry?.[this.entryKey];
+    const listed = entry?.[entryKey];
     return listed?.trim() ? listed : null;
   }
 
@@ -325,10 +332,12 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
     const chat = this.#direct ? this.#chat : null;
     // A blank URL is unset, as the chat reads it.
     if (chat === null || readUrl(chat, "data-capabilities-url") === null) {
+      this.#surfaces = null;
       this.#admit(url);
       return;
     }
     this.#gated = true;
+    this.#surfaces = null;
     const asking = Symbol(url);
     this.#asking = asking;
     void chat.getCapabilities({ retry }).then((document) => {
@@ -340,13 +349,18 @@ export abstract class EditorElement<S extends EditorStrings> extends HTMLElement
         this.#showFailure();
         return;
       }
-      const surfaces: unknown = document.surfaces;
-      if (Array.isArray(surfaces) && surfaces.includes(this.surface)) {
+      this.#surfaces = Array.isArray(document.surfaces) ? document.surfaces : [];
+      if (this.declares(this.surface)) {
         this.#admit(url);
         return;
       }
       this.view.close();
     });
+  }
+
+  /** Whether the document the view was opened by declares `surface`; always so without one. */
+  protected declares(surface: string): boolean {
+    return this.#surfaces === null || this.#surfaces.includes(surface);
   }
 
   /** Open `url`. A pressed Try again stays on screen, and keeps focus, until the view draws over it. */

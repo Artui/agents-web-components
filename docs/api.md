@@ -30,13 +30,19 @@ paths.
 | `CapabilitiesErrorDetail` | type | `detail` shape of the `ag-ui-capabilities-error` event (`{ url, status }`). |
 | `RoutinesChangeDetail` | type | `detail` shape of the `ag-ui-routines-change` event (`{ id, change }`). |
 | `RoutinesChange` | type | What was done to a routine: `created`, `edited`, `paused`, `resumed` or `deleted`. |
+| `NamedAgentsListDetail` | type | `detail` shape of the `ag-ui-named-agents-list` event (`{ agents }`). |
+| `NamedAgentsChangeDetail` | type | `detail` shape of the `ag-ui-named-agents-change` event (`{ id, change, agent }`). |
+| `NamedAgentsChange` | type | What was done to a named agent: `created`, `edited`, `enabled`, `disabled` or `limited`. |
+| `NamedAgentAskDetail` | type | `detail` shape of the `ag-ui-named-agent-ask` event (`{ agent }`). |
+| `NamedAgent` | type | One [named agent](named-agents.md) as the server lists it, every key of its own kept as sent. |
+| `NamedAgentLimits` | type | What it may spend (`{ runUsd, dayUsd }`): US dollars as text, or `null` for no limit. |
 | `SkillsChangeDetail` | type | `detail` shape of the `ag-ui-skills-change` event (`{ id, change }`). |
 | `SkillsChange` | type | What was done to a stored skill: `created`, `edited`, `enabled`, `disabled`, `shared` or `unshared`. |
 | `SkillCopyDetail` | type | `detail` shape of the `ag-ui-skill-copy` event (`{ id, draft }`). |
 | `SkillCopyDraft` | type | What a new-skill form opens with after Copy as my own (`{ name, description, body, userInvocable, modelInvocable }`); a listener may change it. |
 | `AgUiAgents` | class | The headless `<ag-ui-agents>` provider: the agents directory, the inbox, and the chat it mounts on an entry. See [Several agents under one provider](agents.md#several-agents-under-one-provider). |
 | `defineAgents()` | function | Register `<ag-ui-agents>`; a no-op if it is already registered, and throws if another class holds the tag. |
-| `AgentEntry` | type | One directory entry: `id`, `name`, `description`, `endpoint` and one URL per route, `null` where the mount serves none (`routines_url`, `capabilities_url`, `connectors_url`, `widgets_url` and `mentions_url` may be absent from an older server), and `capabilities`, optional: what the mount declares of AG-UI's `AgentCapabilities`. |
+| `AgentEntry` | type | One directory entry: `id`, `name`, `description`, `endpoint` and one URL per route, `null` where the mount serves none (`routines_url`, `capabilities_url`, `connectors_url`, `widgets_url`, `mentions_url` and `named_agents_url` may be absent from an older server), and `capabilities`, optional: what the mount declares of AG-UI's `AgentCapabilities`. |
 | `CapabilitiesDocument` | type | What `getCapabilities()` on `<ag-ui-chat>` resolves: AG-UI's `AgentCapabilities` plus `contractVersion`, `surfaces` and the optional `maxContextChars`, every other key as served. See [A lone chat's capabilities document](agents.md#a-lone-chats-capabilities-document). |
 | `InboxRow` | type | An inbox row: a `ThreadMeta` plus `agentId`. |
 | `InboxServerRow` | type | An inbox row as the server lists it: a thread row plus `agent_id`. |
@@ -185,6 +191,7 @@ paths.
 | Export | Kind | Summary |
 | --- | --- | --- |
 | `MentionRef` | type | One thing a user message names (`{ id, kind, label, text }`), as [the mentions contract](contract/mentions.md#the-reference-on-a-message) states it. |
+| `MentionMatch` | type | What [`mention()`](mentions.md#a-mention-from-your-page) on the element takes: `{ id, kind, label, description? }`. It does not read `description`. |
 | `messageMentions(message)` | function | Read the mentions a user message carries in its `metadata`, dropping any malformed one. |
 | `SendMessageOptions` | type | What `sendMessage` on the element, and `send` on `AgUiClient`, take after the content (`{ attachments?, mentions? }`). The attachments alone, as an array, still work in its place. |
 
@@ -251,12 +258,15 @@ paths.
 | `ELEMENT_TAG` | The registered tag name (`ag-ui-chat`). |
 | `SUBMIT_EVENT` | The submit CustomEvent name. |
 | `THREAD_EVENT` | The conversation-changed CustomEvent name (`ag-ui-thread`). |
-| `OPEN_EDITOR_EVENT` | The open-an-editor CustomEvent name (`ag-ui-open-editor`), fired cancelable under `data-editors="external"`; see [The editors on a page of their own](editors.md#the-editors-on-a-page-of-their-own). Importable from the root and from `./chat`, `./skills`, `./routines` and `./connectors`, with its `OpenEditorDetail` type. |
+| `OPEN_EDITOR_EVENT` | The open-an-editor CustomEvent name (`ag-ui-open-editor`), fired cancelable under `data-editors="external"`; see [The editors on a page of their own](editors.md#the-editors-on-a-page-of-their-own). Importable from the root and from `./chat`, `./skills`, `./routines`, `./connectors` and `./named-agents`, with its `OpenEditorDetail` type. |
 | `SKILL_DRAFT_EVENT` | The draft-a-skill CustomEvent name (`ag-ui-skill-draft`), fired cancelable by `<ag-ui-skills>`; importable from `./skills`. See [The skills element](editors.md#the-skills-element). |
 | `ROUTINES_OPEN_THREAD_EVENT` | The open-a-routine's-thread CustomEvent name (`ag-ui-routines-open-thread`), fired cancelable by `<ag-ui-routines>` for a last result; importable from `./routines`. See [The routines element](editors.md#the-routines-element). |
 | `ROUTINES_CHANGE_EVENT` | The kept-routine-write CustomEvent name (`ag-ui-routines-change`), fired by `<ag-ui-routines>`, and by a chat for its own panel; importable from `./routines`. See [Keeping a list fresh](editors.md#keeping-a-list-fresh). |
 | `SKILLS_CHANGE_EVENT` | The kept-skill-write CustomEvent name (`ag-ui-skills-change`), fired by `<ag-ui-skills>`, and by a chat for its own panel; importable from `./skills`. See [Keeping a list fresh](editors.md#keeping-a-list-fresh). |
 | `SKILL_COPY_EVENT` | The copy-a-skill CustomEvent name (`ag-ui-skill-copy`), fired cancelable by `<ag-ui-skills>`, and by a chat for its own panel, when Copy as my own is pressed; importable from the root and from `./skills`. See [A skill you may use and not change](skills.md#a-skill-you-may-use-and-not-change). |
+| `NAMED_AGENTS_LIST_EVENT` | The named-agents-read CustomEvent name (`ag-ui-named-agents-list`), fired by `<ag-ui-named-agents>`, and by a chat for its own panel, each time the list is read. This and the next two are importable from the root and from `./named-agents`. See [Named agents](named-agents.md#events). |
+| `NAMED_AGENTS_CHANGE_EVENT` | The kept-agent-write CustomEvent name (`ag-ui-named-agents-change`), fired the same way for each change the server kept. |
+| `NAMED_AGENT_ASK_EVENT` | The Ask-it CustomEvent name (`ag-ui-named-agent-ask`), fired the same way, cancelable. See [Ask it](named-agents.md#ask-it). |
 | `WIDGET_SAVED_EVENT` | The widget-saved CustomEvent name (`ag-ui-widget-saved`), fired on the chat when a surface is saved as a widget, with `WidgetSavedDetail`; importable from `./a2ui`, which fires it, and from `./widget`. See [A2UI surfaces](server-pushed-ui.md#a2ui-surfaces). |
 | `OPEN_THREAD_EVENT` | The open-another-thread CustomEvent name (`ag-ui-open-thread`), fired cancelable by a child-session link or a parent breadcrumb; see [Child sessions](tool-calls.md#child-sessions). |
 | `THREAD_TITLE_EVENT` | The thread-title CustomEvent name (`ag-ui-thread-title`). |

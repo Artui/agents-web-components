@@ -22,7 +22,7 @@ Each surface's URL is given under its gate attribute, as on the element: `--endp
 `--data-tools-url`, `--data-skills-url`, `--data-skill-editor-url`, `--data-routines-url`,
 `--data-connectors-url`, `--data-capabilities-url`, `--data-agents-url`, `--data-inbox-url`,
 `--data-widgets-url`, `--data-mentions-url`, `--data-named-agents-url` (the
-[named agents](named-agents.md), which no element reads yet), and
+[named agents](named-agents.md)), and
 the kit's own two: `--data-mcp-apps-url` (the `url` handed to `registerMcpApps`) and `--src` (an
 `<ag-ui-answer src>`). A surface given no URL reads `unconfigured` and is not sent anything.
 `thread-runs` is reached through `--data-threads-url`, as the chat reaches it.
@@ -165,8 +165,8 @@ whether it `writes`, and the body it sends (`{uuid}` in it is a fresh UUID). The
 `{thread}`, the held thread it is sent to second; the kit's first fork replaces that `threadId`
 with a fresh UUID of its own. Its test pins each
 route and body to the request the component sends (the routes no element
-sends yet, the list of one scope of `widgets`, the list of `skill-editor` with
-[read-only skills](skill-editor.md#skills-the-caller-may-only-read) and all of `named-agents`, are held to their schema instead), and `scripts/check-contract` hashes it with
+sends yet, the list of one scope of `widgets` and the list of `skill-editor` with
+[read-only skills](skill-editor.md#skills-the-caller-may-only-read), are held to their schema instead), and `scripts/check-contract` hashes it with
 the schemas, so a newly required route raises the [contract version](index.md#version) as a
 schema change does.
 

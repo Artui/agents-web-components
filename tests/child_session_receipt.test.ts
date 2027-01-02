@@ -17,6 +17,7 @@ describe("childSessionReceipt", () => {
       agentId: "researcher",
       threadId: "child-thread-1",
       handle: null,
+      shownName: null,
     });
   });
 
@@ -26,6 +27,7 @@ describe("childSessionReceipt", () => {
       agentId: "assistant",
       threadId: "child-1",
       handle: "writer",
+      shownName: null,
     });
   });
 
@@ -35,6 +37,7 @@ describe("childSessionReceipt", () => {
       agentId: "assistant",
       threadId: "child-1",
       handle: null,
+      shownName: null,
     });
   });
 
@@ -44,6 +47,17 @@ describe("childSessionReceipt", () => {
       agentId: "assistant",
       threadId: DELEGATE_THREAD_ID,
       handle: null,
+      shownName: null,
+    });
+  });
+
+  it("reads the name of a named agent off the producer's receipt", () => {
+    const content = fixture.named.stored.find((m) => m.role === "tool")?.content as string;
+    expect(childSessionReceipt(DELEGATE_TO, content)).toEqual({
+      agentId: "assistant",
+      threadId: "child-1",
+      handle: "weekly-report-7f3a",
+      shownName: "Weekly report",
     });
   });
 
