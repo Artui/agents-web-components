@@ -2531,6 +2531,17 @@ sharing</a>, are the chat's <a href="../skills/#the-skill-editor">skill editor</
   <code>refreshSkills()</code>. When a run in that chat sends <code>ag_ui.skills_changed</code>
   CUSTOM event, the list is read again, as <code>refresh()</code> reads it.
 - <strong>A write</strong> fires <code>ag-ui-skills-change</code>: see <a href="#keeping-a-list-fresh">Keeping a list fresh</a>.
+- <strong>Skills the person may not change</strong> are in the list where the server sends them, and open read only, with Copy as
+  my own and its event <code>ag-ui-skill-copy</code>:
+  <a href="../skills/#a-skill-you-may-use-and-not-change">A skill you may use and not change</a>.
+- <strong><code>skills</code></strong>, only read, is the list as last read or written, in its order: the <code>{ id, name, managed? }</code> of each
+  (<code>ListedSkill</code>), never its text. <code>managed</code> says <a href="../contract/skill-editor/#who-manages-a-row">who manages it</a>
+  (<code>Managed</code>), with the server's own keys in <code>managed.custom</code>. It is empty before the first answer, so wait for one:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">element</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-skills"</span><span class="p">);</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="k">await</span><span class="w"> </span><span class="nx">element</span><span class="p">.</span><span class="nx">refresh</span><span class="p">();</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kd">const</span><span class="w"> </span><span class="nx">managed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">element</span><span class="p">.</span><span class="nx">skills</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">skill</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">skill</span><span class="p">.</span><span class="nx">managed</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="kc">undefined</span><span class="p">);</span>
+</code></pre></div>
+<p>Each read gives a copy. The chat has no such property.
 - <strong>Strings</strong> are <code>AgUiSkillsStrings</code>, the chat's skill editor keys (<code>skills</code>, <code>newSkill</code>,
   <code>noSkills</code>, <code>draftSkill</code>, <code>writeSkill</code>, <code>turnOn</code>, <code>turnOff</code> and the form's) plus <code>back</code>,
   "Back to the skills" by default, and <code>tryAgain</code>.</p>

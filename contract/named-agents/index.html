@@ -2518,7 +2518,7 @@ paging. A caller who sees none gets <code>[]</code>. A body without an <code>age
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">      </span><span class="nt">"instructions"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Be brief. Name the three largest changes first."</span><span class="p">,</span>
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">      </span><span class="nt">"state"</span><span class="p">:</span><span class="w"> </span><span class="s2">"on"</span><span class="p">,</span>
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">      </span><span class="nt">"pausedReason"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">      </span><span class="nt">"sponsor"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Ana Silva"</span><span class="p">,</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">      </span><span class="nt">"steward"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Ana Silva"</span><span class="p">,</span>
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">      </span><span class="nt">"ownTools"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"list_invoices"</span><span class="p">],</span>
 <a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">      </span><span class="nt">"canMention"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
 <a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">      </span><span class="nt">"canWrite"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
@@ -2533,7 +2533,7 @@ paging. A caller who sees none gets <code>[]</code>. A body without an <code>age
 <a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">      </span><span class="nt">"instructions"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
 <a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">      </span><span class="nt">"state"</span><span class="p">:</span><span class="w"> </span><span class="s2">"paused"</span><span class="p">,</span>
 <a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="w">      </span><span class="nt">"pausedReason"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Its own work failed too often in a row."</span><span class="p">,</span>
-<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="w">      </span><span class="nt">"sponsor"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Marc Roux"</span><span class="p">,</span>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="w">      </span><span class="nt">"steward"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Marc Roux"</span><span class="p">,</span>
 <a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="w">      </span><span class="nt">"ownTools"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
 <a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="w">      </span><span class="nt">"canMention"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
 <a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="w">      </span><span class="nt">"canWrite"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
@@ -2621,7 +2621,7 @@ paging. A caller who sees none gets <code>[]</code>. A body without an <code>age
 <td>Why it was paused. Required, and not <code>""</code>, when <code>state</code> is <code>paused</code>. Absent or <code>""</code> otherwise.</td>
 </tr>
 <tr>
-<td><code>sponsor</code></td>
+<td><code>steward</code></td>
 <td>string, optional</td>
 <td>Who answers for it, as a name to show and never an id. Absent or <code>""</code> for nobody.</td>
 </tr>
@@ -2705,7 +2705,7 @@ Unicode code points, and answers <code>400</code> with the <code>field</code>. I
 as stored, and a client shows those. Any other key in a draft is ignored, <code>handle</code> among them.</p>
 <p><strong>A create</strong> answers <code>201</code> with the whole row. The server makes the handle, and nobody types one: it keys what
 the agent remembers and spends, so whoever chose it could take another agent's place. What else a new agent
-starts with is the server's to say: its <code>state</code>, its <code>sponsor</code>, its <code>limits</code>. Two things are fixed:</p>
+starts with is the server's to say: its <code>state</code>, its <code>steward</code>, its <code>limits</code>. Two things are fixed:</p>
 <ul>
 <li><code>ownTools</code> is empty. A new agent works only when a person asks it, until someone who may set its limits says
   otherwise.</li>
@@ -2723,13 +2723,13 @@ or changes why it was paused. The last of two replaces wins.</p>
 <p>The answer is the whole row. <code>false</code> makes an agent that is on <code>off</code>, and leaves a paused one as it is, with its
 reason. <code>true</code> makes it <code>on</code> and clears the reason.</p>
 <h3 id="nobody-answers-for-it">Nobody answers for it<a class="headerlink" href="#nobody-answers-for-it" title="Permanent link">&para;</a></h3>
-<p>An agent runs only while somebody answers for it. Turning on one whose sponsor is missing, or may no longer
-answer for it, is a <code>409</code> with the code <code>needs_sponsor</code>, and changes nothing. So is turning on one that is
-already <code>on</code>, when its sponsor has gone since.</p>
-<!-- def: needsSponsor -->
+<p>An agent runs only while somebody answers for it. Turning on one whose steward is missing, or may no longer
+answer for it, is a <code>409</code> with the code <code>needs_steward</code>, and changes nothing. So is turning on one that is
+already <code>on</code>, when its steward has gone since.</p>
+<!-- def: needsSteward -->
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Nobody answers for this agent any more."</span><span class="p">,</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nt">"code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"needs_sponsor"</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nt">"code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"needs_steward"</span>
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="p">}</span>
 </code></pre></div>
 <p>The client asks the person whether they will answer for it, and sends the same request with <code>answerForIt</code>:</p>
@@ -2737,10 +2737,10 @@ already <code>on</code>, when its sponsor has gone since.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span><span class="w"> </span><span class="nt">"enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"answerForIt"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <ul>
-<li>The server makes the caller its sponsor, if they may be, and answers <code>200</code> with the row.</li>
+<li>The server makes the caller its steward, if they may be, and answers <code>200</code> with the row.</li>
 <li>If they may not be, the answer is the same <code>409</code> again. A client that sent <code>answerForIt</code> shows the <code>error</code>
   then, and does not ask again.</li>
-<li>A sponsor who may still answer is never replaced, whatever <code>answerForIt</code> says.</li>
+<li>A steward who may still answer is never replaced, whatever <code>answerForIt</code> says.</li>
 <li><code>answerForIt</code> counts only beside <code>"enabled": true</code>, and absent reads as <code>false</code>.</li>
 </ul>
 <p>A create answers the same <code>409</code> when the agent would start <code>on</code> with nobody to answer for it. A draft cannot
@@ -2788,7 +2788,7 @@ amount, and <code>"0"</code> lets it spend nothing.</p>
 <a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">  </span><span class="nt">"instructions"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Be brief. Name the three largest changes first."</span><span class="p">,</span>
 <a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">  </span><span class="nt">"state"</span><span class="p">:</span><span class="w"> </span><span class="s2">"on"</span><span class="p">,</span>
 <a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">  </span><span class="nt">"pausedReason"</span><span class="p">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
-<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">  </span><span class="nt">"sponsor"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Ana Silva"</span><span class="p">,</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">  </span><span class="nt">"steward"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Ana Silva"</span><span class="p">,</span>
 <a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">  </span><span class="nt">"ownTools"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"list_invoices"</span><span class="p">,</span><span class="w"> </span><span class="s2">"send_reminder"</span><span class="p">],</span>
 <a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">  </span><span class="nt">"canMention"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
 <a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">  </span><span class="nt">"canWrite"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
@@ -2833,7 +2833,7 @@ what its agents spend should refuse an amount, with a <code>400</code> on its ke
 <tr>
 <td><code>409</code></td>
 <td><a href="#nobody-answers-for-it">Nobody answers for it</a></td>
-<td><code>{"error", "code": "needs_sponsor"}</code></td>
+<td><code>{"error", "code": "needs_steward"}</code></td>
 </tr>
 <tr>
 <td><code>415</code></td>
@@ -2903,7 +2903,7 @@ write, and a row whose limits may be set without <code>limits</code>, <code>ownT
   <code>405</code>.</li>
 <li><strong>Where it does</strong>, the kit creates an agent named <code>agui-conformance</code>, turns it off, replaces its texts while it
   is off, sends its own limits back and turns it on. Each answer must be the row, except that the create and
-  turning it on may answer the <code>409</code> with <code>needs_sponsor</code> instead. A create that does made no agent, so the
+  turning it on may answer the <code>409</code> with <code>needs_steward</code> instead. A create that does made no agent, so the
   kit sends nothing more.</li>
 <li><strong>The create</strong> must hold the texts sent, <code>canWrite: true</code> and no <code>ownTools</code>. Its <code>id</code> must be none the list
   held: where it is one, the kit sends nothing more, since that agent is not its own.</li>

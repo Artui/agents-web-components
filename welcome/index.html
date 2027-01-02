@@ -685,6 +685,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-this-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How this works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#your-own-words-and-your-own-look" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2270,6 +2281,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#how-this-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How this works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#your-own-words-and-your-own-look" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2444,6 +2466,7 @@ mark <code>Ready-made</code> over its words, which a screen reader reads first, 
   learns it from the list, so a list that fails, or takes longer than half a second, gives the short message there too.</li>
 <li><strong>It says hello itself.</strong> The centred <a href="../theming/#the-greeting-on-an-empty-page">greeting</a> of a page is off with this
   form, and the message box is at the foot from the start.</li>
+<li><strong>Its link to <a href="#how-this-works">How this works</a></strong> is on the full message only, the one a new person sees.</li>
 <li><strong><code>slot="empty"</code> does not replace it.</strong> That slot takes the place of the starters, under the message.</li>
 </ul>
 <h3 id="what-the-model-is-told">What the model is told<a class="headerlink" href="#what-the-model-is-told" title="Permanent link">&para;</a></h3>
@@ -2463,27 +2486,93 @@ the model does not know what "the second one" is.</p>
 <code>null</code> for none:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">getWelcomeContext</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">value</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"Our opening message to the customer"</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="w"> </span><span class="p">});</span>
 </code></pre></div>
+<h2 id="how-this-works">How this works<a class="headerlink" href="#how-this-works" title="Permanent link">&para;</a></h2>
+<p>Nobody has to remember the first screen. While <code>data-welcome</code> is set, the header's
+<a href="../header-and-panel/#the-header-row-and-its-more-menu">More menu</a> has an item <strong>How this works</strong>, and the card and the
+full message end with a link of the same name. Both open a panel in place of the conversation, for every person:</p>
+<ol>
+<li>What a new person is told, by the same rules: your <code>data-welcome-facts</code>, else the lines about this chat's controls.
+   An empty list leaves them out here too, unless the panel would then have nothing to say.</li>
+<li>A line for each of these that the chat has, with an <strong>Open</strong> button. What it does not have gets no line.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Line</th>
+<th>When the chat has it</th>
+<th>What Open does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Skills</td>
+<td><code>data-skill-editor-url</code>, or a skill to pick under <code>data-slash-commands</code></td>
+<td>Opens the <a href="../skills/#the-skill-editor">skill editor</a>, else the <code>/</code> palette</td>
+</tr>
+<tr>
+<td>Routines</td>
+<td><code>data-routines-url</code></td>
+<td>Opens the <a href="../skills/#routines">routines</a></td>
+</tr>
+<tr>
+<td>Widgets</td>
+<td><code>data-widgets-url</code></td>
+<td>Goes to the page <code>data-widgets-page</code> names. Without that attribute the line has no button</td>
+</tr>
+<tr>
+<td>Connectors</td>
+<td><code>data-connectors-url</code></td>
+<td>Opens the <a href="../connectors/">connectors</a></td>
+</tr>
+</tbody>
+</table>
+<p>With <code>data-capabilities-url</code>, a line is there only for what the server's document declares. Under
+<code>data-editors="external"</code>, Open asks your page for the editor, as the header's buttons do.</p>
+<p><strong><code>data-widgets-page</code></strong> is the address of your page with the <a href="../widget/">saved widgets</a>, because the chat has no list of
+them itself. It is an <code>http:</code> or <code>https:</code> address or one of your page's own
+scheme, such as <code>capacitor:</code>, and may be relative; with any other the line has no button.
+The button is a link that opens in the same tab. A plain click on it fires
+<a href="../messages/#links-in-an-answer"><code>ag-ui-link</code></a> first, with a <code>messageId</code> of <code>null</code>, so a single-page app can route it.</p>
+<p><strong>A line of your own</strong> goes in <code>slot="how-it-works"</code>, at the foot of the panel:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-welcome</span><span class="o">=</span><span class="s">"card"</span> <span class="na">data-widgets-url</span><span class="o">=</span><span class="s">"/agent/widgets/"</span> <span class="na">data-widgets-page</span><span class="o">=</span><span class="s">"/dashboard/"</span><span class="p">&gt;</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>  <span class="p">&lt;</span><span class="nt">p</span> <span class="na">slot</span><span class="o">=</span><span class="s">"how-it-works"</span><span class="p">&gt;</span>Questions about an order? <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"/help/"</span><span class="p">&gt;</span>Ask the order desk<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+</code></pre></div>
+<p><strong>Help of your own instead.</strong> The item and the link first fire <code>ag-ui-how-it-works</code>. Cancel it and the chat opens
+nothing:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-how-it-works"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nx">event</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="nb">window</span><span class="p">.</span><span class="nx">open</span><span class="p">(</span><span class="s2">"/help/agent/"</span><span class="p">);</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="p">});</span>
+</code></pre></div>
+<p><code>chat.openHowItWorks()</code> opens the panel from your own button, and does not fire the event.</p>
+<p><strong>Leaving it out.</strong> <code>data-hidden-controls="how-it-works"</code> takes the item out of the menu. The link is a part, so
+<code>ag-ui-chat::part(welcome-how) { display: none }</code> takes it off the card and the message.</p>
+<p>The words are strings: <code>howItWorks</code> is the item, the link and the title, and the lines are <code>howItWorksSkills</code>,
+<code>howItWorksRoutines</code>, <code>howItWorksWidgets</code> and <code>howItWorksConnectors</code>. The parts are <code>how-rows</code>, <code>how-row</code>, <code>how-words</code>,
+<code>how-name</code>, <code>how-text</code> and <code>how-open</code>, and the facts have the parts they have in the welcome.</p>
 <h2 id="your-own-words-and-your-own-look">Your own words, and your own look<a class="headerlink" href="#your-own-words-and-your-own-look" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong><code>slot="welcome"</code></strong> replaces the words, for every person. The card or the message around them, the starters under it
-  and the timing stay, and so does the message's mark. <code>slot="empty"</code> replaces the card as it replaces the starters:
+  and the timing stay, and so do the message's mark and the link to How this works. <code>slot="empty"</code> replaces the card as it replaces the starters:
   none is drawn, and nothing is asked for it.</li>
 <li><strong>Parts</strong>: <code>welcome</code> (the card) or <code>welcome-message</code> (the message, beside the parts every answer has), each with
   <code>welcome-newcomer</code> beside it for a new person. In both, <code>welcome-hello</code>, <code>welcome-text</code>, <code>welcome-facts</code> (the list) and
-  <code>welcome-fact</code> (each line). <code>welcome-mark</code> is the message's mark, and the string <code>welcomeMark</code> its words.</li>
+  <code>welcome-fact</code> (each line). <code>welcome-mark</code> is the message's mark, and the string <code>welcomeMark</code> its words. <code>welcome-how</code> is the link to
+  <a href="#how-this-works">How this works</a>.</li>
 </ul>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-welcome</span><span class="o">=</span><span class="s">"card"</span><span class="p">&gt;</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>  <span class="p">&lt;</span><span class="nt">p</span> <span class="na">slot</span><span class="o">=</span><span class="s">"welcome"</span><span class="p">&gt;</span>I am the order desk. <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"/help/"</span><span class="p">&gt;</span>How I work<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-welcome</span><span class="o">=</span><span class="s">"card"</span><span class="p">&gt;</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>  <span class="p">&lt;</span><span class="nt">p</span> <span class="na">slot</span><span class="o">=</span><span class="s">"welcome"</span><span class="p">&gt;</span>I am the order desk. <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"/help/"</span><span class="p">&gt;</span>How I work<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <h2 id="knowing-what-was-shown">Knowing what was shown<a class="headerlink" href="#knowing-what-was-shown" title="Permanent link">&para;</a></h2>
 <p><code>ag-ui-welcome</code> fires once for each empty conversation, when its welcome is shown, with
 <code>{ form: "card" | "message", newcomer: boolean }</code>. It fires again if your page then changes <code>data-newcomer</code>, and not when
 a saved conversation is opened with the message above it. For a page that listens later, <code>chat.welcomeShown</code> holds the
 same object, or <code>null</code> while there is none.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-welcome"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nx">analytics</span><span class="p">.</span><span class="nx">track</span><span class="p">(</span><span class="s2">"chat welcome"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">newcomer</span><span class="o">:</span><span class="w"> </span><span class="nx">detail</span><span class="p">.</span><span class="nx">newcomer</span><span class="w"> </span><span class="p">});</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="p">});</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-welcome"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nx">analytics</span><span class="p">.</span><span class="nx">track</span><span class="p">(</span><span class="s2">"chat welcome"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">newcomer</span><span class="o">:</span><span class="w"> </span><span class="nx">detail</span><span class="p">.</span><span class="nx">newcomer</span><span class="w"> </span><span class="p">});</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="p">});</span>
 </code></pre></div>
 <p>The event says what the person was told, and not that a card was drawn. On a page that shows the greeting, a card with
 only hello to say is not drawn, and the event still fires: the greeting said it.</p>

@@ -2990,7 +2990,8 @@ manages it, as <code>managed</code>, in its row and in its fetch:</p>
 <code>deletable</code> say what this caller may do, and the server checks each request. An answer to a save or to a move
 may leave it out, and an element does not take that to mean that nobody manages the widget. A widget has no
 <code>copyable</code>, because no route copies one: a person has the agent draw it again and saves that drawing.</p>
-<p>No element shows it yet or hands it to the page.</p>
+<p><code>&lt;ag-ui-widget&gt;</code> and <code>&lt;ag-ui-widgets&gt;</code> show <code>by</code> on the card, and hand all of it to the page: the first in its
+<code>managed</code>, the second in its <code>widgets</code> and in <code>ag-ui-widgets-loaded</code>. Neither shows <code>reason</code> or <code>link</code>.</p>
 <h2 id="refreshing">Refreshing<a class="headerlink" href="#refreshing" title="Permanent link">&para;</a></h2>
 <p>Only a <code>live</code> widget refreshes: a snapshot's refresh is a <code>409</code>, however often it is asked.
 <code>POST &lt;url&gt;&lt;id&gt;/refresh/</code> (an empty JSON object) re-reads every bound path and answers <code>200</code> with

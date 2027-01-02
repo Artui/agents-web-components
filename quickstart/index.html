@@ -2434,6 +2434,11 @@ another origin, add <code>credentials="include"</code> too; see
 <td>URL of the server's saved widgets (<code>widgets/</code>), ending in a slash. With <a href="../server-pushed-ui/#saving-a-surface-as-a-widget"><code>registerA2ui</code></a>, each A2UI surface gets a button that saves it as a widget. Read when a surface is drawn. Under <code>&lt;ag-ui-agents&gt;</code>, the mounted entry's <code>widgets_url</code> sets it; see <a href="../agents/#urls-an-older-server-does-not-send">URLs an older server does not send</a>.</td>
 </tr>
 <tr>
+<td><code>data-widgets-page</code></td>
+<td>—</td>
+<td>Address of your page with the saved widgets, which the Open link of the widgets line in <a href="../welcome/#how-this-works">How this works</a> goes to. Read when that panel opens.</td>
+</tr>
+<tr>
 <td><code>data-connector-presets</code></td>
 <td>—</td>
 <td>JSON array of <code>{"name", "url", "token"?}</code> offered in the connectors add form; a preset fills and locks the URL, and <code>"token": true</code> asks for a token instead of a sign-in popup. Read when the form opens.</td>
@@ -2606,7 +2611,7 @@ another origin, add <code>credentials="include"</code> too; see
 <tr>
 <td><code>data-hidden-controls</code></td>
 <td>—</td>
-<td>The controls the header leaves out, by name, apart by spaces or commas: <code>skills</code>, <code>routines</code>, <code>connectors</code>, <code>history</code>, <code>checkpoints</code>, <code>new</code>, <code>theme</code>, <code>maximize</code>, <code>collapse</code>, <code>make-routine</code>. Any other word is ignored with a console warning. What each did stays a method. Live. See <a href="../header-and-panel/#leaving-controls-out-of-the-header">Leaving controls out of the header</a>.</td>
+<td>The controls the header leaves out, by name, apart by spaces or commas: <code>skills</code>, <code>routines</code>, <code>connectors</code>, <code>history</code>, <code>checkpoints</code>, <code>new</code>, <code>theme</code>, <code>maximize</code>, <code>collapse</code>, <code>make-routine</code>, <code>how-it-works</code>. Any other word is ignored with a console warning. What each did stays a method. Live. See <a href="../header-and-panel/#leaving-controls-out-of-the-header">Leaving controls out of the header</a>.</td>
 </tr>
 <tr>
 <td><code>data-answer-well</code></td>
@@ -2721,7 +2726,7 @@ another origin, add <code>credentials="include"</code> too; see
 <tr>
 <td><code>data-welcome</code></td>
 <td>—</td>
-<td><code>card</code> shows a card in the empty conversation that says what the agent does. <code>message</code> says it in a message at the top of every conversation, which each run is told of. Any other value draws nothing and logs a console warning. Off by default. Live. See <a href="../welcome/">Welcoming a new person</a>.</td>
+<td><code>card</code> shows a card in the empty conversation that says what the agent does. <code>message</code> says it in a message at the top of every conversation, which each run is told of. Any other value draws nothing and logs a console warning. Either form adds <a href="../welcome/#how-this-works">How this works</a> to the header's More menu. Off by default. Live. See <a href="../welcome/">Welcoming a new person</a>.</td>
 </tr>
 <tr>
 <td><code>data-welcome-text</code></td>
@@ -2862,7 +2867,7 @@ read-only counters, covered under <a href="../header-and-panel/#the-unread-badge
 keyboard focus, always there on a touch screen, and styleable via the <code>code-copy</code> part. Override its labels with
 the <code>copyCode</code> / <code>copied</code> / <code>copyFailed</code> strings.</p>
 <p><strong>Methods</strong>: <code>registerTool</code>, <code>registerPageState</code>, <code>registerActivityRenderer</code>, <code>registerContext</code>,
-<code>setSkills</code>, <code>refreshSkills</code>, <code>openSkillEditor</code>, <code>closeSkillEditor</code>, <code>openRoutines</code>, <code>makeRoutine</code>, <code>routineSeed</code>, <code>closeRoutines</code>, <code>openConnectors</code>, <code>closeConnectors</code>, <code>sendMessage</code>, <code>run</code>, <code>attachFile</code>, <code>appendMessage</code>, <code>retryLastTurn</code>, <code>quote</code>, <code>chatAbout</code>, <code>offerQuoteInPage</code>,
+<code>setSkills</code>, <code>refreshSkills</code>, <code>openSkillEditor</code>, <code>closeSkillEditor</code>, <code>openRoutines</code>, <code>makeRoutine</code>, <code>routineSeed</code>, <code>closeRoutines</code>, <code>openConnectors</code>, <code>closeConnectors</code>, <code>openHowItWorks</code>, <code>sendMessage</code>, <code>run</code>, <code>attachFile</code>, <code>appendMessage</code>, <code>retryLastTurn</code>, <code>quote</code>, <code>chatAbout</code>, <code>offerQuoteInPage</code>,
 <code>enableCharts</code>, <code>newChat</code>, <code>setCollapsed</code>, <code>toggleCollapsed</code>, <code>setMaximized</code>, <code>toggleMaximized</code>,
 <code>describeSurface</code>, <code>moveTo</code>, <code>resetSize</code>, <code>toggleTheme</code>, <code>openThreads</code>, <code>closeThreads</code>, <code>switchThread</code>, <code>deleteThread</code>, <code>renameThread</code>, <code>stop</code>, <code>scrollToLatest</code>, <code>focusComposer</code>, <code>openTab</code>, <code>closeTab</code>,
 <code>openCheckpoints</code>, <code>closeCheckpoints</code>, <code>toggleCheckpoints</code>, <code>refreshPlace</code>, <code>checkRuns</code>, <code>request</code>, <code>getCapabilities</code>, <code>retryCapabilities</code>, <code>tokenValues</code> and <code>reload</code>.</p>

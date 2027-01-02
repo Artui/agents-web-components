@@ -2459,6 +2459,16 @@ paths.</p>
 <td>What was done to a stored skill: <code>created</code>, <code>edited</code>, <code>enabled</code>, <code>disabled</code>, <code>shared</code> or <code>unshared</code>.</td>
 </tr>
 <tr>
+<td><code>SkillCopyDetail</code></td>
+<td>type</td>
+<td><code>detail</code> shape of the <code>ag-ui-skill-copy</code> event (<code>{ id, draft }</code>).</td>
+</tr>
+<tr>
+<td><code>SkillCopyDraft</code></td>
+<td>type</td>
+<td>What a new-skill form opens with after Copy as my own (<code>{ name, description, body, userInvocable, modelInvocable }</code>); a listener may change it.</td>
+</tr>
+<tr>
 <td><code>AgUiAgents</code></td>
 <td>class</td>
 <td>The headless <code>&lt;ag-ui-agents&gt;</code> provider: the agents directory, the inbox, and the chat it mounts on an entry. See <a href="../agents/#several-agents-under-one-provider">Several agents under one provider</a>.</td>
@@ -3434,6 +3444,10 @@ paths.</p>
 <td>The kept-skill-write CustomEvent name (<code>ag-ui-skills-change</code>), fired by <code>&lt;ag-ui-skills&gt;</code>, and by a chat for its own panel; importable from <code>./skills</code>. See <a href="../editors/#keeping-a-list-fresh">Keeping a list fresh</a>.</td>
 </tr>
 <tr>
+<td><code>SKILL_COPY_EVENT</code></td>
+<td>The copy-a-skill CustomEvent name (<code>ag-ui-skill-copy</code>), fired cancelable by <code>&lt;ag-ui-skills&gt;</code>, and by a chat for its own panel, when Copy as my own is pressed; importable from the root and from <code>./skills</code>. See <a href="../skills/#a-skill-you-may-use-and-not-change">A skill you may use and not change</a>.</td>
+</tr>
+<tr>
 <td><code>WIDGET_SAVED_EVENT</code></td>
 <td>The widget-saved CustomEvent name (<code>ag-ui-widget-saved</code>), fired on the chat when a surface is saved as a widget, with <code>WidgetSavedDetail</code>; importable from <code>./a2ui</code>, which fires it, and from <code>./widget</code>. See <a href="../server-pushed-ui/#a2ui-surfaces">A2UI surfaces</a>.</td>
 </tr>
@@ -3504,6 +3518,10 @@ paths.</p>
 <tr>
 <td><code>THEME_EVENT</code></td>
 <td>The theme-change CustomEvent name (<code>ag-ui-theme</code>), <code>detail</code> <code>{ scheme }</code>.</td>
+</tr>
+<tr>
+<td><code>HOW_IT_WORKS_EVENT</code></td>
+<td>The CustomEvent the item and the link <a href="../welcome/#how-this-works">How this works</a> fire before the panel opens, cancelable (<code>ag-ui-how-it-works</code>).</td>
 </tr>
 <tr>
 <td><code>WELCOME_EVENT</code></td>

@@ -2357,6 +2357,15 @@ agent at a time.</p>
   <strong><code>refresh()</code></strong>, which reads the inbox again too, with the last ETag, and listed in <strong><code>agents</code></strong>
   <em>(read-only)</em> and <strong><code>ag-ui-agents-change</code></strong> (<code>AGENTS_CHANGE_EVENT</code>, detail <code>{ agents }</code>).</li>
 <li><strong>Its chat</strong> is the first <code>&lt;ag-ui-chat&gt;</code> inside it, or the element set as <strong><code>chat</code></strong>.</li>
+<li><strong>A chat moved between providers</strong> is mounted on the agent of the provider it is moved into, back to
+  the first one included, unless it is on that agent already. The move itself ends a run in flight. A
+  provider that borrows another's chat through <code>chat</code> keeps it on its own agent until <code>chat</code> is
+  set to something else; then the provider that is on the page and still has the chat
+  mounts it again, which ends a run in flight too. Each of these mounts fires <code>ag-ui-agent-change</code> on the provider that made
+  it. Before you take such a provider off the page, set its <code>chat</code> to <code>null</code>: removal alone gives the chat back
+  only at a later event, such as the next listing. A chat that no provider has mounted yet, added after the directory was listed, is mounted by
+  the next switch or listing. One provider inside another is not supported, since which agent the
+  chat talks to then depends on how it got there.</li>
 <li><strong>Switching agents is a remount.</strong> The chat is mounted on the entry <strong><code>agent</code></strong> names (the
   first entry without it): taken out of the document, given the entry's <code>endpoint</code>,
   <code>data-tools-url</code>, <code>data-threads-url</code>, <code>data-runs-url</code>, <code>data-skills-url</code>,

@@ -2555,7 +2555,8 @@ flag alone, never by <code>managed</code> or by an empty <code>scopes</code>.</p
   nothing secret, since the caller has read the text.</li>
 <li><strong>The list may hold two skills of one name</strong>, the original and the caller's copy. <code>id</code> tells them apart.</li>
 </ul>
-<p>No element of this package asks for these skills yet, so each still shows only the ones the caller may write.</p>
+<p><code>&lt;ag-ui-skills&gt;</code> and the chat's own panel ask for these skills, and open each read only. A server that answers the
+query with 400, 404 or 405 is asked again for the plain list.</p>
 <h2 id="who-manages-a-row">Who manages a row<a class="headerlink" href="#who-manages-a-row" title="Permanent link">&para;</a></h2>
 <p>A skill here, a skill in <a href="../skills/">the catalog</a> and <a href="../widgets/#who-manages-a-widget">a widget</a> may say who
 manages it, as <code>managed</code>. It is for a row that someone made for others to use, such as a skill a vendor's
@@ -2628,7 +2629,8 @@ team keeps for its customers. Only <code>by</code> is required in it:</p>
   server's, and nothing secret belongs in it. An unknown key anywhere else is valid too, but an element may drop
   it, and a later release of this contract may give it a meaning.</li>
 </ul>
-<p>No element shows <code>managed</code> yet or hands it to the page.</p>
+<p><code>&lt;ag-ui-skills&gt;</code> and the chat's own panel show <code>by</code> on the row, and <code>reason</code> and <code>link</code> where a skill opens read
+only. <code>&lt;ag-ui-skills&gt;</code> hands <code>managed</code> to the page in its <code>skills</code>.</p>
 <h2 id="scopes">Scopes<a class="headerlink" href="#scopes" title="Permanent link">&para;</a></h2>
 <p>All of this is optional: a server whose skills cannot move sends neither <code>scopes</code> nor <code>createScopes</code>,
 and still conforms.</p>

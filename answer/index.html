@@ -996,6 +996,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-run-that-was-cancelled-or-timed-out" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A run that was cancelled or timed out
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-run-that-goes-quiet" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2352,6 +2363,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-run-that-was-cancelled-or-timed-out" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A run that was cancelled or timed out
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-run-that-goes-quiet" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2656,10 +2678,19 @@ attribute is read at each stop.</p>
   whichever run it finds for the subject. Regenerate in the seconds after that meets the run being
   cancelled: the server answers <code>409</code>, the element follows that run, and when it ends unfinished the answer
   fails, with Try again or Regenerate to write a new one. Where that run stored its answer first, it is shown.</li>
-<li><strong>Known limit: a run cancelled elsewhere looks finished.</strong> An element that follows a run cancelled in another tab or
-  browser shows the text it got as the answer, because django-ag-ui 0.150.0 ends that stream as it ends a whole one.
-  The next open shows what the server has stored.</li>
+<li><strong>A run cancelled elsewhere fails the answer</strong> in an element that follows it, in another tab or browser
+  (<a href="#a-run-that-was-cancelled-or-timed-out">A run that was cancelled or timed out</a>).</li>
 </ul>
+<h2 id="a-run-that-was-cancelled-or-timed-out">A run that was cancelled or timed out<a class="headerlink" href="#a-run-that-was-cancelled-or-timed-out" title="Permanent link">&para;</a></h2>
+<p>django-ag-ui 0.151.0 and later end the stream of a run that was cancelled, or that passed the server's run
+timeout, with a <code>RUN_FINISHED</code> whose <code>outcome</code> is <code>{"type": "cancelled"}</code>. The server stores none of its text,
+so the element does not show it as the answer. Once the response has closed, it fails as on a <code>RUN_ERROR</code>:
+the <code>failed</code> state and <code>ag-ui-answer-error</code>, or for a regenerate, the answer the server kept
+(<a href="#a-regenerate-that-fails">A regenerate that fails</a>). This holds for the element's own POST as for a run it
+follows, such as one cancelled in another tab.</p>
+<p><strong>Known limit: on django-ag-ui 0.150.0 and older such a run looks finished.</strong> That stream ends as a whole
+one does, so the element shows the text it got as the answer, and the next open shows what the server has
+stored. A run the element itself asked to cancel is checked against the stored answer there too.</p>
 <h2 id="a-run-that-goes-quiet">A run that goes quiet<a class="headerlink" href="#a-run-that-goes-quiet" title="Permanent link">&para;</a></h2>
 <p>A stream that closes before its run finished, or is cut, fails at once. A run that dies while
 its connection stays open does not close anything: django-ag-ui keeps a quiet stream alive with
@@ -2687,7 +2718,7 @@ from code still starts no run by itself: where the GET then answers <code>404</c
 control. One press sends one request, since the button goes as the request leaves. A regenerate whose stored
 answer is still shown has Regenerate instead.</p>
 <h2 id="a-regenerate-that-fails">A regenerate that fails<a class="headerlink" href="#a-regenerate-that-fails" title="Permanent link">&para;</a></h2>
-<p>When a regenerate fails (a refusal, a cut or quiet stream, or a <code>RUN_ERROR</code>), the element
+<p>When a regenerate fails (a refusal, a cut or quiet stream, a cancelled run, or a <code>RUN_ERROR</code>), the element
 GETs the answer again. From django-ag-ui 0.104.0 the server keeps the stored answer until a
 regenerate completes, so the GET returns it, and the element draws it again in the <code>failed</code>
 state, with the status "Could not regenerate the answer." (<code>strings.regenerateFailed</code>), the
@@ -2717,8 +2748,8 @@ holds the latest body's flag: after a fresh or regenerated stream it is <code>fa
 read the stored answer (<a href="#after-a-stream">After a stream</a>).</p>
 <p>The element sends no tools, messages, state or context, and no <code>RunAgentInput</code>: the mount
 serves no free-form endpoint, and the server builds every run itself. A stream that ends
-before its run finished, a run that errors, or, under <code>data-stall-seconds</code>, one that goes
-quiet, shows the failure rather than half an answer; closing and opening again asks once more.</p>
+before its run finished, a run that errors or ends as cancelled, or, under <code>data-stall-seconds</code>,
+one that goes quiet, shows the failure rather than half an answer; closing and opening again asks once more.</p>
 <p>The answer is markdown drawn by the chat's own renderer, which sanitises it: scripts, event
 handlers and images never reach the page.</p>
 <h2 id="opening-from-code">Opening from code<a class="headerlink" href="#opening-from-code" title="Permanent link">&para;</a></h2>
@@ -2827,7 +2858,7 @@ its attempt with <code>stopped</code> in place of the others, and fires nothing 
 <td><code>loaded</code> (<code>status: "empty"</code>)</td>
 </tr>
 <tr>
-<td>A refusal, a cut or quiet stream or a <code>RUN_ERROR</code></td>
+<td>A refusal, a cut or quiet stream, a cancelled run or a <code>RUN_ERROR</code></td>
 <td><code>error</code>, after <code>streaming</code> if the stream had opened</td>
 </tr>
 <tr>

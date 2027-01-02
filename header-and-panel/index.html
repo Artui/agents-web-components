@@ -2625,8 +2625,9 @@ controls beside More, so a header with every opt-in on still fits a 240px panel 
 readable. With <code>data-routines-url</code> set, More also holds Make this a routine (in the menu only)
 while the conversation on screen has a prompt, and it counts toward that cap, so the first prompt
 may move a control into the menu. With <code>data-connectors-url</code> set, More always holds a Connectors
-row, its last item, which opens the <a href="../connectors/">connectors panel</a>; with
-<code>data-connectors-button</code> it is a header button instead, which moves into More like the others.</p>
+row, which opens the <a href="../connectors/">connectors panel</a>; with
+<code>data-connectors-button</code> it is a header button instead, which moves into More like the others. With <code>data-welcome</code> set, the last item of More is always
+<a href="../welcome/#how-this-works">How this works</a>.</p>
 <p>Nothing to opt into, and nothing a host drives changes: a control in the menu is the same
 <code>&lt;button&gt;</code>, with the same class (<code>header-btn--history</code>), <code>part</code> and <code>icon-*</code> slot, so
 <code>::part(history-button)</code> still styles it and <code>shadowRoot.querySelector(".header-btn--history").click()</code>
@@ -2699,6 +2700,11 @@ it did stays one call away, for your own chrome to make:</p>
 <td><code>make-routine</code></td>
 <td>Make this a routine, in the More menu (with <code>data-routines-url</code>)</td>
 <td><code>makeRoutine()</code></td>
+</tr>
+<tr>
+<td><code>how-it-works</code></td>
+<td>How this works, in the More menu (with <code>data-welcome</code>)</td>
+<td><code>openHowItWorks()</code></td>
 </tr>
 </tbody>
 </table>

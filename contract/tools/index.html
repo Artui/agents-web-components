@@ -2362,9 +2362,11 @@ optional keys, and a node may hold nothing else. A malformed nested key costs on
 <p>The component reads every level a server sends. A card that asks a person about the call opens every
 level of its arguments; any other tool card opens three levels of fields, the arguments being the
 first, and three lists inside one another. A value without a node is labelled by its own key, so a
-server may stop at the depth it chooses, but an <code>x-hidden</code> it did not send cannot be followed. It
-reads no <code>$ref</code>, so a server resolves them first. A tool card's arguments are drawn from both
+server may stop at the depth it chooses, but an <code>x-hidden</code> it did not send cannot be followed. The
+component reads no <code>$ref</code>, so a server resolves them first. A tool card's arguments are drawn from both
 keys, and so is <a href="../../tool-calls/#nested-objects-and-lists">a result that opens its nested values</a>.</p>
+<p><code>x-hidden</code> keeps an argument out of the list and not secret: a card that asks
+<a href="../../tool-calls/#arguments-a-card-leaves-out">says how many it leaves out</a>, and its View raw shows them.</p>
 <p>From <code>tests/fixtures/tool_arguments.json</code>, recorded by <code>scripts/record_tool_arguments_fixture.py</code>
 against django-spec-agents, a list of objects with an object in each:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>

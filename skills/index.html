@@ -776,6 +776,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-skill-you-may-use-and-not-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A skill you may use and not change
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#styling-the-editor" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2266,6 +2277,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-skill-you-may-use-and-not-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A skill you may use and not change
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#styling-the-editor" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2509,22 +2531,69 @@ forwarded to the page as <code>ag-ui-custom</code>). A <code>user-key</code> han
 what it held, the previous principal's skill bodies included.</p>
 <p>The page hears each write the server kept, from the chat's own editor too, as <code>ag-ui-skills-change</code>:
 see <a href="../editors/#keeping-a-list-fresh">Keeping a list fresh</a>.</p>
+<h4 id="a-skill-you-may-use-and-not-change">A skill you may use and not change<a class="headerlink" href="#a-skill-you-may-use-and-not-change" title="Permanent link">&para;</a></h4>
+<p>Where <a href="../contract/skill-editor/#skills-the-caller-may-only-read">the server sends them</a>, the list also holds the
+skills a person uses and may not change, such as one a vendor's team keeps for its customers. There is nothing to
+switch on in the page. The editor asks for them, and a server that does not know the question gives the list
+as it was.</p>
+<ul>
+<li><strong>On its row</strong> such a skill looks like any other. Where the server says
+  <a href="../contract/skill-editor/#who-manages-a-row">who manages it</a>, a line under its description reads "Managed by
+  Northwind". A skill the person may change can carry that line too, and still opens in the form.</li>
+<li><strong>It opens read only</strong>, under "View skill": who manages it, the reason and the link where the server gives them,
+  its description, who can use it and its instructions. It has no fields, no Share and no Turn off. All of it
+  is plain text. The link opens in a new tab, and only an absolute <code>https:</code> or <code>http:</code> address is shown.</li>
+<li><strong>Copy as my own</strong> opens the new-skill form with its text, its name included, and nothing is saved before the
+  person saves. The copy is theirs, and later changes of the original do not reach it. Where the server takes no second
+  skill of that name, the form shows its refusal. A server that sends <code>copyable: false</code> has no such button.</li>
+</ul>
+<p>To leave these skills out of the list:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nt">ag-ui-chat</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">skill-row-read-only</span><span class="o">),</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nt">ag-ui-skills</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">skill-row-read-only</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="kc">none</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<p>The number beside the title still counts them.</p>
+<p><strong><code>ag-ui-skill-copy</code></strong> (<code>SKILL_COPY_EVENT</code>, detail <code>{ id, draft }</code>, bubbling, composed and cancelable) fires
+when Copy as my own is pressed, on <code>&lt;ag-ui-chat&gt;</code> and on <code>&lt;ag-ui-skills&gt;</code>. <code>id</code> is the skill that is copied, and
+<code>draft</code> is what the form opens with: <code>name</code>, <code>description</code>, <code>body</code>, <code>userInvocable</code> and <code>modelInvocable</code>. Change
+any of them in a listener and the form opens with your change:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-skill-copy"</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">detail</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="nx">detail</span><span class="p">.</span><span class="nx">draft</span><span class="p">.</span><span class="nx">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`my-</span><span class="si">${</span><span class="nx">detail</span><span class="p">.</span><span class="nx">draft</span><span class="p">.</span><span class="nx">name</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="p">});</span>
+</code></pre></div>
+<p><code>preventDefault()</code> opens no form, for a page that has one of its own for <code>detail.draft</code>. That is also how a page
+with <a href="../editors/#the-editors-on-a-page-of-their-own"><code>data-editors="external"</code></a> takes a copy elsewhere: without it, the copy opens in the panel
+that showed the skill.</p>
+<p><strong>Your own logo</strong> takes the place of the words "Managed by Northwind" on the row and where the skill opens. Make
+it a child of the chat, or of <code>&lt;ag-ui-skills&gt;</code>, in the slot <code>managed-mark-</code> followed by the skill's id:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-skills</span> <span class="na">data-skill-editor-url</span><span class="o">=</span><span class="s">"/agent/skills/editor/"</span><span class="p">&gt;</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>  <span class="p">&lt;</span><span class="nt">img</span> <span class="na">slot</span><span class="o">=</span><span class="s">"managed-mark-102"</span> <span class="na">src</span><span class="o">=</span><span class="s">"/static/northwind.svg"</span> <span class="na">alt</span><span class="o">=</span><span class="s">"Managed by Northwind"</span> <span class="na">height</span><span class="o">=</span><span class="s">"20"</span> <span class="p">/&gt;</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="p">&lt;/</span><span class="nt">ag-ui-skills</span><span class="p">&gt;</span>
+</code></pre></div>
+<ul>
+<li>On the row it is inside the button that opens the skill, so give an image or text, never a link, and say in its
+  <code>alt</code> what the words said.</li>
+<li>One for a skill the list does not hold, or that nobody manages, shows nowhere, so a page that knows its ids
+  can give them all at once. Otherwise read them from
+  <a href="../editors/#the-skills-element"><code>&lt;ag-ui-skills&gt;</code>' <code>skills</code></a>.</li>
+<li>To keep the words and put one logo before every one of them, style the part instead:
+  <code>::part(managed-mark)::before</code>.</li>
+</ul>
 <h4 id="styling-the-editor">Styling the editor<a class="headerlink" href="#styling-the-editor" title="Permanent link">&para;</a></h4>
 <p>Each row, field and button of the editor is a part, on <code>&lt;ag-ui-chat&gt;</code> and on <code>&lt;ag-ui-skills&gt;</code> alike.
 <code>editor-button</code>, <code>editor-label</code>, <code>editor-hint</code> and <code>editor-error</code> are shared with the routines, and
 each has a name of its own beside it:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nt">ag-ui-skills</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">editor-button</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">border-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nt">ag-ui-skills</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">skill-save</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="kc">rebeccapurple</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nt">ag-ui-skills</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">skill-row-off</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">opacity</span><span class="p">:</span><span class="w"> </span><span class="mf">0.7</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nt">ag-ui-skills</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">editor-button</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">border-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="nt">ag-ui-skills</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">skill-save</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="kc">rebeccapurple</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="nt">ag-ui-skills</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">skill-row-off</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">opacity</span><span class="p">:</span><span class="w"> </span><span class="mf">0.7</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <p>A state has its own part, since no attribute selector can follow <code>::part()</code>: <code>skill-row-off</code> on a
-skill that is off, <code>skill-input-invalid</code> on a field the server refused. The whole list is in the
+skill that is off, <code>skill-row-read-only</code> on one the person may not change, <code>skill-input-invalid</code> on a field the server refused. The whole list is in the
 <a href="../theming/#parts-and-slots">parts table</a>.</p>
 <h3 id="routines">Routines<a class="headerlink" href="#routines" title="Permanent link">&para;</a></h3>
 <p>A server that serves routines gives a caller's routines: prompts the agent
 runs on a schedule. Point <code>data-routines-url</code> at that mount's <code>routines/</code> route and the header
 gains a Routines button that opens them in the full-panel view:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-routines-url</span><span class="o">=</span><span class="s">"/agent/routines/"</span> <span class="na">data-threads-url</span><span class="o">=</span><span class="s">"/agent/threads/"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-routines-url</span><span class="o">=</span><span class="s">"/agent/routines/"</span> <span class="na">data-threads-url</span><span class="o">=</span><span class="s">"/agent/threads/"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <p>Each row says its name, the first line of what it asks, its schedule in words (in the routine's
 own timezone, named when it is not the viewer's), its next run in the viewer's time ("your time"
@@ -2567,11 +2636,11 @@ view; a principal change closes it.</p>
 <h4 id="styling-a-routines-row">Styling a routine's row<a class="headerlink" href="#styling-a-routines-row" title="Permanent link">&para;</a></h4>
 <p>The row's parts let a page lay it out again, on <code>&lt;ag-ui-chat&gt;</code> and on <code>&lt;ag-ui-routines&gt;</code> alike. On a
 narrow page, this puts the last result and the buttons above the text, each across the whole row:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">@</span><span class="k">media</span><span class="w"> </span><span class="o">(</span><span class="nt">max-width</span><span class="o">:</span><span class="w"> </span><span class="nt">480px</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nt">ag-ui-routines</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">routine-row-button</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">order</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span><span class="nt">ag-ui-routines</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">routine-actions</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">flex-direction</span><span class="p">:</span><span class="w"> </span><span class="kc">column</span><span class="p">;</span><span class="w"> </span><span class="k">align-items</span><span class="p">:</span><span class="w"> </span><span class="kc">stretch</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">  </span><span class="nt">ag-ui-routines</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">routine-buttons</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">margin-inline-start</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">flex-wrap</span><span class="p">:</span><span class="w"> </span><span class="kc">wrap</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="p">@</span><span class="k">media</span><span class="w"> </span><span class="o">(</span><span class="nt">max-width</span><span class="o">:</span><span class="w"> </span><span class="nt">480px</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span><span class="nt">ag-ui-routines</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">routine-row-button</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">order</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">  </span><span class="nt">ag-ui-routines</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">routine-actions</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">flex-direction</span><span class="p">:</span><span class="w"> </span><span class="kc">column</span><span class="p">;</span><span class="w"> </span><span class="k">align-items</span><span class="p">:</span><span class="w"> </span><span class="kc">stretch</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">  </span><span class="nt">ag-ui-routines</span><span class="p">::</span><span class="nd">part</span><span class="o">(</span><span class="nt">routine-buttons</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">margin-inline-start</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">flex-wrap</span><span class="p">:</span><span class="w"> </span><span class="kc">wrap</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="p">}</span>
 </code></pre></div>
 <p><code>routine-row-button</code> is the button that opens the routine, <code>routine-actions</code> the box with the last
 result and the buttons, and <code>routine-buttons</code> the box around the buttons alone, which by default keeps
@@ -2585,14 +2654,14 @@ its exact minute as an option of its own, never rounded. The timezone is a text 
 the browser's IANA zones (<code>Intl.supportedValuesOf("timeZone")</code>), set to the viewer's zone on a
 new routine; an unknown zone is refused by the server, in its words.</p>
 <p>Either field can be replaced by a control of your own, slotted on the element:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-routines-url</span><span class="o">=</span><span class="s">"/agent/routines/"</span><span class="p">&gt;</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>  <span class="p">&lt;</span><span class="nt">select</span> <span class="na">slot</span><span class="o">=</span><span class="s">"routine-time"</span> <span class="na">aria-label</span><span class="o">=</span><span class="s">"Run at"</span><span class="p">&gt;</span>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>    <span class="p">&lt;</span><span class="nt">option</span><span class="p">&gt;</span>07:00<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;&lt;</span><span class="nt">option</span><span class="p">&gt;</span>08:00<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;&lt;</span><span class="nt">option</span><span class="p">&gt;</span>18:00<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>  <span class="p">&lt;/</span><span class="nt">select</span><span class="p">&gt;</span>
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>  <span class="p">&lt;</span><span class="nt">select</span> <span class="na">slot</span><span class="o">=</span><span class="s">"routine-timezone"</span> <span class="na">aria-label</span><span class="o">=</span><span class="s">"Timezone"</span><span class="p">&gt;</span>
-<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>    <span class="p">&lt;</span><span class="nt">option</span><span class="p">&gt;</span>UTC<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;&lt;</span><span class="nt">option</span><span class="p">&gt;</span>Europe/Paris<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;</span>
-<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>  <span class="p">&lt;/</span><span class="nt">select</span><span class="p">&gt;</span>
-<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-routines-url</span><span class="o">=</span><span class="s">"/agent/routines/"</span><span class="p">&gt;</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>  <span class="p">&lt;</span><span class="nt">select</span> <span class="na">slot</span><span class="o">=</span><span class="s">"routine-time"</span> <span class="na">aria-label</span><span class="o">=</span><span class="s">"Run at"</span><span class="p">&gt;</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>    <span class="p">&lt;</span><span class="nt">option</span><span class="p">&gt;</span>07:00<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;&lt;</span><span class="nt">option</span><span class="p">&gt;</span>08:00<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;&lt;</span><span class="nt">option</span><span class="p">&gt;</span>18:00<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>  <span class="p">&lt;/</span><span class="nt">select</span><span class="p">&gt;</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>  <span class="p">&lt;</span><span class="nt">select</span> <span class="na">slot</span><span class="o">=</span><span class="s">"routine-timezone"</span> <span class="na">aria-label</span><span class="o">=</span><span class="s">"Timezone"</span><span class="p">&gt;</span>
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>    <span class="p">&lt;</span><span class="nt">option</span><span class="p">&gt;</span>UTC<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;&lt;</span><span class="nt">option</span><span class="p">&gt;</span>Europe/Paris<span class="p">&lt;/</span><span class="nt">option</span><span class="p">&gt;</span>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>  <span class="p">&lt;/</span><span class="nt">select</span><span class="p">&gt;</span>
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="p">&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
 </code></pre></div>
 <table>
 <thead>

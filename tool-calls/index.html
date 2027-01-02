@@ -764,6 +764,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#arguments-a-card-leaves-out" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arguments a card leaves out
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#a-list-result-drawn-as-titled-rows" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2488,6 +2499,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#arguments-a-card-leaves-out" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arguments a card leaves out
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#a-list-result-drawn-as-titled-rows" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2969,11 +2991,12 @@ same word, <code>text</code> for any other value, and <code>group</code> or <cod
   inside one another. Anything deeper is drawn as its count, and is in View raw.</li>
 </ul>
 <p>A list too tall for its box scrolls in it, and on a card that asks a shade lies on the lower edge until the
-end is in view.</p>
+end is in view. The approval card's own list has no box, so there only a value written out as JSON scrolls.</p>
 <p>A nested field marked <a href="#what-the-server-says-about-each-argument"><code>x-hidden</code></a>
 is left out of the list, as a top-level argument is. A nested value whose every field is hidden (and a
 list whose <code>items</code> are marked hidden) draws as its count, which says that something is there without
-showing it. View raw and Edit as JSON show everything, hidden fields included.</p>
+showing it. View raw and Edit as JSON show everything, hidden fields included, and a card that asks
+<a href="#arguments-a-card-leaves-out">says how many it leaves out</a>.</p>
 <p>A result keeps the counts, since it can hold far more than a call. A page that wants results opened
 the same way, in the readable list and in <a href="#a-list-result-drawn-as-titled-rows">titled rows</a>, says so:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">&lt;</span><span class="nt">ag-ui-chat</span> <span class="na">endpoint</span><span class="o">=</span><span class="s">"/agent/"</span> <span class="na">data-tool-result-nested</span><span class="o">=</span><span class="s">"expand"</span><span class="p">&gt;&lt;/</span><span class="nt">ag-ui-chat</span><span class="p">&gt;</span>
@@ -3036,7 +3059,8 @@ Per argument:</p>
   <code>+HH:MM</code> or <code>+HHMM</code> offset (or <code>-</code>); without an offset the time is read in the browser's
   zone. Anything else is drawn as written: a date-time under <code>date</code>, 31 February, hour 24, a
   date with words around it;</li>
-<li><code>x-hidden: true</code> leaves the argument out of the list; View raw and Edit as JSON still show it;</li>
+<li><code>x-hidden: true</code> leaves the argument out of the list; View raw and Edit as JSON still show it, and a
+  card that asks <a href="#arguments-a-card-leaves-out">says so</a>;</li>
 <li><code>properties</code> says the same of an object's fields, and <code>items</code> of a list's elements (see
   <a href="../contract/tools/#nested-arguments">the tools contract</a>). A nested key it does not describe reads
   under its prettified name.</li>
@@ -3045,6 +3069,60 @@ Per argument:</p>
 exact key instead, as JSON writes it. The approval card's edit fields are labelled by the same rule.</p>
 <p>A malformed <code>arguments</code> costs only itself: the entry keeps its label. The result region never
 reads them, since a result's keys are not arguments; it reads the entry's <code>result</code> instead.</p>
+<h4 id="arguments-a-card-leaves-out">Arguments a card leaves out<a class="headerlink" href="#arguments-a-card-leaves-out" title="Permanent link">&para;</a></h4>
+<p>A person should not approve something without being told that it is there. So where the list on a card that
+asks leaves out an argument marked <code>x-hidden</code>, the card says how many, "1 argument is not shown" or "3
+arguments are not shown", with <strong>View raw</strong> beside the line. There is no setting for it. To show an argument
+in the list instead, stop marking it.</p>
+<table>
+<thead>
+<tr>
+<th>Card</th>
+<th>Where the line is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The approval card, under <a href="#editing-a-gated-call-before-approving-it"><code>approveWithEdits</code></a></td>
+<td>under the list, and under the fields while <strong>Edit</strong> is open. View raw then shows the call with the edits</td>
+</tr>
+<tr>
+<td>The tool card of a call a person is asked about</td>
+<td>in the heading row of its arguments, also once answered</td>
+</tr>
+<tr>
+<td>The <a href="../concepts/">confirmation</a> of a client-side tool</td>
+<td>above the list</td>
+</tr>
+<tr>
+<td>The <a href="../widget/#consent">question before a widget's action</a></td>
+<td>above the list</td>
+</tr>
+</tbody>
+</table>
+<p>In a run that asks about several calls, each card speaks for its own call. An
+<code>approvalRenderer</code> or a <code>confirmationRenderer</code> of your own draws no line, and the tool card beside it does.</p>
+<p>The number is of this call, counted as the list is drawn:</p>
+<ul>
+<li>one for each hidden argument or field the call carries, <code>null</code> and empty ones too. One that the schema
+  marks and the call does not have is not counted;</li>
+<li>a hidden field of a list's elements counts once in each element that has it: two parcels with a hidden
+  <code>insured_for</code> are two;</li>
+<li>a list whose <code>items</code> are hidden counts one for each element;</li>
+<li>a hidden object or list counts once, whatever it holds;</li>
+<li>what is past the twenty levels a card opens is not counted, because it is written out as JSON there, hidden
+  fields included. So the number is never less than what is left out.</li>
+</ul>
+<p>There is no line where nothing is left out: with no hidden argument in the call, while View raw or the JSON
+field shows the whole call, and on an approval or a confirmation whose every argument is hidden, which shows
+the exact text at once. Nor is there one over arguments that your
+<a href="#on-a-card-that-asks"><code>formatToolPayload</code></a> draws. It is given every argument, so what it leaves out is for it
+to say; View raw stays beside it.</p>
+<p>The line comes before the button that runs the call, and describes it, so a screen reader says it with
+<em>Approve</em>, <em>Confirm</em> or <em>Agree</em> too. The strings are <code>argumentNotShown</code> for one and <code>argumentsNotShown</code>, with
+<code>{count}</code>, for more. The parts are <code>arguments-not-shown</code> (the line), <code>arguments-not-shown-row</code> (the line and
+its control, on the approval, the confirmation and a widget's question), and <code>approval-raw-toggle</code>,
+<code>confirm-raw-toggle</code> and <code>consent-raw-toggle</code> (View raw on each), which is <code>tool-card-raw-toggle</code> on every card.</p>
 <h4 id="a-list-result-drawn-as-titled-rows">A list result drawn as titled rows<a class="headerlink" href="#a-list-result-drawn-as-titled-rows" title="Permanent link">&para;</a></h4>
 <p>A server tool's result reads better as the records it holds than as <code>Items (12 items)</code>. When the
 <code>data-tools-url</code> catalog's entry carries a <code>result</code> key (django-spec-agents sends one for a
@@ -3182,7 +3260,8 @@ stands. A result is asked about on its tool card alone. <code>null</code> leaves
 <a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="p">};</span>
 </code></pre></div>
 <ul>
-<li><strong>View raw stays</strong> beside what you draw, with the exact call. What you round or leave out is approved all the same.</li>
+<li><strong>View raw stays</strong> beside what you draw, with the exact call. What you round or leave out is approved all the same,
+  and no line says <a href="#arguments-a-card-leaves-out">how many arguments are not shown</a>.</li>
 <li><strong>A formatter that throws</strong> is logged and the built-in rendering is drawn, as if it had returned <code>null</code>. On a call's
   arguments that is so on every card, so the person can still read the call and answer. On a result the tool card
   draws its rows, list or raw text, and opens as usual; the run and a restored transcript carry on.</li>
@@ -3786,7 +3865,7 @@ client tool's own <code>parameters.properties</code>) and no argument is nested,
   value among the argument's <code>oneOf</code> choices a select over their titles that sends the
   choice's <code>const</code>, a <code>YYYY-MM-DD</code> day under <code>format: date</code> a date field, and anything else a
   text field (a text area if it has a line break). An <code>x-hidden</code> argument gets no field and is
-  sent as it came. An emptied text field sends <code>""</code>, and one that was <code>null</code> stays <code>null</code>;
+  sent as it came, and <a href="#arguments-a-card-leaves-out">the card says so</a>. An emptied text field sends <code>""</code>, and one that was <code>null</code> stays <code>null</code>;
   an emptied number or date field refuses on the card, naming the field, as unparseable JSON
   does. A field left as it was is not an edit, so an untouched form approves as proposed.</li>
 <li><strong>Edit as JSON</strong> opens the JSON field described above, unchanged.</li>

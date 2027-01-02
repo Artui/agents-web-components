@@ -206,6 +206,7 @@ const DISPLAYS = new Map([
     new Map([
       ["invoice", { title: "Invoice number" }],
       ["status", { title: "New status", choices: [{ const: "paid", title: "Paid in full" }] }],
+      ["trace_id", { hidden: true }],
     ]),
   ],
 ]);

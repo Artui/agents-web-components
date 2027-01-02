@@ -2,7 +2,7 @@
 (() => {
   // demo:demo:published
   var BASE = "/agents-web-components/demo";
-  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget-changes/index.html", "/scenarios/widget-changes/", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/welcome/index.html", "/scenarios/welcome/", "/scenarios/unloaded-thread/index.html", "/scenarios/unloaded-thread/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/subagent-stop/index.html", "/scenarios/subagent-stop/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/nested-arguments/index.html", "/scenarios/nested-arguments/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/approval-elsewhere/index.html", "/scenarios/approval-elsewhere/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/page-lang.js", "/app/scenarios.js", "/app/state-styles.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-IUXTTBNP.js", "/agents-web-components.chunks/chunk-3JV26RBJ.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-6PEVB4NX.js", "/agents-web-components.chunks/chunk-AHDGUDZO.js", "/agents-web-components.chunks/chunk-BUJKCMGX.js", "/agents-web-components.chunks/chunk-CSQ6YAKU.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-DVHPFT7S.js", "/agents-web-components.chunks/chunk-FEQJXQSE.js", "/agents-web-components.chunks/chunk-GOCHKGMI.js", "/agents-web-components.chunks/chunk-HIGFN6EO.js", "/agents-web-components.chunks/chunk-JS3B2WLE.js", "/agents-web-components.chunks/chunk-JTKD7UXF.js", "/agents-web-components.chunks/chunk-M3PT6CL2.js", "/agents-web-components.chunks/chunk-PFIRQPZB.js", "/agents-web-components.chunks/chunk-U35Q35J2.js", "/agents-web-components.chunks/chunk-VMGMC3NK.js", "/agents-web-components.chunks/chunk-WJ5HAEVA.js", "/agents-web-components.chunks/chunk-WTI3HE3K.js", "/agents-web-components.chunks/chunk-YBQYN4LJ.js", "/agents-web-components.chunks/chunk-YMJ2GLUR.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/chunk-Z4MPOJML.js", "/agents-web-components.chunks/chunk-ZFM7RDSA.js", "/agents-web-components.chunks/connectors_panel-QOHRPZQ3.js", "/agents-web-components.chunks/mentions_menu_view-MZR3Z5M3.js", "/agents-web-components.chunks/routines_panel-BWU6ADPL.js", "/agents-web-components.chunks/skill_editor_panel-E63LW233.js", "/agents-web-components.chunks/skills_menu_view-TUHXORHQ.js", "/agents-web-components.chunks/subagent_feed-76AZ4DB4.js", "/agents-web-components.chunks/upload_tray-5NSHBNRQ.js", "/agents-web-components.chunks/voice_mic-5NOZ4UWS.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
+  var FILES = ["/a2ui.bundle.js", "/answer.bundle.js", "/bundle.js", "/connectors.bundle.js", "/inbox.bundle.js", "/index.html", "/", "/mcp-apps.bundle.js", "/root.bundle.js", "/routines.bundle.js", "/skills.bundle.js", "/threads.bundle.js", "/viewport-readout.js", "/widget.bundle.js", "/worker-ready.js", "/threads/index.html", "/threads/", "/threads/threads.js", "/scenarios/widget-changes/index.html", "/scenarios/widget-changes/", "/scenarios/widget/index.html", "/scenarios/widget/", "/scenarios/welcome/index.html", "/scenarios/welcome/", "/scenarios/unloaded-thread/index.html", "/scenarios/unloaded-thread/", "/scenarios/tool-cards/index.html", "/scenarios/tool-cards/", "/scenarios/threads/index.html", "/scenarios/threads/", "/scenarios/themes/index.html", "/scenarios/themes/", "/scenarios/text/index.html", "/scenarios/text/", "/scenarios/task-controls/index.html", "/scenarios/task-controls/", "/scenarios/task-control/index.html", "/scenarios/task-control/", "/scenarios/tabs/index.html", "/scenarios/tabs/", "/scenarios/subagents/index.html", "/scenarios/subagents/", "/scenarios/subagent-stop/index.html", "/scenarios/subagent-stop/", "/scenarios/strings/index.html", "/scenarios/strings/", "/scenarios/skill-editor/index.html", "/scenarios/skill-editor/", "/scenarios/server-started-runs-poll/index.html", "/scenarios/server-started-runs-poll/", "/scenarios/server-started-runs/index.html", "/scenarios/server-started-runs/", "/scenarios/routines/index.html", "/scenarios/routines/", "/scenarios/resume-and-fork/index.html", "/scenarios/resume-and-fork/", "/scenarios/requests/index.html", "/scenarios/requests/", "/scenarios/placements/index.html", "/scenarios/placements/", "/scenarios/place/index.html", "/scenarios/place/", "/scenarios/page-map/index.html", "/scenarios/page-map/", "/scenarios/nested-arguments/index.html", "/scenarios/nested-arguments/", "/scenarios/message-actions/index.html", "/scenarios/message-actions/", "/scenarios/mentions/index.html", "/scenarios/mentions/", "/scenarios/mcp-apps/index.html", "/scenarios/mcp-apps/", "/scenarios/managed/index.html", "/scenarios/managed/", "/scenarios/host-content/index.html", "/scenarios/host-content/", "/scenarios/hidden-arguments/index.html", "/scenarios/hidden-arguments/", "/scenarios/guide-notices/index.html", "/scenarios/guide-notices/", "/scenarios/greeting/index.html", "/scenarios/greeting/", "/scenarios/failures/index.html", "/scenarios/failures/", "/scenarios/editors/index.html", "/scenarios/editors/", "/scenarios/drive/index.html", "/scenarios/drive/", "/scenarios/detached-runs/index.html", "/scenarios/detached-runs/", "/scenarios/detached-queued-start/index.html", "/scenarios/detached-queued-start/", "/scenarios/connectors/index.html", "/scenarios/connectors/", "/scenarios/composer/index.html", "/scenarios/composer/", "/scenarios/collapse/index.html", "/scenarios/collapse/", "/scenarios/child-sessions/index.html", "/scenarios/child-sessions/", "/scenarios/charts/index.html", "/scenarios/charts/", "/scenarios/capabilities-document/index.html", "/scenarios/capabilities-document/", "/scenarios/approvals/index.html", "/scenarios/approvals/", "/scenarios/approval-elsewhere/index.html", "/scenarios/approval-elsewhere/", "/scenarios/answer/index.html", "/scenarios/answer/", "/scenarios/activities/index.html", "/scenarios/activities/", "/scenarios/a2ui/index.html", "/scenarios/a2ui/", "/page/index.html", "/page/", "/page/page.js", "/editors/editors.js", "/editors/index.html", "/editors/", "/app/app.css", "/app/app.js", "/app/host-catalog.js", "/app/page-lang.js", "/app/scenarios.js", "/app/state-styles.js", "/app/widget.html", "/app/widget.js", "/answer/answer.js", "/answer/index.html", "/answer/", "/agents-web-components.chunks/chart_drawer-IUXTTBNP.js", "/agents-web-components.chunks/chunk-2J7UXHX5.js", "/agents-web-components.chunks/chunk-4PI4EIAQ.js", "/agents-web-components.chunks/chunk-5CDMPMZS.js", "/agents-web-components.chunks/chunk-6CFI7ABM.js", "/agents-web-components.chunks/chunk-6PEVB4NX.js", "/agents-web-components.chunks/chunk-BUJKCMGX.js", "/agents-web-components.chunks/chunk-BW2ZJXWL.js", "/agents-web-components.chunks/chunk-CSQ6YAKU.js", "/agents-web-components.chunks/chunk-D523TBZR.js", "/agents-web-components.chunks/chunk-DVHPFT7S.js", "/agents-web-components.chunks/chunk-EF67BMUI.js", "/agents-web-components.chunks/chunk-FEQJXQSE.js", "/agents-web-components.chunks/chunk-GOCHKGMI.js", "/agents-web-components.chunks/chunk-GSKMPO7T.js", "/agents-web-components.chunks/chunk-HIGFN6EO.js", "/agents-web-components.chunks/chunk-IX6H4RZM.js", "/agents-web-components.chunks/chunk-JS3B2WLE.js", "/agents-web-components.chunks/chunk-JTKD7UXF.js", "/agents-web-components.chunks/chunk-M3PT6CL2.js", "/agents-web-components.chunks/chunk-PFIRQPZB.js", "/agents-web-components.chunks/chunk-VMGMC3NK.js", "/agents-web-components.chunks/chunk-WTI3HE3K.js", "/agents-web-components.chunks/chunk-YBQYN4LJ.js", "/agents-web-components.chunks/chunk-YMJ2GLUR.js", "/agents-web-components.chunks/chunk-Z33Y3AWU.js", "/agents-web-components.chunks/chunk-ZFM7RDSA.js", "/agents-web-components.chunks/connectors_panel-3X57N2YS.js", "/agents-web-components.chunks/how_it_works_panel-KTLT7UBH.js", "/agents-web-components.chunks/mentions_menu_view-MZR3Z5M3.js", "/agents-web-components.chunks/routines_panel-D6ES3BQM.js", "/agents-web-components.chunks/skill_editor_panel-K2SNWYCB.js", "/agents-web-components.chunks/skills_menu_view-TUHXORHQ.js", "/agents-web-components.chunks/subagent_feed-GIX3CG6O.js", "/agents-web-components.chunks/upload_tray-SPNAPCOW.js", "/agents-web-components.chunks/voice_mic-SAUIG22L.js", "/agents/agents.js", "/agents/alone.html", "/agents/alone.js", "/agents/index.html", "/agents/"];
 
   // demo/remote-images.mjs
   var REMOTE_ORIGIN = "https://images.example";
@@ -1608,6 +1608,67 @@ data: ${body3}
     { activityType: "django_spec_agents_stripped_file", content: { media_type: "image/png" } }
   ];
 
+  // demo/managed.mjs
+  var NAMES = {
+    on: "Northwind",
+    long: "Northwind Traders International Customer Success and Renewals Operations, Europe, Middle East and Africa"
+  };
+  var askedFor = (req) => req.headers["x-demo-managed"];
+  function managedBy(req) {
+    return {
+      by: NAMES[askedFor(req)] ?? NAMES.on,
+      reason: "Customer Success keeps it up to date with each release. Write to them to have it changed.",
+      link: { url: "https://example.com/templates", label: "About Northwind's templates" },
+      custom: { templateId: "renewals-3" }
+    };
+  }
+  var SKILLS = [
+    {
+      id: "renewal-brief",
+      name: "renewal-brief",
+      description: "Prepare a renewal call: what the customer uses, what is at risk and what to offer.",
+      body: [
+        "# Renewal brief",
+        "",
+        "1. Read the account and its last three invoices.",
+        "2. List the open risks, the oldest first.",
+        "3. Suggest one offer, and say why.",
+        "",
+        "Keep it to one page. Never promise a discount."
+      ].join("\n"),
+      modelInvocable: true,
+      managed: true
+    },
+    {
+      id: "contract-terms",
+      name: "contract-terms",
+      description: "Answer what a contract says. Its text may be read and not copied.",
+      body: "Quote the clause, then explain it in one sentence.",
+      modelInvocable: false,
+      managed: true,
+      copyable: false
+    },
+    {
+      id: "standup-summary",
+      name: "standup-summary",
+      description: "A colleague's skill, which nobody is said to manage.",
+      body: "Three bullets: done, next, blocked.",
+      modelInvocable: true
+    }
+  ];
+  function readOnlySkills(req) {
+    return askedFor(req) in NAMES ? SKILLS.map(({ managed, ...skill }) => ({
+      ...skill,
+      userInvocable: true,
+      enabled: true,
+      scope: "shared",
+      scopes: [],
+      editable: false,
+      ...managed ? { managed: managedBy(req) } : {}
+    })) : [];
+  }
+  var refusesInclude = (req) => askedFor(req) === "older";
+
   // demo/round-limit.mjs
   var LIMIT_AGENT = "/limit/agent/";
   var THREADS4 = /^\/limit\/threads\/(?:([^/]+)\/)?$/;
@@ -2512,7 +2573,7 @@ data: ${body3}
     { path: "/currency", binding: "frozen" },
     { path: "/message", binding: "frozen" }
   ];
-  var NAMES = ["mark_paid", "send_reminders", "match_transfer", "archive"];
+  var NAMES2 = ["mark_paid", "send_reminders", "match_transfer", "archive"];
   var LEDGER = `${process.env.DEMO_BASE ?? ""}/ledger/`;
   var REMINDER_COMPONENTS = [
     { id: "root", component: "Column", children: ["waiting", "owing", "buttons", "ledger"] },
@@ -2567,6 +2628,7 @@ data: ${body3}
   var MOVABLE = /* @__PURE__ */ new Set(["reminders", "months", "october", "images"]);
   var BUTTON_REFUSED = `The button "send_reminders" would stop working once shared: a shared widget fixes ['to'] to a value the tool's schema does not list. Saving the widget again as shared, from the chat, may bind the button another way.`;
   var CREATED = {
+    renewals: "2026-12-20T09:00:00+00:00",
     invoices: "2026-12-07T09:00:00+00:00",
     reminders: "2026-12-03T11:00:00+00:00",
     november: "2026-11-30T16:30:00+00:00",
@@ -2597,14 +2659,22 @@ data: ${body3}
     res.writeHead(status, { "Content-Type": "application/json", ...headers });
     res.end(JSON.stringify(body3));
   }
-  function row(id2) {
+  var renewalsAt = (read) => [
+    { customer: "Almada Books", renews: "14 January", amount: 4200 + read * 50 },
+    { customer: "Corvo Travel", renews: "2 February", amount: 1850 },
+    { customer: "Delgado Foods", renews: "19 March", amount: 7300 }
+  ];
+  var renewalReads = 0;
+  var FIXED = /* @__PURE__ */ new Set(["november", "renewals"]);
+  function row(id2, req) {
     const { title, scope, mode, savedAt, savedBy } = widget(id2);
     const created = saves.get(id2)?.createdAt ?? CREATED[id2];
     const at3 = { createdAt: created, updatedAt: created };
     const scopes = movable(id2) ? [scope === "shared" ? "personal" : "shared"] : [];
-    const deletable = id2 !== "november";
+    const deletable = !FIXED.has(id2);
+    const who = id2 === "renewals" ? { managed: managedBy(req) } : {};
     const why = scope === "personal" && frozen(id2) ? { shareRefused: "frozen_path" } : {};
-    return { id: id2, title, scope, mode, savedAt, savedBy, pinned: pinned.has(id2), ...at3, scopes, deletable, ...why };
+    return { id: id2, title, scope, mode, savedAt, savedBy, pinned: pinned.has(id2), ...at3, scopes, deletable, ...why, ...who };
   }
   function frozen(id2) {
     const { mode, paths } = widget(id2);
@@ -2739,6 +2809,38 @@ data: ${body3}
       minRefreshSeconds: 0
     };
   }
+  function renewalsWidget() {
+    const { catalogId } = HOST_CATALOG;
+    const components = [
+      { id: "root", component: "Column", children: ["lead", "table"] },
+      text4("lead", "What is up for renewal in the next three months."),
+      {
+        id: "table",
+        component: "Table",
+        title: "Renewals",
+        rows: { "@path": "/renewals" },
+        columns: [
+          { key: "customer", label: "Customer" },
+          { key: "renews", label: "Renews" },
+          { key: "amount", label: "Amount" }
+        ]
+      }
+    ];
+    const dataModel = { renewals: renewalsAt(renewalReads) };
+    const createSurface = { surfaceId: "widget-renewals", catalogId, components, dataModel };
+    return {
+      id: "renewals",
+      title: "Renewals this quarter",
+      scope: "shared",
+      mode: "live",
+      pinned: pinned.has("renewals"),
+      catalogId,
+      operations: [{ version: "1.0", createSurface }],
+      paths: [{ path: "/renewals", binding: "bound" }],
+      actions: [],
+      minRefreshSeconds: 0
+    };
+  }
   function widget(id2, host) {
     if (saves.has(id2)) {
       return savedWidget(id2);
@@ -2751,6 +2853,9 @@ data: ${body3}
     }
     if (id2 === "reminders") {
       return remindersWidget();
+    }
+    if (id2 === "renewals") {
+      return renewalsWidget();
     }
     const snapshot = SNAPSHOTS[id2];
     const edition = editions.get(id2) ?? 1;
@@ -2776,7 +2881,7 @@ data: ${body3}
         }
       ],
       paths: snapshot ? [{ path: "", binding: "frozen" }] : PATHS,
-      actions: NAMES.map((name) => ({
+      actions: NAMES2.map((name) => ({
         name,
         binding: snapshot || name === "archive" ? "unbound" : "bound"
       })),
@@ -2835,7 +2940,7 @@ data: ${body3}
       const invoice = open.find(({ number }) => number === context.invoice);
       return invoice === void 0 ? "failed" : {
         tool: "set_invoice_status",
-        arguments: { invoice: invoice.number, status: "paid" },
+        arguments: { invoice: invoice.number, status: "paid", trace_id: "demo-trace" },
         prompt: `Mark invoice ${invoice.number} of ${invoice.customer} as paid?`
       };
     }
@@ -2973,8 +3078,8 @@ data: ${body3}
     json3(res, 200, { paths: [{ status: "ok", ...readOf(saved.source, saved.reads) }] });
   }
   function remove(res, id2) {
-    if (id2 === "november" || id2 === "reminders") {
-      json3(res, 403, { error: "only Ana Sousa may delete this widget" });
+    if (FIXED.has(id2) || id2 === "reminders") {
+      json3(res, 403, { error: "only who manages this widget may delete it" });
       return;
     }
     if (!saves.delete(id2)) {
@@ -3022,7 +3127,7 @@ data: ${body3}
       }
       const only = new URLSearchParams(req.url.split("?")[1]).get("pinned") === "1";
       json3(res, 200, {
-        widgets: [...[...saves.keys()].reverse(), ...Object.keys(CREATED)].filter((id3) => !none && visible(id3) && (!only || pinned.has(id3))).map(row),
+        widgets: [...[...saves.keys()].reverse(), ...Object.keys(CREATED)].filter((id3) => !none && visible(id3) && (!only || pinned.has(id3))).map((id3) => row(id3, req)),
         modes: { personal: ["live", "snapshot"], shared: ["live", "snapshot"] }
       });
       return true;
@@ -3050,7 +3155,8 @@ data: ${body3}
         editions.set(id2, (editions.get(id2) ?? 1) + 1);
         refreshedAt = 0;
       }
-      json3(res, 200, widget(id2, req.headers.host));
+      const who = id2 === "renewals" ? { managed: managedBy(req) } : {};
+      json3(res, 200, { ...widget(id2, req.headers.host), ...who });
     } else if (req.method === "DELETE" && route === void 0) {
       remove(res, id2);
     } else if (req.method === "PATCH" && route === void 0) {
@@ -3072,6 +3178,9 @@ data: ${body3}
           json3(res, 200, { paths: widgetOutcomes(monthReads), version: monthsVersion });
         } else if (id2 === "reminders" && route === "refresh") {
           json3(res, 200, { paths: waitingOutcomes() });
+        } else if (id2 === "renewals" && route === "refresh") {
+          renewalReads += 1;
+          json3(res, 200, { paths: [{ path: "/renewals", status: "ok", value: renewalsAt(renewalReads) }] });
         } else {
           post(res, snapshot, route, body3);
         }
@@ -3203,21 +3312,31 @@ data: ${body3}
       res.end(JSON.stringify(body4));
     };
     const moves = editorMoves(req);
+    const readOnly = readOnlySkills(req);
     if (req.method === "GET" && path === "/skills/") {
       json4(
         200,
-        editorVisible().filter((skill) => skill.enabled && skill.userInvocable).map((skill) => ({
+        [...editorVisible(), ...readOnly].filter((skill) => skill.enabled && skill.userInvocable).map((skill) => ({
           name: skill.name,
           title: skill.name,
-          description: skill.description
+          description: skill.description,
+          ...skill.managed === void 0 ? {} : { managed: skill.managed }
         }))
       );
       return;
     }
     if (req.method === "GET") {
+      const include = new URL(req.url, "http://demo").searchParams.get("include");
+      if (include !== null && refusesInclude(req)) {
+        json4(400, { error: "Unknown parameter 'include'." });
+        return;
+      }
       const createScopes = moves === "may-not-share" ? ["personal"] : ["personal", "shared"];
       json4(200, {
-        skills: editorVisible().map((skill) => skillEntry(skill, moves)),
+        skills: [
+          ...editorVisible().map((skill) => skillEntry(skill, moves)),
+          ...include === "readonly" ? readOnly : []
+        ],
         ...moves === "older" ? {} : { createScopes }
       });
       return;
@@ -3246,6 +3365,10 @@ data: ${body3}
           return;
         }
         json4(201, skillEntry(editorSkill(fields2, scope), moves));
+        return;
+      }
+      if (readOnly.some((skill) => skill.id === id2)) {
+        json4(403, { error: "This skill may not be written by this caller." });
         return;
       }
       const index = EDITOR_SKILLS.findIndex((skill) => skill.id === id2);
@@ -3778,6 +3901,29 @@ data: ${body3}
         },
         remind: { title: "Remind me" },
         request_id: { "x-hidden": true }
+      }
+    },
+    {
+      // Two gated calls with hidden arguments: one at the top, and one in each parcel of a list too.
+      name: "pay_invoice",
+      summary: "Pay an invoice",
+      arguments: {
+        supplier: { title: "Supplier" },
+        amount: { title: "Amount" },
+        due: { title: "Due", format: "date" },
+        pay_from: { "x-hidden": true }
+      }
+    },
+    {
+      name: "send_parcels",
+      summary: "Send parcels",
+      arguments: {
+        carrier: { title: "Carrier" },
+        request_id: { "x-hidden": true },
+        parcels: {
+          title: "Parcels",
+          items: { properties: { to: { title: "To" }, insured_for: { "x-hidden": true } } }
+        }
       }
     },
     {
@@ -4883,6 +5029,31 @@ data: ${body3}
       await sleep3(400);
       emitToolResult(res, call, JSON.stringify(group));
       await streamText(res, id("msg"), ["That is what we hold on Acme."]);
+    } else if (/\barchive the customer\b/i.test(prompt)) {
+      if (isFollowUp) {
+        await streamText(res, id("msg"), ["The question about the customer is answered."]);
+      } else {
+        const asked = { customer: "Acme", reason: "No orders since 2024", erase_orders: true };
+        emitToolCall(res, id("call"), "archive_customer", asked, id("msg"));
+      }
+    } else if (/\b(pay the invoice|send the parcels|file the endless folder)\b/i.test(prompt)) {
+      const parcels = [
+        { to: "Lyon", weight: 2.5, insured_for: 400 },
+        { to: "Porto", weight: 1, insured_for: 0 },
+        { to: "Graz", weight: 12 }
+      ];
+      const endless = Array.from({ length: 520 }).reduce((inside) => ({ folder: inside }), { delete_all: true });
+      const [name, asked, message] = /\bpay\b/i.test(prompt) ? [
+        "pay_invoice",
+        { supplier: "Northwind", amount: 1249.5, due: "2027-02-01", pay_from: "reserve account" },
+        "Pay this invoice?"
+      ] : /\bparcels\b/i.test(prompt) ? ["send_parcels", { carrier: "DHL", request_id: "req-17", parcels }, "Send these parcels?"] : ["file_folder", endless, "File this folder?"];
+      const call = id("call");
+      emitToolCall(res, call, name, asked, id("msg"));
+      const interrupts = [{ id: `int-${call}`, reason: "tool_call", toolCallId: call, message }];
+      emit3(res, { type: "RUN_FINISHED", threadId, runId, outcome: { type: "interrupt", interrupts } });
+      res.end();
+      return;
     } else if (/\b(reprice the stores|apply the new prices|file the deep folder)\b/i.test(prompt)) {
       const price = (amount, from) => ({ amount, currency: "EUR", valid: { from, until: null } });
       const deep = {

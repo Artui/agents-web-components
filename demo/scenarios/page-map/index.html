@@ -407,10 +407,25 @@
               </select></label
             >
             <label class="ctl"
+              ><span>This chat has</span>
+              <select id="wl-has">
+                <option value="every" selected>skills, routines, widgets, connectors</option>
+                <option value="one">routines</option>
+                <option value="none">only the conversation</option>
+              </select></label
+            >
+            <label class="ctl"
+              ><span>A line of your own (slot="how-it-works")</span> <input type="checkbox" id="wl-how-slot"
+            /></label>
+            <label class="ctl"
+              ><span>Open your own help instead</span> <input type="checkbox" id="wl-how-own"
+            /></label>
+            <label class="ctl"
               ><span>Words of your own (slot="welcome")</span> <input type="checkbox" id="wl-slot"
             /></label>
           </div>
           <div class="ctl"><span>ag-ui-welcome</span><output id="wl-out">not yet</output></div>
+          <div class="ctl"><span>ag-ui-how-it-works</span><output id="wl-how">not yet</output></div>
           <div class="ctl"><span>What the last run was told of it</span><output id="wl-told">nothing</output></div>
         </div>
         <div class="notes">
@@ -431,6 +446,12 @@
             <li>
               <strong>Only what the chat has.</strong> The line about the page is there because this
               chat has a place chip next to its message box.
+            </li>
+            <li>
+              <strong>How this works.</strong> Press the link on the card, or the item in the header's
+              More menu, which stays once the card is gone. The panel has the lines again, then a line
+              with an Open button for each thing this chat has. Change <em>This chat has</em> and the
+              lines follow. With <em>Open your own help instead</em> the chat opens nothing.
             </li>
             <li>
               <strong>Hello once.</strong> On <em>page</em> the greeting says it, and the card leaves
@@ -1376,6 +1397,45 @@
         </div>
       </section>
 
+      <section data-scenario="hidden-arguments" hidden>
+        <div class="panel">
+          <h2>Controls</h2>
+          <div class="controls">
+            <label class="ctl check" title="approveWithEdits, read as the next card is drawn"
+              ><span>Offer editing</span> <input type="checkbox" id="ha-edit" checked
+            /></label>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>One hidden argument.</strong> The server marks <code>pay_from</code> as
+              <code>x-hidden</code>, so the card lists three arguments and says that one is not shown.
+              <em>View raw</em> beside the line shows all four, and the line goes while it does.
+            </li>
+            <li>
+              <strong>While editing.</strong> <em>Edit</em> has no field for it, so the line stays, and
+              <em>View raw</em> shows the call with your edits. <em>Edit as JSON</em> shows everything, so
+              the line goes.
+            </li>
+            <li>
+              <strong>Several, some in a list.</strong> The number is of this call: <code>request_id</code>,
+              and <code>insured_for</code> in two parcels. The third parcel has none, and is not counted.
+            </li>
+            <li>
+              <strong>Without editing.</strong> Clear <em>Offer editing</em> and ask again: the tool card's
+              own list is the only one, and the line is on it.
+            </li>
+            <li>
+              <strong>Past five hundred levels.</strong> Twenty levels are opened, and the rest is written as
+              JSON in its place. The card says nothing of hidden arguments, since it leaves none out, and
+              offers no editing.
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <section data-scenario="connectors" hidden>
         <div class="panel">
           <h2>Connectors</h2>
@@ -2218,6 +2278,75 @@
               <strong>What the server offers.</strong> <em>may not share</em> leaves a personal skill
               its badge alone and a new one no choice, and <em>an older server</em> has the form as it
               was, with neither.
+            </li>
+          </ul>
+        </div>
+      </section>
+      <section data-scenario="managed" hidden>
+        <div class="panel">
+          <h2>Skills and widgets others manage</h2>
+          <div class="controls">
+            <div class="ctl wide">
+              <span>Open it</span>
+              <button type="button" id="mg-open">chat.openSkillEditor()</button>
+            </div>
+            <label class="ctl" title="What the server answers; it opens the editor and reads the list again"
+              ><span>The server</span>
+              <select id="mg-server">
+                <option value="on" selected>Northwind manages two skills</option>
+                <option value="long">A company with a very long name</option>
+                <option value="older">An older server, which refuses to say</option>
+              </select></label
+            >
+            <label class="ctl check" title="A child of the element in the slot managed-mark-&lt;id&gt;"
+              ><span>The company's logo</span> <input type="checkbox" id="mg-logo"
+            /></label>
+            <label class="ctl check" title="ag-ui-skill-copy, whose draft the page may change"
+              ><span>Name the copy my-…</span> <input type="checkbox" id="mg-name"
+            /></label>
+            <label class="ctl check" title="::part(skill-row-read-only) { display: none }"
+              ><span>Hide read-only skills</span> <input type="checkbox" id="mg-hide"
+            /></label>
+            <label class="ctl check"
+              ><span>Dark</span> <input type="checkbox" id="mg-dark"
+            /></label>
+          </div>
+          <ol class="log" id="mg-log" style="margin-top: 12px; max-height: 8em; overflow: auto"></ol>
+        </div>
+        <div class="panel">
+          <h2>The skills by themselves</h2>
+          <div class="controls">
+            <div class="ctl wide"><span>element.skills</span><output id="mg-read">-</output></div>
+          </div>
+          <div id="mg-skills" style="display: grid; height: 420px; margin-top: 12px"></div>
+        </div>
+        <div class="panel">
+          <h2>Saved widgets</h2>
+          <div id="mg-list"></div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>A row.</strong> Open the editor: /renewal-brief and /contract-terms say
+              <em>Managed by Northwind</em>. /standup-summary is read only too, and nobody is said to manage it.
+            </li>
+            <li>
+              <strong>The skill itself.</strong> Open /renewal-brief: who manages it, why, a link that opens in
+              a tab of its own, and its whole text, with nothing to edit, share or turn off.
+            </li>
+            <li>
+              <strong>A copy.</strong> Press <em>Copy as my own</em>: a new skill opens with the same text, and
+              is yours once you create it. /contract-terms has no such button, since its server says it is
+              not to be copied. Tick <em>Name the copy</em> and the name is the page's.
+            </li>
+            <li>
+              <strong>A widget.</strong> <em>Renewals this quarter</em>, the first card, says who manages it
+              under its title. Nobody here may share or delete it, as its row says.
+            </li>
+            <li>
+              <strong>An older server.</strong> It answers 400 to the question for read-only skills, and the
+              editor reads the plain list: no failure is shown.
             </li>
           </ul>
         </div>

@@ -2354,6 +2354,51 @@ server's own message.</p>
 <td>On the ready-made message (<code>data-welcome="message"</code>), over its words: that the agent did not write it.</td>
 </tr>
 <tr>
+<td><code>howItWorks</code></td>
+<td><code>How this works</code></td>
+<td>How this works (<code>data-welcome</code>): the item in the header's More menu, the link in the welcome and the panel's title.</td>
+</tr>
+<tr>
+<td><code>howItWorksLoading</code></td>
+<td><code>Loading...</code></td>
+<td>In place of the panel while it loads, once that takes a moment.</td>
+</tr>
+<tr>
+<td><code>howItWorksUnavailable</code></td>
+<td><code>How this works could not be loaded.</code></td>
+<td>Shown when the panel will not load.</td>
+</tr>
+<tr>
+<td><code>howItWorksSkills</code></td>
+<td><code>Ready-made instructions for tasks you do often.</code></td>
+<td>In How this works, the line about skills, which its button opens.</td>
+</tr>
+<tr>
+<td><code>howItWorksRoutines</code></td>
+<td><code>Questions the agent answers by itself, at the times you choose.</code></td>
+<td>In How this works, the line about routines, which its button opens.</td>
+</tr>
+<tr>
+<td><code>widgets</code></td>
+<td><code>Widgets</code></td>
+<td>In How this works, the name of the line about saved widgets (<code>data-widgets-url</code>).</td>
+</tr>
+<tr>
+<td><code>howItWorksWidgets</code></td>
+<td><code>Charts and tables you keep outside the chat. Where an answer has a "Save as a widget" button, use it to make one.</code></td>
+<td>In How this works, the line about saved widgets. It names the button that <code>registerA2ui</code> draws.</td>
+</tr>
+<tr>
+<td><code>howItWorksConnectors</code></td>
+<td><code>Other tools the agent may use, such as your issue tracker or wiki. You choose what it may do there.</code></td>
+<td>In How this works, the line about connectors, which its button opens.</td>
+</tr>
+<tr>
+<td><code>howItWorksOpen</code></td>
+<td><code>Open</code></td>
+<td>In How this works, the button beside a feature. A screen reader hears the feature's name after it.</td>
+</tr>
+<tr>
 <td><code>conversation</code></td>
 <td><code>Conversation</code></td>
 <td><code>aria-label</code> of the scrolling message log.</td>
@@ -3319,6 +3364,31 @@ server's own message.</p>
 <td>The editor's title for an existing skill.</td>
 </tr>
 <tr>
+<td><code>viewSkillTitle</code></td>
+<td><code>View skill</code></td>
+<td>The title of a skill the person may only read.</td>
+</tr>
+<tr>
+<td><code>skillReadOnly</code></td>
+<td><code>You can use this skill, but not change it.</code></td>
+<td>Under it: that they may not change it.</td>
+</tr>
+<tr>
+<td><code>skillCopyHint</code></td>
+<td><code>Copy it to make one of your own that you can change.</code></td>
+<td>After that, where they may copy it.</td>
+</tr>
+<tr>
+<td><code>copySkill</code></td>
+<td><code>Copy as my own</code></td>
+<td>Opens the new-skill form filled in from such a skill.</td>
+</tr>
+<tr>
+<td><code>managedBy</code></td>
+<td><code>Managed by {name}</code></td>
+<td>On a skill that someone made for others to use. Token: <code>{name}</code>, who manages it.</td>
+</tr>
+<tr>
 <td><code>noSkills</code></td>
 <td><code>No skills yet</code></td>
 <td>Empty-state heading.</td>
@@ -4082,6 +4152,16 @@ server's own message.</p>
 <td><code>toolPayloadItemOf</code></td>
 <td><code>{index} of {count}</code></td>
 <td>Heads one element of an opened list of objects or lists. Tokens: <code>{index}</code>, <code>{count}</code>.</td>
+</tr>
+<tr>
+<td><code>argumentNotShown</code></td>
+<td><code>1 argument is not shown</code></td>
+<td>On a card that asks, before View raw: the list leaves out one argument marked <code>x-hidden</code>.</td>
+</tr>
+<tr>
+<td><code>argumentsNotShown</code></td>
+<td><code>{count} arguments are not shown</code></td>
+<td>The same for more than one. Token: <code>{count}</code>.</td>
 </tr>
 <tr>
 <td><code>connectorProvenance</code></td>

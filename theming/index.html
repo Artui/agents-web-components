@@ -3966,7 +3966,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Header buttons</td>
-<td><code>header-button</code> on each, plus <code>skills-button</code> (with <code>data-skill-editor-button</code>), <code>routines-button</code> (with <code>data-routines-url</code>), <code>connectors-button</code> (with <code>data-connectors-url</code>; in the More menu unless <code>data-connectors-button</code>), <code>history-button</code>, <code>checkpoints-button</code>, <code>new-button</code>, <code>maximize-button</code>, <code>collapse-button</code>, <code>theme-toggle</code> (its mark's holder is <code>theme-icon</code>), <code>more-button</code> (only while the row has moved a control into its menu, or the menu holds Make this a routine), <code>make-routine-button</code> (in the menu, with <code>data-routines-url</code> and a prompt on screen); <code>header-menu</code> on the <a href="../header-and-panel/#the-header-row-and-its-more-menu">More menu</a></td>
+<td><code>header-button</code> on each, plus <code>skills-button</code> (with <code>data-skill-editor-button</code>), <code>routines-button</code> (with <code>data-routines-url</code>), <code>connectors-button</code> (with <code>data-connectors-url</code>; in the More menu unless <code>data-connectors-button</code>), <code>history-button</code>, <code>checkpoints-button</code>, <code>new-button</code>, <code>maximize-button</code>, <code>collapse-button</code>, <code>theme-toggle</code> (its mark's holder is <code>theme-icon</code>), <code>more-button</code> (only while its menu holds something), <code>make-routine-button</code> (in the menu, with <code>data-routines-url</code> and a prompt on screen), <code>how-it-works-button</code> (in the menu, with <code>data-welcome</code>); <code>header-menu</code> on the <a href="../header-and-panel/#the-header-row-and-its-more-menu">More menu</a></td>
 </tr>
 <tr>
 <td><a href="#bottom-sheet">Bottom sheet</a></td>
@@ -3990,7 +3990,11 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td><a href="../welcome/">The welcome</a></td>
-<td><code>welcome</code> (the card) or <code>welcome-message</code> (the ready-made message, which is a <code>message message-assistant</code> in an <code>answer</code> too), each plus <code>welcome-newcomer</code> for a new person, <code>welcome-mark</code> (the message's "Ready-made"), <code>welcome-hello</code>, <code>welcome-text</code>, <code>welcome-facts</code>, <code>welcome-fact</code></td>
+<td><code>welcome</code> (the card) or <code>welcome-message</code> (the ready-made message, which is a <code>message message-assistant</code> in an <code>answer</code> too), each plus <code>welcome-newcomer</code> for a new person, <code>welcome-mark</code> (the message's "Ready-made"), <code>welcome-hello</code>, <code>welcome-text</code>, <code>welcome-facts</code>, <code>welcome-fact</code>, <code>welcome-how</code> (the link to How this works)</td>
+</tr>
+<tr>
+<td><a href="../welcome/#how-this-works">How this works</a></td>
+<td><code>how-rows</code>, and for each feature <code>how-row</code>, <code>how-words</code> (the box around the next two), <code>how-name</code>, <code>how-text</code> and <code>how-open</code> (the button, or the link to your widgets); above them the welcome's <code>welcome-facts</code> and <code>welcome-fact</code></td>
 </tr>
 <tr>
 <td>Follow-up suggestions</td>
@@ -4035,6 +4039,10 @@ component sets, so a new one cannot ship undocumented.</p>
 <tr>
 <td>Child sessions</td>
 <td><code>child-session-link</code> (plus <code>child-session-link-waiting</code> while the child waits on a person), <code>parent-breadcrumb</code>, <code>parent-breadcrumb-link</code>, <code>child-report</code> (a child's report or question in its parent's transcript, plus <code>child-report-question</code> on a question and <code>child-report-failed</code> on the report of a child that failed), <code>child-report-body</code> (its drawn markdown), <code>child-report-toggle</code> (Show more or Show less under a long report), <code>child-report-link</code></td>
+</tr>
+<tr>
+<td>Arguments a card that asks leaves out</td>
+<td><code>arguments-not-shown</code> (the <a href="../tool-calls/#arguments-a-card-leaves-out">line that says how many</a>), <code>arguments-not-shown-row</code> (the line and its View raw, on an approval, a confirmation and a widget's question), <code>approval-raw-toggle</code> (that View raw on an approval)</td>
 </tr>
 <tr>
 <td>Client-side confirmation</td>
@@ -4094,7 +4102,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Skill editor</td>
-<td><code>skill-rows</code>, <code>skill-row</code> (plus <code>skill-row-off</code> while the skill is off), and in each row <code>skill-row-button</code> (the button that opens the skill), <code>skill-name</code>, <code>skill-scope</code> (whose skill it is, plus <code>skill-scope-personal</code>, <code>skill-scope-shared</code> or <code>skill-scope-&lt;value&gt;</code> for <a href="../skills/#whose-skill-it-is">a scope of your own</a>), <code>skill-description</code>, <code>skill-meta</code> (Off, and who may use it); <code>skill-empty</code>, <code>skill-unavailable</code> (the list could not be read), <code>skill-form</code> and in it <code>skill-field-label</code>, <code>skill-field-hint</code>, <code>skill-field-error</code> (under the field it names), <code>skill-form-error</code> (above the fields), <code>skill-name-input</code>, <code>skill-description-input</code>, <code>skill-body-input</code> (each plus <code>skill-input-invalid</code> while the server refuses it), <code>skill-switch</code>, <code>skill-switch-label</code>, <code>skill-switch-hint</code>, <code>skill-switch-input</code>, <code>skill-form-notice</code> (the skill is reachable by no one); for <a href="../skills/#sharing-a-skill-and-taking-it-back">sharing</a> the badge's <code>skill-scope</code> again, <code>skill-share</code> (Share or Stop sharing), <code>skill-share-unsaved</code> (the line that says to save first), <code>skill-share-question</code> and in it <code>skill-share-prompt</code>, <code>skill-share-who</code>, <code>skill-share-check</code>, <code>skill-share-agent</code>, <code>skill-share-agree</code>, <code>skill-share-cancel</code> and <code>skill-share-status</code> (while it is sent), and on a new skill <code>skill-create-scopes</code>, <code>skill-create-scope</code> and <code>skill-create-scope-input</code>; the buttons <code>skill-save</code>, <code>skill-cancel</code>, <code>skill-turn-on</code>, <code>skill-turn-off</code>, <code>skill-draft</code> (Draft one with the agent), <code>skill-write</code> (the empty state's own), and in the view's bar <code>new-skill-button</code></td>
+<td><code>skill-rows</code>, <code>skill-row</code> (plus <code>skill-row-off</code> while the skill is off, and <code>skill-row-read-only</code> on one the person may not change), and in each row <code>skill-row-button</code> (the button that opens the skill), <code>skill-name</code>, <code>skill-scope</code> (whose skill it is, plus <code>skill-scope-personal</code>, <code>skill-scope-shared</code> or <code>skill-scope-&lt;value&gt;</code> for <a href="../skills/#whose-skill-it-is">a scope of your own</a>), <code>skill-description</code>, <code>managed-mark</code> (who manages it, where the server says), <code>skill-meta</code> (Off, and who may use it); <code>skill-empty</code>, <code>skill-unavailable</code> (the list could not be read), <code>skill-form</code> and in it <code>skill-field-label</code>, <code>skill-field-hint</code>, <code>skill-field-error</code> (under the field it names), <code>skill-form-error</code> (above the fields), <code>skill-name-input</code>, <code>skill-description-input</code>, <code>skill-body-input</code> (each plus <code>skill-input-invalid</code> while the server refuses it), <code>skill-switch</code>, <code>skill-switch-label</code>, <code>skill-switch-hint</code>, <code>skill-switch-input</code>, <code>skill-form-notice</code> (the skill is reachable by no one); for <a href="../skills/#sharing-a-skill-and-taking-it-back">sharing</a> the badge's <code>skill-scope</code> again, <code>skill-share</code> (Share or Stop sharing), <code>skill-share-unsaved</code> (the line that says to save first), <code>skill-share-question</code> and in it <code>skill-share-prompt</code>, <code>skill-share-who</code>, <code>skill-share-check</code>, <code>skill-share-agent</code>, <code>skill-share-agree</code>, <code>skill-share-cancel</code> and <code>skill-share-status</code> (while it is sent), and on a new skill <code>skill-create-scopes</code>, <code>skill-create-scope</code> and <code>skill-create-scope-input</code>; the buttons <code>skill-save</code>, <code>skill-cancel</code>, <code>skill-turn-on</code>, <code>skill-turn-off</code>, <code>skill-draft</code> (Draft one with the agent), <code>skill-write</code> (the empty state's own), and in the view's bar <code>new-skill-button</code>; for <a href="../skills/#a-skill-you-may-use-and-not-change">a skill the person may not change</a> <code>skill-view-notice</code> and in it <code>managed-mark</code> again, <code>managed-reason</code> and <code>managed-link</code>, then <code>skill-view</code> with an <code>editor-label</code> and a <code>skill-view-text</code> for each of its texts, and the button <code>skill-copy</code> (Copy as my own)</td>
 </tr>
 <tr>
 <td>Routines</td>
@@ -4110,7 +4118,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td><code>&lt;ag-ui-widget&gt;</code></td>
-<td><code>widget</code>, <code>header</code>, <code>title</code>, <code>pin</code>, <code>pin-icon</code> (the pin inside it, plus <code>pin-icon-pinned</code> while the widget is pinned), <code>refresh</code>, <code>print</code>, <code>print-status</code> (the line that says a print is being prepared), <code>chat-about</code> (with the attribute of that name), <code>saved</code>, <code>surface</code>, <code>footer</code> (the row of buttons under the surface), <code>messages</code>, <code>withheld</code>, <code>unread</code>, <code>status</code> (plus <code>status-failed</code> while it says that something failed), <code>retry</code>, <code>frozen</code>; on the Export button and its question, <code>export</code>, <code>export-question</code>, <code>export-prompt</code>, <code>export-incomplete</code>, <code>export-choice</code>, <code>export-item</code>, <code>export-formats</code>, <code>export-format</code>, <code>export-cancel</code>, <code>export-status</code> (plus <code>export-status-failed</code>); on the card that asks before an action writes, <code>consent</code>, <code>consent-prompt</code>, <code>consent-tool</code>, <code>consent-arguments</code> (plus <code>consent-arguments-formatted</code>, <code>consent-arguments-raw</code>), <code>consent-raw-toggle</code> (its View raw), <code>consent-decline</code>, <code>consent-agree</code>, and in <code>consent-arguments</code> the tool card's list parts, <code>tool-card-raw-toggle</code> and the <code>tool-card-field</code> names, as on the confirmation above</td>
+<td><code>widget</code>, <code>header</code>, <code>title</code>, <code>pin</code>, <code>pin-icon</code> (the pin inside it, plus <code>pin-icon-pinned</code> while the widget is pinned), <code>refresh</code>, <code>print</code>, <code>print-status</code> (the line that says a print is being prepared), <code>chat-about</code> (with the attribute of that name), <code>managed-mark</code> (<a href="../widget/#who-manages-a-widget">who manages it</a>, under the title), <code>saved</code>, <code>surface</code>, <code>footer</code> (the row of buttons under the surface), <code>messages</code>, <code>withheld</code>, <code>unread</code>, <code>status</code> (plus <code>status-failed</code> while it says that something failed), <code>retry</code>, <code>frozen</code>; on the Export button and its question, <code>export</code>, <code>export-question</code>, <code>export-prompt</code>, <code>export-incomplete</code>, <code>export-choice</code>, <code>export-item</code>, <code>export-formats</code>, <code>export-format</code>, <code>export-cancel</code>, <code>export-status</code> (plus <code>export-status-failed</code>); on the card that asks before an action writes, <code>consent</code>, <code>consent-prompt</code>, <code>consent-tool</code>, <code>consent-arguments</code> (plus <code>consent-arguments-formatted</code>, <code>consent-arguments-raw</code>), <code>consent-raw-toggle</code> (its View raw), <code>consent-decline</code>, <code>consent-agree</code>, and in <code>consent-arguments</code> the tool card's list parts, <code>tool-card-raw-toggle</code> and the <code>tool-card-field</code> names, as on the confirmation above</td>
 </tr>
 <tr>
 <td><code>&lt;ag-ui-widgets&gt;</code></td>
@@ -4218,6 +4226,10 @@ chat creates, so a new one cannot ship undocumented.</p>
 <td>The words of the <a href="../welcome/#your-own-words-and-your-own-look">welcome</a>, with <code>data-welcome</code>. The card or message around them and the starters under it stay.</td>
 </tr>
 <tr>
+<td><code>how-it-works</code></td>
+<td>Your own lines at the foot of <a href="../welcome/#how-this-works">How this works</a>, after the chat's.</td>
+</tr>
+<tr>
 <td><code>empty</code></td>
 <td>The empty-state shown before any message. Replaces the starters and the start card of the <a href="../welcome/">welcome</a>.</td>
 </tr>
@@ -4258,16 +4270,20 @@ chat creates, so a new one cannot ship undocumented.</p>
 <td>The glyphs of the <a href="../skills/#the-skill-editor">skill editor's</a>, <a href="../skills/#routines">routines'</a> and <a href="../connectors/">connectors'</a> header buttons, in the row or in the More menu.</td>
 </tr>
 <tr>
-<td><code>icon-make-routine</code> / <code>icon-more</code></td>
-<td>Make this a routine, in the More menu, and the More button itself.</td>
+<td><code>icon-make-routine</code> / <code>icon-how-it-works</code> / <code>icon-more</code></td>
+<td>Make this a routine and How this works, in the More menu, and the More button itself.</td>
 </tr>
 <tr>
 <td><code>icon-back</code></td>
-<td>The back button in a full-panel view's bar (skills, routines, connectors).</td>
+<td>The back button in a full-panel view's bar (skills, routines, connectors, How this works).</td>
 </tr>
 <tr>
 <td><code>icon-new-skill</code> / <code>icon-new-routine</code> / <code>icon-new-connector</code></td>
 <td>The add button in the skill editor's, routines' and connectors' view bars.</td>
+</tr>
+<tr>
+<td><code>managed-mark-&lt;skill id&gt;</code></td>
+<td>Your own content, such as a logo, in place of "Managed by Northwind" on that skill's row and where it opens; see <a href="../skills/#a-skill-you-may-use-and-not-change">a skill you may use and not change</a>.</td>
 </tr>
 <tr>
 <td><code>icon-theme-light</code> / <code>icon-theme-dark</code></td>
