@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Named agents: the agents people make, name and ask.** A panel in the chat, and the new element
+  `<ag-ui-named-agents>` for a page of your own. A person sees the agents they may see, asks one, reads how it works, who
+  answers for it and what it does on a schedule. Where the server lets them, they also create one, change its texts, turn
+  it on and off, and set what it may spend and use on its own:
+  [Named agents](https://artui.github.io/agents-web-components/named-agents/).
+
+  Opt in with `data-named-agents-url` on the chat, which adds an **Agents** row to the header's More menu, or with the
+  element, from `./named-agents` or `./named-agents/bundle`. It requires django-ag-ui 0.152.0, or any server that serves
+  [the contract](https://artui.github.io/agents-web-components/contract/named-agents/).
+
+  **A page that sets nothing can change too.** Under `<ag-ui-agents>`, a directory entry that sends `named_agents_url`
+  now turns the panel on, and a server that serves named agents may send it already. Its chat then shows the Agents row, and
+  a More button where its header had none. To leave it out, set `data-hidden-controls="named-agents"` on the chat. A page
+  without that key and without the attribute shows nothing new and sends no new request. What a host may want to do:
+
+  - **Open a chat of its own on Ask it**: cancel the new event `ag-ui-named-agent-ask`, and the panel does nothing
+    more. Otherwise Ask it puts a mention of the agent in the message box.
+  - **Show a mark or picture of its own** beside each agent: a child in the slot `named-agent-mark-<id>`, filled from the
+    new event `ag-ui-named-agents-list`, which has each agent with the server's own keys.
+  - **Hear what was changed**, from the new event `ag-ui-named-agents-change`.
+  - **Show scheduled work** on an agent's page: set `data-routines-url` too.
+  - **Open it on its own page**: under `data-editors="external"` the row fires `ag-ui-open-editor` with the new value
+    `namedAgents` as `editor`. A listener that handles each value by name needs this one.
+  - **Translate it**: the new strings are `namedAgents` and every key that starts with `namedAgent`, in the chat's
+    `strings` and in the element's. A string `namedAgentRefused:<code>` words a refusal.
+
+  New too are the methods `openNamedAgents(id?)` and `closeNamedAgents()`, the slots `icon-named-agents` and
+  `icon-new-named-agent`, the part `named-agents-button`, and the parts that start with `named-agent-`.
+- **`chat.mention()` puts a mention in the message box.** Call it with `{ id, kind, label }`, for a button of your own
+  such as "Ask about Ana". The mention goes after what is already typed, and nothing is sent. The message then carries the
+  same reference as one chosen from the menu:
+  [A mention from your page](https://artui.github.io/agents-web-components/mentions/#a-mention-from-your-page).
+
+  Nothing to opt in to, and it needs no `data-mentions-url`. Your server has to read mentions for it to mean more than its
+  text. The type of what it takes is exported as `MentionMatch`.
+
 ### Changed
 
 - **The link to a task and the card of its report show an agent's name.** Where a `delegate_to`

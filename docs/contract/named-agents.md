@@ -6,7 +6,8 @@ agents and lets people create and edit them. Its schema is
 [`named-agents.schema.json`](named-agents.schema.json).
 
 **`<ag-ui-named-agents>` and the chat's `data-named-agents-url` read this surface.** Where this page says
-what a client does, it says what they do. `--data-named-agents-url` is also an option of the
+what a client does, it says what they do, and a host's side is on [Named agents](../named-agents.md).
+`--data-named-agents-url` is also an option of the
 [conformance kit](#the-conformance-kit).
 
 **Every answer shown is recorded from django-ag-ui 0.152.0** with django-spec-agents 0.83.0, and a test holds

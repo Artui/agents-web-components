@@ -1,6 +1,7 @@
 # The editors on a page of their own
 
-`<ag-ui-routines>` and `<ag-ui-skills>` draw the same views the chat opens in its panel, as
+`<ag-ui-routines>`, `<ag-ui-skills>`, [`<ag-ui-connectors>`](connectors.md) and
+[`<ag-ui-named-agents>`](named-agents.md) draw the same views the chat opens in its panel, as
 elements of their own: an inline block that fills its container, for a settings page, a rail or
 a dialog. Each works alone with only its URL, beside a chat, or under an
 [`<ag-ui-agents>` provider](agents.md#several-agents-under-one-provider).
@@ -23,7 +24,7 @@ a dialog. Each works alone with only its URL, beside a chat, or under an
 </script>
 ```
 
-Both elements share these rules:
+The elements share these rules:
 
 - **Binding.** `for` names a chat's `id`, looked up in the element's own root; a chat added
   later is picked up when it first reports its thread. Or set the `chat` property, which wins
@@ -49,9 +50,9 @@ Both elements share these rules:
   [django-ag-ui profile](contract/django-ag-ui-profile.md) sets; a server with another header name sets `data-csrf-header`), winning per header.
   **`request(url, init?)`** is that `fetch`.
 - **Opening from the chat.** With `data-editors="external"` on the chat, its Skills and Routines
-  buttons, Make this a routine and the palette's Manage skills fire **`ag-ui-open-editor`**
+  buttons, its Connectors and Agents entries, Make this a routine and the palette's Manage skills fire **`ag-ui-open-editor`**
   (`OPEN_EDITOR_EVENT`, detail `{ editor, fromConversation, connectorId? }`, where `editor` is `routines`,
-  `skills` or `connectors`; bubbling, composed and cancelable) instead of opening the panel. A
+  `skills`, `connectors` or `namedAgents`; bubbling, composed and cancelable) instead of opening the panel. A
   connect row's Connect adds `connectorId`, and a bound `<ag-ui-connectors>` opens on that
   connector. A bound element
   answers it: it calls `preventDefault()`, takes focus on its heading and, for Make this a
@@ -71,14 +72,14 @@ Both elements share these rules:
   and requests nothing until then. The element has its title meanwhile, and closes unless the
   document declares its surface (`routines`
   for `<ag-ui-routines>`, `skill-editor` for `<ag-ui-skills>`, `connectors` for
-  `<ag-ui-connectors>`): a chat that hides its Routines button has no bound Routines element
+  `<ag-ui-connectors>`, `named-agents` for `<ag-ui-named-agents>`): a chat that hides its Routines button has no bound Routines element
   either. A `surfaces` that is missing or not an array declares nothing, as for the chat. While the
   document holds it shut, the element leaves the chat's `ag-ui-open-editor` event unanswered. An
   element with its own URL and no chat, a chat whose `data-capabilities-url` is absent or empty,
   and an element under a provider behave as before.
 - **A failed read.** When the chat could not read that document (no answer, an error status, or a
   body that is not a JSON object), the element says so under its title, "Routines could not be
-  loaded." (or Skills, or Connectors), in an alert a screen reader reads out, with **Try again**
+  loaded." (or Skills, Connectors or Agents), in an alert a screen reader reads out, with **Try again**
   below it (parts `editor-unavailable` and `editor-retry`). The button has the chat read the
   document again, as [`chat.retryCapabilities()`](agents.md#when-the-document-could-not-be-read)
   does, and the element opens if its surface is now declared. Each read that fails, the button's
@@ -89,15 +90,15 @@ Both elements share these rules:
   keys as the chat's `strings` for that view, plus `back` (the arrow's label) and `tryAgain`
   ([their defaults](i18n.md#the-editor-elements-own-keys)).
 
-Neither element is in the main `/bundle`. Without a build step, load `/routines/bundle` or
-`/skills/bundle`; each carries the element and its view, and none of the chat or the provider.
+No editor element is in the main `/bundle`. Without a build step, load `/routines/bundle`,
+`/skills/bundle`, `/connectors/bundle` or `/named-agents/bundle`; each carries the element and its view, and none of the chat or the provider.
 
 ## While a list loads, and when it does not
 
-The title is there at once: in each element, and in the chat's own Routines, Skills and Connectors
-panels, which have Back beside it. Back works while the panel loads, and a late answer does not open
+The title is there at once: in each element, and in the chat's own Routines, Skills, Connectors and
+Agents panels, which have Back beside it. Back works while the panel loads, and a late answer does not open
 it again. Once the wait has taken 300 ms, a line with the [spinner](theming.md#the-spinner) says
-"Loading routines..." (or skills, or connectors).
+"Loading routines..." (or skills, connectors or agents).
 
 A list that fails, or has not come within 60 seconds, says "Routines could not be loaded." in an
 alert, with **Try again** under it. Pressed, the button turns busy, keeps the focus and reads the
@@ -109,8 +110,8 @@ Words and looks are the host's to change:
 
 | What | String | Part |
 | --- | --- | --- |
-| The loading line | `routinesLoading`, `skillsLoading`, `connectorsLoading` | `editor-loading`, and `spinner` in it |
-| A list that failed | `routinesUnavailable`, `skillsUnavailable`, `connectorsUnavailable` | `routine-unavailable`, `skill-unavailable`, `connector-unavailable` |
+| The loading line | `routinesLoading`, `skillsLoading`, `connectorsLoading`, `namedAgentsLoading` | `editor-loading`, and `spinner` in it |
+| A list that failed | `routinesUnavailable`, `skillsUnavailable`, `connectorsUnavailable`, `namedAgentsUnavailable` | `routine-unavailable`, `skill-unavailable`, `connector-unavailable`, `named-agent-unavailable` |
 | A panel's code, or a capabilities document, that failed | the same | `editor-unavailable` |
 | The button | `tryAgain` | `editor-retry`, and `spinner` in it while busy |
 
@@ -118,10 +119,10 @@ Words and looks are the host's to change:
 
 A button that writes is busy from the press to the answer: it has the [spinner](theming.md#the-spinner),
 keeps the focus, and pressing it again does nothing. So are Create and Save, a routine's Pause, Resume
-and Run now, a skill's Turn on and Turn off, and a connector's Turn on, Turn off, Sign out, Remove and
-Save. A routine's Delete and a skill's Share say so in a line under their question instead.
+and Run now, a skill's Turn on and Turn off, a connector's Turn on, Turn off, Sign out, Remove and
+Save, and a named agent's switch, Save and Save limits. A routine's Delete and a skill's Share say so in a line under their question instead.
 
-One routine, skill or connector takes one write at a time. Its other buttons that write, or that ask
+One routine, skill, connector or named agent takes one write at a time. Its other buttons that write, or that ask
 before they do, are off until the answer, so a skill cannot be saved while it is turned off or shared. Other rows are free.
 
 A form that is being written takes no typing until the answer, since what was typed would go when the
@@ -156,34 +157,36 @@ What is off is drawn at [`--ag-ui-disabled-opacity`](theming.md#disabled-control
 
 ## Keeping a list fresh
 
-**`refresh()`**, on `<ag-ui-routines>`, `<ag-ui-skills>` and `<ag-ui-connectors>`, reads the list
+**`refresh()`**, on all four elements, reads the list
 again and draws it in place: the scroll position, the focus and the status line stay. When the read
-fails, the list on screen stays as it is. With a form or a connector's screen open, that screen stays
+fails, the list on screen stays as it is. With a form, a connector's screen or an agent's page open, that screen stays
 with everything typed in it, and the list is read on the way back.
 
 It returns a promise that never rejects. It resolves:
 
 - once the new list is drawn, or its read has failed;
-- at once while a form or a connector's screen is open, so before the list is read;
+- at once while a form, a connector's screen or an agent's page is open, so before the list is read;
 - at once while the element shows no list: off the page, without a URL, or while the chat's
   capabilities document holds it shut or could not be read.
 
 Calls in one task share one read. A call while a read is out reads again, and both promises resolve
 with the newer list.
 
-**`ag-ui-routines-change`** and **`ag-ui-skills-change`** say that a person's write was kept by the
-server. Each fires once for each write, bubbles, is composed and cannot be cancelled. Its `detail` is
-`{ id, change }`, where `id` is the routine or the skill and `change` is one of these words:
+**`ag-ui-routines-change`**, **`ag-ui-skills-change`** and **`ag-ui-named-agents-change`** say that a
+person's write was kept by the server. Each fires once for each write, bubbles, is composed and cannot be cancelled. Its `detail` is
+`{ id, change }`, where `id` is the routine, the skill or the agent and `change` is one of these words. That of a named
+agent also has the `agent` as the server answered it.
 
 | Event | `change` |
 | --- | --- |
 | `ag-ui-routines-change` (`ROUTINES_CHANGE_EVENT`, `RoutinesChangeDetail`) | `created`, `edited`, `paused`, `resumed`, `deleted` |
 | `ag-ui-skills-change` (`SKILLS_CHANGE_EVENT`, `SkillsChangeDetail`) | `created`, `edited`, `enabled`, `disabled`, `shared`, `unshared` |
+| `ag-ui-named-agents-change` (`NAMED_AGENTS_CHANGE_EVENT`, `NamedAgentsChangeDetail`) | `created`, `edited`, `enabled`, `disabled`, `limited` |
 
 A later version may add a word, so ignore one you do not know.
 
-The chat fires the same events, from `<ag-ui-chat>`, for what a person writes in its own Routines and
-Skills panels. One listener on the document hears both, so a list on the page can follow the chat's
+The chat fires the same events, from `<ag-ui-chat>`, for what a person writes in its own Routines,
+Skills and Agents panels. One listener on the document hears both, so a list on the page can follow the chat's
 panel:
 
 ```js
@@ -211,7 +214,8 @@ loaded again or left the page (then only a listener on the element itself hears 
 since then stays as it is, and the list has the write on the way back. A refusal that comes after its
 form was left, or after its row went off screen, is said in the view's status line and names the
 routine or the skill: `routineRefusedElsewhere`, `skillRefusedElsewhere`, and
-`newSkillRefusedElsewhere` for a new skill sent without a name. While the form or the row is still on
+`newSkillRefusedElsewhere` for a new skill sent without a name. For a named agent it is
+`namedAgentRefusedElsewhere`. While the form or the row is still on
 screen, the refusal is worded as before. The connectors do the same: see
 [A write answered late](connectors.md#a-write-answered-late).
 
@@ -290,3 +294,12 @@ sharing](skills.md#sharing-a-skill-and-taking-it-back), are the chat's [skill ed
 - **Strings** are `AgUiSkillsStrings`, the chat's skill editor keys (`skills`, `newSkill`,
   `noSkills`, `draftSkill`, `writeSkill`, `turnOn`, `turnOff` and the form's) plus `back`,
   "Back to the skills" by default, and `tryAgain`.
+
+## The named agents element
+
+`<ag-ui-named-agents>` reads **`data-named-agents-url`** (the server's `named-agents/` route), and
+**`data-routines-url`** for the scheduled work on an agent's page; each is found as any editor's address is.
+What it shows, its Ask it and its events are on [Named agents](named-agents.md).
+
+- **Strings** are `AgUiNamedAgentsStrings`: the chat's `namedAgent` keys, the routines' words for a
+  schedule, `back`, "Back to the agents" by default, and `tryAgain`.

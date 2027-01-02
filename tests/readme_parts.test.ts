@@ -298,6 +298,15 @@ const DYNAMIC: Record<string, readonly string[]> = {
   "#row mark": ["mark", "mark-running", "mark-waiting", "mark-failed", "mark-unread"],
   // ag_ui_threads #row: the row, the open one, and one nested under another.
   "#row state": ["row", "row-active", "row-child"],
+  // refusable_fields add(key, …): each text and amount of a named agent's forms.
+  "named agent field": [
+    "named-agent-input",
+    "named-agent-name-input",
+    "named-agent-description-input",
+    "named-agent-instructions-input",
+    "named-agent-runUsd-input",
+    "named-agent-dayUsd-input",
+  ],
   // ag_ui_inbox #action(name, …): the two answers to an approval.
   "inbox #action": ["approve-button", "deny-button"],
   // ag_ui_inbox slotted(name) and #actions: a line named by what it says.
@@ -353,7 +362,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * which is the point. `helper` counts the templates that reach one through the
  * inbox's `made()` or the thread list's `make()`.
  */
-const RUNTIME_ASSEMBLED = { template: 38, variable: 15, helper: 3 };
+const RUNTIME_ASSEMBLED = { template: 39, variable: 15, helper: 3 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -403,7 +412,7 @@ function count(pattern: RegExp): number {
 describe("the README's parts list", () => {
   it("names every part the component sets", () => {
     const documented = new Set(
-      [...README.matchAll(/`([a-z][a-z0-9-]*)`/g)].map((match) => match[1] ?? ""),
+      [...README.matchAll(/`([a-z][a-zA-Z0-9-]*)`/g)].map((match) => match[1] ?? ""),
     );
     const missing = [...literalParts(), ...Object.values(DYNAMIC).flat()]
       .filter((part) => !documented.has(part))

@@ -764,13 +764,14 @@ describe("the README's element reference", () => {
     expect(reads - literal).toBe(VARIABLE_ATTRIBUTE_READS);
     // Nor can it see a helper handed a variable. Each of these is reached with a literal
     // name the scans read: the element's `flag` and `readJsonAttribute` callbacks, and the
-    // `urlAttribute` and `URL_ATTRIBUTE` an element of its own states.
+    // `urlAttribute` and `URL_ATTRIBUTE` an element of its own states, or the literal it
+    // gives `urlOf`.
     expect(unnamedHelperReads().sort()).toEqual([
       "src/connectors/ag_ui_connectors.ts: readUrl(this, URL_ATTRIBUTE)",
       "src/core/ag_ui_chat.ts: readFlag(this, name)",
       "src/core/ag_ui_chat.ts: readJsonAttribute(this, name)",
-      "src/ui/standalone/editor_element.ts: readUrl(this, this.urlAttribute)",
-      "src/ui/standalone/editor_element.ts: readUrl(this.#chat, this.urlAttribute)",
+      "src/ui/standalone/editor_element.ts: readUrl(this, attribute)",
+      "src/ui/standalone/editor_element.ts: readUrl(this.#chat, attribute)",
     ]);
   });
 

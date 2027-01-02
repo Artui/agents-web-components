@@ -86,6 +86,8 @@ The full walkthrough, with headers, attributes and sending from your own UI, is 
 - **`<ag-ui-connectors>`** (`./connectors`): the user's MCP connectors, with sign-in and each
   tool's Ask or Always allow, and the team's connectors read only with Connect or Sign out; the
   chat opens the same panel. [Connectors](https://artui.github.io/agents-web-components/connectors/).
+- **`<ag-ui-named-agents>`** (`./named-agents`): the agents people made and ask by name; the chat opens the same panel.
+  [Named agents](https://artui.github.io/agents-web-components/named-agents/).
 - **`<ag-ui-answer>`** (`./answer`): a one-click answer about one subject, from an answers mount
   on a conforming server. [One-click answers](https://artui.github.io/agents-web-components/answer/).
 - **`<ag-ui-widget>`** (`./widget`): one saved widget, drawn by its id with no chat on the page and
