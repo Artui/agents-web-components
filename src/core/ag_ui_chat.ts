@@ -2892,11 +2892,14 @@ export class AgUiChat extends HTMLElement {
    * caret behind the mention. It is the mention that picking `match` from the list leaves, so the
    * message carries it in `metadata.mentions` while its text stands. Sends nothing. A panel over the
    * conversation is closed first, and a collapsed chat opens. Something the draft already mentions
-   * is not put in twice.
+   * is not put in twice, and a blank label puts nothing in.
    */
   mention(match: MentionMatch): void {
     const { id, kind } = match;
     const label = match.label.trim().replace(/\s+/g, " ");
+    if (label === "") {
+      return;
+    }
     this.#dropPanelView();
     const draft = this.#input.value;
     const standing = this.#mentions.standing(draft);

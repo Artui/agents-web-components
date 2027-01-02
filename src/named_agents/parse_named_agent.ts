@@ -4,16 +4,16 @@ const TEXTS = ["id", "handle", "name", "description", "instructions"] as const;
 const STATES: readonly unknown[] = ["on", "paused", "off"];
 
 /** Whether the value of each optional key is one this can read. */
-const OPTIONAL: Readonly<Record<string, (value: unknown) => boolean>> = {
-  shownName: isText,
-  pausedReason: isText,
-  steward: isText,
-  ownTools: (value) => Array.isArray(value) && value.every(isText),
-  canMention: isFlag,
-  canWrite: isFlag,
-  canSetLimits: isFlag,
-  limits: isLimits,
-};
+const OPTIONAL: ReadonlyMap<string, (value: unknown) => boolean> = new Map([
+  ["shownName", isText],
+  ["pausedReason", isText],
+  ["steward", isText],
+  ["ownTools", (value) => Array.isArray(value) && value.every(isText)],
+  ["canMention", isFlag],
+  ["canWrite", isFlag],
+  ["canSetLimits", isFlag],
+  ["limits", isLimits],
+]);
 
 /**
  * A row of an untrusted answer, or `null` for one without what every row has. An optional key that
@@ -24,7 +24,7 @@ export function parseNamedAgent(raw: unknown): NamedAgent | null {
   if (!TEXTS.every((key) => isText(row[key])) || !STATES.includes(row["state"])) {
     return null;
   }
-  const entries = Object.entries(row).filter(([key, value]) => OPTIONAL[key]?.(value) ?? true);
+  const entries = Object.entries(row).filter(([key, value]) => OPTIONAL.get(key)?.(value) ?? true);
   return Object.fromEntries(entries) as unknown as NamedAgent;
 }
 

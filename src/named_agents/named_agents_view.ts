@@ -213,10 +213,9 @@ export class NamedAgentsView {
     const { agent } = page;
     const footer: HTMLElement[] = [];
     if (agent.state === "on" && agent.canMention === true) {
-      const look = agent.canWrite === true ? "block" : "primary";
-      const ask = editorButton("named-agent-ask", this.#host.strings().namedAgentAsk, look);
+      const ask = editorButton("named-agent-ask", this.#host.strings().namedAgentAsk, "primary");
       ask.addEventListener("click", () => this.#ask(page.agent));
-      footer.push(look === "block" ? ask : footerEnd(ask));
+      footer.push(footerEnd(ask));
     }
     this.#host.view[again ? "redraw" : "show"]({
       title: shownName(agent),
@@ -278,19 +277,19 @@ export class NamedAgentsView {
       return;
     }
     const agent = result.value;
-    if (generation === this.#generation) {
-      this.#list = { ...this.#list, agents: [...this.#list.agents, agent] };
+    if (isShown) {
+      const others = this.#list.agents.filter(({ id }) => id !== agent.id);
+      this.#list = { ...this.#list, agents: [...others, agent] };
       // The first agent a caller may limit brings `grantable` with it, which only a read gives.
       this.#isOwed = true;
       // What was searched for before could hide the new one.
       this.#rows.clear();
-      if (isShown) {
-        this.#showList();
-      }
-      this.#say(this.#host.strings().namedAgentCreated, agent);
-    }
-    if (this.#screen === "list") {
+      this.#showList();
+    } else {
       void this.refresh();
+    }
+    if (this.isOpen && writes === this.#writes) {
+      this.#say(this.#host.strings().namedAgentCreated, agent);
     }
     this.#tell(agent, "created");
   }
@@ -340,6 +339,8 @@ export class NamedAgentsView {
       const agents = this.#list.agents.map((each) => (each.id === agent.id ? agent : each));
       this.#list = { ...this.#list, agents };
       this.#reads.written();
+      // Whoever answers for an agent may come to set its limits, and only a read gives `grantable`.
+      this.#isOwed ||= write === "answer";
     } else {
       void this.refresh();
     }
@@ -366,7 +367,7 @@ export class NamedAgentsView {
     const said = refusalWords(refusal, this.#host.strings());
     if (refusal.status === 403 || refusal.status === 404) {
       // What the person may do here has changed, or the agent is gone.
-      this.#isOwed = true;
+      void this.refresh();
     }
     if (this.#page !== page) {
       this.#refusedElsewhere(writes, shownName(page.agent), said);
