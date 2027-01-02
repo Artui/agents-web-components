@@ -1095,6 +1095,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../named-agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../extensions/" class="md-nav__link">
         
   
@@ -2336,6 +2364,16 @@
 <td>Beside <code>/bundle</code>, or alone, with no build step.</td>
 </tr>
 <tr>
+<td><code>@artooi/agents-web-components/named-agents</code></td>
+<td><code>&lt;ag-ui-named-agents&gt;</code>, the <a href="../named-agents/">named agents</a> as an element of their own: <code>AgUiNamedAgents</code> and <code>defineNamedAgents</code></td>
+<td>When the agents live on a page of their own, away from the chat.</td>
+</tr>
+<tr>
+<td><code>@artooi/agents-web-components/named-agents/bundle</code></td>
+<td>The same entry as a vendored file, minified, inlining none of the chat or the provider</td>
+<td>Beside <code>/bundle</code>, or alone, with no build step.</td>
+</tr>
+<tr>
 <td><code>@artooi/agents-web-components/answer</code></td>
 <td><code>&lt;ag-ui-answer&gt;</code>, a one-click answer about one subject from an answers mount on a conforming server: <code>AgUiAnswer</code> and <code>defineAnswer</code></td>
 <td>Beside anything, or alone; it needs no chat.</td>
@@ -2357,7 +2395,7 @@
 </tr>
 <tr>
 <td><code>@artooi/agents-web-components/jsx</code></td>
-<td>Types only: the ten elements as JSX tags, for React 19</td>
+<td>Types only: the eleven elements as JSX tags, for React 19</td>
 <td>In a TypeScript host that writes the elements in JSX (<a href="#the-elements-in-jsx">below</a>).</td>
 </tr>
 <tr>
@@ -2506,8 +2544,8 @@ one directory, keeping their names:</p>
   path, and the chunk names carry a content hash that changes with each release, so a re-vendor
   replaces the folder rather than adding to it.</li>
 </ul>
-<p>Not every chunk loads with the page. The skill editor, the routines and the connectors panel
-are each a chunk the chat imports with <code>import()</code> the first time it opens that panel (or, for
+<p>Not every chunk loads with the page. The skill editor, the routines, the connectors and the
+named agents panel are each a chunk the chat imports with <code>import()</code> the first time it opens that panel (or, for
 the connectors, when an approval card's Always allow is pressed), so a chat that never opens
 one never fetches it. The upload tray and the mic load when a connect finds uploads or
 transcription configured, the skills menu when it finds prompt chips or slash commands on, the
@@ -2593,7 +2631,7 @@ the class. An annotation that disagrees is a TS2322 error and a cast can be a TS
 with a hand-written interface whose <code>routeMap</code> is mutable. Use the package's class, or go through
 <code>unknown</code>.</p>
 <h3 id="the-elements-in-jsx">The elements in JSX<a class="headerlink" href="#the-elements-in-jsx" title="Permanent link">&para;</a></h3>
-<p><code>./jsx</code> types all ten elements as JSX tags, with their attributes and events. It has no
+<p><code>./jsx</code> types all eleven elements as JSX tags, with their attributes and events. It has no
 JavaScript, and it needs <code>@types/react</code>, which no other entry does. Import it once, anywhere in
 the project:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@artooi/agents-web-components/jsx"</span><span class="p">;</span>

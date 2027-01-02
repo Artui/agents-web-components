@@ -968,6 +968,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../named-agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../extensions/" class="md-nav__link">
         
   
@@ -2449,6 +2477,36 @@ paths.</p>
 <td>What was done to a routine: <code>created</code>, <code>edited</code>, <code>paused</code>, <code>resumed</code> or <code>deleted</code>.</td>
 </tr>
 <tr>
+<td><code>NamedAgentsListDetail</code></td>
+<td>type</td>
+<td><code>detail</code> shape of the <code>ag-ui-named-agents-list</code> event (<code>{ agents }</code>).</td>
+</tr>
+<tr>
+<td><code>NamedAgentsChangeDetail</code></td>
+<td>type</td>
+<td><code>detail</code> shape of the <code>ag-ui-named-agents-change</code> event (<code>{ id, change, agent }</code>).</td>
+</tr>
+<tr>
+<td><code>NamedAgentsChange</code></td>
+<td>type</td>
+<td>What was done to a named agent: <code>created</code>, <code>edited</code>, <code>enabled</code>, <code>disabled</code> or <code>limited</code>.</td>
+</tr>
+<tr>
+<td><code>NamedAgentAskDetail</code></td>
+<td>type</td>
+<td><code>detail</code> shape of the <code>ag-ui-named-agent-ask</code> event (<code>{ agent }</code>).</td>
+</tr>
+<tr>
+<td><code>NamedAgent</code></td>
+<td>type</td>
+<td>One <a href="../named-agents/">named agent</a> as the server lists it, every key of its own kept as sent.</td>
+</tr>
+<tr>
+<td><code>NamedAgentLimits</code></td>
+<td>type</td>
+<td>What it may spend (<code>{ runUsd, dayUsd }</code>): US dollars as text, or <code>null</code> for no limit.</td>
+</tr>
+<tr>
 <td><code>SkillsChangeDetail</code></td>
 <td>type</td>
 <td><code>detail</code> shape of the <code>ag-ui-skills-change</code> event (<code>{ id, change }</code>).</td>
@@ -2481,7 +2539,7 @@ paths.</p>
 <tr>
 <td><code>AgentEntry</code></td>
 <td>type</td>
-<td>One directory entry: <code>id</code>, <code>name</code>, <code>description</code>, <code>endpoint</code> and one URL per route, <code>null</code> where the mount serves none (<code>routines_url</code>, <code>capabilities_url</code>, <code>connectors_url</code>, <code>widgets_url</code> and <code>mentions_url</code> may be absent from an older server), and <code>capabilities</code>, optional: what the mount declares of AG-UI's <code>AgentCapabilities</code>.</td>
+<td>One directory entry: <code>id</code>, <code>name</code>, <code>description</code>, <code>endpoint</code> and one URL per route, <code>null</code> where the mount serves none (<code>routines_url</code>, <code>capabilities_url</code>, <code>connectors_url</code>, <code>widgets_url</code>, <code>mentions_url</code> and <code>named_agents_url</code> may be absent from an older server), and <code>capabilities</code>, optional: what the mount declares of AG-UI's <code>AgentCapabilities</code>.</td>
 </tr>
 <tr>
 <td><code>CapabilitiesDocument</code></td>
@@ -3137,6 +3195,11 @@ paths.</p>
 <td>One thing a user message names (<code>{ id, kind, label, text }</code>), as <a href="../contract/mentions/#the-reference-on-a-message">the mentions contract</a> states it.</td>
 </tr>
 <tr>
+<td><code>MentionMatch</code></td>
+<td>type</td>
+<td>What <a href="../mentions/#a-mention-from-your-page"><code>mention()</code></a> on the element takes: <code>{ id, kind, label, description? }</code>. It does not read <code>description</code>.</td>
+</tr>
+<tr>
 <td><code>messageMentions(message)</code></td>
 <td>function</td>
 <td>Read the mentions a user message carries in its <code>metadata</code>, dropping any malformed one.</td>
@@ -3425,7 +3488,7 @@ paths.</p>
 </tr>
 <tr>
 <td><code>OPEN_EDITOR_EVENT</code></td>
-<td>The open-an-editor CustomEvent name (<code>ag-ui-open-editor</code>), fired cancelable under <code>data-editors="external"</code>; see <a href="../editors/#the-editors-on-a-page-of-their-own">The editors on a page of their own</a>. Importable from the root and from <code>./chat</code>, <code>./skills</code>, <code>./routines</code> and <code>./connectors</code>, with its <code>OpenEditorDetail</code> type.</td>
+<td>The open-an-editor CustomEvent name (<code>ag-ui-open-editor</code>), fired cancelable under <code>data-editors="external"</code>; see <a href="../editors/#the-editors-on-a-page-of-their-own">The editors on a page of their own</a>. Importable from the root and from <code>./chat</code>, <code>./skills</code>, <code>./routines</code>, <code>./connectors</code> and <code>./named-agents</code>, with its <code>OpenEditorDetail</code> type.</td>
 </tr>
 <tr>
 <td><code>SKILL_DRAFT_EVENT</code></td>
@@ -3446,6 +3509,18 @@ paths.</p>
 <tr>
 <td><code>SKILL_COPY_EVENT</code></td>
 <td>The copy-a-skill CustomEvent name (<code>ag-ui-skill-copy</code>), fired cancelable by <code>&lt;ag-ui-skills&gt;</code>, and by a chat for its own panel, when Copy as my own is pressed; importable from the root and from <code>./skills</code>. See <a href="../skills/#a-skill-you-may-use-and-not-change">A skill you may use and not change</a>.</td>
+</tr>
+<tr>
+<td><code>NAMED_AGENTS_LIST_EVENT</code></td>
+<td>The named-agents-read CustomEvent name (<code>ag-ui-named-agents-list</code>), fired by <code>&lt;ag-ui-named-agents&gt;</code>, and by a chat for its own panel, each time the list is read. This and the next two are importable from the root and from <code>./named-agents</code>. See <a href="../named-agents/#events">Named agents</a>.</td>
+</tr>
+<tr>
+<td><code>NAMED_AGENTS_CHANGE_EVENT</code></td>
+<td>The kept-agent-write CustomEvent name (<code>ag-ui-named-agents-change</code>), fired the same way for each change the server kept.</td>
+</tr>
+<tr>
+<td><code>NAMED_AGENT_ASK_EVENT</code></td>
+<td>The Ask-it CustomEvent name (<code>ag-ui-named-agent-ask</code>), fired the same way, cancelable. See <a href="../named-agents/#ask-it">Ask it</a>.</td>
 </tr>
 <tr>
 <td><code>WIDGET_SAVED_EVENT</code></td>

@@ -968,6 +968,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../named-agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../extensions/" class="md-nav__link">
         
   
@@ -3162,7 +3190,7 @@ gives the floating frame a radius of its own (<code>--ag-ui-frame-radius</code>:
 inside), and a host's <code>--ag-ui-radius</code> still sets both.</p>
 <h3 id="control-sizes">Control sizes<a class="headerlink" href="#control-sizes" title="Permanent link">&para;</a></h3>
 <p>The buttons and labels of the chat's cards, its lists and its task controls, those of the Skills,
-Routines and Connectors editors, in the chat and on their own elements, and those of <code>&lt;ag-ui-inbox&gt;</code>,
+Routines, Connectors and Agents editors, in the chat and on their own elements, and those of <code>&lt;ag-ui-inbox&gt;</code>,
 <code>&lt;ag-ui-threads&gt;</code>, <code>&lt;ag-ui-widget&gt;</code>, <code>&lt;ag-ui-answer&gt;</code> and an A2UI surface share one size, so the
 controls of a row are one height whatever their text or look, and one button is as tall in a chat as
 alone on a page. These tokens move it, under every theme:</p>
@@ -3390,7 +3418,7 @@ panel, or too deep on a dark one. So when you set <code>--ag-ui-accent</code>, <
 dark one, that holds 4.5:1 on the panel and on a row under the pointer.</p>
 <ul>
 <li><strong>It covers every element</strong>: <code>&lt;ag-ui-chat&gt;</code> and the A2UI surfaces in it, <code>&lt;ag-ui-answer&gt;</code>, <code>&lt;ag-ui-threads&gt;</code>,
-  <code>&lt;ag-ui-inbox&gt;</code>, <code>&lt;ag-ui-widget&gt;</code>, <code>&lt;ag-ui-widgets&gt;</code> and the standalone skills, routines and connectors editors.</li>
+  <code>&lt;ag-ui-inbox&gt;</code>, <code>&lt;ag-ui-widget&gt;</code>, <code>&lt;ag-ui-widgets&gt;</code> and the standalone skills, routines, connectors and named agents editors.</li>
 <li><strong>A colour at or below a WCAG relative luminance of 0.135 on a light panel, or at or above 0.33 on a dark
   one, is drawn exactly as you gave it.</strong> Any other takes a shade. The limits leave room for a row under the
   pointer, so that takes in some colours that already read, which are drawn slightly darker or lighter:
@@ -3445,11 +3473,11 @@ under every other theme:</p>
 <p><div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">ag-ui-chat</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">--ag-ui-header-btn-hover</span><span class="p">:</span><span class="w"> </span><span class="nf">color-mix</span><span class="p">(</span><span class="n">in</span><span class="w"> </span><span class="n">srgb</span><span class="p">,</span><span class="w"> </span><span class="mh">#ffffff</span><span class="w"> </span><span class="mi">18</span><span class="kt">%</span><span class="p">,</span><span class="w"> </span><span class="kc">transparent</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 - <strong>A full-panel view's bar is on the panel, so its buttons do not follow the header.</strong> The back
-  and add buttons of the Skills, Routines and Connectors panels carry <code>header-button</code> too, but in
+  and add buttons of the Skills, Routines, Connectors and Agents panels carry <code>header-button</code> too, but in
   the chat they draw in <code>--ag-ui-fg</code> on a <code>--ag-ui-hover</code> square, whatever <code>--ag-ui-header-fg</code>
   and <code>--ag-ui-header-btn-hover</code> say. A <code>::part(header-button)</code> rule reaches them as well; to
-  style them apart, use <code>back-button</code>, <code>new-skill-button</code>, <code>new-routine-button</code> or
-  <code>new-connector-button</code>.
+  style them apart, use <code>back-button</code>, <code>new-skill-button</code>, <code>new-routine-button</code>,
+  <code>new-connector-button</code> or <code>new-named-agent-button</code>.
 - <strong><code>--ag-ui-tool-fg</code> colours every tool call</strong>, in a step group as well as in the card displays.
   Unset, a grouped call is drawn in the second ink (<code>--ag-ui-ink-2</code>) under every theme.
 - Pick the pair yourself: <code>--ag-ui-header-fg</code> is not derived from the header colour the way
@@ -3966,7 +3994,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>Header buttons</td>
-<td><code>header-button</code> on each, plus <code>skills-button</code> (with <code>data-skill-editor-button</code>), <code>routines-button</code> (with <code>data-routines-url</code>), <code>connectors-button</code> (with <code>data-connectors-url</code>; in the More menu unless <code>data-connectors-button</code>), <code>history-button</code>, <code>checkpoints-button</code>, <code>new-button</code>, <code>maximize-button</code>, <code>collapse-button</code>, <code>theme-toggle</code> (its mark's holder is <code>theme-icon</code>), <code>more-button</code> (only while its menu holds something), <code>make-routine-button</code> (in the menu, with <code>data-routines-url</code> and a prompt on screen), <code>how-it-works-button</code> (in the menu, with <code>data-welcome</code>); <code>header-menu</code> on the <a href="../header-and-panel/#the-header-row-and-its-more-menu">More menu</a></td>
+<td><code>header-button</code> on each, plus <code>skills-button</code> (with <code>data-skill-editor-button</code>), <code>routines-button</code> (with <code>data-routines-url</code>), <code>connectors-button</code> (with <code>data-connectors-url</code>; in the More menu unless <code>data-connectors-button</code>), <code>named-agents-button</code> (in the menu, with <code>data-named-agents-url</code>), <code>history-button</code>, <code>checkpoints-button</code>, <code>new-button</code>, <code>maximize-button</code>, <code>collapse-button</code>, <code>theme-toggle</code> (its mark's holder is <code>theme-icon</code>), <code>more-button</code> (only while its menu holds something), <code>make-routine-button</code> (in the menu, with <code>data-routines-url</code> and a prompt on screen), <code>how-it-works-button</code> (in the menu, with <code>data-welcome</code>); <code>header-menu</code> on the <a href="../header-and-panel/#the-header-row-and-its-more-menu">More menu</a></td>
 </tr>
 <tr>
 <td><a href="#bottom-sheet">Bottom sheet</a></td>
@@ -4098,7 +4126,7 @@ component sets, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td>The editors, shared</td>
-<td><code>editor-button</code> (every button of the skill editor, the routines and the connectors that reads a word, beside its own name below, except a row's main button, a routine's last run and the Ask and Always allow pair), and in the skill and routine forms and the connectors' add form <code>editor-label</code>, <code>editor-hint</code>, <code>editor-error</code>, and on each switch, a connector's tools included, <code>editor-switch</code> (its row), <code>editor-switch-label</code> and <code>editor-switch-input</code> (the checkbox, so <code>:checked</code> matches it). A tool's description is an <code>editor-hint</code> too. While a list loads there is <code>editor-loading</code> (the line that says so), and under a list that failed <code>editor-retry</code> (its <em>Try again</em>). A form that is being written, or each field of a skill that is being shared, is also <code>editor-held</code>: <a href="../editors/#while-something-is-saved">While something is saved</a>. A chat panel whose code could not be fetched, and an editor element whose chat could not read what the server offers, draw <code>editor-unavailable</code> (the line that says so) over the same button: <a href="../editors/#while-a-list-loads-and-when-it-does-not">While a list loads</a></td>
+<td><code>editor-button</code> (every button of the skill editor, the routines, the connectors and the named agents that reads a word, beside its own name below, except a row's main button, a routine's last run and the Ask and Always allow pair), and in the skill, routine and named agent forms and the connectors' add form <code>editor-label</code>, <code>editor-hint</code>, <code>editor-error</code>, and on each switch, a connector's tools included, <code>editor-switch</code> (its row), <code>editor-switch-label</code> and <code>editor-switch-input</code> (the checkbox, so <code>:checked</code> matches it). A tool's description is an <code>editor-hint</code> too. While a list loads there is <code>editor-loading</code> (the line that says so), and under a list that failed <code>editor-retry</code> (its <em>Try again</em>). A form that is being written, or each field of a skill that is being shared, is also <code>editor-held</code>: <a href="../editors/#while-something-is-saved">While something is saved</a>. A chat panel whose code could not be fetched, and an editor element whose chat could not read what the server offers, draw <code>editor-unavailable</code> (the line that says so) over the same button: <a href="../editors/#while-a-list-loads-and-when-it-does-not">While a list loads</a></td>
 </tr>
 <tr>
 <td>Skill editor</td>
@@ -4111,6 +4139,10 @@ component sets, so a new one cannot ship undocumented.</p>
 <tr>
 <td>Connectors</td>
 <td><code>connector-rows</code>, <code>connector-row</code> (plus <code>connector-row-off</code> while the connector is off), and in each row <code>connector-row-button</code> (the button that opens the connector), <code>connector-name</code>, <code>connector-host</code>, <code>connector-meta</code> (the line around the status), <code>connector-status</code> (plus one of <code>connector-status-connected</code>, <code>connector-status-attention</code> while it asks to connect or to review, <code>connector-status-refused</code>, <code>connector-status-unreachable</code> and <code>connector-status-team-missing</code>), <code>connector-state</code> (a read-only row's On or Off) and <code>connector-reason</code> (why the server was refused, or why the host says the connector may not be used, on the connector's screen too); <code>connector-empty</code>, <code>connector-unavailable</code> (the list could not be read), <code>connector-detail-status</code> (a read-only connector's On or Off with its sign-in, on its screen), <code>connector-action</code> (the row's Connect, Sign out, Review or Turn on, and Connect or Sign out on a connector's screen), the buttons <code>connector-add</code>, <code>connector-save</code>, <code>connector-cancel</code>, <code>connector-open-again</code>, <code>connector-remove</code>, <code>connector-toggle</code>, <code>connector-sign-out</code>, <code>connector-test</code>, <code>connector-turn-all-on</code>; <code>connector-sign-out-question</code> (what that Sign out asks where the credential is everyone's) with <code>connector-sign-out-prompt</code>, <code>connector-sign-out-note</code> and <code>connector-sign-out-agree</code>; <code>connector-remove-question</code> (what Remove asks) with <code>connector-remove-prompt</code>, <code>connector-remove-note</code> and <code>connector-remove-agree</code>; <code>connector-form</code> and in it <code>connector-field-label</code>, <code>connector-field-hint</code>, <code>connector-field-error</code> (under the field it names), <code>connector-form-error</code> (under the fields), <code>connector-preset-input</code>, <code>connector-name-input</code>, <code>connector-url-input</code> (<code>:read-only</code> matches it while a preset holds the URL), <code>connector-token-input</code> (the last three plus <code>connector-input-invalid</code> while the field is refused), and the shared-credential switch <code>connector-shared</code> with <code>connector-shared-label</code>, <code>connector-shared-hint</code> and <code>connector-shared-input</code>; <code>connector-notice</code>, <code>connector-url</code> (the server's address, on the waiting screen and a connector's), <code>connector-wait</code>, <code>connector-spinner</code>; <code>connector-tools-head</code> (the line above the tools) and in it <code>connector-count</code>, <code>connector-tools</code>, <code>connector-app-tools</code> (the tools only the connector's view calls) with <code>connector-app-tools-title</code> and <code>connector-app-tools-note</code>, <code>connector-tool</code> (plus <code>connector-tool-off</code> while its switch is off, or <code>connector-tool-removed</code> once the server dropped it), and in each tool <code>connector-tool-switch</code>, <code>connector-tool-name</code>, <code>connector-tool-description</code>, <code>connector-tool-input</code>, <code>connector-tag</code> (New, Changed, View changed or Removed, plus <code>connector-tag-new</code>, <code>connector-tag-changed</code>, <code>connector-tag-view-changed</code> or <code>connector-tag-removed</code>), <code>connector-ask</code> (the line that says what happens on each call), <code>connector-locked</code> (Asks every time), <code>connector-seg</code> (the Ask and Always allow pair) and <code>connector-seg-button</code> (each of the two, plus <code>connector-seg-button-pressed</code> on the chosen one), and in the view's bar <code>new-connector-button</code>; see <a href="../connectors/#parts">Connectors</a></td>
+</tr>
+<tr>
+<td>Named agents</td>
+<td><code>named-agent-search</code> (the search box), <code>named-agent-no-matches</code>, <code>named-agent-rows</code>, <code>named-agent-row</code> (plus <code>named-agent-row-on</code>, <code>named-agent-row-paused</code> or <code>named-agent-row-off</code>), and in each row <code>named-agent-row-button</code> (the button that opens the agent), <code>named-agent-row-head</code> (the line with its name and state), <code>named-agent-name</code>, <code>named-agent-state</code> (plus <code>named-agent-state-on</code>, <code>named-agent-state-paused</code> or <code>named-agent-state-off</code>, on the page too), <code>named-agent-description</code>, <code>named-agent-reason</code> (why it is paused, on the page too) and <code>named-agent-ask</code> (Ask it, on the page too), <code>named-agent-ask-unsaved</code> (on the page, why Ask it is off while a change is not saved); <code>named-agent-empty</code>, <code>named-agent-unavailable</code> (the list could not be read); on an agent's page <code>named-agent-page</code>, <code>named-agent-head</code> and in it <code>named-agent-head-line</code> and <code>named-agent-switch</code>, <code>named-agent-form</code> with <code>named-agent-form-end</code> (the box around Save) and the button <code>named-agent-save</code>, or <code>named-agent-texts</code> for a person who only reads them, then <code>named-agent-section</code> (each section, plus <code>named-agent-description-section</code>, <code>named-agent-instructions-section</code>, <code>named-agent-work-section</code>, <code>named-agent-tools-section</code>, <code>named-agent-limits-section</code> or <code>named-agent-steward-section</code>) with a <code>named-agent-heading</code> and <code>named-agent-text</code>, and <code>named-agent-handle</code> with <code>named-agent-handle-name</code>; in the forms <code>named-agent-fields</code> (what is held during a save), <code>named-agent-field</code>, <code>named-agent-input</code> on each text and amount (plus its own name, <code>named-agent-name-input</code>, <code>named-agent-description-input</code>, <code>named-agent-instructions-input</code>, <code>named-agent-run-usd-input</code> or <code>named-agent-day-usd-input</code>, and <code>named-agent-input-invalid</code> while it is refused); for the limits <code>named-agent-limits-form</code>, <code>named-agent-amounts</code>, <code>named-agent-tool</code>, <code>named-agent-tool-input</code> (the checkbox), <code>named-agent-tool-name</code>, <code>named-agent-tool-note</code>, the button <code>named-agent-limits-save</code>, and <code>named-agent-amount-list</code> where they are only read; for scheduled work <code>named-agent-work</code>, <code>named-agent-work-loading</code>, <code>named-agent-work-none</code>, <code>named-agent-work-unavailable</code>, <code>named-agent-routines</code>, <code>named-agent-routine</code>, <code>named-agent-routine-name</code>, <code>named-agent-routine-schedule</code> and <code>named-agent-routine-paused</code>; <code>named-agent-question</code> (whether the person will answer for it) with <code>named-agent-question-why</code>, <code>named-agent-question-prompt</code>, <code>named-agent-answer-agree</code> and <code>named-agent-answer-cancel</code>; on a new agent <code>named-agent-notice</code> with <code>named-agent-notice-works</code> and <code>named-agent-notice-memory</code>, and the buttons <code>named-agent-create</code> and <code>named-agent-cancel</code>; and in the view's bar <code>new-named-agent-button</code>; see <a href="../named-agents/">Named agents</a></td>
 </tr>
 <tr>
 <td>Thread drawer</td>
@@ -4266,8 +4298,8 @@ chat creates, so a new one cannot ship undocumented.</p>
 <td>The header controls' glyphs. A slotted <code>icon-collapse</code> wins over <code>data-collapse-icon</code>.</td>
 </tr>
 <tr>
-<td><code>icon-skills</code> / <code>icon-routines</code> / <code>icon-connectors</code></td>
-<td>The glyphs of the <a href="../skills/#the-skill-editor">skill editor's</a>, <a href="../skills/#routines">routines'</a> and <a href="../connectors/">connectors'</a> header buttons, in the row or in the More menu.</td>
+<td><code>icon-skills</code> / <code>icon-routines</code> / <code>icon-connectors</code> / <code>icon-named-agents</code></td>
+<td>The glyphs of the <a href="../skills/#the-skill-editor">skill editor's</a>, <a href="../skills/#routines">routines'</a>, <a href="../connectors/">connectors'</a> and <a href="../named-agents/">named agents'</a> header buttons, in the row or in the More menu.</td>
 </tr>
 <tr>
 <td><code>icon-make-routine</code> / <code>icon-how-it-works</code> / <code>icon-more</code></td>
@@ -4275,15 +4307,19 @@ chat creates, so a new one cannot ship undocumented.</p>
 </tr>
 <tr>
 <td><code>icon-back</code></td>
-<td>The back button in a full-panel view's bar (skills, routines, connectors, How this works).</td>
+<td>The back button in a full-panel view's bar (skills, routines, connectors, named agents, How this works).</td>
 </tr>
 <tr>
-<td><code>icon-new-skill</code> / <code>icon-new-routine</code> / <code>icon-new-connector</code></td>
-<td>The add button in the skill editor's, routines' and connectors' view bars.</td>
+<td><code>icon-new-skill</code> / <code>icon-new-routine</code> / <code>icon-new-connector</code> / <code>icon-new-named-agent</code></td>
+<td>The add button in the skill editor's, routines', connectors' and named agents' view bars.</td>
 </tr>
 <tr>
 <td><code>managed-mark-&lt;skill id&gt;</code></td>
 <td>Your own content, such as a logo, in place of "Managed by Northwind" on that skill's row and where it opens; see <a href="../skills/#a-skill-you-may-use-and-not-change">a skill you may use and not change</a>.</td>
+</tr>
+<tr>
+<td><code>named-agent-mark-&lt;agent id&gt;</code></td>
+<td>Your own mark or picture of that <a href="../named-agents/#a-mark-or-picture-of-your-own">named agent</a>, on its row and on its page.</td>
 </tr>
 <tr>
 <td><code>icon-theme-light</code> / <code>icon-theme-dark</code></td>
@@ -4478,12 +4514,12 @@ change, nothing travels. Set <code>--ag-ui-motion: 0s</code> to switch the anima
 being dragged it follows the finger with no transition.</p>
 <h3 id="the-spinner">The spinner<a class="headerlink" href="#the-spinner" title="Permanent link">&para;</a></h3>
 <p>A wait that has no other mark is a line of text with a small ring turning before it: a list of
-routines, skills, connectors or widgets that loads, a conversation, a widget or an answer that loads, checking
+routines, skills, connectors, named agents or widgets that loads, a conversation, a widget or an answer that loads, checking
 what can be saved as a widget, saving it, a widget's refresh, export, share, delete and actions, a print that is
 being prepared, and a connector's sign-in, whose ring is larger. A button that is
 working has the ring before its label, and the mic and Stop have it in place of their glyph. It is one part,
 <code>spinner</code>, in every element that draws one, and two variables:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="nt">ag-ui-chat</span><span class="o">,</span><span class="w"> </span><span class="nt">ag-ui-connectors</span><span class="o">,</span><span class="w"> </span><span class="nt">ag-ui-widget</span><span class="o">,</span><span class="w"> </span><span class="nt">ag-ui-widgets</span><span class="o">,</span><span class="w"> </span><span class="nt">ag-ui-answer</span><span class="w"> </span><span class="p">{</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="nt">ag-ui-chat</span><span class="o">,</span><span class="w"> </span><span class="nt">ag-ui-connectors</span><span class="o">,</span><span class="w"> </span><span class="nt">ag-ui-named-agents</span><span class="o">,</span><span class="w"> </span><span class="nt">ag-ui-widget</span><span class="o">,</span><span class="w"> </span><span class="nt">ag-ui-widgets</span><span class="o">,</span><span class="w"> </span><span class="nt">ag-ui-answer</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-43-2" name="__codelineno-43-2" href="#__codelineno-43-2"></a><span class="w">  </span><span class="nv">--ag-ui-spinner-size</span><span class="p">:</span><span class="w"> </span><span class="mi">14</span><span class="kt">px</span><span class="p">;</span><span class="w">          </span><span class="c">/* unset, that of the text beside it, and 24px for a sign-in */</span>
 <a id="__codelineno-43-3" name="__codelineno-43-3" href="#__codelineno-43-3"></a><span class="w">  </span><span class="nv">--ag-ui-tool-spin-duration</span><span class="p">:</span><span class="w"> </span><span class="mf">1.2</span><span class="kt">s</span><span class="p">;</span><span class="w">    </span><span class="c">/* one turn, a tool card's icon included */</span>
 <a id="__codelineno-43-4" name="__codelineno-43-4" href="#__codelineno-43-4"></a><span class="p">}</span>

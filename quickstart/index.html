@@ -1095,6 +1095,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../named-agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../extensions/" class="md-nav__link">
         
   
@@ -2424,6 +2452,11 @@ another origin, add <code>credentials="include"</code> too; see
 <td>URL of the server's connectors editor (<code>connectors/</code>). Opts into <a href="../connectors/">connectors</a>: a Connectors row in the header's <a href="../header-and-panel/#the-header-row-and-its-more-menu">More menu</a>, and <code>openConnectors()</code>, which open the panel where the caller adds MCP servers, signs in to them and chooses their tools. Read at connect time, like the other endpoint URLs.</td>
 </tr>
 <tr>
+<td><code>data-named-agents-url</code></td>
+<td>—</td>
+<td>URL of the server's named agents (<code>named-agents/</code>). Opts into the Agents panel, where a person finds, asks, creates and changes the <a href="../named-agents/">named agents</a>: an Agents row in the header's <a href="../header-and-panel/#the-header-row-and-its-more-menu">More menu</a>, and <code>openNamedAgents()</code>. Read at connect time, like the other endpoint URLs. Under <code>&lt;ag-ui-agents&gt;</code>, the mounted entry's <code>named_agents_url</code> sets it; see <a href="../agents/#urls-an-older-server-does-not-send">URLs an older server does not send</a>.</td>
+</tr>
+<tr>
 <td><code>data-connectors-button</code></td>
 <td>absent</td>
 <td>With <code>data-connectors-url</code>, puts a Connectors button in the header instead of the More row. Off by default. On a narrow panel it moves into the More menu like the other optional controls.</td>
@@ -2456,7 +2489,7 @@ another origin, add <code>credentials="include"</code> too; see
 <tr>
 <td><code>data-editors</code></td>
 <td>absent</td>
-<td><code>external</code> hands the skill editor and routines to the page: the Skills and Routines buttons, Make this a routine and the palette's Manage skills fire <code>ag-ui-open-editor</code> instead of opening the view in the panel, for an <a href="../editors/#the-editors-on-a-page-of-their-own">editor element</a> to answer. Read at each click. The methods still open the panel.</td>
+<td><code>external</code> hands the skill editor, routines, connectors and named agents to the page: the Skills and Routines buttons, the Connectors and Agents entries, Make this a routine and the palette's Manage skills fire <code>ag-ui-open-editor</code> instead of opening the view in the panel, for an <a href="../editors/#the-editors-on-a-page-of-their-own">editor element</a> to answer. Read at each click. The methods still open the panel.</td>
 </tr>
 <tr>
 <td><code>data-tools-url</code></td>
@@ -2611,7 +2644,7 @@ another origin, add <code>credentials="include"</code> too; see
 <tr>
 <td><code>data-hidden-controls</code></td>
 <td>—</td>
-<td>The controls the header leaves out, by name, apart by spaces or commas: <code>skills</code>, <code>routines</code>, <code>connectors</code>, <code>history</code>, <code>checkpoints</code>, <code>new</code>, <code>theme</code>, <code>maximize</code>, <code>collapse</code>, <code>make-routine</code>, <code>how-it-works</code>. Any other word is ignored with a console warning. What each did stays a method. Live. See <a href="../header-and-panel/#leaving-controls-out-of-the-header">Leaving controls out of the header</a>.</td>
+<td>The controls the header leaves out, by name, apart by spaces or commas: <code>skills</code>, <code>routines</code>, <code>connectors</code>, <code>named-agents</code>, <code>history</code>, <code>checkpoints</code>, <code>new</code>, <code>theme</code>, <code>maximize</code>, <code>collapse</code>, <code>make-routine</code>, <code>how-it-works</code>. Any other word is ignored with a console warning. What each did stays a method. Live. See <a href="../header-and-panel/#leaving-controls-out-of-the-header">Leaving controls out of the header</a>.</td>
 </tr>
 <tr>
 <td><code>data-answer-well</code></td>
@@ -2825,7 +2858,7 @@ the element enters the DOM, or remove and re-insert it. See
 The list: <code>data-capabilities-url</code>, <code>data-attachments-url</code>, <code>data-attachment-accept</code>, <code>data-attachment-max-bytes</code>,
 <code>data-transcribe-url</code>, <code>data-threads-url</code>, <code>data-threads-cache</code>, <code>data-tools-url</code>,
 <code>data-skills-url</code>, <code>data-mentions-url</code>, <code>data-skill-editor-url</code>, <code>data-skill-editor-button</code>, <code>data-routines-url</code>,
-<code>data-connectors-url</code>, <code>data-connectors-button</code>, <code>data-skills</code>, <code>data-prompt-chips</code>,
+<code>data-connectors-url</code>, <code>data-connectors-button</code>, <code>data-named-agents-url</code>, <code>data-skills</code>, <code>data-prompt-chips</code>,
 <code>data-slash-commands</code>, <code>data-theme-toggle</code>, <code>data-strings</code>, <code>data-icon-url</code>.</p>
 <p>What re-inserting costs: the chrome is built again from the attributes as they stand, a run in
 progress is cancelled, and the conversation is redrawn from its stored history — the same rebuild
@@ -2867,7 +2900,7 @@ read-only counters, covered under <a href="../header-and-panel/#the-unread-badge
 keyboard focus, always there on a touch screen, and styleable via the <code>code-copy</code> part. Override its labels with
 the <code>copyCode</code> / <code>copied</code> / <code>copyFailed</code> strings.</p>
 <p><strong>Methods</strong>: <code>registerTool</code>, <code>registerPageState</code>, <code>registerActivityRenderer</code>, <code>registerContext</code>,
-<code>setSkills</code>, <code>refreshSkills</code>, <code>openSkillEditor</code>, <code>closeSkillEditor</code>, <code>openRoutines</code>, <code>makeRoutine</code>, <code>routineSeed</code>, <code>closeRoutines</code>, <code>openConnectors</code>, <code>closeConnectors</code>, <code>openHowItWorks</code>, <code>sendMessage</code>, <code>run</code>, <code>attachFile</code>, <code>appendMessage</code>, <code>retryLastTurn</code>, <code>quote</code>, <code>chatAbout</code>, <code>offerQuoteInPage</code>,
+<code>setSkills</code>, <code>refreshSkills</code>, <code>openSkillEditor</code>, <code>closeSkillEditor</code>, <code>openRoutines</code>, <code>makeRoutine</code>, <code>routineSeed</code>, <code>closeRoutines</code>, <code>openConnectors</code>, <code>closeConnectors</code>, <code>openNamedAgents</code>, <code>closeNamedAgents</code>, <code>mention</code>, <code>openHowItWorks</code>, <code>sendMessage</code>, <code>run</code>, <code>attachFile</code>, <code>appendMessage</code>, <code>retryLastTurn</code>, <code>quote</code>, <code>chatAbout</code>, <code>offerQuoteInPage</code>,
 <code>enableCharts</code>, <code>newChat</code>, <code>setCollapsed</code>, <code>toggleCollapsed</code>, <code>setMaximized</code>, <code>toggleMaximized</code>,
 <code>describeSurface</code>, <code>moveTo</code>, <code>resetSize</code>, <code>toggleTheme</code>, <code>openThreads</code>, <code>closeThreads</code>, <code>switchThread</code>, <code>deleteThread</code>, <code>renameThread</code>, <code>stop</code>, <code>scrollToLatest</code>, <code>focusComposer</code>, <code>openTab</code>, <code>closeTab</code>,
 <code>openCheckpoints</code>, <code>closeCheckpoints</code>, <code>toggleCheckpoints</code>, <code>refreshPlace</code>, <code>checkRuns</code>, <code>request</code>, <code>getCapabilities</code>, <code>retryCapabilities</code>, <code>tokenValues</code> and <code>reload</code>.</p>
@@ -2966,7 +2999,8 @@ still in flight. Send once <code>pending</code> is <code>0</code>, or you will l
 the bubble, live and after a reload, with the <code>mention</code> <a href="../theming/">part</a>. <code>text</code> is exactly what
 stands in the message: a mention whose <code>text</code> is not in the content is left out, and every place it
 does stand is marked. The <code>ag-ui-submit</code> detail carries the mentions that were sent, as <code>mentions</code>.
-With <code>data-mentions-url</code> a person chooses one from <a href="../mentions/">the composer's menu</a> instead.</p>
+With <code>data-mentions-url</code> a person chooses one from <a href="../mentions/">the composer's menu</a> instead, and
+<a href="../mentions/#a-mention-from-your-page"><code>mention()</code></a> puts one in the message box without sending.</p>
 <p>The server has to read the key and resolve each id again, as the run's user; one that does not sends
 the agent the text alone.</p>
 <h2 id="starting-a-run-with-forwarded-props">Starting a run with forwarded props<a class="headerlink" href="#starting-a-run-with-forwarded-props" title="Permanent link">&para;</a></h2>

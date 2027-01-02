@@ -769,6 +769,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-mention-from-your-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A mention from your page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#when-the-triggers-are-read" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1041,6 +1052,34 @@
     
   
     Connectors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../named-agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named agents
   
 
     
@@ -2158,6 +2197,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-mention-from-your-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A mention from your page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#when-the-triggers-are-read" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2299,6 +2349,19 @@ A mention dismissed with Escape follows the same rule: an append leaves it dismi
 can open for a trigger again as the person types. Text put in front of the dismissed mention counts as other text.
 A page that sends a message itself passes its mentions to
 <a href="../quickstart/#mentions-in-a-message-you-send"><code>sendMessage</code></a>.</p>
+<h2 id="a-mention-from-your-page">A mention from your page<a class="headerlink" href="#a-mention-from-your-page" title="Permanent link">&para;</a></h2>
+<p>To help a person ask about something your page shows, put the mention in the message box for them:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">mention</span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s2">"42"</span><span class="p">,</span><span class="w"> </span><span class="nx">kind</span><span class="o">:</span><span class="w"> </span><span class="s2">"person"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"Ana Silva"</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+<p>It puts <code>@Ana Silva</code> and a space after what is already typed, and the caret behind it. It sends nothing. The message
+then carries the same reference that choosing it from the menu gives, as long as the text stands. <code>id</code> and <code>kind</code> are
+your server's words for what it names, and the server still resolves the id as the run's user.</p>
+<ul>
+<li>It always writes <code>@</code>, needs no <code>data-mentions-url</code> and asks the server nothing.</li>
+<li>It opens a collapsed chat and closes a panel that is over the conversation, and focuses the message box.</li>
+<li>What the draft already mentions is not put in twice. A blank <code>label</code> does nothing.</li>
+</ul>
+<p>It is what <strong>Ask it</strong> does in the <a href="../named-agents/#ask-it">Agents panel</a>.</p>
 <h2 id="when-the-triggers-are-read">When the triggers are read<a class="headerlink" href="#when-the-triggers-are-read" title="Permanent link">&para;</a></h2>
 <p>Once when the chat connects, and again on <code>reload()</code> and when <code>user-key</code> changes. Each read and each
 search goes through the chat's own <a href="../authentication/"><code>request()</code></a>, so it carries <code>headers</code>,

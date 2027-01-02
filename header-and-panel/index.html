@@ -1245,6 +1245,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../named-agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../extensions/" class="md-nav__link">
         
   
@@ -2626,7 +2654,8 @@ readable. With <code>data-routines-url</code> set, More also holds Make this a r
 while the conversation on screen has a prompt, and it counts toward that cap, so the first prompt
 may move a control into the menu. With <code>data-connectors-url</code> set, More always holds a Connectors
 row, which opens the <a href="../connectors/">connectors panel</a>; with
-<code>data-connectors-button</code> it is a header button instead, which moves into More like the others. With <code>data-welcome</code> set, the last item of More is always
+<code>data-connectors-button</code> it is a header button instead, which moves into More like the others. With <code>data-named-agents-url</code> set, More
+always holds an Agents row, which opens the <a href="../named-agents/">named agents</a>. With <code>data-welcome</code> set, the last item of More is always
 <a href="../welcome/#how-this-works">How this works</a>.</p>
 <p>Nothing to opt into, and nothing a host drives changes: a control in the menu is the same
 <code>&lt;button&gt;</code>, with the same class (<code>header-btn--history</code>), <code>part</code> and <code>icon-*</code> slot, so
@@ -2665,6 +2694,11 @@ it did stays one call away, for your own chrome to make:</p>
 <td><code>connectors</code></td>
 <td>Connectors, the button or the More row (with <code>data-connectors-url</code>)</td>
 <td><code>openConnectors()</code></td>
+</tr>
+<tr>
+<td><code>named-agents</code></td>
+<td>Agents, in the More menu (with <code>data-named-agents-url</code>)</td>
+<td><code>openNamedAgents()</code></td>
 </tr>
 <tr>
 <td><code>history</code></td>

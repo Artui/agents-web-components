@@ -972,6 +972,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-named-agents-element" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The named agents element
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1052,6 +1063,34 @@
     
   
     Connectors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../named-agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named agents
   
 
     
@@ -2201,6 +2240,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-named-agents-element" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The named agents element
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2227,7 +2277,8 @@
 
 
 <h1 id="the-editors-on-a-page-of-their-own">The editors on a page of their own<a class="headerlink" href="#the-editors-on-a-page-of-their-own" title="Permanent link">&para;</a></h1>
-<p><code>&lt;ag-ui-routines&gt;</code> and <code>&lt;ag-ui-skills&gt;</code> draw the same views the chat opens in its panel, as
+<p><code>&lt;ag-ui-routines&gt;</code>, <code>&lt;ag-ui-skills&gt;</code>, <a href="../connectors/"><code>&lt;ag-ui-connectors&gt;</code></a> and
+<a href="../named-agents/"><code>&lt;ag-ui-named-agents&gt;</code></a> draw the same views the chat opens in its panel, as
 elements of their own: an inline block that fills its container, for a settings page, a rail or
 a dialog. Each works alone with only its URL, beside a chat, or under an
 <a href="../agents/#several-agents-under-one-provider"><code>&lt;ag-ui-agents&gt;</code> provider</a>.</p>
@@ -2247,7 +2298,7 @@ a dialog. Each works alone with only its URL, beside a chat, or under an
 <a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">  </span><span class="nx">defineSkills</span><span class="p">();</span>
 <a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
 </code></pre></div>
-<p>Both elements share these rules:</p>
+<p>The elements share these rules:</p>
 <ul>
 <li><strong>Binding.</strong> <code>for</code> names a chat's <code>id</code>, looked up in the element's own root; a chat added
   later is picked up when it first reports its thread. Or set the <code>chat</code> property, which wins
@@ -2273,9 +2324,9 @@ a dialog. Each works alone with only its URL, beside a chat, or under an
   <a href="../contract/django-ag-ui-profile/">django-ag-ui profile</a> sets; a server with another header name sets <code>data-csrf-header</code>), winning per header.
   <strong><code>request(url, init?)</code></strong> is that <code>fetch</code>.</li>
 <li><strong>Opening from the chat.</strong> With <code>data-editors="external"</code> on the chat, its Skills and Routines
-  buttons, Make this a routine and the palette's Manage skills fire <strong><code>ag-ui-open-editor</code></strong>
+  buttons, its Connectors and Agents entries, Make this a routine and the palette's Manage skills fire <strong><code>ag-ui-open-editor</code></strong>
   (<code>OPEN_EDITOR_EVENT</code>, detail <code>{ editor, fromConversation, connectorId? }</code>, where <code>editor</code> is <code>routines</code>,
-  <code>skills</code> or <code>connectors</code>; bubbling, composed and cancelable) instead of opening the panel. A
+  <code>skills</code>, <code>connectors</code> or <code>namedAgents</code>; bubbling, composed and cancelable) instead of opening the panel. A
   connect row's Connect adds <code>connectorId</code>, and a bound <code>&lt;ag-ui-connectors&gt;</code> opens on that
   connector. A bound element
   answers it: it calls <code>preventDefault()</code>, takes focus on its heading and, for Make this a
@@ -2295,14 +2346,14 @@ a dialog. Each works alone with only its URL, beside a chat, or under an
   and requests nothing until then. The element has its title meanwhile, and closes unless the
   document declares its surface (<code>routines</code>
   for <code>&lt;ag-ui-routines&gt;</code>, <code>skill-editor</code> for <code>&lt;ag-ui-skills&gt;</code>, <code>connectors</code> for
-  <code>&lt;ag-ui-connectors&gt;</code>): a chat that hides its Routines button has no bound Routines element
+  <code>&lt;ag-ui-connectors&gt;</code>, <code>named-agents</code> for <code>&lt;ag-ui-named-agents&gt;</code>): a chat that hides its Routines button has no bound Routines element
   either. A <code>surfaces</code> that is missing or not an array declares nothing, as for the chat. While the
   document holds it shut, the element leaves the chat's <code>ag-ui-open-editor</code> event unanswered. An
   element with its own URL and no chat, a chat whose <code>data-capabilities-url</code> is absent or empty,
   and an element under a provider behave as before.</li>
 <li><strong>A failed read.</strong> When the chat could not read that document (no answer, an error status, or a
   body that is not a JSON object), the element says so under its title, "Routines could not be
-  loaded." (or Skills, or Connectors), in an alert a screen reader reads out, with <strong>Try again</strong>
+  loaded." (or Skills, Connectors or Agents), in an alert a screen reader reads out, with <strong>Try again</strong>
   below it (parts <code>editor-unavailable</code> and <code>editor-retry</code>). The button has the chat read the
   document again, as <a href="../agents/#when-the-document-could-not-be-read"><code>chat.retryCapabilities()</code></a>
   does, and the element opens if its surface is now declared. Each read that fails, the button's
@@ -2313,13 +2364,13 @@ a dialog. Each works alone with only its URL, beside a chat, or under an
   keys as the chat's <code>strings</code> for that view, plus <code>back</code> (the arrow's label) and <code>tryAgain</code>
   (<a href="../i18n/#the-editor-elements-own-keys">their defaults</a>).</li>
 </ul>
-<p>Neither element is in the main <code>/bundle</code>. Without a build step, load <code>/routines/bundle</code> or
-<code>/skills/bundle</code>; each carries the element and its view, and none of the chat or the provider.</p>
+<p>No editor element is in the main <code>/bundle</code>. Without a build step, load <code>/routines/bundle</code>,
+<code>/skills/bundle</code>, <code>/connectors/bundle</code> or <code>/named-agents/bundle</code>; each carries the element and its view, and none of the chat or the provider.</p>
 <h2 id="while-a-list-loads-and-when-it-does-not">While a list loads, and when it does not<a class="headerlink" href="#while-a-list-loads-and-when-it-does-not" title="Permanent link">&para;</a></h2>
-<p>The title is there at once: in each element, and in the chat's own Routines, Skills and Connectors
-panels, which have Back beside it. Back works while the panel loads, and a late answer does not open
+<p>The title is there at once: in each element, and in the chat's own Routines, Skills, Connectors and
+Agents panels, which have Back beside it. Back works while the panel loads, and a late answer does not open
 it again. Once the wait has taken 300 ms, a line with the <a href="../theming/#the-spinner">spinner</a> says
-"Loading routines..." (or skills, or connectors).</p>
+"Loading routines..." (or skills, connectors or agents).</p>
 <p>A list that fails, or has not come within 60 seconds, says "Routines could not be loaded." in an
 alert, with <strong>Try again</strong> under it. Pressed, the button turns busy, keeps the focus and reads the
 list again. In the chat, the same is said when the panel's own code could not be fetched, and Try
@@ -2337,13 +2388,13 @@ button then fails again.</p>
 <tbody>
 <tr>
 <td>The loading line</td>
-<td><code>routinesLoading</code>, <code>skillsLoading</code>, <code>connectorsLoading</code></td>
+<td><code>routinesLoading</code>, <code>skillsLoading</code>, <code>connectorsLoading</code>, <code>namedAgentsLoading</code></td>
 <td><code>editor-loading</code>, and <code>spinner</code> in it</td>
 </tr>
 <tr>
 <td>A list that failed</td>
-<td><code>routinesUnavailable</code>, <code>skillsUnavailable</code>, <code>connectorsUnavailable</code></td>
-<td><code>routine-unavailable</code>, <code>skill-unavailable</code>, <code>connector-unavailable</code></td>
+<td><code>routinesUnavailable</code>, <code>skillsUnavailable</code>, <code>connectorsUnavailable</code>, <code>namedAgentsUnavailable</code></td>
+<td><code>routine-unavailable</code>, <code>skill-unavailable</code>, <code>connector-unavailable</code>, <code>named-agent-unavailable</code></td>
 </tr>
 <tr>
 <td>A panel's code, or a capabilities document, that failed</td>
@@ -2360,9 +2411,9 @@ button then fails again.</p>
 <h2 id="while-something-is-saved">While something is saved<a class="headerlink" href="#while-something-is-saved" title="Permanent link">&para;</a></h2>
 <p>A button that writes is busy from the press to the answer: it has the <a href="../theming/#the-spinner">spinner</a>,
 keeps the focus, and pressing it again does nothing. So are Create and Save, a routine's Pause, Resume
-and Run now, a skill's Turn on and Turn off, and a connector's Turn on, Turn off, Sign out, Remove and
-Save. A routine's Delete and a skill's Share say so in a line under their question instead.</p>
-<p>One routine, skill or connector takes one write at a time. Its other buttons that write, or that ask
+and Run now, a skill's Turn on and Turn off, a connector's Turn on, Turn off, Sign out, Remove and
+Save, and a named agent's switch, Save, and Save limits and tools. A routine's Delete and a skill's Share say so in a line under their question instead.</p>
+<p>One routine, skill, connector or named agent takes one write at a time. Its other buttons that write, or that ask
 before they do, are off until the answer, so a skill cannot be saved while it is turned off or shared. Other rows are free.</p>
 <p>A form that is being written takes no typing until the answer, since what was typed would go when the
 form closes. Accepted, it gives way to the list. Refused, it says why, and is free again with
@@ -2413,22 +2464,23 @@ fails, and a failed connection frees everything and says that it could not be sa
 </table>
 <p>What is off is drawn at <a href="../theming/#disabled-controls"><code>--ag-ui-disabled-opacity</code></a>.</p>
 <h2 id="keeping-a-list-fresh">Keeping a list fresh<a class="headerlink" href="#keeping-a-list-fresh" title="Permanent link">&para;</a></h2>
-<p><strong><code>refresh()</code></strong>, on <code>&lt;ag-ui-routines&gt;</code>, <code>&lt;ag-ui-skills&gt;</code> and <code>&lt;ag-ui-connectors&gt;</code>, reads the list
+<p><strong><code>refresh()</code></strong>, on all four elements, reads the list
 again and draws it in place: the scroll position, the focus and the status line stay. When the read
-fails, the list on screen stays as it is. With a form or a connector's screen open, that screen stays
+fails, the list on screen stays as it is. With a form, a connector's screen or an agent's page open, that screen stays
 with everything typed in it, and the list is read on the way back.</p>
 <p>It returns a promise that never rejects. It resolves:</p>
 <ul>
 <li>once the new list is drawn, or its read has failed;</li>
-<li>at once while a form or a connector's screen is open, so before the list is read;</li>
+<li>at once while a form, a connector's screen or an agent's page is open, so before the list is read;</li>
 <li>at once while the element shows no list: off the page, without a URL, or while the chat's
   capabilities document holds it shut or could not be read.</li>
 </ul>
 <p>Calls in one task share one read. A call while a read is out reads again, and both promises resolve
 with the newer list.</p>
-<p><strong><code>ag-ui-routines-change</code></strong> and <strong><code>ag-ui-skills-change</code></strong> say that a person's write was kept by the
-server. Each fires once for each write, bubbles, is composed and cannot be cancelled. Its <code>detail</code> is
-<code>{ id, change }</code>, where <code>id</code> is the routine or the skill and <code>change</code> is one of these words:</p>
+<p><strong><code>ag-ui-routines-change</code></strong>, <strong><code>ag-ui-skills-change</code></strong> and <strong><code>ag-ui-named-agents-change</code></strong> say that a
+person's write was kept by the server. Each fires once for each write, bubbles, is composed and cannot be cancelled. Its <code>detail</code> is
+<code>{ id, change }</code>, where <code>id</code> is the routine, the skill or the agent and <code>change</code> is one of these words. That of a named
+agent also has the <code>agent</code> as the server answered it.</p>
 <table>
 <thead>
 <tr>
@@ -2445,11 +2497,15 @@ server. Each fires once for each write, bubbles, is composed and cannot be cance
 <td><code>ag-ui-skills-change</code> (<code>SKILLS_CHANGE_EVENT</code>, <code>SkillsChangeDetail</code>)</td>
 <td><code>created</code>, <code>edited</code>, <code>enabled</code>, <code>disabled</code>, <code>shared</code>, <code>unshared</code></td>
 </tr>
+<tr>
+<td><code>ag-ui-named-agents-change</code> (<code>NAMED_AGENTS_CHANGE_EVENT</code>, <code>NamedAgentsChangeDetail</code>)</td>
+<td><code>created</code>, <code>edited</code>, <code>enabled</code>, <code>disabled</code>, <code>limited</code></td>
+</tr>
 </tbody>
 </table>
 <p>A later version may add a word, so ignore one you do not know.</p>
-<p>The chat fires the same events, from <code>&lt;ag-ui-chat&gt;</code>, for what a person writes in its own Routines and
-Skills panels. One listener on the document hears both, so a list on the page can follow the chat's
+<p>The chat fires the same events, from <code>&lt;ag-ui-chat&gt;</code>, for what a person writes in its own Routines,
+Skills and Agents panels. One listener on the document hears both, so a list on the page can follow the chat's
 panel:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"ag-ui-routines-change"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">list</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">querySelector</span><span class="p">(</span><span class="s2">"ag-ui-routines"</span><span class="p">);</span>
@@ -2474,7 +2530,8 @@ loaded again or left the page (then only a listener on the element itself hears 
 since then stays as it is, and the list has the write on the way back. A refusal that comes after its
 form was left, or after its row went off screen, is said in the view's status line and names the
 routine or the skill: <code>routineRefusedElsewhere</code>, <code>skillRefusedElsewhere</code>, and
-<code>newSkillRefusedElsewhere</code> for a new skill sent without a name. While the form or the row is still on
+<code>newSkillRefusedElsewhere</code> for a new skill sent without a name. For a named agent it is
+<code>namedAgentRefusedElsewhere</code>. While the form or the row is still on
 screen, the refusal is worded as before. The connectors do the same: see
 <a href="../connectors/#a-write-answered-late">A write answered late</a>.</p>
 <p><strong>A row's button keeps the person's place.</strong> After Pause or Resume, a skill's or a connector's Turn
@@ -2545,6 +2602,14 @@ sharing</a>, are the chat's <a href="../skills/#the-skill-editor">skill editor</
 - <strong>Strings</strong> are <code>AgUiSkillsStrings</code>, the chat's skill editor keys (<code>skills</code>, <code>newSkill</code>,
   <code>noSkills</code>, <code>draftSkill</code>, <code>writeSkill</code>, <code>turnOn</code>, <code>turnOff</code> and the form's) plus <code>back</code>,
   "Back to the skills" by default, and <code>tryAgain</code>.</p>
+<h2 id="the-named-agents-element">The named agents element<a class="headerlink" href="#the-named-agents-element" title="Permanent link">&para;</a></h2>
+<p><code>&lt;ag-ui-named-agents&gt;</code> reads <strong><code>data-named-agents-url</code></strong> (the server's <code>named-agents/</code> route), and
+<strong><code>data-routines-url</code></strong> for the scheduled work on an agent's page; each is found as any editor's address is.
+What it shows, its Ask it and its events are on <a href="../named-agents/">Named agents</a>.</p>
+<ul>
+<li><strong>Strings</strong> are <code>AgUiNamedAgentsStrings</code>: the chat's <code>namedAgent</code> keys, the routines' words for a
+  schedule, <code>back</code>, "Back to the agents" by default, and <code>tryAgain</code>.</li>
+</ul>
 
 
 

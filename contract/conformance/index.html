@@ -968,6 +968,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../named-agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../extensions/" class="md-nav__link">
         
   
@@ -2301,7 +2329,7 @@ validator is built into the command.</p>
 <code>--data-tools-url</code>, <code>--data-skills-url</code>, <code>--data-skill-editor-url</code>, <code>--data-routines-url</code>,
 <code>--data-connectors-url</code>, <code>--data-capabilities-url</code>, <code>--data-agents-url</code>, <code>--data-inbox-url</code>,
 <code>--data-widgets-url</code>, <code>--data-mentions-url</code>, <code>--data-named-agents-url</code> (the
-<a href="../named-agents/">named agents</a>, which no element reads yet), and
+<a href="../named-agents/">named agents</a>), and
 the kit's own two: <code>--data-mcp-apps-url</code> (the <code>url</code> handed to <code>registerMcpApps</code>) and <code>--src</code> (an
 <code>&lt;ag-ui-answer src&gt;</code>). A surface given no URL reads <code>unconfigured</code> and is not sent anything.
 <code>thread-runs</code> is reached through <code>--data-threads-url</code>, as the chat reaches it.</p>
@@ -2454,8 +2482,8 @@ whether it <code>writes</code>, and the body it sends (<code>{uuid}</code> in it
 <code>{thread}</code>, the held thread it is sent to second; the kit's first fork replaces that <code>threadId</code>
 with a fresh UUID of its own. Its test pins each
 route and body to the request the component sends (the routes no element
-sends yet, the list of one scope of <code>widgets</code>, the list of <code>skill-editor</code> with
-<a href="../skill-editor/#skills-the-caller-may-only-read">read-only skills</a> and all of <code>named-agents</code>, are held to their schema instead), and <code>scripts/check-contract</code> hashes it with
+sends yet, the list of one scope of <code>widgets</code> and the list of <code>skill-editor</code> with
+<a href="../skill-editor/#skills-the-caller-may-only-read">read-only skills</a>, are held to their schema instead), and <code>scripts/check-contract</code> hashes it with
 the schemas, so a newly required route raises the <a href="../#version">contract version</a> as a
 schema change does.</p>
 <h2 id="from-a-servers-own-tests">From a server's own tests<a class="headerlink" href="#from-a-servers-own-tests" title="Permanent link">&para;</a></h2>

@@ -1436,6 +1436,52 @@
         </div>
       </section>
 
+      <section data-scenario="named-agents" hidden>
+        <div class="panel">
+          <h2>Named agents</h2>
+          <div class="controls">
+            <div class="ctl wide">
+              <span>Open it</span>
+              <button type="button" id="na-open">chat.openNamedAgents()</button>
+              <button type="button" id="na-open-one">chat.openNamedAgents("3")</button>
+            </div>
+            <label class="ctl" title="What /named-agents/ answers, from the next open on"
+              ><span>The list is</span>
+              <select id="na-viewer">
+                <option value="">eleven agents, for an editor</option>
+                <option value="reader">eleven agents, for a reader</option>
+                <option value="none">empty, and one may be made</option>
+                <option value="down">unreadable</option>
+              </select>
+            </label>
+            <label class="ctl check" title="A child in each row's named-agent-mark-<id> slot, placed on ag-ui-named-agents-list"
+              ><span>A mark of the page's own, from acme_team</span> <input type="checkbox" id="na-marks"
+            /></label>
+            <label class="ctl check" title="ag-ui-named-agent-ask is canceled, as a page that opens its own chat does"
+              ><span>The page answers Ask it</span> <input type="checkbox" id="na-ask"
+            /></label>
+            <p class="ctl wide"><output id="na-said">No event yet.</output></p>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What to look at</h2>
+          <ul>
+            <li>
+              <strong>Nobody answers for it.</strong> Turn on Onboarding guide: the page asks whether you
+              will answer for it. Payroll check answers the same twice, and the second is only shown.
+            </li>
+            <li>
+              <strong>What you typed stays.</strong> Type in a field, then turn the agent off or save its
+              limits: the field keeps your words.
+            </li>
+            <li>
+              <strong>Ask it.</strong> With a draft in the message box, the mention lands after it, and
+              what is sent names the agent in <code>metadata.mentions</code>.
+            </li>
+          </ul>
+        </div>
+      </section>
+
       <section data-scenario="connectors" hidden>
         <div class="panel">
           <h2>Connectors</h2>
@@ -2729,6 +2775,7 @@
                 <button type="button" id="cs-parent">chat.switchThread("children-parent")</button>
                 <button type="button" id="cs-offsite">chat.switchThread("children-offsite")</button>
                 <button type="button" id="cs-reports">chat.switchThread("children-reports")</button>
+                <button type="button" id="cs-agents">chat.switchThread("children-named")</button>
               </span>
             </div>
             <label class="ctl check" title="Call preventDefault() on ag-ui-open-thread, as a host routing threads across agents would"
@@ -2765,6 +2812,12 @@
               <strong>The mentioned agent (0.63.0).</strong> The third card handed its task to
               @archivist, which runs on the configuration <code>assistant</code>: its link reads
               "Open the archivist task", from the call's own arguments, after a reload too.
+            </li>
+            <li>
+              <strong>Agents with names.</strong> Open "children-named": the invoice filer's link and
+              report read "Invoice filer", and the two agents both named "Weekly report" show their
+              handles beside the name, as "Weekly report (weekly-report-7f3a)".
+              chat.formatAgentName does not change any of them.
             </li>
             <li>
               <strong>Names for agent ids (0.63.0).</strong> Tick chat.formatAgentName: the first two

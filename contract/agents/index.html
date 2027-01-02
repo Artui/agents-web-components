@@ -968,6 +968,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../named-agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../extensions/" class="md-nav__link">
         
   
@@ -2429,8 +2457,8 @@ first. Read by <code>AgUiAgents.refresh</code> in <code>src/agents/ag_ui_agents.
 <h3 id="route-urls">Route URLs<a class="headerlink" href="#route-urls" title="Permanent link">&para;</a></h3>
 <p>Each URL key fills one chat attribute when the chat is mounted on the entry (<code>CHAT_ATTRIBUTES</code> in
 <code>src/agents/ag_ui_agents.ts</code>). A URL is a string, or <code>null</code> for a route the mount does not serve;
-<code>null</code> and an absent key both leave the attribute unset, except <code>connectors_url</code>, <code>widgets_url</code> and
-<code>mentions_url</code>, which a server may be older than. <code>null</code> in one removes the attribute, and an entry
+<code>null</code> and an absent key both leave the attribute unset, except <code>connectors_url</code>, <code>widgets_url</code>,
+<code>mentions_url</code> and <code>named_agents_url</code>, which a server may be older than. <code>null</code> in one removes the attribute, and an entry
 without the key leaves the attribute as it is: the page's own value, where no entry has replaced it.
 A switch from an entry with the key to one without it therefore keeps the first entry's URL, and the
 page's own value does not come back. A server that sends one of these keys should therefore send it
@@ -2505,18 +2533,24 @@ older server does not send</a>.</p>
 <td><code>data-mentions-url</code></td>
 <td><a href="../mentions/"><code>mentions</code></a></td>
 </tr>
+<tr>
+<td><code>named_agents_url</code></td>
+<td><code>data-named-agents-url</code></td>
+<td><a href="../named-agents/"><code>named-agents</code></a>: see <a href="#the-named-agents-url">below</a></td>
+</tr>
 </tbody>
 </table>
 <p>django-ag-ui sends every key, <code>null</code> for a route it does not mount (<code>capabilities_url</code> and
 <code>connectors_url</code> since 0.101.0, <code>widgets_url</code> since 0.113.0, <code>mentions_url</code> since 0.114.0);
-go-services sends every key but <code>capabilities_url</code>, <code>connectors_url</code>, <code>widgets_url</code> and
-<code>mentions_url</code>. No URL key is required, and <code>widgets_url</code> and <code>mentions_url</code> are optional
+go-services sends every key but <code>capabilities_url</code>, <code>connectors_url</code>, <code>widgets_url</code>,
+<code>mentions_url</code> and <code>named_agents_url</code>. No URL key is required, and the last three are optional
 additions, so the contract version does not change with them.</p>
 <h3 id="the-named-agents-url">The named agents URL<a class="headerlink" href="#the-named-agents-url" title="Permanent link">&para;</a></h3>
 <p><code>named_agents_url</code> is optional: a string, or <code>null</code> where the mount does not serve its
-<a href="../named-agents/">named agents</a>. <strong>The provider does not read it yet</strong>, and it fills no attribute, since no
-element reads that surface. A server may send it already. Like the three keys above that an older server may
-not send, it belongs in every entry or in none.</p>
+<a href="../named-agents/">named agents</a>. It fills the chat's <code>data-named-agents-url</code>, and an
+<a href="../../named-agents/"><code>&lt;ag-ui-named-agents&gt;</code></a> under the provider reads it. Like the three keys above that an
+older server may not send, it belongs in every entry or in none: <code>null</code> removes the attribute, and an entry
+without the key leaves it as it was.</p>
 <h3 id="capabilities"><code>capabilities</code><a class="headerlink" href="#capabilities" title="Permanent link">&para;</a></h3>
 <p>Optional. AG-UI's <code>AgentCapabilities</code> under its wire keys, as the mount declares them; an
 undeclared key is absent, never <code>false</code>. It is AgentCapabilities alone, not the

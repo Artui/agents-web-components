@@ -1,0 +1,2 @@
+var i=class{element=document.createElement("p");constructor(e,t){this.element.id=e,this.element.setAttribute("part",`editor-hint ${e}`),this.element.className=`skill-field-hint ${e}`,this.element.textContent=t,this.element.hidden=!0}mark(e,t){e.disabled=t,this.element.hidden=!t,t?e.setAttribute("aria-describedby",this.element.id):e.removeAttribute("aria-describedby")}};export{i as a};
+//# sourceMappingURL=chunk-X32MKVHA.js.map

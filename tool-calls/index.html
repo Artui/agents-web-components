@@ -1323,6 +1323,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../named-agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../extensions/" class="md-nav__link">
         
   
@@ -3743,10 +3771,10 @@ the holder's <code>color</code>, so make that transparent and paint yours as its
 <p>A child session (the agent runtime's <code>start_session</code>, or <code>delegate_to</code> for an
 agent the person mentioned) runs headless in a thread of its own and sends
 nothing into the parent's stream. What persists is its receipt, the call's tool
-result (<code>{ agent_id, thread_id, run_id, note }</code>), so the link is read from that,
-on the live result and on a restore alike: <strong>the card that started a child links
-to the child's thread, and still does after a reload.</strong> A refusal, or any other
-result, draws no link.</p>
+result (<code>{ agent_id, thread_id, run_id, note }</code>, and from <code>delegate_to</code> also
+<code>handle</code> and <code>shown_name</code>), so the link is read from that, on the live result and
+on a restore alike: <strong>the card that started a child links to the child's thread,
+and still does after a reload.</strong> A refusal, or any other result, draws no link.</p>
 <p><code>delegate_to</code> only queues the work, so its receipt's <code>run_id</code> is <code>null</code>. Until a
 worker starts it, a server may hold nothing for the thread (django-ag-ui lists no
 row for it and answers <code>404</code> for its history). The link then opens an empty
@@ -3792,27 +3820,35 @@ no button. The cut follows the panel's width, an opened report stays open until 
 the transcript is drawn again, and a link past the cut opens the report when focus reaches it.</p>
 <h4 id="what-an-agent-is-called">What an agent is called<a class="headerlink" href="#what-an-agent-is-called" title="Permanent link">&para;</a></h4>
 <p>A receipt's <code>agent_id</code> and a report's <code>agentName</code> name the configuration an agent runs on, which is
-often a slug, and which several named agents may share. So the links and the titles above say:</p>
+often a slug, and which several named agents may share. So the links and the titles above say, first
+of these that there is:</p>
 <ul>
-<li><strong>the handle of the mentioned agent the work went to</strong>, on the link of a <code>delegate_to</code> card, live
-  and after a reload. It is read from the receipt's <code>handle</code>, which django-spec-agents sends from
-  0.67.0 on, so a call approved with another handle (under <code>approveWithEdits</code>) keeps the approved one.
-  A report or a question from the thread that card started says it too, while the card is in the
-  transcript. For a receipt with no <code>handle</code> the call's own argument is read, and with neither the
-  next line applies. The stored call holds the handle first proposed, so with an older server an
-  approved change shows only until the transcript is drawn again (a reload, the thread opened again,
-  or a Retry);</li>
-<li><strong><code>formatAgentName</code></strong> for any other agent, given its id, where you set it;</li>
+<li><strong>the agent's name</strong>, on a server that sends one: the receipt's <code>shown_name</code> and a report's
+  <code>metadata.task.shownName</code> (django-spec-agents 0.82.0 and django-ag-ui 0.151.0). Neither is sent for
+  an agent whose name says no more than its handle. A report reads its own <code>shownName</code>, so it is
+  named even where the card that started the child is not on screen;</li>
+<li><strong>the handle of the agent the work went to</strong>. On the link of a <code>delegate_to</code> card it is read from
+  the receipt's <code>handle</code>, which django-spec-agents sends from 0.67.0 on, so a call approved with
+  another handle (under <code>approveWithEdits</code>) keeps the approved one. A report or a question says its
+  own <code>agentHandle</code>. One that carries neither key takes the name or handle of the link to its thread,
+  while that card is in the transcript. For a receipt with no <code>handle</code> the call's own argument is
+  read, and with neither the next line applies. The stored call holds the handle first proposed, so
+  with an older server an approved change shows only until the transcript is drawn again (a reload,
+  the thread opened again, or a Retry);</li>
+<li><strong><code>formatAgentName</code></strong> for any other agent, given its configuration's id, where you set it;</li>
 <li><strong>the id</strong> otherwise.</li>
 </ul>
+<p><strong>Where two agents in the conversation would read the same</strong>, because two share a name, or one's name
+is another's handle, each name takes its handle beside it, as <code>Weekly report (weekly-report-7f3a)</code>,
+on the links and reports already drawn too. An agent shown by its handle alone stays as it is.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kd">const</span><span class="w"> </span><span class="nx">names</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"invoice-research-v2"</span><span class="o">:</span><span class="w"> </span><span class="s2">"Invoice research"</span><span class="w"> </span><span class="p">};</span>
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nx">chat</span><span class="p">.</span><span class="nx">formatAgentName</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">agentId</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">names</span><span class="p">[</span><span class="nx">agentId</span><span class="p">]</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="nx">agentId</span><span class="p">;</span>
 </code></pre></div>
-<p>It is not asked for a mentioned handle, which is already the name the person typed. Setting the property
-renames the links and the titles on screen, and <code>null</code> puts the ids back; when your names arrive late, set
-it again. What it returns is set as text, never as markup. If it throws, the console says so and the id
-stands; the id stands too for a blank name or anything but a string, a promise included.
-<code>data-agent-id</code> and the event below keep the id.</p>
+<p>It is not asked for a name or a handle, which already say who the agent is. Setting the property
+renames the links and the titles on screen, and <code>null</code> puts the ids back; when your names arrive late,
+set it again. Names, handles and what it returns are set as text, never as markup. If it throws, the
+console says so and the id stands; the id stands too for a blank name or anything but a string, a
+promise included. <code>data-agent-id</code> and the event below keep the id.</p>
 <p><strong>Opening a thread asks first.</strong> A link, a report's link or the breadcrumb dispatches
 <strong><code>ag-ui-open-thread</code></strong> (<code>OPEN_THREAD_EVENT</code>, detail <code>{ agentId, threadId }</code>,
 typed <code>OpenThreadDetail</code>), bubbling, composed and cancelable. <code>agentId</code> is the

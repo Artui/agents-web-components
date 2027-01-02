@@ -1,0 +1,2 @@
+function r(o){let e=Number(o);return e>=1&&e<=3600?e*1e3:void 0}var d=5e3,i=class{#t;#e=new Set;constructor(e=()=>null){this.#t=e}wait=e=>{let s=performance.now(),n,t=()=>{clearTimeout(n);let l=(r(this.#t())??d)-(performance.now()-s);n=setTimeout(()=>{this.#e.delete(t),e()},l)};return this.#e.add(t),t(),()=>{clearTimeout(n),this.#e.delete(t)}};changed(){for(let e of this.#e)e()}};export{r as a,i as b};
+//# sourceMappingURL=chunk-OTJPB2I7.js.map
