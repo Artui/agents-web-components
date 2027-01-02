@@ -44,6 +44,9 @@ export {
   MESSAGE_ACTIONS,
   MESSAGE_ROLE,
   MISSED_CALLS_EVENT,
+  NAMED_AGENT_ASK_EVENT,
+  NAMED_AGENTS_CHANGE_EVENT,
+  NAMED_AGENTS_LIST_EVENT,
   OPEN_EDITOR_EVENT,
   OPEN_THREAD_EVENT,
   PAGE_MAP_HANDLE_ATTRIBUTE,
@@ -128,6 +131,12 @@ export type { LinkDetail } from "./core/events/link_detail.js";
 export type { MaximizeDetail } from "./core/events/maximize_detail.js";
 export type { MessageActionDetail } from "./core/events/message_action_detail.js";
 export type { MissedCallsDetail } from "./core/events/missed_calls_detail.js";
+export type { NamedAgentAskDetail } from "./core/events/named_agent_ask_detail.js";
+export type {
+  NamedAgentsChange,
+  NamedAgentsChangeDetail,
+} from "./core/events/named_agents_change_detail.js";
+export type { NamedAgentsListDetail } from "./core/events/named_agents_list_detail.js";
 export type { OpenEditorDetail } from "./core/events/open_editor_detail.js";
 export type { OpenThreadDetail } from "./core/events/open_thread_detail.js";
 export type { RoutinesChange, RoutinesChangeDetail } from "./core/events/routines_change_detail.js";
@@ -150,6 +159,7 @@ export type { WelcomeDetail } from "./core/events/welcome_detail.js";
 export type { FooterMessage } from "./core/footer_message.js";
 export { MemoryStore } from "./core/memory_store.js";
 export { type MentionRef, messageMentions } from "./core/mention.js";
+export type { MentionMatch } from "./core/mention_match.js";
 export type { MessageAction } from "./core/message_action.js";
 export type { MessageActionsProvider } from "./core/message_actions_provider.js";
 export type { MessageFooterRenderer } from "./core/message_footer_renderer.js";
@@ -194,6 +204,7 @@ export { setNativeValue } from "./dom/set_native_value.js";
 export { toggleCheckbox } from "./dom/toggle_checkbox.js";
 export { type ToggleOptions, toggleControl } from "./dom/toggle_control.js";
 export { type TextLikeElement, type TypeOptions, typeInto } from "./dom/type_into.js";
+export type { NamedAgent, NamedAgentLimits } from "./named_agents/types.js";
 export type { EditorSkill, EditorSkillDraft } from "./skills/editor_skill.js";
 export type { Skill } from "./skills/skill.js";
 export {

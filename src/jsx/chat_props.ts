@@ -12,6 +12,9 @@ import type {
   MAXIMIZE_EVENT,
   MESSAGE_ACTION_EVENT,
   MISSED_CALLS_EVENT,
+  NAMED_AGENT_ASK_EVENT,
+  NAMED_AGENTS_CHANGE_EVENT,
+  NAMED_AGENTS_LIST_EVENT,
   OPEN_EDITOR_EVENT,
   OPEN_THREAD_EVENT,
   ROUTINES_CHANGE_EVENT,
@@ -46,6 +49,9 @@ import type { LinkDetail } from "../core/events/link_detail.js";
 import type { MaximizeDetail } from "../core/events/maximize_detail.js";
 import type { MessageActionDetail } from "../core/events/message_action_detail.js";
 import type { MissedCallsDetail } from "../core/events/missed_calls_detail.js";
+import type { NamedAgentAskDetail } from "../core/events/named_agent_ask_detail.js";
+import type { NamedAgentsChangeDetail } from "../core/events/named_agents_change_detail.js";
+import type { NamedAgentsListDetail } from "../core/events/named_agents_list_detail.js";
 import type { OpenEditorDetail } from "../core/events/open_editor_detail.js";
 import type { OpenThreadDetail } from "../core/events/open_thread_detail.js";
 import type { RoutinesChangeDetail } from "../core/events/routines_change_detail.js";
@@ -100,6 +106,7 @@ export interface ChatAttributes {
   "data-max-tool-rounds": Numeric;
   "data-mentions-url": string;
   "data-message-actions": string;
+  "data-named-agents-url": string;
   "data-newcomer": "true" | "false";
   "data-page-actions": string;
   "data-paste-attach": "off" | Numeric;
@@ -172,6 +179,9 @@ export interface ChatEvents {
   [MISSED_CALLS_EVENT]: MissedCallsDetail;
   [OPEN_EDITOR_EVENT]: OpenEditorDetail;
   [OPEN_THREAD_EVENT]: OpenThreadDetail;
+  [NAMED_AGENT_ASK_EVENT]: NamedAgentAskDetail;
+  [NAMED_AGENTS_CHANGE_EVENT]: NamedAgentsChangeDetail;
+  [NAMED_AGENTS_LIST_EVENT]: NamedAgentsListDetail;
   [ROUTINES_CHANGE_EVENT]: RoutinesChangeDetail;
   [RUN_FINISHED_EVENT]: RunFinishedDetail;
   [RUN_STARTED_EVENT]: RunStartedDetail;

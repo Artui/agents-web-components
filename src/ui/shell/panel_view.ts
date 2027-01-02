@@ -210,7 +210,14 @@ export class PanelView {
     const place = active === null ? null : placeOf(active);
     const row = active === null ? "" : rowOf(active);
     draw();
-    if (place === null || active?.isConnected === true) {
+    if (place === null) {
+      return;
+    }
+    if (active?.isConnected === true) {
+      // Drawn again around the same control: a browser takes focus from an element that is moved.
+      if ((this.element.getRootNode() as Document | ShadowRoot).activeElement === null) {
+        (active as HTMLElement).focus({ preventScroll: true });
+      }
       return;
     }
     const drawn = [...this.element.querySelectorAll<HTMLElement>("[part]")];

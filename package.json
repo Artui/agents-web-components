@@ -91,6 +91,14 @@
       "types": "./dist/connectors.d.ts",
       "import": "./dist/agents-web-components.connectors.bundle.js"
     },
+    "./named-agents": {
+      "types": "./dist/named_agents.d.ts",
+      "import": "./dist/named_agents.js"
+    },
+    "./named-agents/bundle": {
+      "types": "./dist/named_agents.d.ts",
+      "import": "./dist/agents-web-components.named-agents.bundle.js"
+    },
     "./widget": {
       "types": "./dist/widget.d.ts",
       "import": "./dist/widget.js"

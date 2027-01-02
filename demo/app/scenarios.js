@@ -405,6 +405,21 @@ export const SCENARIOS = [
     attrs: { "data-tools-url": "/tools/" },
   },
   {
+    slug: "named-agents",
+    group: "Tools and approvals",
+    title: "Named agents",
+    since: "0.94.0",
+    summary:
+      "The agents people know by name: the Agents row in the header's More menu opens the list, one agent's page and New. Ask it puts a mention of the agent in the message box. <ag-ui-named-agents> alone is on the editors page.",
+    prompts: [],
+    link: ["Open the editors page", "/editors/"],
+    attrs: {
+      "data-named-agents-url": "/named-agents/",
+      "data-routines-url": "/routines/routines/",
+      "data-mentions-url": "/mentions/",
+    },
+  },
+  {
     slug: "connectors",
     group: "Tools and approvals",
     title: "Connectors",

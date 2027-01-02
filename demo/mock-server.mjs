@@ -25,6 +25,7 @@ import { answerRoute } from "./answer.mjs";
 import { detachedRoute } from "./detached-runs.mjs";
 import { imagesRoute, imageComponents } from "./remote-images.mjs";
 import { mentionsRoute } from "./mentions.mjs";
+import { namedAgentsRoute } from "./named-agents.mjs";
 import { MODEL_FILES, MODEL_PICTURE } from "./model-files.mjs";
 import { readOnlySkills, refusesInclude } from "./managed.mjs";
 import { LIMIT_AGENT, roundLimitRoute, storingRun } from "./round-limit.mjs";
@@ -86,6 +87,7 @@ const BUNDLES = new Map([
   ["/skills.bundle.js", "agents-web-components.skills.bundle.js"],
   ["/answer.bundle.js", "agents-web-components.answer.bundle.js"],
   ["/connectors.bundle.js", "agents-web-components.connectors.bundle.js"],
+  ["/named-agents.bundle.js", "agents-web-components.named-agents.bundle.js"],
   ["/widget.bundle.js", "agents-web-components.widget.bundle.js"],
 ]);
 
@@ -152,13 +154,13 @@ function skillEntry({ by: _by, ...skill }, moves) {
 
 /** Whether /editors/?down holds its capabilities document back, for the elements to say so. */
 let editorsCapabilitiesDown = false;
-/** How the three editors' lists answer, as /editors/ asks: "up", "slow" (after 4 seconds) or "down". */
+/** How the editors' lists answer, as /editors/ asks: "up", "slow" (after 4 seconds) or "down". */
 let editorLists = "up";
-/** How the three editors' writes answer, as /editors/ asks: "up", "slow" (after 4 seconds) or "refused" (then too). */
+/** How the editors' writes answer, as /editors/ asks: "up", "slow" (after 4 seconds) or "refused" (then too). */
 let editorWrites = "up";
 /** Whether the code of the chat's panels cannot be read, as /editors/?panel asks. */
 let panelCodeDown = false;
-const EDITOR_LISTS = ["/routines/routines/", "/skills/editor/", "/connectors/available/"];
+const EDITOR_LISTS = ["/routines/routines/", "/skills/editor/", "/connectors/available/", "/named-agents/"];
 
 // Two shared skills of other people: one of a name the user may want too, and one whose
 // maker is not known, which cannot be taken back.
@@ -3374,7 +3376,7 @@ function routinesRoute(req, res, path) {
 
 /** What an editor writes: any request that changes something, and not a connector's test. */
 function editorWrite(req, path) {
-  return req.method !== "GET" && /^\/(routines\/routines|skills\/editor|connectors)\//.test(path) && !path.endsWith("/test/");
+  return req.method !== "GET" && /^\/(routines\/routines|skills\/editor|connectors|named-agents)\//.test(path) && !path.endsWith("/test/");
 }
 
 /** Hold an answer back for 4 seconds. The request is read at once, as its body comes only once. */
@@ -3553,6 +3555,10 @@ function answerRequest(req, res, waited = false) {
     });
     return;
   }
+  if (path.startsWith("/named-agents/")) {
+    namedAgentsRoute(req, res, path);
+    return;
+  }
   if (path === "/mentions/") {
     mentionsRoute(res, new URL(req.url, "http://demo").searchParams);
     return;
@@ -3579,7 +3585,7 @@ function answerRequest(req, res, waited = false) {
       JSON.stringify(
         editorsCapabilitiesDown
           ? { error: "down" }
-          : { contractVersion: 1, surfaces: ["threads", "skills", "skill-editor", "routines", "connectors"] },
+          : { contractVersion: 1, surfaces: ["threads", "skills", "skill-editor", "routines", "connectors", "named-agents"] },
       ),
     );
     return;

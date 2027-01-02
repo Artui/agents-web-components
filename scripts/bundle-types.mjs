@@ -133,6 +133,7 @@ const ENTRY_TAGS = {
   "/routines": ["routines", "chat", "agents"],
   "/skills": ["skills", "chat", "agents"],
   "/connectors": ["connectors", "chat", "agents"],
+  "/named-agents": ["named-agents", "chat", "agents"],
   "/widget": ["widget", "widgets", "chat", "agents"],
   "/answer": ["answer"],
 };

@@ -42,6 +42,9 @@ import {
   UNREAD_EVENT,
   WELCOME_EVENT,
 } from "../constants.js";
+import type { NamedAgentsPanel } from "../named_agents/named_agents_panel.js";
+import { shownName } from "../named_agents/shown_name.js";
+import type { NamedAgentsViewHost } from "../named_agents/types.js";
 import type { Skill } from "../skills/skill.js";
 import { SkillCatalog } from "../skills/skill_catalog.js";
 // biome-ignore lint/style/useImportType: the emitted declaration file copies this form
@@ -194,6 +197,7 @@ import { holdRequests } from "./hold_requests.js";
 import { httpUrl } from "./http_url.js";
 import { LazyFeature } from "./lazy_feature.js";
 import type { MentionRef } from "./mention.js";
+import type { MentionMatch } from "./mention_match.js";
 import type { MessageActionsProvider } from "./message_actions_provider.js";
 import type { MessageFooterRenderer } from "./message_footer_renderer.js";
 import type { MessageRole } from "./message_role.js";
@@ -278,6 +282,7 @@ const CONNECT_TIME_ATTRIBUTES = [
   "data-routines-url",
   "data-connectors-url",
   "data-connectors-button",
+  "data-named-agents-url",
   "data-skills",
   "data-prompt-chips",
   "data-slash-commands",
@@ -298,6 +303,7 @@ type SurfaceName =
   | "attachments"
   | "transcribe"
   | "connectors"
+  | "named-agents"
   | "mentions";
 
 /** What the element asks of a full-panel view it loads on first open. */
@@ -1426,6 +1432,11 @@ export class AgUiChat extends HTMLElement {
   #lazyStyles: LazyStyles = {};
   /** The panel asked for whose chunk is still to come, or did not: a late one opens only while it is this one. */
   #panelAwaited: { readonly feature: LazyFeature<OpenablePanel> } | null = null;
+  /** The named agents panel, offered when `data-named-agents-url` is set; `<ag-ui-named-agents>` draws the same. */
+  readonly #namedAgents = new LazyFeature<NamedAgentsPanel>(async () => {
+    const { namedAgentsPanel } = await import("../named_agents/named_agents_panel.js");
+    return this.#loaded(namedAgentsPanel(this.#namedAgentsHost()));
+  });
   /** The transcript rows for connectors a run left out for want of the viewer's credential. */
   readonly #connectRow: ConnectRow;
 
@@ -1704,10 +1715,13 @@ export class AgUiChat extends HTMLElement {
         }
         const routines = this.#routines.current?.view;
         const connectors = this.#connectors.current?.view;
+        const namedAgents = this.#namedAgents.current?.view;
         if (routines?.isOpen === true) {
           routines.back();
         } else if (connectors?.isOpen === true) {
           connectors.back();
+        } else if (namedAgents?.isOpen === true) {
+          namedAgents.back();
         } else if (this.#howItWorks.current?.view.isOpen === true) {
           this.#closePanel(this.#howItWorks);
         } else {
@@ -2874,6 +2888,34 @@ export class AgUiChat extends HTMLElement {
   }
 
   /**
+   * Put a mention of `match` in the message box after what is typed there, and focus it with the
+   * caret behind the mention. It is the mention that picking `match` from the list leaves, so the
+   * message carries it in `metadata.mentions` while its text stands. Sends nothing. A panel over the
+   * conversation is closed first, and a collapsed chat opens. Something the draft already mentions
+   * is not put in twice.
+   */
+  mention(match: MentionMatch): void {
+    const { id, kind } = match;
+    const label = match.label.trim().replace(/\s+/g, " ");
+    this.#dropPanelView();
+    const draft = this.#input.value;
+    const standing = this.#mentions.standing(draft);
+    if (!standing.some((mention) => mention.id === id && mention.kind === kind)) {
+      const text = `@${label}`;
+      const gap = draft === "" || /\s$/.test(draft) ? "" : " ";
+      this.#mentions.add({ id, kind, label, text }, draft);
+      this.#input.value = `${draft}${gap}${text} `;
+      this.#fitComposer();
+    }
+    const end = this.#input.value.length;
+    this.#input.setSelectionRange(end, end);
+    if (this.collapsed) {
+      this.setCollapsed(false);
+    }
+    this.focusComposer();
+  }
+
+  /**
    * Stop the run in flight, as the Stop button does. The Promise resolves once
    * the run has settled, after `ag-ui-run-finished`, and at once when idle. A chat
    * that lets go of the run first, as a new conversation or a move does, resolves it then.
@@ -3556,7 +3598,7 @@ export class AgUiChat extends HTMLElement {
    * `data-editors="external"`, handed to the page as {@link OPEN_EDITOR_EVENT}.
    */
   #openEditor(
-    editor: "routines" | "skills" | "connectors",
+    editor: "routines" | "skills" | "connectors" | "namedAgents",
     fromConversation: boolean,
     open: () => void,
     connectorId?: string,
@@ -3599,6 +3641,7 @@ export class AgUiChat extends HTMLElement {
     this.#skillEditor.current?.view.reset(another);
     this.#routines.current?.view.reset(another);
     this.#connectors.current?.view.reset(another);
+    this.#namedAgents.current?.view.reset(another);
     this.#howItWorks.current?.view.reset();
     this.#panelView.close();
     this.#chat.toggleAttribute("data-panel-view", false);
@@ -3612,7 +3655,7 @@ export class AgUiChat extends HTMLElement {
    */
   #openPanel<P extends OpenablePanel>(
     feature: LazyFeature<P>,
-    name: "routines" | "skills" | "connectors" | "howItWorks",
+    name: "routines" | "skills" | "connectors" | "namedAgents" | "howItWorks",
     url: () => string | null,
     open: (panel: P, url: string) => void,
   ): void {
@@ -3707,6 +3750,18 @@ export class AgUiChat extends HTMLElement {
       presets: () => this.getAttribute("data-connector-presets"),
       onClose: () => this.closeConnectors(),
       onSignedIn: (id) => this.#connectRow.clear(id),
+    };
+  }
+
+  #namedAgentsHost(): NamedAgentsViewHost {
+    return {
+      view: this.#panelView,
+      element: this,
+      strings: () => this.#strings,
+      request: (url, init) => this.request(url, init),
+      routinesUrl: () => this.#routinesUrl(),
+      onAsk: (agent) => this.mention({ id: agent.handle, kind: "agent", label: shownName(agent) }),
+      onClose: () => this.closeNamedAgents(),
     };
   }
 
@@ -3892,6 +3947,31 @@ export class AgUiChat extends HTMLElement {
   }
 
   /**
+   * Open the named agents panel in place of the conversation: the agents people know by name, from
+   * `data-named-agents-url` (django-ag-ui's named agents), to see, ask, write and switch on and off;
+   * the same panel `<ag-ui-named-agents>` draws. With `id`, the panel opens on that agent's page once
+   * the list loads (the list, if it holds no such agent). Without the attribute it does nothing. The
+   * panel opens at once with its title and Back, and the list follows.
+   */
+  openNamedAgents(id?: string): void {
+    if (this.#namedAgentsUrl() === null) {
+      return;
+    }
+    this.#closeMenus();
+    this.#openPanel(
+      this.#namedAgents,
+      "namedAgents",
+      () => this.#namedAgentsUrl(),
+      ({ view }, at) => view.open(at, id),
+    );
+  }
+
+  /** Close the named agents panel and return to the conversation, with focus in the composer. */
+  closeNamedAgents(): void {
+    this.#closePanel(this.#namedAgents);
+  }
+
+  /**
    * What the server declares, from the capabilities document at
    * `data-capabilities-url`: AG-UI's `AgentCapabilities` plus `contractVersion`,
    * `surfaces` and the optional `maxContextChars`, with every other key as served. `undefined` without the
@@ -3970,6 +4050,7 @@ export class AgUiChat extends HTMLElement {
       ["attachments", readUrl(this, "data-attachments-url")],
       ["transcribe", readUrl(this, "data-transcribe-url")],
       ["connectors", readUrl(this, "data-connectors-url")],
+      ["named-agents", readUrl(this, "data-named-agents-url")],
       ["mentions", readUrl(this, "data-mentions-url")],
     ];
   }
@@ -4145,6 +4226,12 @@ export class AgUiChat extends HTMLElement {
   /** `data-connectors-url`, with an empty or whitespace value meaning unset. */
   #connectorsUrl(): string | null {
     const url = this.#surfaceUrl("connectors");
+    return url === null || url === "" ? null : url;
+  }
+
+  /** `data-named-agents-url`, with an empty or whitespace value meaning unset. */
+  #namedAgentsUrl(): string | null {
+    const url = this.#surfaceUrl("named-agents");
     return url === null || url === "" ? null : url;
   }
 
@@ -5681,6 +5768,10 @@ export class AgUiChat extends HTMLElement {
           ? null
           : () => this.#openEditor("connectors", false, () => this.openConnectors()),
       connectorsButton: this.hasAttribute("data-connectors-button"),
+      onNamedAgents:
+        this.#namedAgentsUrl() === null
+          ? null
+          : () => this.#openEditor("namedAgents", false, () => this.openNamedAgents()),
       onHowItWorks: () => this.#askHowItWorks(),
       onHistory: () => this.openThreads(),
       onCheckpoints: () => this.toggleCheckpoints(),

@@ -1935,6 +1935,45 @@ function mount(pathname, restart) {
       }
     }, { signal });
   }
+  if (on("named-agents")) {
+    const said = (text) => {
+      $("na-said").textContent = text;
+    };
+    $("na-open").addEventListener("click", () => chat.openNamedAgents(), { signal });
+    $("na-open-one").addEventListener("click", () => chat.openNamedAgents("3"), { signal });
+    $("na-viewer").addEventListener("change", ({ target }) => {
+      chat.headers = { ...chat.headers, "x-demo-named-agents": target.value };
+      chat.closeNamedAgents();
+      chat.openNamedAgents();
+    }, { signal });
+    chat.addEventListener("ag-ui-named-agents-list", ({ detail }) => {
+      for (const mark of chat.querySelectorAll("[slot^=named-agent-mark-]")) {
+        mark.remove();
+      }
+      for (const { id, acme_team: team } of $("na-marks").checked ? detail.agents : []) {
+        const mark = document.createElement("span");
+        mark.slot = `named-agent-mark-${id}`;
+        mark.textContent = team?.[0] ?? "?";
+        mark.title = team ?? "No team";
+        mark.style.cssText =
+          "display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#8883;font-size:12px;font-weight:600";
+        chat.append(mark);
+      }
+    }, { signal });
+    $("na-marks").addEventListener("change", () => {
+      chat.closeNamedAgents();
+      chat.openNamedAgents();
+    }, { signal });
+    chat.addEventListener("ag-ui-named-agents-change", ({ detail: { change, agent } }) => {
+      said(`ag-ui-named-agents-change: ${change}, ${agent.handle}, acme_team ${agent.acme_team}`);
+    }, { signal });
+    chat.addEventListener("ag-ui-named-agent-ask", (event) => {
+      if ($("na-ask").checked) {
+        event.preventDefault();
+      }
+      said(`ag-ui-named-agent-ask: ${event.detail.agent.handle}${event.defaultPrevented ? ", canceled" : ""}`);
+    }, { signal });
+  }
   if (on("connectors")) {
     $("cn-open").addEventListener("click", () => chat.openConnectors(), { signal });
     // A blocked sign-in window: window.open answers null, as a browser that refuses it does.

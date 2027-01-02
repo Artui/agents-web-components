@@ -1,20 +1,21 @@
-// The editor elements: <ag-ui-routines>, <ag-ui-skills> and <ag-ui-connectors>
+// The editor elements: <ag-ui-routines>, <ag-ui-skills>, <ag-ui-connectors> and <ag-ui-named-agents>
 // mounted away from the chat. /editors/ binds both to a chat that hands its editors to the page
 // (data-editors="external"); /editors/?alone mounts them with only their URL
 // and their own CSRF token, no chat on the page, and &narrow gives each a column of 240px.
 // /editors/?down binds them to a chat whose capabilities document cannot be read until
 // Let the server answer is pressed. The page hears it as ag-ui-capabilities-error, and
 // Read what the server offers again calls the chat's retryCapabilities().
-// /editors/?panel leaves the chat's own panels on, beside the same three elements. Their lists can be
+// /editors/?panel leaves the chat's own panels on, beside the same four elements. Their lists can be
 // made slow or unreadable there and here, and there the code of the panels too: the chat asks for it
 // when a panel first opens, so that box works before then (and not in the hosted demo, whose files
 // no server answers for).
 // Their writes can be made slow, or slow and refused, to see the buttons busy and a form held.
 // Add one of each elsewhere writes to the server as another tab would: the lists show it on the next
 // refresh(), and a form that is open then keeps what was typed. The page writes out each
-// ag-ui-routines-change and ag-ui-skills-change it hears.
+// ag-ui-routines-change, ag-ui-skills-change and ag-ui-named-agents-change it hears.
 import { defineChat } from "/bundle.js";
 import { defineConnectors } from "/connectors.bundle.js";
+import { defineNamedAgents } from "/named-agents.bundle.js";
 import { defineRoutines } from "/routines.bundle.js";
 import { defineSkills } from "/skills.bundle.js";
 
@@ -29,8 +30,10 @@ document.getElementById(narrow ? "nav-narrow" : alone ? "nav-alone" : down ? "na
 const routines = document.createElement("ag-ui-routines");
 const skills = document.createElement("ag-ui-skills");
 const connectors = document.createElement("ag-ui-connectors");
-// The page's stylesheet sizes the other two; this one takes the same share of its card.
+// The page's stylesheet sizes the first two; these take the same share of its card.
 connectors.style.flex = "1 1 auto";
+const namedAgents = document.createElement("ag-ui-named-agents");
+namedAgents.style.flex = "1 1 auto";
 
 if (alone) {
   main.classList.add("alone");
@@ -39,6 +42,8 @@ if (alone) {
   skills.setAttribute("data-skill-editor-url", "/skills/editor/");
   skills.setAttribute("data-csrf-token", "demo-token");
   connectors.setAttribute("data-connectors-url", "/connectors/");
+  namedAgents.setAttribute("data-named-agents-url", "/named-agents/");
+  namedAgents.setAttribute("data-routines-url", "/routines/routines/");
   document.getElementById("hint").textContent =
     "No chat on this page: each element has only its URL, and the skills one its own CSRF token. " +
     "Make this a routine and Draft one with the agent are absent, and a routine's last result " +
@@ -57,6 +62,7 @@ if (alone) {
     "data-skill-editor-button": "",
     "data-slash-commands": "true",
     "data-connectors-url": "/connectors/",
+    "data-named-agents-url": "/named-agents/",
     ...(panel ? {} : { "data-editors": "external" }),
   })) {
     chat.setAttribute(name, value);
@@ -88,19 +94,20 @@ if (alone) {
   routines.setAttribute("for", "chat");
   skills.setAttribute("for", "chat");
   connectors.setAttribute("for", "chat");
+  namedAgents.setAttribute("for", "chat");
   document.getElementById("hint").textContent = down
     ? "The chat's capabilities document answers 503, so each element says it could not be loaded, " +
       "and the chat has no Routines or Skills button. " +
-      "Try again fails until Let the server answer is pressed, then one press opens all three, " +
+      "Try again fails until Let the server answer is pressed, then one press opens all four, " +
       "here or in an element. " +
       "Write a draft, scroll up or start a run first: all are kept."
     : panel
       ? "The chat opens its own panels here. Set their lists to take 4 seconds or to be unreadable, or " +
         "stop the code of the panels, then press Skills or Routines in the chat's header, or Connectors " +
         "in its More menu: the title and Back are there at once, and a failure has Try again. " +
-        "Open all three again does the same for the elements."
-      : "All three are bound by for=\"chat\", and the chat carries data-editors=\"external\": its " +
-    "Routines and Skills buttons, More's Connectors row, Make this a routine and the palette's " +
+        "Open all four again does the same for the elements."
+      : "All four are bound by for=\"chat\", and the chat carries data-editors=\"external\": its " +
+    "Routines and Skills buttons, More's Connectors and Agents rows, Make this a routine and the palette's " +
     "Manage skills land here " +
     "instead of in its panel. Send a turn, and Make this a routine appears at the foot of the list.";
   defineChat();
@@ -113,6 +120,11 @@ card.className = "card";
 card.id = "connectors-card";
 card.append(connectors);
 document.getElementById("skills-card").after(card);
+const agentsCard = document.createElement("div");
+agentsCard.className = "card";
+agentsCard.id = "namedAgents-card";
+agentsCard.append(namedAgents);
+card.after(agentsCard);
 document.addEventListener("ag-ui-routines-open-thread", (event) => {
   console.info("ag-ui-routines-open-thread", event.detail);
 });
@@ -125,7 +137,7 @@ document.getElementById("colleagues").addEventListener("click", async () => {
   // The list is read again as if the page were opened now.
   location.reload();
 });
-const refreshAll = () => Promise.all([routines, skills, connectors].map((one) => one.refresh()));
+const refreshAll = () => Promise.all([routines, skills, connectors, namedAgents].map((one) => one.refresh()));
 document.getElementById("refresh").addEventListener("click", refreshAll);
 let added = 0;
 document.getElementById("elsewhere").addEventListener("click", async () => {
@@ -161,7 +173,7 @@ document.getElementById("writes").addEventListener("change", ({ target }) =>
   fetch(`/editor-writes/${target.value}/`, { method: "POST" }),
 );
 document.getElementById("reopen").addEventListener("click", () => {
-  for (const one of [routines, skills, connectors]) {
+  for (const one of [routines, skills, connectors, namedAgents]) {
     one.reload();
   }
 });
@@ -169,7 +181,7 @@ document.getElementById("code-down").addEventListener("change", ({ target }) =>
   fetch(target.checked ? "/panel-code/down/" : "/panel-code/up/", { method: "POST" }),
 );
 let heard = 0;
-for (const type of ["ag-ui-routines-change", "ag-ui-skills-change"]) {
+for (const type of ["ag-ui-routines-change", "ag-ui-skills-change", "ag-ui-named-agents-change"]) {
   document.addEventListener(type, ({ target, detail }) => {
     heard += 1;
     document.getElementById("heard").textContent = `${heard}: ${type} ${JSON.stringify(detail)}`;
@@ -188,3 +200,4 @@ await Promise.all(
 defineRoutines();
 defineSkills();
 defineConnectors();
+defineNamedAgents();

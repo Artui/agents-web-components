@@ -78,6 +78,7 @@
                       "**/chat.js",
                       "**/conformance.js",
                       "**/connectors.js",
+                      "**/named_agents.js",
                       "**/inbox.js",
                       "**/index.js",
                       "**/jsx.js",

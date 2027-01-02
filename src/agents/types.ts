@@ -26,6 +26,8 @@ export interface AgentEntry {
   readonly capabilities_url?: string | null;
   /** The connectors editor (or its `available/` base without one); absent from an older server. */
   readonly connectors_url?: string | null;
+  /** The agents people know by name; absent from an older server. */
+  readonly named_agents_url?: string | null;
   /** The saved widgets, which a surface drawn in the chat is saved to; absent from an older server. */
   readonly widgets_url?: string | null;
   /** What the composer's mentions menu searches; absent from an older server. */
