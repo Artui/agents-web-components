@@ -594,6 +594,14 @@ describe("the limits", () => {
     expect(changes()).toMatchObject([{ change: "limited" }]);
   });
 
+  it("are lifted by emptying them", async () => {
+    const screen = await openedOn({ ...WEEKLY, limits: { runUsd: "1.00", dayUsd: "5.00" } });
+    await screen.type("runUsd", "");
+    await screen.type("dayUsd", " ");
+    await screen.press("named-agent-limits-save");
+    expect(server.written()[0]?.body).toMatchObject({ limits: { runUsd: null, dayUsd: null } });
+  });
+
   it("say a refusal under the amount, or the tools, at fault", async () => {
     const screen = await openedOn(WEEKLY);
     server.next.set("PATCH", [

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NAMED_AGENTS_CHANGE_EVENT } from "../src/constants.js";
+import type { AgUiNamedAgents } from "../src/named_agents/ag_ui_named_agents.js";
 import {
   mountNamedAgents,
   NAMED_AGENTS_URL,
@@ -100,6 +101,17 @@ describe("a late answer to a write", () => {
     expect(screen.part("named-agent-state").textContent).toBe("Off");
   });
 
+  it("is drawn in the list, where the person went back to it", async () => {
+    const screen = await openedOn();
+    server.held.set("PATCH", []);
+    await screen.press("named-agent-switch");
+    await screen.press("back-button");
+    expect(screen.inRow("12", "named-agent-state").textContent).toBe("On");
+    await server.release("PATCH");
+    expect(screen.inRow("12", "named-agent-state").textContent).toBe("Off");
+    expect(screen.names()).toEqual(["Weekly report", "Other"]);
+  });
+
   it("is dropped where the element reads another URL by then", async () => {
     const screen = await openedOn();
     server.held.set("PATCH", []);
@@ -129,6 +141,24 @@ describe("a late answer to a new agent", () => {
     expect(screen.said()).toContain("Created");
     await screen.press("back-button");
     expect(screen.names()).toHaveLength(3);
+  });
+
+  it("lists the agent once where a read that was out held it already", async () => {
+    server.list = { ...server.list, agents: [WEEKLY] };
+    const screen = await mountNamedAgents();
+    const made = { ...WEEKLY, id: "16", name: "New" };
+    // Asked for before the agent was created, answered after.
+    server.next.set("GET", [[200, { ...server.list, agents: [WEEKLY, made] }]]);
+    server.held.set("GET", []);
+    void (screen.el as AgUiNamedAgents).refresh();
+    await settle();
+    await screen.press("new-named-agent-button");
+    server.held.set("POST", []);
+    server.next.set("POST", [[201, made]]);
+    await screen.press("named-agent-create");
+    await server.release("GET");
+    await server.release("POST");
+    expect(screen.names()).toEqual(["Weekly report", "New"]);
   });
 
   it("lists the agent once, and keeps the search, where the list is open by then", async () => {

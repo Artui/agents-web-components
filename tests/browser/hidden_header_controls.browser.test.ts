@@ -18,6 +18,7 @@ const EVERY_CONTROL: Record<string, string> = {
   "data-skill-editor-button": "",
   "data-routines-url": "/routines/",
   "data-connectors-url": "/connectors/",
+  "data-named-agents-url": "/named-agents/",
   "data-welcome": "card",
 };
 

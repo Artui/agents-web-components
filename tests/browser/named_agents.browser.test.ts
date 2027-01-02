@@ -95,3 +95,55 @@ describe("a panel view that is drawn again", () => {
     expect(root.activeElement).toBe(kept);
   });
 });
+
+describe("the page's own mark of an agent", () => {
+  it("takes its place in the row and on the page, and no room without one", async () => {
+    const screen = await mounted(WEEKLY, TRIAGE);
+    const start = (id: string): number =>
+      screen.inRow(id, "named-agent-row-button").getBoundingClientRect().left;
+    expect(start("12")).toBe(start("15"));
+    const mark = document.createElement("i");
+    mark.slot = "named-agent-mark-12";
+    mark.style.cssText = "display: block; width: 24px; height: 24px";
+    screen.el.append(mark);
+    const row = screen.inRow("12", "named-agent-row-button").parentElement as HTMLElement;
+    const box = mark.getBoundingClientRect();
+    expect(box.width).toBe(24);
+    expect(box.left).toBeGreaterThanOrEqual(row.getBoundingClientRect().left);
+    expect(box.right).toBeLessThanOrEqual(start("12"));
+    expect(start("15")).toBeLessThan(start("12"));
+
+    await screen.press("named-agent-row-button", "12");
+    const head = screen.part("named-agent-head-line").getBoundingClientRect();
+    expect(mark.getBoundingClientRect().left).toBe(head.left);
+    expect(mark.getBoundingClientRect().width).toBe(24);
+  });
+});
+
+describe("at 240 pixels", () => {
+  /** What sticks out of the view's body, by its part. */
+  function outside(screen: NamedAgentsScreen): (string | null)[] {
+    const body = screen.part("panel-view-body");
+    const { left, right } = body.getBoundingClientRect();
+    expect(body.scrollWidth).toBeLessThanOrEqual(body.clientWidth);
+    return [...body.querySelectorAll("[part]")]
+      .filter((el) => {
+        const box = el.getBoundingClientRect();
+        return box.width > 0 && (box.left < left - 0.5 || box.right > right + 0.5);
+      })
+      .map((el) => el.getAttribute("part"));
+  }
+
+  it.each(["ltr", "rtl"])("the list, a page and the new form fit, %s", async (dir) => {
+    document.documentElement.dir = dir;
+    const long = { ...TRIAGE, name: "Donaudampfschifffahrtsgesellschaftskapitaen".repeat(2) };
+    const screen = await mounted(WEEKLY, long);
+    screen.el.style.width = "240px";
+    expect(outside(screen)).toEqual([]);
+    await screen.press("named-agent-row-button", "12");
+    expect(outside(screen)).toEqual([]);
+    await screen.press("back-button");
+    await screen.press("new-named-agent-button");
+    expect(outside(screen)).toEqual([]);
+  });
+});

@@ -12,6 +12,7 @@ import {
   INBOX_BUNDLE,
   LIBRARY,
   MCP_APPS_BUNDLE,
+  NAMED_AGENTS_BUNDLE,
   ROUTINES_BUNDLE,
   SKILLS_BUNDLE,
   staticClosure,
@@ -32,6 +33,8 @@ import { ELEMENT_TAG, OPEN_EDITOR_EVENT, WIDGET_SAVED_EVENT } from "../src/const
 import * as inbox from "../src/inbox.js";
 import * as index from "../src/index.js";
 import * as mcpApps from "../src/mcp_apps.js";
+import type { OpenEditorDetail as NamedAgentsDetail } from "../src/named_agents.js";
+import * as namedAgents from "../src/named_agents.js";
 import type { OpenEditorDetail as RoutinesDetail } from "../src/routines.js";
 import * as routines from "../src/routines.js";
 import type { OpenEditorDetail as SkillsDetail } from "../src/skills.js";
@@ -48,6 +51,9 @@ interface Manifest {
 
 /** Names the root also exports, because a host on one entry needs them without the root. */
 const SHARED: readonly string[] = [
+  "NAMED_AGENTS_CHANGE_EVENT",
+  "NAMED_AGENTS_LIST_EVENT",
+  "NAMED_AGENT_ASK_EVENT",
   "OPEN_EDITOR_EVENT",
   "ROUTINES_CHANGE_EVENT",
   "SKILLS_CHANGE_EVENT",
@@ -63,17 +69,18 @@ describe("the package entries", () => {
   });
 
   it("hands the open-an-editor event name to each entry that fires or answers it", () => {
-    for (const entry of [chat, skills, routines, connectors]) {
+    for (const entry of [chat, skills, routines, connectors, namedAgents]) {
       expect(entry.OPEN_EDITOR_EVENT).toBe(OPEN_EDITOR_EVENT);
       expect(entry.OPEN_EDITOR_EVENT).toBe(index.OPEN_EDITOR_EVENT);
     }
-    const same: [ChatDetail, SkillsDetail, RoutinesDetail, ConnectorsDetail] = [
+    const same: [ChatDetail, SkillsDetail, RoutinesDetail, ConnectorsDetail, NamedAgentsDetail] = [
+      { editor: "skills", fromConversation: false },
       { editor: "skills", fromConversation: false },
       { editor: "skills", fromConversation: false },
       { editor: "skills", fromConversation: false },
       { editor: "skills", fromConversation: false },
     ];
-    expect(same).toHaveLength(4);
+    expect(same).toHaveLength(5);
   });
 
   it("hands each editor's change event name to its entry, and to the root for the chat's own panel", () => {
@@ -81,6 +88,12 @@ describe("the package entries", () => {
     expect(index.ROUTINES_CHANGE_EVENT).toBe(routines.ROUTINES_CHANGE_EVENT);
     expect(skills.SKILLS_CHANGE_EVENT).toBe("ag-ui-skills-change");
     expect(index.SKILLS_CHANGE_EVENT).toBe(skills.SKILLS_CHANGE_EVENT);
+    expect(namedAgents.NAMED_AGENTS_CHANGE_EVENT).toBe("ag-ui-named-agents-change");
+    expect(index.NAMED_AGENTS_CHANGE_EVENT).toBe(namedAgents.NAMED_AGENTS_CHANGE_EVENT);
+    expect(namedAgents.NAMED_AGENTS_LIST_EVENT).toBe("ag-ui-named-agents-list");
+    expect(index.NAMED_AGENTS_LIST_EVENT).toBe(namedAgents.NAMED_AGENTS_LIST_EVENT);
+    expect(namedAgents.NAMED_AGENT_ASK_EVENT).toBe("ag-ui-named-agent-ask");
+    expect(index.NAMED_AGENT_ASK_EVENT).toBe(namedAgents.NAMED_AGENT_ASK_EVENT);
   });
 
   it("hands the widget-saved event name to the entry that fires it, and the widget entry", () => {
@@ -517,6 +530,10 @@ describe("the package entries", () => {
     "src/connectors.ts",
     "src/connectors/ag_ui_connectors.ts",
     "src/connectors/define_connectors.ts",
+    "src/named_agents.ts",
+    "src/named_agents/ag_ui_named_agents.ts",
+    "src/named_agents/define_named_agents.ts",
+    "src/named_agents/named_agents_element_strings.ts",
   ];
   const editorOnly = (path: string): boolean => EDITOR_ONLY.some((own) => path.startsWith(own));
 
@@ -546,30 +563,43 @@ describe("the package entries", () => {
       "OPEN_EDITOR_EVENT",
       "defineConnectors",
     ]);
+    expect(Object.keys(namedAgents).sort()).toEqual([
+      "AgUiNamedAgents",
+      "NAMED_AGENTS_CHANGE_EVENT",
+      "NAMED_AGENTS_LIST_EVENT",
+      "NAMED_AGENTS_TAG",
+      "NAMED_AGENT_ASK_EVENT",
+      "OPEN_EDITOR_EVENT",
+      "defineNamedAgents",
+    ]);
     for (const [name, entry, outfile] of [
       ["routines", "src/routines.ts", ROUTINES_BUNDLE],
       ["skills", "src/skills.ts", SKILLS_BUNDLE],
       ["connectors", "src/connectors.ts", CONNECTORS_BUNDLE],
+      ["named-agents", "src/named_agents.ts", NAMED_AGENTS_BUNDLE],
     ] as const) {
+      const file = name.replaceAll("-", "_");
       expect(MANIFEST.exports[`./${name}`]).toEqual({
-        types: `./dist/${name}.d.ts`,
-        import: `./dist/${name}.js`,
+        types: `./dist/${file}.d.ts`,
+        import: `./dist/${file}.js`,
       });
       expect(outfile.entryPoints).toEqual([entry]);
       expect(MANIFEST.exports[`./${name}/bundle`]).toEqual({
-        types: `./dist/${name}.d.ts`,
+        types: `./dist/${file}.d.ts`,
         import: `./${outfile.outfile}`,
       });
     }
     expect(
       Object.keys(index).filter(
         (name) =>
-          !SHARED.includes(name) && (name in routines || name in skills || name in connectors),
+          !SHARED.includes(name) &&
+          (name in routines || name in skills || name in connectors || name in namedAgents),
       ),
     ).toEqual([]);
     expect(customElements.get(routines.ROUTINES_TAG)).toBeUndefined();
     expect(customElements.get(skills.SKILLS_TAG)).toBeUndefined();
     expect(customElements.get(connectors.CONNECTORS_TAG)).toBeUndefined();
+    expect(customElements.get(namedAgents.NAMED_AGENTS_TAG)).toBeUndefined();
   });
 
   it("keeps the editor elements out of the main bundle", async () => {
@@ -580,6 +610,8 @@ describe("the package entries", () => {
       "defineSkills",
       "AgUiConnectors",
       "defineConnectors",
+      "AgUiNamedAgents",
+      "defineNamedAgents",
     ]) {
       expect(Object.keys(bundle)).not.toContain(name);
     }
@@ -592,6 +624,7 @@ describe("the package entries", () => {
       ["src/routines.ts", ROUTINES_BUNDLE],
       ["src/skills.ts", SKILLS_BUNDLE],
       ["src/connectors.ts", CONNECTORS_BUNDLE],
+      ["src/named_agents.ts", NAMED_AGENTS_BUNDLE],
     ] as const) {
       const result = await build({ ...options, write: false, metafile: true });
       const inputs = Object.keys(result.metafile.inputs);

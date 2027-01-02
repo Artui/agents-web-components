@@ -45,6 +45,11 @@ export const PANEL_VIEW_STYLES: string = `
   background: var(--_hover);
 }
 
+/* Back points to where the reader came from. Only the drawn mark turns, never a host's own. */
+.header-btn--back:dir(rtl) .glyph {
+  transform: rotate(180deg);
+}
+
 .panel-view-heading {
   display: flex;
   align-items: baseline;

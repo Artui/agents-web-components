@@ -5,6 +5,7 @@ import { defineChat } from "../src/core/define_chat.js";
 
 const ROUTINES_URL = "/agent/routines/";
 const CONNECTORS_URL = "/agent/connectors/";
+const NAMED_AGENTS_URL = "/agent/named-agents/";
 const SKILLS_EDITOR_URL = "/agent/skills/editor/";
 
 let requests: string[] = [];
@@ -33,6 +34,7 @@ function mount(): AgUiChat {
   el.setAttribute("data-routines-url", ROUTINES_URL);
   el.setAttribute("data-connectors-url", CONNECTORS_URL);
   el.setAttribute("data-skill-editor-url", SKILLS_EDITOR_URL);
+  el.setAttribute("data-named-agents-url", NAMED_AGENTS_URL);
   document.body.appendChild(el);
   return el;
 }
@@ -124,6 +126,7 @@ describe("a panel <ag-ui-chat> loads on first open", () => {
     ["skill editor", "openSkillEditor", "closeSkillEditor"],
     ["routines", "openRoutines", "closeRoutines"],
     ["connectors", "openConnectors", "closeConnectors"],
+    ["named agents", "openNamedAgents", "closeNamedAgents"],
   ] as const;
 
   it.each(PANELS)(
