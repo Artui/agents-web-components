@@ -45,7 +45,7 @@ agent at a time.
   `data-tools-url`, `data-threads-url`, `data-runs-url`, `data-skills-url`,
   `data-skill-editor-url`, `data-routines-url`, `data-attachments-url`,
   `data-transcribe-url` and `data-capabilities-url` (removed where the entry has `null` or no such
-  key), `data-connectors-url`, `data-widgets-url` and `data-mentions-url` (removed at `null`,
+  key), `data-connectors-url`, `data-named-agents-url`, `data-widgets-url` and `data-mentions-url` (removed at `null`,
   [left as they are](#urls-an-older-server-does-not-send) without the key), and put back where it
   was. That is how a chat applies its
   [connect-time attributes](quickstart.md#when-each-attribute-is-read), so no warning is raised, and like any
@@ -120,9 +120,9 @@ element, so give it `display: contents` when it should not affect layout.
 
 ### URLs an older server does not send
 
-A server may be older than three keys of a directory entry: `connectors_url`, which fills the chat's
-`data-connectors-url`, `widgets_url`, which fills `data-widgets-url`, and `mentions_url`, which
-fills `data-mentions-url`. An entry without one of them does not say the agent lacks the route, so
+A server may be older than four keys of a directory entry: `connectors_url`, which fills the chat's
+`data-connectors-url`, `widgets_url`, which fills `data-widgets-url`, `mentions_url`, which
+fills `data-mentions-url`, and `named_agents_url`, which fills `data-named-agents-url`. An entry without one of them does not say the agent lacks the route, so
 the chat's attribute stays:
 
 | The entry has | The chat's attribute |
@@ -135,8 +135,11 @@ the chat's attribute stays:
   on the chat, an agent whose entry has a `widgets_url` offers to save each surface it draws, and
   one at `null` offers nothing. An entry with a `capabilities_url` too offers it only where that
   document names `widgets` in its `surfaces`.
+- **The Agents panel follows the agent.** An entry with a `named_agents_url` turns the
+  [Agents panel](named-agents.md) on, with nothing set on the page, and it lists the named agents that run on that
+  entry. To leave its row out, set `data-hidden-controls="named-agents"` on the chat.
 - **On an older server, set the attribute yourself.** No entry has the key, so a
-  `data-widgets-url`, `data-connectors-url` or `data-mentions-url` the page writes on the chat
+  `data-widgets-url`, `data-connectors-url`, `data-mentions-url` or `data-named-agents-url` the page writes on the chat
   stays through every switch.
 - **A directory that mixes the two carries a URL over.** After a switch from an entry with the key
   to one without it, the chat keeps the first agent's URL, so Save there asks the first agent's
@@ -162,7 +165,7 @@ object a directory entry carries as `capabilities` plus three keys of the server
 
 - **`surfaces`** names the optional surfaces the server serves: `threads`, `thread-runs`, `runs`,
   `tools`, `skills`, `skill-editor`, `routines`, `attachments`, `transcribe`, `connectors`,
-  `mcp-apps`, `widgets` and `mentions`. Unknown names are ignored. A surface is used only when the document names it **and** its
+  `mcp-apps`, `widgets`, `mentions` and `named-agents`. Unknown names are ignored. A surface is used only when the document names it **and** its
   attribute is set: one left out sends no request and draws no control, whatever its attribute
   says. Above, routines are not named, so the chat shows no Routines button. Names only: each
   route still comes from its attribute.
@@ -204,8 +207,8 @@ object a directory entry carries as `capabilities` plus three keys of the server
   it starts the first read.
 - **Under a provider** the entry's `capabilities_url` fills `data-capabilities-url`, so a mounted
   chat reads its agent's document the same way; an entry without one leaves the chat as it was.
-  The entry's `connectors_url`, `widgets_url` and `mentions_url` fill `data-connectors-url`,
-  `data-widgets-url` and `data-mentions-url` likewise; see [URLs an older server does not send](#urls-an-older-server-does-not-send).
+  The entry's `connectors_url`, `widgets_url`, `mentions_url` and `named_agents_url` fill `data-connectors-url`,
+  `data-widgets-url`, `data-mentions-url` and `data-named-agents-url` likewise; see [URLs an older server does not send](#urls-an-older-server-does-not-send).
   `registerMcpApps({ url })` is a host call, not an attribute, so `mcp-apps` gates nothing here.
 
 ### When the document could not be read

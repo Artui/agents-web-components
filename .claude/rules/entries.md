@@ -20,8 +20,8 @@ the tree, for hosts. Modules never import one.
   `<ag-ui-inbox>` find `<ag-ui-agents>` by tag and property and never import it.
 - `src/bundle.ts` vendors `./chat` alone; `src/bundle_root.ts` vendors the root. `VENDORED_BUNDLE`
   builds both in one split build, so what they share stays one module instance.
-- `src/ui/skill_editor/`, `src/ui/routines/` and `src/connectors/` hold views that both the chat and
-  an element of their own draw. They take narrowed strings, so that the editor bundles stay free of
+- `src/ui/skill_editor/`, `src/ui/routines/`, `src/connectors/` and `src/named_agents/` hold views that
+  both the chat and an element of their own draw. They take narrowed strings, so that the editor bundles stay free of
   `src/ui/ui_strings.ts`.
 - `src/conformance.ts` is a Node module, built by `CONFORMANCE` outside `LIBRARY` and typed by
   `tsconfig.conformance.json`; `tsconfig.build.json` leaves it out.
