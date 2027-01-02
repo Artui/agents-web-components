@@ -92,6 +92,7 @@ const namedThread = () => [
       },
     },
   })),
+  { id: "n-a3", role: "assistant", content: "All three are back: March is done." },
 ];
 
 const start = (callId, agent, prompt) => ({
