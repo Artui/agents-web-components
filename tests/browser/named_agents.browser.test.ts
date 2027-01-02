@@ -104,6 +104,17 @@ describe("a text that is being edited, as an answer arrives", () => {
   });
 });
 
+describe("a text kept with the line ends a field rewrites", () => {
+  it("does not count as unsaved, so Ask it is not held", async () => {
+    const screen = await mounted({ ...WEEKLY, state: "off", instructions: "one\r\ntwo" });
+    await screen.press("named-agent-row-button", "12");
+    await screen.press("named-agent-switch");
+    await vi.waitFor(() => expect(screen.said()).toBe("Weekly report is on"));
+    expect(screen.part<HTMLButtonElement>("named-agent-ask").disabled).toBe(false);
+    expect(screen.part("named-agent-ask-unsaved").hidden).toBe(true);
+  });
+});
+
 describe("a panel view that is drawn again", () => {
   it("keeps the focus on a control that is moved within it", () => {
     const view = new PanelView(

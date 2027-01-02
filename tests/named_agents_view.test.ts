@@ -737,6 +737,17 @@ describe("the question of who answers, while a form is saved", () => {
     expect(screen.parts("named-agent-question")).toHaveLength(0);
     expect(screen.part("named-agent-state").textContent).toBe("On");
   });
+
+  it("is not brought back by a save once Cancel left it", async () => {
+    const screen = await openedOn(OFF);
+    server.next.set("PATCH", [[STEWARD.status, STEWARD.body]]);
+    await screen.press("named-agent-switch");
+    await screen.press("named-agent-answer-cancel");
+    await screen.type("name", "Renamed");
+    await screen.press("named-agent-save");
+    expect(server.written()).toHaveLength(2);
+    expect(screen.parts("named-agent-question")).toHaveLength(0);
+  });
 });
 
 describe("the question of who answers, once the switch is taken", () => {

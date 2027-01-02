@@ -93,6 +93,18 @@ describe("PanelView", () => {
     expect([p.body?.textContent, p.status?.textContent]).toEqual(["", ""]);
   });
 
+  it("takes out what a redraw leaves off the end of the body", () => {
+    const view = new PanelView(
+      () => "Back",
+      () => {},
+    );
+    const kept = document.createElement("p");
+    const gone = document.createElement("p");
+    view.show({ title: "Skills", body: [kept, gone] });
+    view.redraw({ title: "Skills", body: [kept] });
+    expect(gone.parentNode).toBeNull();
+  });
+
   it("goes to the heading, not another button, when a control outside any row goes", () => {
     const view = new PanelView(
       () => "Back",

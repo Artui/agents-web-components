@@ -126,6 +126,37 @@ describe("a late answer to a write", () => {
     expect(screen.inRow("12", "named-agent-state").textContent).toBe("Off");
   });
 
+  it("does not come back into the list of another URL read since", async () => {
+    const screen = await openedOn();
+    server.held.set("PATCH", []);
+    await screen.press("named-agent-switch");
+    server.list = { ...server.list, agents: [{ ...WEEKLY, name: "Elsewhere" }, OTHER] };
+    screen.el.setAttribute("data-named-agents-url", OTHER_URL);
+    await settle();
+    await server.release("PATCH");
+    await screen.press("named-agent-row-button", "15");
+    await screen.press("back-button");
+    expect(screen.inRow("12", "named-agent-state").textContent).toBe("On");
+    expect(screen.names()).toEqual(["Elsewhere", "Other"]);
+  });
+
+  it("has the list of a view attached again read once more", async () => {
+    const screen = await openedOn();
+    server.held.set("PATCH", []);
+    await screen.press("named-agent-switch");
+    const kept = server.list;
+    // The list is read before the server has kept the write.
+    server.list = { ...server.list, agents: [WEEKLY, OTHER] };
+    screen.el.remove();
+    document.body.append(screen.el);
+    await settle();
+    expect(screen.inRow("12", "named-agent-state").textContent).toBe("On");
+    server.list = kept;
+    await server.release("PATCH");
+    expect(screen.said()).toBe("Weekly report is off");
+    expect(screen.inRow("12", "named-agent-state").textContent).toBe("Off");
+  });
+
   it("draws no empty list while the one of another URL is still out", async () => {
     const screen = await openedOn();
     server.held.set("PATCH", []);
@@ -238,11 +269,27 @@ describe("a late list", () => {
     server.list = { ...server.list, agents: [WEEKLY, OTHER] };
     const screen = await mountNamedAgents();
     server.held.set("GET", []);
-    void (screen.el as unknown as { refresh(): Promise<void> }).refresh();
+    void (screen.el as AgUiNamedAgents).refresh();
+    // The element reads a microtask later: the read has to be out before the page opens.
+    await settle();
+    expect(server.reads()).toBe(2);
     await screen.press("named-agent-row-button", "12");
     await screen.type("name", "Typed");
     await server.release("GET");
     expect(screen.title()).toBe("Weekly report");
     expect(screen.input("name").value).toBe("Typed");
+  });
+
+  it("that failed is read again on the way back to the list", async () => {
+    server.list = { ...server.list, agents: [WEEKLY, OTHER] };
+    const screen = await mountNamedAgents();
+    server.held.set("GET", []);
+    server.next.set("GET", [[500, {}]]);
+    void (screen.el as AgUiNamedAgents).refresh();
+    await settle();
+    await screen.press("named-agent-row-button", "12");
+    await server.release("GET");
+    await screen.press("back-button");
+    expect(server.reads()).toBe(3);
   });
 });
