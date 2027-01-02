@@ -162,7 +162,7 @@ function draftRefusal(draft) {
     }
     if ([...draft[field]].length > limit) {
       const error = `An agent's ${field} has at most ${limit} characters.`;
-      return [400, { error, field, code: "too_long", params: { limit } }];
+      return [400, { error, field, code: `${field}_too_long`, params: { limit } }];
     }
   }
   return /ignore all/i.test(draft.instructions)

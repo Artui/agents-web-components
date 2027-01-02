@@ -183,8 +183,9 @@ export const NAMED_AGENTS_STYLES: string = `
   inset-inline: auto 3px;
 }
 
+/* A shadow, so that the ring of a focused switch stays under the pointer. */
 .named-agent-switch:hover:not([aria-disabled="true"]) {
-  outline: 3px solid var(--_hover);
+  box-shadow: 0 0 0 3px var(--_hover);
 }
 
 .named-agent-switch:focus-visible {
@@ -323,6 +324,16 @@ button.named-agent-switch.busy-button {
     border-color: Highlight;
     background: Highlight;
     color: HighlightText;
+  }
+
+  /* A background is given the page's colour here, which would hide the knob. */
+  .named-agent-switch::before {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  .named-agent-switch[aria-checked="true"]::before {
+    background: HighlightText;
   }
 }
 `;

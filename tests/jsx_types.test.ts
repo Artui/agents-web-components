@@ -12,6 +12,7 @@ import { AgUiConnectors } from "../src/connectors/ag_ui_connectors.js";
 import * as constants from "../src/constants.js";
 import { AgUiChat } from "../src/core/ag_ui_chat.js";
 import { AgUiInbox } from "../src/inbox/ag_ui_inbox.js";
+import { AgUiNamedAgents } from "../src/named_agents/ag_ui_named_agents.js";
 import { AgUiRoutines } from "../src/routines/ag_ui_routines.js";
 import { AgUiSkills } from "../src/skills/ag_ui_skills.js";
 import { AgUiThreads } from "../src/threads/ag_ui_threads.js";
@@ -24,6 +25,7 @@ const CLASSES = {
   AgUiChat,
   AgUiConnectors,
   AgUiInbox,
+  AgUiNamedAgents,
   AgUiRoutines,
   AgUiSkills,
   AgUiThreads,
@@ -76,6 +78,11 @@ const READERS: readonly {
     paths: ["src/connectors/", "src/ui/standalone/", "src/core/utils.ts"],
     elsewhere: ["data-capabilities-url"],
   },
+  {
+    tags: ["ag-ui-named-agents"],
+    paths: ["src/named_agents/", "src/ui/standalone/", "src/core/utils.ts"],
+    elsewhere: ["data-capabilities-url"],
+  },
 ];
 
 const SOURCES = new Map(
@@ -116,7 +123,7 @@ function keysOf(name: string): string[] {
 /** Every attribute name read in `source`, a constant's followed to its value in the file. */
 function readsOf(source: string): string[] {
   const reads = source.matchAll(
-    /(?:getAttribute|hasAttribute|readFlag|readUrl)\(\s*(?:[\w.#]+, )?(?:"([^"]+)"|([A-Z][A-Z_]+))/g,
+    /(?:getAttribute|hasAttribute|readFlag|readUrl|urlOf)\(\s*(?:[\w.#]+, )?(?:"([^"]+)"|([A-Z][A-Z_]+))/g,
   );
   return [...reads].map(
     ([, literal, constant]) =>

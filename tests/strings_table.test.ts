@@ -13,8 +13,15 @@ import { DEFAULT_UI_STRINGS } from "../src/ui/ui_strings.js";
 
 /** docs/i18n.md's key table, generated from src/ui/ui_strings.ts, against the source. */
 
-const [UI_STRINGS, CONNECTOR_TYPES] = SOURCES.map((path) => readFileSync(path, "utf8"));
-const TABLE = renderTable(UI_STRINGS ?? "", CONNECTOR_TYPES ?? "", DEFAULT_UI_STRINGS);
+const [UI_STRINGS, CONNECTOR_TYPES, NAMED_AGENT_TYPES] = SOURCES.map((path) =>
+  readFileSync(path, "utf8"),
+);
+const TABLE = renderTable(
+  UI_STRINGS ?? "",
+  CONNECTOR_TYPES ?? "",
+  NAMED_AGENT_TYPES ?? "",
+  DEFAULT_UI_STRINGS,
+);
 
 describe("the strings key table", () => {
   it("is the table the source generates (run node scripts/strings_table.mjs)", () => {
@@ -26,6 +33,7 @@ describe("the strings key table", () => {
     const keys = [
       ...declaredKeys(UI_STRINGS ?? "", "UiStrings"),
       ...declaredKeys(CONNECTOR_TYPES ?? "", "ConnectorsStrings"),
+      ...declaredKeys(NAMED_AGENT_TYPES ?? "", "NamedAgentsStrings"),
     ]
       .filter((key) => !key.pattern)
       .map((key) => key.key);
@@ -35,7 +43,7 @@ describe("the strings key table", () => {
 
   it("goes stale when a default changes", () => {
     const page = readFileSync(PAGE, "utf8");
-    const changed = renderTable(UI_STRINGS ?? "", CONNECTOR_TYPES ?? "", {
+    const changed = renderTable(UI_STRINGS ?? "", CONNECTOR_TYPES ?? "", NAMED_AGENT_TYPES ?? "", {
       ...DEFAULT_UI_STRINGS,
       send: "Absenden",
     });

@@ -50,11 +50,15 @@
       }
       .settings {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(max(300px, 34%), 1fr));
         grid-template-rows: repeat(3, auto);
-        grid-auto-rows: minmax(0, 1fr);
+        grid-auto-rows: minmax(380px, 1fr);
         gap: 16px;
         min-height: 0;
+        overflow-y: auto;
+      }
+      main.alone .settings {
+        grid-template-columns: repeat(auto-fit, minmax(max(280px, 20%), 1fr));
       }
       main.narrow {
         height: auto;
