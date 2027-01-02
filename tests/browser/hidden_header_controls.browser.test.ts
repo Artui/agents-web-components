@@ -437,11 +437,18 @@ describe("header controls a host leaves out (real browser)", () => {
     it("rearranges at once as embedded becomes page, whose rules hide Collapse", async () => {
       const el = mount({ ...EVERY_CONTROL, placement: "embedded" });
       await settle();
-      expect(inMenu(el)).toEqual(["skills", "routines", "theme", "connectors", "how-it-works"]);
+      expect(inMenu(el)).toEqual([
+        "skills",
+        "routines",
+        "theme",
+        "named-agents",
+        "connectors",
+        "how-it-works",
+      ]);
 
       el.setAttribute("placement", "page");
 
-      expect(inMenu(el)).toEqual(["skills", "theme", "connectors", "how-it-works"]);
+      expect(inMenu(el)).toEqual(["skills", "theme", "named-agents", "connectors", "how-it-works"]);
     });
 
     it("keeps Maximize out through a placement that has none and back", async () => {
