@@ -60,6 +60,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   say that nothing reads the surface, and say that a routine's `actor` is read. No schema or contract
   version changes, and nothing is owed by a host or a server.
 
+### Fixed
+
+- **Back points to the right in a right-to-left page.** The chevron that steps back in the routines, skills, connectors
+  and How this works panels, and in the editor elements, pointed the left-to-right way in either direction. An icon of
+  your own in the slot `icon-back` is drawn as you gave it. No host has to opt in.
+
 ## [0.93.0] — 2027-01-02
 
 ### Added

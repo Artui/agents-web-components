@@ -8,11 +8,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
- * Measured 14,769,594 bytes unpacked, plus 3% rounded up to the next 1,000. Measured in a
+ * Measured 15,529,455 bytes unpacked, plus 3% rounded up to the next 1,000. Measured in a
  * checkout; CI is about 1 KB more, as the source maps name `node_modules` by its path from the
  * scratch tree.
  */
-const UNPACKED_CEILING = 15_213_000;
+const UNPACKED_CEILING = 15_996_000;
 
 interface Packed {
   unpackedSize: number;

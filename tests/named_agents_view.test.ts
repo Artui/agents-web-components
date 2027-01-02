@@ -562,6 +562,13 @@ describe("the texts", () => {
 });
 
 describe("the limits", () => {
+  it("have parts in lower case, as every part of the page is, whatever the server's keys are", async () => {
+    const screen = await openedOn(WEEKLY);
+    const parts = [...screen.root.querySelectorAll("[part]")].map((el) => el.getAttribute("part"));
+    expect(parts).toContain("named-agent-input named-agent-run-usd-input");
+    expect(parts.filter((part) => !/^[a-z0-9 -]+$/.test(part as string))).toEqual([]);
+  });
+
   it("are sent whole, a tool that is no longer on offer included", async () => {
     const screen = await openedOn({ ...WEEKLY, ownTools: ["list_invoices", "gone_tool"] });
     expect(screen.input("runUsd").value).toBe("0.50");
@@ -610,7 +617,7 @@ describe("the limits", () => {
     ]);
     await screen.press("named-agent-limits-save");
     expect(screen.errors()).toEqual(["Not an amount."]);
-    expect(screen.focused()).toContain("named-agent-dayUsd-input");
+    expect(screen.focused()).toContain("named-agent-day-usd-input");
     await screen.press("named-agent-limits-save");
     expect(screen.errors()).toEqual(["No such tool."]);
     expect(screen.focused()).toBe("named-agent-tool-input");

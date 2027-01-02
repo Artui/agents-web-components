@@ -19,7 +19,7 @@ export class RefusableFields {
     this.general = errorLine("skill-form-error");
   }
 
-  /** A labelled control, with a hint under it. */
+  /** A labelled control, with a hint under it. `key` is the server's, and its part is in lower case. */
   add(
     key: string,
     label: string,
@@ -29,7 +29,8 @@ export class RefusableFields {
     const wrap = partElement("div", "skill-field", "named-agent-field");
     const caption = partElement("label", "skill-field-label", "editor-label", label);
     control.id = `named-agent-${key}`;
-    control.setAttribute("part", `named-agent-input named-agent-${key}-input`);
+    const name = key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+    control.setAttribute("part", `named-agent-input named-agent-${name}-input`);
     caption.htmlFor = control.id;
     wrap.append(caption, control, this.#line(key, wrap, control));
     if (hint !== undefined) {

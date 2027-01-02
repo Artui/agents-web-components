@@ -304,8 +304,8 @@ const DYNAMIC: Record<string, readonly string[]> = {
     "named-agent-name-input",
     "named-agent-description-input",
     "named-agent-instructions-input",
-    "named-agent-runUsd-input",
-    "named-agent-dayUsd-input",
+    "named-agent-run-usd-input",
+    "named-agent-day-usd-input",
   ],
   // ag_ui_inbox #action(name, …): the two answers to an approval.
   "inbox #action": ["approve-button", "deny-button"],
@@ -412,7 +412,7 @@ function count(pattern: RegExp): number {
 describe("the README's parts list", () => {
   it("names every part the component sets", () => {
     const documented = new Set(
-      [...README.matchAll(/`([a-z][a-zA-Z0-9-]*)`/g)].map((match) => match[1] ?? ""),
+      [...README.matchAll(/`([a-z][a-z0-9-]*)`/g)].map((match) => match[1] ?? ""),
     );
     const missing = [...literalParts(), ...Object.values(DYNAMIC).flat()]
       .filter((part) => !documented.has(part))
