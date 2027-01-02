@@ -59,7 +59,7 @@ defineRoutines();
 
 // A made-up company's logo, for the managed scenario: an image, so its alt text says what the words did.
 const NORTHWIND_LOGO = `data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 98 24"><rect width="98" height="24" rx="5" fill="#0f5e63"/><path d="M14 4l3 8-3 8-3-8z" fill="#ffd166"/><text x="25" y="16.5" font-family="system-ui,sans-serif" font-size="13" font-weight="600" letter-spacing=".4" fill="#fff">Northwind</text></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 106 24"><rect width="106" height="24" rx="5" fill="#0f5e63"/><path d="M14 4l3 8-3 8-3-8z" fill="#ffd166"/><text x="25" y="16.5" font-family="system-ui,sans-serif" font-size="13" font-weight="600" letter-spacing=".4" fill="#fff">Northwind</text></svg>',
 )}`;
 
 // The notices of a surface, for registerA2ui.
