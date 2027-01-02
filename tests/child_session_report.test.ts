@@ -23,6 +23,8 @@ describe("childSessionMessage", () => {
     expect(childSessionMessage({ origin: "task_output", task })).toEqual({
       origin: "task_output",
       agentName: "helper",
+      agentHandle: null,
+      shownName: null,
       threadId: "c1",
       body: "broke",
       outcome: "failed",
@@ -33,6 +35,8 @@ describe("childSessionMessage", () => {
     expect(childSessionMessage({ origin: "task_question", task: { body: "which?" } })).toEqual({
       origin: "task_question",
       agentName: "",
+      agentHandle: null,
+      shownName: null,
       threadId: "",
       body: "which?",
       outcome: null,
@@ -51,6 +55,9 @@ describe("childSessionMessage", () => {
   });
 });
 
+/** The agent of a message whose agent has no name beyond its handle. */
+const UNNAMED = { agentName: "helper", agentHandle: null, shownName: null };
+
 describe("renderChildSessionMessage", () => {
   // What the body draws is the Chromium project's question: nothing sanitises here.
   it("draws a report with its outcome, its parts and its link", () => {
@@ -58,6 +65,8 @@ describe("renderChildSessionMessage", () => {
       {
         origin: "task_output",
         agentName: "helper",
+        agentHandle: null,
+        shownName: null,
         threadId: "c1",
         body: "all done",
         outcome: "ok",
@@ -79,7 +88,7 @@ describe("renderChildSessionMessage", () => {
 
   it("opens and closes a card that stands in no transcript", () => {
     const card = renderChildSessionMessage(
-      { origin: "task_output", agentName: "helper", threadId: "", body: "all done", outcome: "ok" },
+      { ...UNNAMED, origin: "task_output", threadId: "", body: "all done", outcome: "ok" },
       DEFAULT_UI_STRINGS,
       false,
       "helper",
@@ -93,7 +102,7 @@ describe("renderChildSessionMessage", () => {
 
   it("draws no link when the task names no thread, and no outcome when it has none", () => {
     const card = renderChildSessionMessage(
-      { origin: "task_question", agentName: "helper", threadId: "", body: "which?", outcome: null },
+      { ...UNNAMED, origin: "task_question", threadId: "", body: "which?", outcome: null },
       DEFAULT_UI_STRINGS,
       false,
       "helper",

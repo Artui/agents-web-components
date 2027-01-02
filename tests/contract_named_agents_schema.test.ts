@@ -1,10 +1,11 @@
 // @vitest-environment node
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import agents from "../docs/contract/agents.schema.json";
 import schema from "../docs/contract/named-agents.schema.json";
 import type { RouteMap } from "../src/conformance/types.js";
+import recorded from "./fixtures/named_agents.json";
 
 const SURFACES = JSON.parse(readFileSync("docs/contract/surfaces.json", "utf8")) as RouteMap;
 const PAGE = readFileSync("docs/contract/named-agents.md", "utf8");
@@ -20,13 +21,41 @@ function check(def: string, body: unknown, source: { $id: string } = schema): st
   return validate(body) ? null : ajv.errorsText(validate.errors);
 }
 
-/** Each JSON example on the page, under the `$defs` key its marker names. */
-function pageExamples(): { def: string; body: Record<string, unknown> }[] {
-  return [...PAGE.matchAll(/<!-- def: (\w+) -->\n```json\n([\s\S]*?)\n```/g)].map((match) => ({
+/** Each JSON example on the page, under its `$defs` key and the recorded answer it is. */
+function pageExamples(): { def: string; key: string | undefined; body: unknown }[] {
+  const marked = /<!-- def: (\w+)(?: recorded: (\w+))? -->\n```json\n([\s\S]*?)\n```/g;
+  return [...PAGE.matchAll(marked)].map((match) => ({
     def: match[1] as string,
-    body: JSON.parse(match[2] as string),
+    key: match[2],
+    body: JSON.parse(match[3] as string),
   }));
 }
+
+interface Answer {
+  readonly request: { readonly method: string; readonly body?: Record<string, unknown> };
+  readonly status: number;
+  readonly body: unknown;
+}
+
+const ANSWERS = recorded.answers as unknown as Record<string, Answer>;
+/** The `$defs` entry each recorded body is held to. */
+const RECORDED: Record<string, string> = {
+  listEditor: "list",
+  listReader: "list",
+  created: "agent",
+  replaced: "agent",
+  limited: "agent",
+  disabled: "agent",
+  answeredForIt: "agent",
+  needsSteward: "needsSteward",
+  nameTooLong: "error",
+  instructionsFlagged: "error",
+  bothKeys: "error",
+  createRefused: "error",
+  writeRefused: "error",
+  notFound: "error",
+};
+const REQUESTS: readonly string[] = ["draft", "enabledRequest", "limitsRequest"];
 
 const AGENT = {
   id: "12",
@@ -227,22 +256,40 @@ describe("the named agents entry in the route map", () => {
   });
 });
 
-describe("what the docs say no element does yet", () => {
-  const sources = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((name) =>
-    name.endsWith(".ts"),
-  );
+describe("named-agents.schema.json against the recorded django-ag-ui bodies", () => {
+  it("names every recorded answer, so a newly recorded body cannot go unchecked", () => {
+    expect(Object.keys(RECORDED).sort()).toEqual(Object.keys(ANSWERS).sort());
+  });
 
-  // When this fails, an element reads the surface: pin its requests in
-  // conformance_surfaces_map.test.ts, and reword named-agents.md and agents.md.
-  it("is so: nothing in src names the attribute, the element or the directory's key", () => {
-    const naming = sources.filter((name) =>
-      /data-named-agents-url|ag-ui-named-agents|named_agents_url/.test(
-        readFileSync(`src/${name}`, "utf8"),
-      ),
-    );
-    expect(sources.length).toBeGreaterThan(100);
-    expect(naming).toEqual([]);
-    expect(PAGE).toContain("**No element of this package reads the surface yet.**");
+  it.each(Object.entries(RECORDED))("%s validates as %s", (key, def) => {
+    expect(check(def, ANSWERS[key]?.body)).toBeNull();
+  });
+
+  it("records each status the routes answer", () => {
+    const statuses = new Set(Object.values(ANSWERS).map((answer) => answer.status));
+    expect([...statuses].sort()).toEqual([200, 201, 400, 403, 404, 409]);
+  });
+
+  it("shows as each response example the body recorded under its marker", () => {
+    const shown = pageExamples().filter((each) => !REQUESTS.includes(each.def));
+    for (const { def, key, body } of shown) {
+      expect(RECORDED[key as string], `${def} recorded: ${key}`).toBe(def);
+      expect(body, key).toEqual(ANSWERS[key as string]?.body);
+    }
+    expect(shown.length).toBeGreaterThan(0);
+  });
+
+  it("shows as each request example a body the server was sent, and took", () => {
+    // A 409 is the server reading the request and asking who answers for the agent.
+    const taken = Object.values(ANSWERS)
+      .filter((answer) => answer.status < 300 || answer.status === 409)
+      .map((answer) => answer.request.body);
+    const shown = pageExamples().filter((each) => REQUESTS.includes(each.def));
+    for (const { def, key, body } of shown) {
+      expect(key, def).toBeUndefined();
+      expect(taken, JSON.stringify(body)).toContainEqual(body);
+    }
+    expect(new Set(shown.map((each) => each.def))).toEqual(new Set(REQUESTS));
   });
 });
 
