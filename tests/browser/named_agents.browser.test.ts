@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 import { PanelView } from "../../src/ui/shell/panel_view.js";
 import { forceColours, PALETTES, system } from "../helpers/forced_colours.js";
 import {
@@ -70,6 +71,34 @@ describe("Ask it on the page", () => {
       document.body.replaceChildren();
     }
     expect(boxes[0]).toEqual(boxes[1]);
+  });
+});
+
+describe("Enter in an amount", () => {
+  it.each(["runUsd", "dayUsd"])("saves the limits once, from %s", async (key) => {
+    const screen = await mounted(WEEKLY);
+    await screen.press("named-agent-row-button", "12");
+    await screen.type(key, "2");
+    screen.input(key).focus();
+    await userEvent.keyboard("{Enter}");
+    await vi.waitFor(() => expect(screen.said()).toBe("Saved the limits of Weekly report"));
+    expect(server.written()).toHaveLength(1);
+  });
+});
+
+describe("a text that is being edited, as an answer arrives", () => {
+  const long = { ...WEEKLY, instructions: "A line of how it should work.\n".repeat(60) };
+
+  it.each(["named-agent-switch", "named-agent-save"])("keeps its place: %s", async (control) => {
+    const screen = await mounted(long);
+    await screen.press("named-agent-row-button", "12");
+    const text = screen.input("instructions") as unknown as HTMLTextAreaElement;
+    text.scrollTop = 200;
+    expect(text.scrollTop).toBe(200);
+    await screen.press(control);
+    await vi.waitFor(() => expect(screen.said()).not.toBe(""));
+    expect(text.isConnected).toBe(true);
+    expect(text.scrollTop).toBe(200);
   });
 });
 

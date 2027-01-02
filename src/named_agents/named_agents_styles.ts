@@ -122,6 +122,16 @@ export const NAMED_AGENTS_STYLES: string = `
   margin: 0;
 }
 
+/* On a line of its own above the footer's buttons. */
+.named-agent-ask-unsaved {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.named-agent-ask-unsaved[hidden] {
+  display: none !important;
+}
+
 .named-agent-text {
   margin: 0;
   overflow-wrap: anywhere;

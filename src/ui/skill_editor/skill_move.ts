@@ -75,7 +75,7 @@ export class SkillMove implements SkillScopePart {
   ) {
     this.#sendingText = strings[move.sending];
     this.#button = editorButton("skill-share", strings[move.button]);
-    this.unsaved = new UnsavedLine(strings);
+    this.unsaved = new UnsavedLine("skill-share-unsaved", strings.skillMoveUnsaved);
     const row = document.createElement("div");
     row.className = "skill-share-row";
     row.append(...skillScopeBadge(skill, strings), this.#button);

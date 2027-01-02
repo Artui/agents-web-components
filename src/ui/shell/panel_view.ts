@@ -258,7 +258,13 @@ export class PanelView {
     this.#sub.textContent = screen.sub ?? "";
     this.#sub.hidden = screen.sub === undefined;
     this.#actions.replaceChildren(...(screen.actions ?? []));
-    this.#body.replaceChildren(...screen.body);
+    const held = this.#body.childNodes;
+    const isHeld =
+      held.length === screen.body.length && screen.body.every((node, at) => node === held[at]);
+    // Taking a node out to put it back scrolls a textarea inside it to its top.
+    if (!isHeld) {
+      this.#body.replaceChildren(...screen.body);
+    }
     this.#footer.replaceChildren(...(screen.footer ?? []));
     this.#footer.hidden = screen.footer === undefined || screen.footer.length === 0;
     this.element.setAttribute("aria-label", screen.title);

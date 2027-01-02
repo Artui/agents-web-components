@@ -15,13 +15,15 @@ export interface LimitsForm {
   /** What takes no edit during a write: the fields, without the button that has the focus then. */
   readonly held: HTMLElement;
   read(): NamedAgentLimitsDraft;
+  /** Whether the fields hold other than they were built with. */
+  changed(): boolean;
   refuse(message: string, field: string | null): void;
 }
 
 /**
  * Build the form over an agent's `limits` and `ownTools`, offering `grantable`. A tool the agent
- * holds that `grantable` does not name is listed too, and stays unless it is taken out. `save` is
- * the form's own button.
+ * holds that `grantable` does not name is listed too, and stays unless it is taken out. `save`
+ * becomes the form's submit button, so a press of it and Enter in a field are both its click.
  */
 export function buildLimitsForm(
   limits: NamedAgentLimits,
@@ -32,10 +34,9 @@ export function buildLimitsForm(
 ): LimitsForm {
   const form = partElement("form", "skill-form named-agent-limits", "named-agent-limits-form");
   form.noValidate = true;
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    save.click();
-  });
+  // The save button's click does the work; the page must not load anew.
+  form.addEventListener("submit", (event) => event.preventDefault());
+  save.type = "submit";
   const fields = new RefusableFields();
   const run = amountField(limits.runUsd);
   const day = amountField(limits.dayUsd);
@@ -69,6 +70,9 @@ export function buildLimitsForm(
     ),
   );
   form.append(held, save);
+  const values = (): string =>
+    JSON.stringify([run.value.trim(), day.value.trim(), boxes.map(({ box }) => box.checked)]);
+  const built = values();
   return {
     form,
     held,
@@ -80,6 +84,7 @@ export function buildLimitsForm(
         ownTools: boxes.filter(({ box }) => box.checked).map(({ box }) => box.name),
       };
     },
+    changed: () => values() !== built,
     refuse: (message, field) => fields.refuse(message, field),
   };
 }

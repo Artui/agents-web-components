@@ -182,6 +182,11 @@ const ELEMENT_NODES: readonly (readonly [tag: string, nodes: readonly Node[]])[]
       ["named-agent-section", "named-agent-section", "panel-view"],
       ["named-agent-reason", "named-agent-reason", "panel-view"],
       ["skill-form-error named-agent-error", "editor-error", "panel-view"],
+      [
+        "skill-field-hint named-agent-ask-unsaved",
+        "editor-hint named-agent-ask-unsaved",
+        "panel-view",
+      ],
     ],
   ],
   [INBOX_TAG, [["badge"], ["panel"], ["list"], ["empty"], ["failed"]]],

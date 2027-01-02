@@ -203,6 +203,7 @@ export class NamedAgentsView {
         turn: (enabled, answerForIt) => void this.#turn(page, enabled, answerForIt),
         saveTexts: (draft) => void this.#saveTexts(page, draft),
         saveLimits: (limits) => void this.#saveLimits(page, limits),
+        ask: (shown) => this.#ask(shown),
       },
     );
     this.#page = page;
@@ -210,17 +211,10 @@ export class NamedAgentsView {
   }
 
   #drawPage(page: AgentPage, again = false): void {
-    const { agent } = page;
-    const footer: HTMLElement[] = [];
-    if (agent.state === "on" && agent.canMention === true) {
-      const ask = editorButton("named-agent-ask", this.#host.strings().namedAgentAsk, "primary");
-      ask.addEventListener("click", () => this.#ask(page.agent));
-      footer.push(footerEnd(ask));
-    }
     this.#host.view[again ? "redraw" : "show"]({
-      title: shownName(agent),
+      title: shownName(page.agent),
       body: [page.element],
-      footer,
+      footer: page.footer,
     });
   }
 

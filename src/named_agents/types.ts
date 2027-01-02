@@ -108,6 +108,8 @@ export interface NamedAgentsStrings {
   namedAgentAsk: string;
   /** What a screen reader calls that button on a row. Token: `{name}`. */
   namedAgentAskNamed: string;
+  /** On an agent's page, why Ask it is off while a text or a limit is not saved. */
+  namedAgentAskUnsaved: string;
   /** The labels of the three texts, as fields and as headings, each with its hint. */
   namedAgentName: string;
   namedAgentDescription: string;

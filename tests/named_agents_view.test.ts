@@ -4,6 +4,7 @@ import {
   NAMED_AGENTS_CHANGE_EVENT,
   NAMED_AGENTS_LIST_EVENT,
 } from "../src/constants.js";
+import type { AgUiNamedAgents } from "../src/named_agents/ag_ui_named_agents.js";
 import recorded from "./fixtures/named_agents.json";
 import {
   mountNamedAgents,
@@ -580,10 +581,11 @@ describe("the limits", () => {
     ]);
     (screen.root.querySelector('[name="send_reminder"]') as HTMLInputElement).click();
     await screen.type("runUsd", " 0.75 ");
-    const enter = new Event("submit", { cancelable: true });
-    screen.part("named-agent-limits-form").dispatchEvent(enter);
-    await settle();
-    expect(enter.defaultPrevented).toBe(true);
+    const sent: Event[] = [];
+    screen.part("named-agent-limits-form").addEventListener("submit", (event) => sent.push(event));
+    await screen.press("named-agent-limits-save");
+    // The button submits the form, as Enter in an amount does, and the page does not load anew.
+    expect(sent.map((event) => event.defaultPrevented)).toEqual([true]);
     expect(server.written()).toEqual([
       {
         method: "PATCH",
@@ -637,7 +639,142 @@ describe("the limits", () => {
   });
 });
 
+describe("Ask it on a page with changes that are not saved", () => {
+  const LINE = "Save your changes first, or Ask it will lose them.";
+
+  /** Whether Ask it is held, and what its line says while it is. */
+  function held(screen: NamedAgentsScreen): string | null {
+    const ask = screen.part<HTMLButtonElement>("named-agent-ask");
+    const line = screen.part("named-agent-ask-unsaved");
+    expect(ask.disabled).toBe(!line.hidden);
+    expect(ask.getAttribute("aria-describedby")).toBe(line.hidden ? null : line.id);
+    return line.hidden ? null : line.textContent;
+  }
+
+  it.each(["name", "description", "instructions"])("is held while %s differs", async (key) => {
+    const screen = await openedOn(WEEKLY);
+    const kept = screen.input(key).value;
+    expect(held(screen)).toBeNull();
+    await screen.type(key, `${kept}!`);
+    expect(held(screen)).toBe(LINE);
+    await screen.press("named-agent-ask");
+    expect(heard.filter(({ type }) => type === NAMED_AGENT_ASK_EVENT)).toEqual([]);
+    await screen.type(key, kept);
+    expect(held(screen)).toBeNull();
+  });
+
+  it("is held while an amount or a tool differs", async () => {
+    const screen = await openedOn(WEEKLY);
+    await screen.type("runUsd", "0.75");
+    expect(held(screen)).toBe(LINE);
+    await screen.type("runUsd", " 0.50 ");
+    expect(held(screen)).toBeNull();
+    await screen.type("dayUsd", "3");
+    expect(held(screen)).toBe(LINE);
+    await screen.type("dayUsd", "");
+    const box = screen.root.querySelector('[name="send_reminder"]') as HTMLInputElement;
+    box.click();
+    expect(held(screen)).toBe(LINE);
+    box.click();
+    expect(held(screen)).toBeNull();
+  });
+
+  it("comes back once each form is saved, and not before", async () => {
+    const screen = await openedOn(WEEKLY);
+    await screen.type("name", "Renamed");
+    await screen.type("runUsd", "0.75");
+    await screen.press("named-agent-save");
+    expect(held(screen)).toBe(LINE);
+    await screen.press("named-agent-limits-save");
+    expect(held(screen)).toBeNull();
+  });
+
+  it("is held when a switch brings it back over a changed text", async () => {
+    const screen = await openedOn(OFF);
+    await screen.type("name", "Renamed");
+    await screen.press("named-agent-switch");
+    expect(held(screen)).toBe(LINE);
+  });
+
+  it("is held for a person who may set the limits and not write the texts", async () => {
+    const screen = await openedOn({ ...WEEKLY, canWrite: false });
+    await screen.type("runUsd", "0.75");
+    expect(held(screen)).toBe(LINE);
+    await screen.press("named-agent-limits-save");
+    expect(held(screen)).toBeNull();
+  });
+
+  it("says nothing of it to a reader", async () => {
+    const screen = await openedOn(READ_WEEKLY);
+    expect(held(screen)).toBeNull();
+  });
+
+  it("says why in the page's own words", async () => {
+    const screen = await openedOn(WEEKLY);
+    (screen.el as AgUiNamedAgents).strings = { namedAgentAskUnsaved: "Erst speichern." };
+    await settle();
+    await screen.press("named-agent-row-button", "12");
+    await screen.type("name", "Renamed");
+    expect(held(screen)).toBe("Erst speichern.");
+  });
+});
+
+describe("the question of who answers, while a form is saved", () => {
+  it.each([
+    ["the texts", "name", "Renamed", "named-agent-save", "Renamed"],
+    ["the limits", "runUsd", "0.75", "named-agent-limits-save", "Weekly report"],
+  ])("stays open over %s", async (_, key, typed, control, name) => {
+    const screen = await openedOn(OFF);
+    server.next.set("PATCH", [[STEWARD.status, STEWARD.body]]);
+    await screen.press("named-agent-switch");
+    await screen.type(key, typed);
+    await screen.press(control);
+    expect(screen.part("named-agent-question-why").textContent).toBe(STEWARD.body.error);
+    expect(screen.part("named-agent-question-prompt").textContent).toContain(`${name} works only`);
+    await screen.press("named-agent-answer-agree");
+    expect(screen.parts("named-agent-question")).toHaveLength(0);
+    expect(screen.part("named-agent-state").textContent).toBe("On");
+  });
+});
+
+describe("the question of who answers, once the switch is taken", () => {
+  it("is gone", async () => {
+    const screen = await openedOn(OFF);
+    server.next.set("PATCH", [[STEWARD.status, STEWARD.body]]);
+    await screen.press("named-agent-switch");
+    await screen.press("named-agent-switch");
+    expect(screen.parts("named-agent-question")).toHaveLength(0);
+  });
+});
+
+describe("what the server takes away", () => {
+  it("has the list read again after a 403, on the way back to it", async () => {
+    const screen = await openedOn(WEEKLY);
+    server.next.set("PATCH", [[403, { error: "Not you." }]]);
+    await screen.press("named-agent-switch");
+    await screen.press("back-button");
+    expect(server.reads()).toBe(2);
+  });
+
+  it("lists the tools once for a person who may set the limits", async () => {
+    const screen = await openedOn(WEEKLY);
+    expect(screen.part("named-agent-tools-section").hidden).toBe(true);
+  });
+});
+
 describe("a new agent", () => {
+  it("is listed whatever was searched for before it", async () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ ...WEEKLY, id: `a${i}`, name: `T${i}` }));
+    const screen = await mounted(many);
+    const box = screen.part<HTMLInputElement>("named-agent-search");
+    box.value = "T3";
+    box.dispatchEvent(new Event("input"));
+    await screen.press("new-named-agent-button");
+    await screen.type("name", "Zed");
+    await screen.press("named-agent-create");
+    expect(screen.names()).toContain("Zed");
+  });
+
   const writing = async (): Promise<NamedAgentsScreen> => {
     const screen = await mounted();
     await screen.press("new-named-agent-button");

@@ -112,6 +112,31 @@ describe("a late answer to a write", () => {
     expect(screen.names()).toEqual(["Weekly report", "Other"]);
   });
 
+  it("is not undone by a list that was out when it was sent", async () => {
+    server.list = { ...server.list, agents: [WEEKLY, OTHER] };
+    const screen = await mountNamedAgents();
+    server.held.set("GET", []);
+    void (screen.el as AgUiNamedAgents).refresh();
+    await settle();
+    await screen.press("named-agent-row-button", "12");
+    await screen.press("named-agent-switch");
+    await screen.press("back-button");
+    await server.release("GET");
+    await server.release("GET");
+    expect(screen.inRow("12", "named-agent-state").textContent).toBe("Off");
+  });
+
+  it("draws no empty list while the one of another URL is still out", async () => {
+    const screen = await openedOn();
+    server.held.set("PATCH", []);
+    await screen.press("named-agent-switch");
+    server.held.set("GET", []);
+    screen.el.setAttribute("data-named-agents-url", OTHER_URL);
+    await settle();
+    await server.release("PATCH");
+    expect(screen.parts("named-agent-empty")).toHaveLength(0);
+  });
+
   it("is dropped where the element reads another URL by then", async () => {
     const screen = await openedOn();
     server.held.set("PATCH", []);

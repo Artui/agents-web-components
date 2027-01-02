@@ -171,6 +171,7 @@ describe("an agent with a name", () => {
   it.each([
     ["a name", { shownName: "Monthly report" }, "Monthly report"],
     ["a handle alone", { shownName: undefined }, "weekly-report-7f3a"],
+    ["a name and no handle", { agentHandle: undefined, shownName: "Monthly" }, "Monthly"],
   ])("keeps a report's own word over its link's, for %s", async (_which, task, called) => {
     const el = await reloaded(changed(NAMED, { task: (held) => Object.assign(held, task) }));
     expect(text(el, LINKS)).toEqual(["Open the Weekly report task"]);

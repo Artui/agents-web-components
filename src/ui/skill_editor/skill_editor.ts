@@ -390,7 +390,10 @@ export class SkillEditor {
         ? skillScopeChoice(this.#createScopes, strings)
         : this.#scopeOf(skill, strings, () => form);
     // Turn off acts on the skill as saved, so it waits for the save as Share does, under its line.
-    const unsaved = scope instanceof SkillMove ? scope.unsaved : new UnsavedLine(strings);
+    const unsaved =
+      scope instanceof SkillMove
+        ? scope.unsaved
+        : new UnsavedLine("skill-share-unsaved", strings.skillMoveUnsaved);
     const turnOff =
       skill?.enabled === true ? editorButton("skill-turn-off", strings.turnOff, "danger") : null;
     const form: SkillForm = buildSkillForm(

@@ -19,6 +19,7 @@ export const DEFAULT_NAMED_AGENTS_STRINGS: NamedAgentsStrings = {
   namedAgentTurnedOff: "{name} is off",
   namedAgentAsk: "Ask it",
   namedAgentAskNamed: "Ask it: {name}",
+  namedAgentAskUnsaved: "Save your changes first, or Ask it will lose them.",
   namedAgentName: "Name",
   namedAgentDescription: "What it is for",
   namedAgentDescriptionHint: "A sentence or two, shown in the list.",

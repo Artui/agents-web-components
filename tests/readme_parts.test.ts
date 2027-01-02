@@ -21,6 +21,8 @@ import { describe, expect, it } from "vitest";
 
 /** Parts assembled at runtime, by the call site that builds them. */
 const DYNAMIC: Record<string, readonly string[]> = {
+  // unsaved_line, over the name its caller gives: beside Share and Turn off, and beside Ask it.
+  unsaved_line: ["skill-share-unsaved", "named-agent-ask-unsaved"],
   // connectors_view #asksFirst(kind, …) — what a connector's Sign out and Remove ask.
   connectors_view: [
     "connector-sign-out-question",
@@ -362,7 +364,7 @@ const DYNAMIC: Record<string, readonly string[]> = {
  * which is the point. `helper` counts the templates that reach one through the
  * inbox's `made()` or the thread list's `make()`.
  */
-const RUNTIME_ASSEMBLED = { template: 39, variable: 15, helper: 3 };
+const RUNTIME_ASSEMBLED = { template: 40, variable: 15, helper: 3 };
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

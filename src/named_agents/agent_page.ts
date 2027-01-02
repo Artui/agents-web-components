@@ -4,7 +4,9 @@ import { fillUiString } from "../ui/fill_ui_string.js";
 import { prettifyToolName } from "../ui/progress/prettify_tool_name.js";
 import { partElement } from "../ui/routines/part_element.js";
 import { editorButton } from "../ui/skill_editor/editor_button.js";
+import { footerEnd } from "../ui/skill_editor/footer_end.js";
 import { holdFields } from "../ui/skill_editor/hold_fields.js";
+import { UnsavedLine } from "../ui/skill_editor/unsaved_line.js";
 import { agentMark } from "./agent_mark.js";
 import { buildLimitsForm, type LimitsForm } from "./build_limits_form.js";
 import { buildTextsForm, type TextsForm } from "./build_texts_form.js";
@@ -26,11 +28,12 @@ export interface AgentPageActions {
   readonly turn: (enabled: boolean, answerForIt: boolean) => void;
   readonly saveTexts: (draft: NamedAgentDraft) => void;
   readonly saveLimits: (limits: NamedAgentLimitsDraft) => void;
+  readonly ask: (agent: NamedAgent) => void;
 }
 
 /**
- * One agent's page, as sections. Each write draws only the sections it changes, so what is typed in
- * another form and not saved yet stays.
+ * One agent's page, as sections, and Ask it under them. Each write draws only the sections it
+ * changes, so what is typed in another form and not saved yet stays, and Ask it waits for it.
  */
 export class AgentPage {
   readonly element: HTMLElement;
@@ -45,13 +48,17 @@ export class AgentPage {
   readonly #limits: HTMLElement;
   readonly #tools: HTMLElement;
   readonly #steward: HTMLElement;
+  readonly #ask: HTMLButtonElement;
+  readonly #unsaved: UnsavedLine;
+  readonly #askFooter: readonly HTMLElement[];
   #texts: TextsForm | null = null;
   #saveTexts: HTMLButtonElement | null = null;
   #limitsForm: LimitsForm | null = null;
   #saveLimits: HTMLButtonElement | null = null;
   /** The buttons of the head, drawn again with it. */
   #headButtons: readonly WriteButton<NamedAgentWrite>[] = [];
-  #headError: HTMLElement | null = null;
+  /** Why the question of who answers is open, or `null` while it is not. */
+  #asked: string | null = null;
 
   constructor(
     agent: NamedAgent,
@@ -75,6 +82,11 @@ export class AgentPage {
     this.#limits = section("named-agent-limits-section");
     this.#tools = section("named-agent-tools-section");
     this.#steward = section("named-agent-steward-section");
+    this.#ask = editorButton("named-agent-ask", strings.namedAgentAsk, "primary");
+    this.#ask.addEventListener("click", () => act.ask(this.#agent));
+    this.#unsaved = new UnsavedLine("named-agent-ask-unsaved", strings.namedAgentAskUnsaved);
+    this.#askFooter = [this.#unsaved.element, footerEnd(this.#ask)];
+    this.element.addEventListener("input", () => this.#markAsk());
     const work = scheduledWork(agent, host);
     const workSection = section("named-agent-work-section");
     workSection.append(heading(strings.namedAgentWork), ...(work === null ? [] : [work]));
@@ -103,6 +115,12 @@ export class AgentPage {
     return this.#agent;
   }
 
+  /** Ask it, and the line that says why it waits; nothing for an agent that cannot be asked. */
+  get footer(): readonly HTMLElement[] {
+    const { state, canMention } = this.#agent;
+    return state === "on" && canMention === true ? this.#askFooter : [];
+  }
+
   /** Take the server's answer to `write`: the sections it is about are drawn again. */
   take(agent: NamedAgent, write: NamedAgentWrite): void {
     this.#agent = agent;
@@ -112,13 +130,27 @@ export class AgentPage {
     if (write === "limits") {
       this.#drawLimits();
     }
+    // A saved form leaves the question of who answers unanswered.
+    const asked = write === "texts" || write === "limits" ? this.#asked : null;
     this.#drawHead();
+    if (asked !== null) {
+      this.#drawQuestion(asked);
+    }
     this.#drawFacts();
     this.#showWrites();
+    this.#markAsk();
   }
 
   /** Ask whether the person will answer for the agent, under the server's own words for why. */
   askSteward(why: string): void {
+    this.#drawHead();
+    const question = this.#drawQuestion(why);
+    this.#showWrites();
+    question.focus();
+  }
+
+  /** Put the question under the head, which was just drawn. */
+  #drawQuestion(why: string): HTMLElement {
     const strings = this.#host.strings();
     const question = partElement(
       "div",
@@ -159,15 +191,14 @@ export class AgentPage {
       agree,
       cancel,
     );
-    this.#drawHead();
+    this.#asked = why;
     this.#head.append(question);
     this.#headButtons = [
       ...this.#headButtons,
       { button: agree, sends: "answer" },
       { button: cancel, sends: null },
     ];
-    this.#showWrites();
-    question.focus();
+    return question;
   }
 
   /** Say why `write` was refused: in its form, or under the switch. */
@@ -177,12 +208,10 @@ export class AgentPage {
     } else if (write === "limits") {
       this.#limitsForm?.refuse(message, field);
     } else {
-      this.#drawHead();
+      const error = this.#drawHead();
       this.#showWrites();
-      if (this.#headError !== null) {
-        this.#headError.textContent = message;
-        this.#headError.hidden = false;
-      }
+      error.textContent = message;
+      error.hidden = false;
       this.#head.querySelector<HTMLElement>('[role="switch"]')?.focus();
     }
   }
@@ -208,8 +237,17 @@ export class AgentPage {
     });
   }
 
-  /** The page's mark of the agent, its state with the reason, and the switch for an editor. */
-  #drawHead(): void {
+  /** Hold Ask it while a form holds what is not saved: it closes the page, and would drop that. */
+  #markAsk(): void {
+    const unsaved = this.#texts?.changed() === true || this.#limitsForm?.changed() === true;
+    this.#unsaved.mark(this.#ask, unsaved);
+  }
+
+  /**
+   * The page's mark of the agent, its state with the reason, and the switch for an editor. It
+   * returns the line under them that says why the switch was refused.
+   */
+  #drawHead(): HTMLElement {
     const agent = this.#agent;
     const strings = this.#host.strings();
     const line = partElement("div", "named-agent-head-line", "named-agent-head-line");
@@ -234,10 +272,12 @@ export class AgentPage {
       agent.pausedReason ?? "",
     );
     why.hidden = agent.state !== "paused" || why.textContent === "";
-    this.#headError = partElement("p", "skill-form-error named-agent-error", "editor-error");
-    this.#headError.setAttribute("role", "alert");
-    this.#headError.hidden = true;
-    this.#head.replaceChildren(line, why, this.#headError);
+    const error = partElement("p", "skill-form-error named-agent-error", "editor-error");
+    error.setAttribute("role", "alert");
+    error.hidden = true;
+    this.#head.replaceChildren(line, why, error);
+    this.#asked = null;
+    return error;
   }
 
   #buildForm(): HTMLElement {

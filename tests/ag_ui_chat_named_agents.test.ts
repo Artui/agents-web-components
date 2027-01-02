@@ -250,6 +250,144 @@ describe("a list that arrives late", () => {
   });
 });
 
+describe("a write's answer that comes late", () => {
+  /** Each write of an agent's page: what is typed before it, and the field that shows it kept. */
+  const WRITES = [
+    ["PUT", "named-agent-save", "name", "Renamed", "Weekly report"],
+    ["PATCH", "named-agent-limits-save", "runUsd", "0.75", "0.50"],
+    ["PATCH", "named-agent-switch", "name", "", "Weekly report"],
+  ] as const;
+
+  /** A chat of `ada`'s, with a write of `method` sent by `control` and held. */
+  async function sent(
+    method: string,
+    control: string,
+    key: string,
+    typed: string,
+  ): Promise<ChatScreen> {
+    const screen = await mounted({
+      "data-named-agents-url": NAMED_AGENTS_URL,
+      "data-routines-url": WORK_URL,
+      "user-key": "ada",
+    });
+    await screen.open("12");
+    if (typed !== "") {
+      await screen.type(key, typed);
+    }
+    server.held.set(method, []);
+    await screen.press(control);
+    return screen;
+  }
+
+  /** Move the chat to another user, on the same agent's page, where the server holds the old row. */
+  async function changeUser(screen: ChatScreen, before: Record<string, unknown>): Promise<void> {
+    screen.chat.setAttribute("user-key", "grace");
+    await drawn();
+    server.list = before;
+    await screen.open("12");
+  }
+
+  it.each(WRITES)("of %s by %s says and draws nothing for the next user", async (...write) => {
+    const [method, control, key, typed, kept] = write;
+    const before = server.list;
+    const screen = await sent(method, control, key, typed);
+    await changeUser(screen, before);
+    await server.release(method);
+    expect(screen.said()).toBe("");
+    expect(screen.input(key).value).toBe(kept);
+    expect(screen.part("named-agent-switch").getAttribute("aria-checked")).toBe("true");
+  });
+
+  it.each(WRITES)("of %s by %s refuses nothing to the next user", async (...write) => {
+    const [method, control, key, typed] = write;
+    const before = server.list;
+    server.next.set(method, [[400, { error: "No." }]]);
+    const screen = await sent(method, control, key, typed);
+    await changeUser(screen, before);
+    await server.release(method);
+    expect(screen.said()).toBe("");
+    expect(screen.errors()).toEqual([]);
+  });
+
+  it("of a new agent says nothing to the next user", async () => {
+    const before = server.list;
+    const screen = await mounted({
+      "data-named-agents-url": NAMED_AGENTS_URL,
+      "user-key": "ada",
+    });
+    await screen.open();
+    await screen.press("new-named-agent-button");
+    await screen.type("name", "Zed");
+    server.held.set("POST", []);
+    await screen.press("named-agent-create");
+    screen.chat.setAttribute("user-key", "grace");
+    await drawn();
+    server.list = before;
+    await screen.open();
+    await server.release("POST");
+    expect(screen.said()).toBe("");
+  });
+
+  it.each(WRITES)("of %s by %s says nothing in another panel", async (...write) => {
+    const [method, control, key, typed] = write;
+    const screen = await sent(method, control, key, typed);
+    screen.chat.openRoutines();
+    await drawn();
+    await server.release(method);
+    expect(screen.title()).toBe("Routines");
+    expect(screen.said()).toBe("");
+  });
+
+  it.each(WRITES)("of %s by %s refuses nothing in another panel", async (...write) => {
+    const [method, control, key, typed] = write;
+    server.next.set(method, [[400, { error: "No." }]]);
+    const screen = await sent(method, control, key, typed);
+    screen.chat.openRoutines();
+    await drawn();
+    await server.release(method);
+    expect(screen.said()).toBe("");
+  });
+
+  it("of a new agent says nothing in another panel", async () => {
+    const screen = await mounted({
+      "data-named-agents-url": NAMED_AGENTS_URL,
+      "data-routines-url": WORK_URL,
+    });
+    await screen.open();
+    await screen.press("new-named-agent-button");
+    await screen.type("name", "Zed");
+    server.held.set("POST", []);
+    await screen.press("named-agent-create");
+    screen.chat.openRoutines();
+    await drawn();
+    await server.release("POST");
+    expect(screen.said()).toBe("");
+  });
+});
+
+describe("Escape in the search box", () => {
+  function pressEscape(on: HTMLElement): void {
+    const init = { key: "Escape", bubbles: true, composed: true, cancelable: true };
+    on.dispatchEvent(new KeyboardEvent("keydown", init));
+  }
+
+  it("clears a filled box, and leaves the list from an empty one", async () => {
+    const many = Array.from({ length: 10 }, (_, i) => ({ ...WEEKLY, id: `a${i}`, name: `A ${i}` }));
+    server.list = { ...server.list, agents: many };
+    const screen = await mounted();
+    await screen.open();
+    const box = screen.part<HTMLInputElement>("named-agent-search");
+    box.value = "A 1";
+    box.dispatchEvent(new Event("input"));
+    pressEscape(box);
+    expect(box.value).toBe("");
+    expect(screen.names()).toHaveLength(10);
+    expect(screen.isPanelOpen).toBe(true);
+    pressEscape(box);
+    expect(screen.isPanelOpen).toBe(false);
+  });
+});
+
 describe("Ask it in the chat's panel", () => {
   it.each([
     ["a row", async (screen: ChatScreen) => screen.press("named-agent-ask", "12")],

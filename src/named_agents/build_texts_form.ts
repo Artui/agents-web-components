@@ -19,6 +19,8 @@ export interface TextsForm {
   read(): NamedAgentDraft | null;
   /** Put the texts as the server keeps them in the fields. */
   write(draft: NamedAgentDraft): void;
+  /** Whether the fields hold other than what was last put in them. */
+  changed(): boolean;
   refuse(message: string, field: string | null): void;
 }
 
@@ -44,10 +46,14 @@ export function buildTextsForm(
   instructions.rows = 7;
   const controls = { name, description, instructions };
   const keys = ["name", "description", "instructions"] as const;
+  const values = (): string => JSON.stringify(keys.map((key) => controls[key].value));
+  // Read back from the fields, which rewrite line ends.
+  let written = "";
   const write = (texts: NamedAgentDraft): void => {
     for (const key of keys) {
       controls[key].value = texts[key];
     }
+    written = values();
     fields.clear();
   };
   write(draft);
@@ -73,6 +79,7 @@ export function buildTextsForm(
     form,
     held,
     write,
+    changed: () => values() !== written,
     read: () => {
       fields.clear();
       for (const key of keys) {
