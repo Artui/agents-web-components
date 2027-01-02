@@ -3,6 +3,7 @@ import {
   AGENT_CHANGE_EVENT,
   AGENTS_CHANGE_EVENT,
   AGENTS_ERROR_EVENT,
+  AGENTS_TAG,
   ELEMENT_TAG,
   INBOX_CHANGE_EVENT,
   OPEN_THREAD_EVENT,
@@ -64,6 +65,20 @@ const KEPT_WHEN_ABSENT: readonly (keyof AgentEntry)[] = [
   "mentions_url",
 ];
 
+/** Where a mounted chat keeps its {@link Mount}. */
+const MOUNT: unique symbol = Symbol("mount");
+
+/**
+ * What a chat was last mounted on, and the providers that mounted it and were on the page with it
+ * then, the last first; one back on the page since is at the end.
+ */
+interface Mount {
+  readonly entry: AgentEntry;
+  readonly holders: readonly AgUiAgents[];
+}
+
+type HeldChat = AgentsChat & MountedChat & { [MOUNT]?: Mount };
+
 /**
  * `<ag-ui-agents>`: a headless provider for an agents home. It reads the
  * directory of agents (`data-agents-url`) and keeps the inbox of every
@@ -74,7 +89,9 @@ const KEPT_WHEN_ABSENT: readonly (keyof AgentEntry)[] = [
  * as {@link chat}. Switching agents remounts that chat: it is taken out of the
  * document, given the entry's URLs and a store scoped to the entry's id, and
  * put back, which is how a chat applies its connect-time attributes. A run in
- * flight is cancelled on the way out, as any remount cancels it.
+ * flight is cancelled on the way out, as any remount cancels it. A chat that
+ * another provider mounted is put on this one's agent when it is moved in here,
+ * or when a provider that borrowed it as its {@link chat} lets go of it.
  *
  * `<ag-ui-threads>` inside it, or naming it with `agents="<id>"`, lists the
  * conversations of the agent on screen. A lone `<ag-ui-chat>` needs none of
@@ -121,10 +138,16 @@ export class AgUiAgents extends HTMLElement {
   #watching: ThreadsWatch | null = null;
   /** The chat whose open-thread requests this provider answers. */
   #listeningOn: AgentsChat | null = null;
+  /** Hears the chat moved in or out. Never disconnected: it goes with the element it watches. */
+  readonly #moves = new MutationObserver(() => {
+    AgUiAgents.#settle(this.#mountedOn);
+    AgUiAgents.#settle(this.chat);
+  });
 
   constructor() {
     super();
     this.#early.putBack();
+    this.#moves.observe(this, { childList: true, subtree: true });
   }
 
   /** The directory as last listed. */
@@ -173,8 +196,10 @@ export class AgUiAgents extends HTMLElement {
   }
 
   set chat(chat: AgentsChat | null) {
+    const left = this.#explicit;
     this.#explicit = chat;
     this.#select();
+    AgUiAgents.#settle(left);
   }
 
   /**
@@ -204,6 +229,7 @@ export class AgUiAgents extends HTMLElement {
     this.#early.handOver();
     this.#started = true;
     this.#listen();
+    this.#rejoin();
     void this.#listDirectory();
     this.#watchInbox();
   }
@@ -329,7 +355,11 @@ export class AgUiAgents extends HTMLElement {
   readonly #onOpenThread = (event: Event): void => {
     const { agentId, threadId } = (event as CustomEvent<OpenThreadDetail>).detail;
     const target = this.#agents.find((agent) => agent.id === agentId);
-    if (!event.defaultPrevented && target !== undefined && target.id !== this.#mounted?.id) {
+    // A provider the chat was moved out of still hears it, and has nothing to open the thread on.
+    if (event.currentTarget !== this.chat || event.defaultPrevented) {
+      return;
+    }
+    if (target !== undefined && target.id !== this.#mounted?.id) {
       event.preventDefault();
       void this.openThread(target.id, threadId);
     }
@@ -349,9 +379,49 @@ export class AgUiAgents extends HTMLElement {
     const chat = this.chat;
     const moved = !sameMount(entry, this.#mounted) || chat !== this.#mountedOn;
     this.#mounted = entry;
-    if (!moved) {
+    if (moved) {
+      this.#mount(chat, entry);
+    } else {
+      AgUiAgents.#settle(chat);
+    }
+  }
+
+  /**
+   * Back on the page with a chat a mount by another meanwhile dropped it from: held again, behind
+   * those that have the chat.
+   */
+  #rejoin(): void {
+    const chat: HeldChat | null = this.chat;
+    const mount = chat?.[MOUNT];
+    if (chat !== null && mount?.holders.includes(this) === false) {
+      chat[MOUNT] = { entry: mount.entry, holders: [...mount.holders, this] };
+      AgUiAgents.#settle(chat);
+    }
+  }
+
+  /**
+   * Put `chat` on the agent of the provider that has it now, if another mounted it since. A chat no
+   * provider ever mounted waits for its provider's next listing or switch.
+   */
+  static #settle(chat: HeldChat | null): void {
+    const mount = chat?.[MOUNT];
+    if (chat === null || mount === undefined) {
       return;
     }
+    const holder = holderOf(chat);
+    if (holder === null || holder.#mounted === null) {
+      return;
+    }
+    const entry = holder.#mounted;
+    holder.#listen();
+    if (sameMount(entry, mount.entry)) {
+      holder.#mountedOn = chat;
+    } else {
+      holder.#mount(chat, entry);
+    }
+  }
+
+  #mount(chat: AgentsChat | null, entry: AgentEntry): void {
     this.#mountedOn = chat;
     if (chat !== null) {
       this.#remount(chat, entry);
@@ -363,11 +433,15 @@ export class AgUiAgents extends HTMLElement {
    * Put `chat` on `entry`: out of the document, its URLs and store set, and back
    * where it was. Set while detached, so none trips the connect-time warning.
    */
-  #remount(chat: AgentsChat, entry: AgentEntry): void {
+  #remount(chat: HeldChat, entry: AgentEntry): void {
     const parent = chat.parentNode;
     const next = chat.nextSibling;
+    const others = (chat[MOUNT]?.holders ?? []).filter(
+      (one) => one !== this && one.isConnected && one.chat === chat,
+    );
+    chat[MOUNT] = { entry, holders: [this, ...others] };
     // Left on the chat whatever store it holds, so that taking a host's store away finds the entry.
-    (chat as MountedChat)[MOUNTED_AGENT] = () => (this.chat === chat ? this.agent : null);
+    chat[MOUNTED_AGENT] = () => (holderOf(chat) === null ? null : entry.id);
     chat.remove();
     for (const [key, attribute] of CHAT_ATTRIBUTES) {
       const value = entry[key];
@@ -515,6 +589,16 @@ export class AgUiAgents extends HTMLElement {
   #emit<T>(type: string, detail: T): void {
     this.dispatchEvent(new CustomEvent<T>(type, { detail, bubbles: true, composed: true }));
   }
+}
+
+/**
+ * The provider that has `chat`: the last that mounted it, is on the page and has it still, else the
+ * one it is inside.
+ */
+function holderOf(chat: HeldChat): AgUiAgents | null {
+  const around = chat.closest<AgUiAgents>(AGENTS_TAG);
+  const held = chat[MOUNT]?.holders.find((one) => one.isConnected && one.chat === chat);
+  return held ?? (around?.chat === chat ? around : null);
 }
 
 /** Whether `entry` puts the chat where `mounted` already has it: a re-listing remounts nothing. */

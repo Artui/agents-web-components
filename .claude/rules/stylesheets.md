@@ -21,3 +21,7 @@ The shadow styles are template literals, one `*_styles.ts` per concern, joined b
   Its block comment holds the two invariants.
 - A state rule has to outweigh the `:host(...)` rule that set the resting value, and a class with a
   `display` of its own needs its own `[hidden]` rule. Assert the computed value in Chromium.
+- **A rule that keeps a hidden part hidden is `display: none !important`**, whether it reads
+  `[hidden]`, `:empty` or a state. A host's `::part()` rule outranks every plain rule in the shadow
+  root, so one that sets `display` would show the part again.
+  `tests/browser/hidden_parts.browser.test.ts` lists the `[hidden]` ones.

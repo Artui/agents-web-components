@@ -2,6 +2,7 @@
 // the sub-agent progress a delegating card holds. The skill palette's token
 // mark sits among them only because no rule moved in the split.
 import { THEME_HOST } from "../themes/theme_hosts.js";
+import { NOT_SHOWN_LINE_STYLES } from "./arguments_not_shown_styles.js";
 import { UNFINISHED_MARK } from "./unfinished_mark.js";
 
 export const TOOL_STEP_STYLES: string = `
@@ -294,6 +295,12 @@ export const TOOL_STEP_STYLES: string = `
   font-size: 10px;
   color: var(--_accent-text);
   cursor: pointer;
+}
+
+${NOT_SHOWN_LINE_STYLES}
+/* Beside the control that shows them, and not midway between it and the heading. */
+.tool-call-section-head > .arguments-not-shown {
+  margin-inline-start: auto;
 }
 
 /* A record drawn as a label/value list. The label column is as wide as its

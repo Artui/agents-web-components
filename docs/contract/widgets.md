@@ -323,7 +323,8 @@ Its keys, and what an element may do with the link, are those of
 may leave it out, and an element does not take that to mean that nobody manages the widget. A widget has no
 `copyable`, because no route copies one: a person has the agent draw it again and saves that drawing.
 
-No element shows it yet or hands it to the page.
+`<ag-ui-widget>` and `<ag-ui-widgets>` show `by` on the card, and hand all of it to the page: the first in its
+`managed`, the second in its `widgets` and in `ag-ui-widgets-loaded`. Neither shows `reason` or `link`.
 
 ## Refreshing
 

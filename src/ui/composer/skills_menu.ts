@@ -81,6 +81,11 @@ export class SkillsMenu {
     this.#view?.setManage(label, onManage);
   }
 
+  /** Whether typing `/` lists a skill. */
+  get offers(): boolean {
+    return this.#slashEnabled && this.#skills.length > 0;
+  }
+
   /** Whether the palette is currently open. */
   isOpen(): boolean {
     return this.#view?.isOpen() ?? false;

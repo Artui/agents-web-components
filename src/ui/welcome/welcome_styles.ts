@@ -44,6 +44,33 @@ export const WELCOME_STYLES: string = `
   font-size: var(--_text-sm);
 }
 
+/* A link by its looks. Sized to its words, with the height a finger needs taken
+   from the space around it. */
+.welcome-how {
+  align-self: flex-start;
+  min-height: 24px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--_accent-text);
+  font: inherit;
+  font-size: var(--_text-sm);
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.welcome-how[hidden] {
+  display: none !important;
+}
+
+@media (pointer: coarse) {
+  .welcome-how {
+    min-height: 44px;
+    margin-block: -10px;
+  }
+}
+
 /* Under the greeting, which on a phone keeps no space of its own below it. */
 :host([placement="page"]:not([data-greeting="off"])) .welcome,
 :host([placement="embedded"][data-greeting]:not([data-greeting="off"])) .welcome {

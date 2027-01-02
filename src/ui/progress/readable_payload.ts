@@ -131,6 +131,15 @@ export interface PayloadDisplay {
   readonly exact?: boolean;
 }
 
+/** What a drawing left out, counted where it is left out, so the number is of this call. */
+export interface PayloadTally {
+  /**
+   * One for each hidden key an object of the payload has, in every element of a list, and one for
+   * each element of a list whose `items` are hidden. What a hidden value holds is not counted again.
+   */
+  notShown: number;
+}
+
 /** What every value of one payload is drawn with. */
 interface Drawing {
   readonly strings: PayloadStrings;
@@ -139,6 +148,7 @@ interface Drawing {
   readonly exact: boolean;
   /** How a key or a string of the payload is written out. */
   readonly written: (text: string) => string;
+  readonly tally: PayloadTally;
 }
 
 /** Where a value sits. */
@@ -245,7 +255,11 @@ function drawItems(
   const tooDeep =
     place.lists >= MAX_LISTS ||
     (place.level >= MAX_LEVELS && values.every((v) => isNested(v) && !Array.isArray(v)));
-  if ((tooDeep && !drawing.exact) || display.hidden === true) {
+  if (tooDeep && !drawing.exact) {
+    return null;
+  }
+  if (display.hidden === true) {
+    drawing.tally.notShown += values.length;
     return null;
   }
   const inside = { level: place.level, lists: place.lists + 1, opened: place.opened + 1 };
@@ -350,7 +364,9 @@ function drawRows(
   drawing: Drawing,
 ): HTMLElement[] {
   const rows: HTMLElement[] = [];
-  const shown = Object.keys(value).filter((key) => displays?.get(key)?.hidden !== true);
+  const keys = Object.keys(value);
+  const shown = keys.filter((key) => displays?.get(key)?.hidden !== true);
+  drawing.tally.notShown += keys.length - shown.length;
   for (const [key, text] of labelKeys(shown, displays, drawing.written)) {
     const argument = displays?.get(key) ?? {};
     const entry = value[key];
@@ -398,13 +414,15 @@ function drawRows(
  * nested value with nothing left to show draws as its count.
  *
  * `written` rewrites each key before it is labelled, a key written as JSON, and each
- * string value, for a caller that spells out characters a person cannot see.
+ * string value, for a caller that spells out characters a person cannot see. `tally` is
+ * added what the list leaves out, for a card that asks to say so.
  */
 export function renderReadablePayload(
   value: unknown,
   strings: PayloadStrings,
   display: PayloadDisplay = {},
   written: (text: string) => string = (text) => text,
+  tally: PayloadTally = { notShown: 0 },
 ): HTMLElement | null {
   if (!isNested(value) || Array.isArray(value) || Object.keys(value).length === 0) {
     return null;
@@ -417,6 +435,7 @@ export function renderReadablePayload(
     expand: display.nested === "expand",
     exact: display.exact === true,
     written,
+    tally,
   };
   const place = { level: 1, lists: 0, opened: 0 };
   fillRows(list, drawRows(value as Fields, display.arguments, place, drawing));

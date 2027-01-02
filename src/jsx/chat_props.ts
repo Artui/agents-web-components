@@ -6,6 +6,7 @@ import type {
   CUSTOM_AGENT_EVENT,
   DOCK_WIDTH_EVENT,
   FEEDBACK_EVENT,
+  HOW_IT_WORKS_EVENT,
   INVALIDATE_EVENT,
   LINK_EVENT,
   MAXIMIZE_EVENT,
@@ -17,6 +18,7 @@ import type {
   RUN_FINISHED_EVENT,
   RUN_STARTED_EVENT,
   SHEET_DETENT_EVENT,
+  SKILL_COPY_EVENT,
   SKILLS_CHANGE_EVENT,
   STATE_EVENT,
   SUBMIT_EVENT,
@@ -50,6 +52,7 @@ import type { RoutinesChangeDetail } from "../core/events/routines_change_detail
 import type { RunFinishedDetail } from "../core/events/run_finished_detail.js";
 import type { RunStartedDetail } from "../core/events/run_started_detail.js";
 import type { SheetDetentDetail } from "../core/events/sheet_detent_detail.js";
+import type { SkillCopyDetail } from "../core/events/skill_copy_detail.js";
 import type { SkillsChangeDetail } from "../core/events/skills_change_detail.js";
 import type { StateDetail } from "../core/events/state_detail.js";
 import type { SubmitDetail } from "../core/events/submit_detail.js";
@@ -139,6 +142,7 @@ export interface ChatAttributes {
   "data-welcome": WelcomeForm;
   "data-welcome-facts": string;
   "data-welcome-text": string;
+  "data-widgets-page": string;
   "data-widgets-url": string;
   density: "comfortable" | "compact";
   endpoint: string;
@@ -160,6 +164,7 @@ export interface ChatEvents {
   [CUSTOM_AGENT_EVENT]: CustomAgentDetail;
   [DOCK_WIDTH_EVENT]: DockWidthDetail;
   [FEEDBACK_EVENT]: FeedbackDetail;
+  [HOW_IT_WORKS_EVENT]: null;
   [INVALIDATE_EVENT]: InvalidateDetail;
   [LINK_EVENT]: LinkDetail;
   [MAXIMIZE_EVENT]: MaximizeDetail;
@@ -171,6 +176,7 @@ export interface ChatEvents {
   [RUN_FINISHED_EVENT]: RunFinishedDetail;
   [RUN_STARTED_EVENT]: RunStartedDetail;
   [SHEET_DETENT_EVENT]: SheetDetentDetail;
+  [SKILL_COPY_EVENT]: SkillCopyDetail;
   [SKILLS_CHANGE_EVENT]: SkillsChangeDetail;
   [STATE_EVENT]: StateDetail;
   [SUBMIT_EVENT]: SubmitDetail;

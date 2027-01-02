@@ -4,9 +4,11 @@ import type { UiStrings } from "../ui_strings.js";
 export type SkillEditorStrings = Pick<
   UiStrings,
   | "cancel"
+  | "copySkill"
   | "create"
   | "draftSkill"
   | "editSkillTitle"
+  | "managedBy"
   | "newSkill"
   | "newSkillTitle"
   | "noSkills"
@@ -16,6 +18,7 @@ export type SkillEditorStrings = Pick<
   | "skillAgentMayLoadHint"
   | "skillBody"
   | "skillBodyHint"
+  | "skillCopyHint"
   | "skillDescription"
   | "skillDescriptionHint"
   | "skillInMenu"
@@ -25,6 +28,7 @@ export type SkillEditorStrings = Pick<
   | "skillNameHint"
   | "skillOff"
   | "skillReach"
+  | "skillReadOnly"
   | "skillSaveFailed"
   | "skillRefusedElsewhere"
   | "newSkillRefusedElsewhere"
@@ -51,6 +55,7 @@ export type SkillEditorStrings = Pick<
   | "skillsUnavailable"
   | "turnOff"
   | "turnOn"
+  | "viewSkillTitle"
   | "writeSkill"
   | `skillScope:${string}`
 >;
@@ -61,9 +66,11 @@ export type SkillEditorStrings = Pick<
  */
 export const DEFAULT_SKILL_EDITOR_STRINGS: SkillEditorStrings = {
   cancel: "Cancel",
+  copySkill: "Copy as my own",
   create: "Create",
   draftSkill: "Draft one with the agent",
   editSkillTitle: "Edit skill",
+  managedBy: "Managed by {name}",
   newSkill: "New skill",
   newSkillTitle: "New skill",
   noSkills: "No skills yet",
@@ -74,6 +81,7 @@ export const DEFAULT_SKILL_EDITOR_STRINGS: SkillEditorStrings = {
   skillAgentMayLoadHint: "When the description matches the request.",
   skillBody: "Instructions",
   skillBodyHint: "Markdown. A skill grants no tools: approvals still apply.",
+  skillCopyHint: "Copy it to make one of your own that you can change.",
   skillDescription: "Description",
   skillDescriptionHint:
     "The agent reads only this until it loads the skill, so say when to use it.",
@@ -83,6 +91,7 @@ export const DEFAULT_SKILL_EDITOR_STRINGS: SkillEditorStrings = {
   skillNameHint: "Lowercase words joined by hyphens. It is what you type after /.",
   skillOff: "Off",
   skillReach: "Who can use it",
+  skillReadOnly: "You can use this skill, but not change it.",
   skillSaveFailed: "The skill could not be saved.",
   skillRefusedElsewhere: "/{name}: {reason}",
   newSkillRefusedElsewhere: "New skill: {reason}",
@@ -113,6 +122,7 @@ export const DEFAULT_SKILL_EDITOR_STRINGS: SkillEditorStrings = {
   skillsUnavailable: "Skills could not be loaded.",
   turnOff: "Turn off",
   turnOn: "Turn on",
+  viewSkillTitle: "View skill",
   writeSkill: "Write it yourself",
   "skillScope:personal": "Personal",
   "skillScope:shared": "Company",

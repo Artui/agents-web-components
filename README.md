@@ -103,7 +103,7 @@ The full walkthrough, with headers, attributes and sending from your own UI, is 
 - [Messages](https://artui.github.io/agents-web-components/messages/): markdown, follow-ups, timestamps, message actions, quoting.
 - [Tool calls and sub-agents](https://artui.github.io/agents-web-components/tool-calls/): display modes, delegation, editing a gated call.
 - [What the server draws](https://artui.github.io/agents-web-components/server-pushed-ui/): charts, custom renderers, A2UI, MCP Apps.
-- [Skills and run notices](https://artui.github.io/agents-web-components/skills/): prompt chips, the slash palette, the skill editor, routines and their time fields.
+- [Skills and run notices](https://artui.github.io/agents-web-components/skills/): prompt chips, the slash palette, the skill editor, skills a person may use and not change, routines and their time fields.
 - [Mentions](https://artui.github.io/agents-web-components/mentions/): `@` and `#` in the composer, choosing from what your server finds.
 - [The editors on a page of their own](https://artui.github.io/agents-web-components/editors/): `<ag-ui-routines>`, `<ag-ui-skills>`, binding, requests, `ag-ui-open-editor`.
 - [File uploads](https://artui.github.io/agents-web-components/uploads/): attachments and pasting.

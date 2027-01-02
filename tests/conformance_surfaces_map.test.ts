@@ -26,10 +26,7 @@ const MAP = routeMap();
 // contract_widgets_schema.test.ts fails the day another source file names their gate.
 // The skill's move shares its method and path with the toggle, so its key names its body too.
 const MOVE = "skill-editor PATCH {skill}/ scope";
-const AHEAD: ReadonlySet<string> = new Set([
-  "widgets GET ?scope=personal",
-  "skill-editor GET ?include=readonly",
-]);
+const AHEAD: ReadonlySet<string> = new Set(["widgets GET ?scope=personal"]);
 
 // Surfaces defined ahead of any element that reads them: nothing in src names their gate, so there
 // is nothing to pin. contract_named_agents_schema.test.ts fails the day a source file does.
@@ -181,7 +178,11 @@ const ROUTES: Record<string, readonly [string, ...string[]]> = {
     MENTIONS,
     "new URLSearchParams({ trigger: name, q: query.text })",
   ],
-  "skill-editor GET ": [SKILL_EDITOR, 'this.#call(this.#url, { method: "GET", signal }'],
+  "skill-editor GET ": [SKILL_EDITOR, ": this.#call(this.#url, init, parseList);"],
+  "skill-editor GET ?include=readonly": [
+    SKILL_EDITOR,
+    "this.#call(`${this.#url}?include=readonly`, init, parseList);",
+  ],
   "skill-editor POST ": [SKILL_EDITOR, 'this.#write(this.#url, "POST", draft)'],
   "skill-editor PUT {skill}/": [SKILL_EDITOR, 'this.#write(this.item(id), "PUT", draft)'],
   "skill-editor PATCH {skill}/": [SKILL_EDITOR, 'this.#write(this.item(id), "PATCH", { enabled })'],

@@ -71,7 +71,7 @@ paging. A caller who sees none gets `[]`. A body without an `agents` array is a 
       "instructions": "Be brief. Name the three largest changes first.",
       "state": "on",
       "pausedReason": "",
-      "sponsor": "Ana Silva",
+      "steward": "Ana Silva",
       "ownTools": ["list_invoices"],
       "canMention": true,
       "canWrite": true,
@@ -86,7 +86,7 @@ paging. A caller who sees none gets `[]`. A body without an `agents` array is a 
       "instructions": "",
       "state": "paused",
       "pausedReason": "Its own work failed too often in a row.",
-      "sponsor": "Marc Roux",
+      "steward": "Marc Roux",
       "ownTools": [],
       "canMention": false,
       "canWrite": false,
@@ -122,7 +122,7 @@ A new agent may be the first whose limits the caller may set, so a client reads 
 | `instructions` | string | How it should work, added to its configuration's own. May be `""`. |
 | `state` | `on`, `paused` or `off` | `paused` is off with a reason, `off` is off without one. |
 | `pausedReason` | string, optional | Why it was paused. Required, and not `""`, when `state` is `paused`. Absent or `""` otherwise. |
-| `sponsor` | string, optional | Who answers for it, as a name to show and never an id. Absent or `""` for nobody. |
+| `steward` | string, optional | Who answers for it, as a name to show and never an id. Absent or `""` for nobody. |
 | `ownTools` | `[string]`, optional | The tools it may use in work that no person asked for. `[]` is none. Required with `canSetLimits: true`. |
 | `canMention` | boolean, optional | Whether this caller may have it work for them: see [Mentioning one](#mentioning-one). |
 | `canWrite` | boolean, optional | Whether this caller may change its texts and turn it on and off. |
@@ -176,7 +176,7 @@ as stored, and a client shows those. Any other key in a draft is ignored, `handl
 
 **A create** answers `201` with the whole row. The server makes the handle, and nobody types one: it keys what
 the agent remembers and spends, so whoever chose it could take another agent's place. What else a new agent
-starts with is the server's to say: its `state`, its `sponsor`, its `limits`. Two things are fixed:
+starts with is the server's to say: its `state`, its `steward`, its `limits`. Two things are fixed:
 
 - `ownTools` is empty. A new agent works only when a person asks it, until someone who may set its limits says
   otherwise.
@@ -203,15 +203,15 @@ reason. `true` makes it `on` and clears the reason.
 
 ### Nobody answers for it
 
-An agent runs only while somebody answers for it. Turning on one whose sponsor is missing, or may no longer
-answer for it, is a `409` with the code `needs_sponsor`, and changes nothing. So is turning on one that is
-already `on`, when its sponsor has gone since.
+An agent runs only while somebody answers for it. Turning on one whose steward is missing, or may no longer
+answer for it, is a `409` with the code `needs_steward`, and changes nothing. So is turning on one that is
+already `on`, when its steward has gone since.
 
-<!-- def: needsSponsor -->
+<!-- def: needsSteward -->
 ```json
 {
   "error": "Nobody answers for this agent any more.",
-  "code": "needs_sponsor"
+  "code": "needs_steward"
 }
 ```
 
@@ -222,10 +222,10 @@ The client asks the person whether they will answer for it, and sends the same r
 { "enabled": true, "answerForIt": true }
 ```
 
-- The server makes the caller its sponsor, if they may be, and answers `200` with the row.
+- The server makes the caller its steward, if they may be, and answers `200` with the row.
 - If they may not be, the answer is the same `409` again. A client that sent `answerForIt` shows the `error`
   then, and does not ask again.
-- A sponsor who may still answer is never replaced, whatever `answerForIt` says.
+- A steward who may still answer is never replaced, whatever `answerForIt` says.
 - `answerForIt` counts only beside `"enabled": true`, and absent reads as `false`.
 
 A create answers the same `409` when the agent would start `on` with nobody to answer for it. A draft cannot
@@ -268,7 +268,7 @@ A write replaces both amounts and `ownTools`, so all three are required:
   "instructions": "Be brief. Name the three largest changes first.",
   "state": "on",
   "pausedReason": "",
-  "sponsor": "Ana Silva",
+  "steward": "Ana Silva",
   "ownTools": ["list_invoices", "send_reminder"],
   "canMention": true,
   "canWrite": true,
@@ -290,7 +290,7 @@ what its agents spend should refuse an amount, with a `400` on its key, rather t
 | `401`, `403` | The caller is not signed in, or the CSRF token is missing or wrong | The server's own, which may not be JSON |
 | `403` | The caller sees the agent and may not do this to it, or may not create one | `{"error"}` |
 | `404` | No agent the caller may see has this id, or it is gone. The two read the same | `{"error"}` |
-| `409` | [Nobody answers for it](#nobody-answers-for-it) | `{"error", "code": "needs_sponsor"}` |
+| `409` | [Nobody answers for it](#nobody-answers-for-it) | `{"error", "code": "needs_steward"}` |
 | `415` | A write that is not `application/json` | `{"error"}` |
 
 A refused write changes nothing. `error` is a sentence for the person. Any other status is a failure, and a
@@ -347,7 +347,7 @@ The rest writes, so it runs only under [`--writes`](conformance.md#what---writes
   `405`.
 - **Where it does**, the kit creates an agent named `agui-conformance`, turns it off, replaces its texts while it
   is off, sends its own limits back and turns it on. Each answer must be the row, except that the create and
-  turning it on may answer the `409` with `needs_sponsor` instead. A create that does made no agent, so the
+  turning it on may answer the `409` with `needs_steward` instead. A create that does made no agent, so the
   kit sends nothing more.
 - **The create** must hold the texts sent, `canWrite: true` and no `ownTools`. Its `id` must be none the list
   held: where it is one, the kit sends nothing more, since that agent is not its own.

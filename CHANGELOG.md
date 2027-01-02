@@ -7,6 +7,109 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.93.0] — 2027-01-02
+
+### Added
+
+- **How this works: what the welcome says, there again at any time.** A chat with `data-welcome` has an item of that name
+  in the header's More menu, and a link to it on the start card and on the message a new person sees. Its panel shows the
+  lines a new person is told, then a line with an Open button for each of skills, routines, widgets and connectors that
+  the chat has: [How this works](https://artui.github.io/agents-web-components/welcome/#how-this-works).
+
+  No opt-in beyond `data-welcome`, so a page that has it shows the item and the link after the upgrade, and a More button
+  where its header had none. A chat without `data-welcome` is as it was. What a host may want to do:
+
+  - **Name the page of saved widgets** in the new attribute `data-widgets-page`. Without it the widgets line, there with
+    `data-widgets-url`, has no Open button, because the chat has no list of widgets to open.
+  - **Open help of its own**: cancel the new event `ag-ui-how-it-works`, and the chat opens nothing. Or add a line to the
+    panel in `slot="how-it-works"`.
+  - **Leave it out**: `data-hidden-controls="how-it-works"` for the item, and `::part(welcome-how)` for the link.
+  - **Translate it**: the new strings are `howItWorks`, `howItWorksLoading`, `howItWorksUnavailable`, `howItWorksSkills`,
+    `howItWorksRoutines`, `howItWorksWidgets`, `howItWorksConnectors`, `howItWorksOpen` and `widgets`.
+
+  New too are the method `openHowItWorks()`, the slot `icon-how-it-works`, and the parts `how-it-works-button`,
+  `welcome-how`, `how-rows`, `how-row`, `how-words`, `how-name`, `how-text` and `how-open`.
+- **Who manages a skill or a widget.** Where your server says that somebody made one for others to use, such as a
+  vendor's team for its customers, a line reads "Managed by Northwind": under a skill's description in the skill
+  editor, and under a widget's title in `<ag-ui-widget>` and `<ag-ui-widgets>`. Nothing to opt in to, and nothing changes
+  on a server that sends no `managed` ([the contract](https://artui.github.io/agents-web-components/contract/skill-editor/#who-manages-a-row)).
+  It is a label and locks nothing. The whole of it, your server's own keys included, is in the new property `managed` of
+  `<ag-ui-widget>`, in the list's `widgets` and `ag-ui-widgets-loaded`, and in the new property `skills` of `<ag-ui-skills>`.
+- **Skills a person may use and not change are in the skill editor's list, where the server serves them.** Each opens
+  read only, with who manages it, the reason and a link where the server gives them, and its text. **Copy as my own**
+  opens a new skill with that text, and saves nothing by itself:
+  [A skill you may use and not change](https://artui.github.io/agents-web-components/skills/#a-skill-you-may-use-and-not-change).
+
+  Nothing to opt in to, for `<ag-ui-skills>` and the chat's own panel alike. Three things to know before you adopt it:
+
+  - **The list may be longer than it was.** To keep it to the skills a person may change, hide the others:
+    `::part(skill-row-read-only) { display: none }`. The count beside the title still has them.
+  - The list is asked for with `?include=readonly`. A server that answers that with 400, 404 or 405 is asked again without
+    it, so an older one needs no change, and a strict one logs one more request for each read.
+  - **A page with `data-editors="external"`** gets no new `ag-ui-open-editor`, and its `detail` is what it was: a copy
+    opens in the panel that showed the skill. To take it elsewhere, cancel the new event `ag-ui-skill-copy` and read its
+    `detail.draft`. A listener that does not cancel it may change the draft, such as its name, before the form opens.
+- **Your own logo in place of "Managed by Northwind".** Opt in with a child of the element: in the slot
+  `managed-mark-<id>` of `<ag-ui-skills>`, `<ag-ui-chat>` or `<ag-ui-widgets>`, or `managed-mark` of an `<ag-ui-widget>`.
+  New parts: `managed-mark`, `managed-reason`, `managed-link`, `skill-row-read-only`, `skill-view`, `skill-view-notice`,
+  `skill-view-text` and `skill-copy`. New strings, if you translate them: `managedBy`, `viewSkillTitle`, `skillReadOnly`,
+  `skillCopyHint` and `copySkill` of the chat and `<ag-ui-skills>`, and `managedBy` of the widgets.
+
+### Changed
+
+- **Named agents contract: a `sponsor` is now a `steward`.** The row's key `sponsor` is `steward`, the code
+  `needs_sponsor` of the `409` is `needs_steward`, and the schema's `needsSponsor` definition is `needsSteward`.
+  The old names are gone, with no alias: [Named agents](https://artui.github.io/agents-web-components/contract/named-agents/).
+  A server built from the contract of 0.91.0 or 0.92.0 renames both the key and the code. `contractVersion` stays 1, since
+  no released server serves named agents yet. An element's host owes nothing.
+- **A card that asks says how many arguments it leaves out.** This is a visible change for every server that
+  marks an argument `x-hidden`, at any level. The list still leaves such an argument out, and now a line says
+  "1 argument is not shown" or "3 arguments are not shown", with View raw beside it. Until now nothing on the
+  card told a person that there was more to what they approved. The line is on the approval card, also while it
+  is edited in fields, on the tool card of a call a person is asked about, on the confirmation, and on the
+  question `<ag-ui-widget>` and `<ag-ui-widgets>` ask before an action, whose list your `argumentDisplays`
+  mark. It also describes the button that runs the call, for a screen reader. A card that leaves nothing out is
+  unchanged. `WidgetStrings` takes `argumentNotShown` and `argumentsNotShown`: a host that translates a
+  widget's `strings` adds the two, or the line reads in English.
+  How they are counted:
+  [Arguments a card leaves out](https://artui.github.io/agents-web-components/tool-calls/#arguments-a-card-leaves-out).
+
+  Nothing to opt in to, and no setting: a page that could turn the line off could hide what is approved. What a
+  host can change:
+
+  - whether an argument is left out at all: one your server does not mark is in the list;
+  - the words, with the strings `argumentNotShown` and `argumentsNotShown`, which a translated chat should add;
+  - the look, with the parts `arguments-not-shown`, `arguments-not-shown-row` and `approval-raw-toggle`.
+
+### Fixed
+
+- **`<ag-ui-answer>` no longer shows a cancelled run's cut text as the answer.** django-ag-ui 0.151.0 and later end the
+  stream of a run that was cancelled, or that passed its run timeout, with a `cancelled` outcome. The element now fails
+  the answer on it: one it followed, such as a run cancelled in another tab, and one its own `POST` wrote. A failed
+  regenerate shows the answer the server kept. Against 0.150.0 and older nothing changes:
+  [A run that was cancelled or timed out](https://artui.github.io/agents-web-components/answer/#a-run-that-was-cancelled-or-timed-out).
+
+  No host opt-in. It takes effect with django-ag-ui 0.151.0 or later.
+- **A chat moved between two `<ag-ui-agents>` talks to the agent of the provider that has it.** It kept the URLs of the
+  agent it was last mounted on, so a provider could name one agent while its chat talked to another. A chat moved into a
+  provider, or back into it, is now mounted on that provider's agent, and `ag-ui-agent-change` fires there. So is a chat
+  that a second provider borrowed through its `chat` property and let go of, which ends a run in flight. A chat already
+  on that agent is not mounted again. A provider that has left the page does not take it back. Its open-thread requests are answered by the provider that has it, and taking its
+  own `conversationStore` away gives that agent's store, where it could give the plain one, filed under no agent:
+  [Several agents under one provider](https://artui.github.io/agents-web-components/agents/#several-agents-under-one-provider).
+
+  No host opt-in. A page that set `agent` or `chat` again after such a move to correct it can stop.
+- **Picking the theme from the More menu keeps the keyboard's place.** With a long label on the item the focus was lost;
+  it now goes back to More, as it did with a short one. No opt-in.
+- **The closed More menu is out of a screen reader's reach under any style of the page.** A rule such as
+  `ag-ui-chat::part(header-button) { visibility: visible }` put its items back. No opt-in.
+
+- **An approval card for a very deep call keeps its question and its buttons together.** What is past the twenty
+  levels it opens is written as JSON, which ran on for thousands of pixels above Approve. It now scrolls in a box
+  of its own, with a shade while there is more.
+
+  No host has to opt in.
+
 ## [0.92.0] — 2027-01-01
 
 ### Added
@@ -5560,7 +5663,8 @@ move page walks a host over. Each entry below says whether a host opts in.
   kept offering the moon under `theme="dark"`. Only the toggle's own click redrew it before. A host
   opts in to nothing.
 
-[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.92.0...HEAD
+[Unreleased]: https://github.com/Artui/agents-web-components/compare/v0.93.0...HEAD
+[0.93.0]: https://github.com/Artui/agents-web-components/compare/v0.92.0...v0.93.0
 [0.92.0]: https://github.com/Artui/agents-web-components/compare/v0.91.0...v0.92.0
 [0.91.0]: https://github.com/Artui/agents-web-components/compare/v0.90.0...v0.91.0
 [0.90.0]: https://github.com/Artui/agents-web-components/compare/v0.89.0...v0.90.0

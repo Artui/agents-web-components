@@ -40,10 +40,27 @@ const el = (tag, props = {}, ...children) => {
 const PRISTINE_SECTIONS = [...document.querySelectorAll("section[data-scenario]")].map((s) => s.cloneNode(true));
 const PRISTINE_HOST_BAR = $("host-bar").cloneNode(true);
 const CHAT_SLOT = $("chat").parentElement;
+/** What the chat of the welcome has beside the conversation, for its How this works. */
+const WELCOME_HAS = {
+  every: {
+    "data-skill-editor-url": "/skills/editor/",
+    "data-routines-url": "/routines/routines/",
+    "data-widgets-url": "/widgets/",
+    "data-widgets-page": "/app/widget.html",
+    "data-connectors-url": "/connectors/",
+  },
+  one: { "data-routines-url": "/routines/routines/" },
+  none: {},
+};
 const CHAT_ATTRS = [...$("chat").attributes].filter((a) => a.name !== "id").map((a) => [a.name, a.value]);
 $("chat").remove();
 defineChat();
 defineRoutines();
+
+// A made-up company's logo, for the managed scenario: an image, so its alt text says what the words did.
+const NORTHWIND_LOGO = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 106 24"><rect width="106" height="24" rx="5" fill="#0f5e63"/><path d="M14 4l3 8-3 8-3-8z" fill="#ffd166"/><text x="25" y="16.5" font-family="system-ui,sans-serif" font-size="13" font-weight="600" letter-spacing=".4" fill="#fff">Northwind</text></svg>',
+)}`;
 
 // The notices of a surface, for registerA2ui.
 const A2UI_NOTICES_DE = {
@@ -204,6 +221,16 @@ function mount(pathname, restart) {
       { signal },
     );
   }
+  // What the chat has is read once while connecting, so the select of the welcome remounts.
+  const has = on("welcome") ? (sessionStorage.getItem("demo:welcome-has") ?? "every") : "none";
+  for (const [name, value] of Object.entries(WELCOME_HAS[has])) {
+    chat.setAttribute(name, value);
+  }
+  $("wl-has").value = has;
+  $("wl-has").addEventListener("change", (event) => {
+    sessionStorage.setItem("demo:welcome-has", event.target.value);
+    show(pathname);
+  }, { signal });
   // Each run the page hears start and end, with the id the two share.
   const logRun = (log, type, detail) => {
     const ended = detail.outcome === undefined ? "" : ` (${detail.outcome})`;
@@ -694,6 +721,31 @@ function mount(pathname, restart) {
     });
   }
 
+  if (scenario?.slug === "hidden-arguments") {
+    // Without it the approval card lists nothing, and the line is on the tool card's own list.
+    const editing = () => {
+      chat.approveWithEdits = $("ha-edit").checked;
+    };
+    $("ha-edit").addEventListener("change", editing, { signal });
+    editing();
+    chat.registerTool({
+      name: "archive_customer",
+      description: "Archive a customer. Destructive: asks for confirmation.",
+      parameters: {
+        type: "object",
+        properties: {
+          customer: { type: "string", title: "Customer" },
+          reason: { type: "string", title: "Reason" },
+          erase_orders: { type: "boolean", "x-hidden": true },
+        },
+        [X_DESTRUCTIVE_KEY]: true,
+        "x-confirm": "Archive this customer?",
+        "x-summary": "Archive customer",
+      },
+      handler: async () => "archived",
+    });
+  }
+
   if (scenario?.slug === "approvals") {
     // One node a call, as the card and its confirmation are on screen together.
     chat.formatToolPayload = (payload) => {
@@ -1021,6 +1073,18 @@ function mount(pathname, restart) {
     if (event.target.checked) {
       chat.append(el("p", { slot: "welcome", textContent: "I am the order desk. Ask me where a parcel is." }));
     }
+  }, { signal });
+  $("wl-how-slot").addEventListener("change", (event) => {
+    chat.querySelector(':scope > [slot="how-it-works"]')?.remove();
+    if (event.target.checked) {
+      chat.append(el("p", { slot: "how-it-works", textContent: "Questions about an order? Call the desk on 555 0100." }));
+    }
+  }, { signal });
+  chat.addEventListener("ag-ui-how-it-works", (event) => {
+    if ($("wl-how-own").checked) {
+      event.preventDefault();
+    }
+    $("wl-how").textContent = $("wl-how-own").checked ? "the page opens its own help" : "the chat opened its panel";
   }, { signal });
   chat.addEventListener("ag-ui-welcome", ({ detail }) => {
     $("wl-out").textContent = JSON.stringify(detail);
@@ -1761,6 +1825,93 @@ function mount(pathname, restart) {
         chat.removeAttribute("theme");
       }
     }, { signal });
+  }
+  if (on("managed")) {
+    const getHeaders = () => ({ "X-CSRFToken": "demo-token", "X-Demo-Managed": $("mg-server").value });
+    chat.getHeaders = getHeaders;
+    // The company's logo in place of the words, for each id: a child of the element, so this page's styles
+    // reach it and a read of the list leaves it alone.
+    const brand = (element, ids) => {
+      for (const id of ids) {
+        const slot = `managed-mark-${id}`;
+        element.querySelector(`:scope > [slot="${slot}"]`)?.remove();
+        if ($("mg-logo").checked) {
+          const logo = el("img", { src: NORTHWIND_LOGO, alt: "Managed by Northwind", slot });
+          logo.style.cssText = "display: block; height: 20px";
+          element.append(logo);
+        }
+      }
+    };
+    // This page knows the ids of its own skills, so the chat has the logos before it reads them.
+    const KNOWN = ["renewal-brief", "contract-terms"];
+    chat.addEventListener("ag-ui-skill-copy", ({ type, detail }) => {
+      if ($("mg-name").checked) {
+        detail.draft.name = `my-${detail.draft.name}`;
+      }
+      $("mg-log").prepend(el("li", {}, `${type} ${JSON.stringify(detail)}`));
+    }, { signal });
+    const hide = el("style", {}, ":is(ag-ui-chat, ag-ui-skills)::part(skill-row-read-only) { display: none }");
+    onTeardown(() => hide.remove());
+    $("mg-open").addEventListener("click", () => chat.openSkillEditor(), { signal });
+    $("mg-hide").addEventListener("change", ({ target }) => {
+      if (target.checked) {
+        document.head.append(hide);
+      } else {
+        hide.remove();
+      }
+    }, { signal });
+    void (async () => {
+      const [{ chartComponent: widgetChart, defineWidgets }, { defineSkills }] = await Promise.all([
+        import("/widget.bundle.js"),
+        import("/skills.bundle.js"),
+      ]);
+      // What was deleted or shared elsewhere in the demo is back here.
+      await fetch("/widgets/", { headers: { "X-Demo-Restore": "1" } });
+      if (signal.aborted) {
+        return;
+      }
+      defineWidgets();
+      defineSkills();
+      const list = document.createElement("ag-ui-widgets");
+      list.setAttribute("data-widgets-url", "/widgets/");
+      list.catalog = withChart(widgetChart());
+      list.getHeaders = getHeaders;
+      // And here it learns them from the list.
+      const brandList = () => brand(list, list.widgets.filter(({ managed }) => managed).map(({ id }) => id));
+      list.addEventListener("ag-ui-widgets-loaded", brandList, { signal });
+      $("mg-list").append(list);
+      const skills = document.createElement("ag-ui-skills");
+      skills.setAttribute("for", chat.id); // Its URL and its headers are the chat's.
+      $("mg-skills").append(skills);
+      const readSkills = async () => {
+        await skills.refresh();
+        const said = skills.skills.map(({ name, managed }) => (managed ? `${name} (${managed.by})` : name));
+        $("mg-read").textContent = said.join(", ") || "none";
+      };
+      void readSkills();
+      const logos = () => {
+        brand(chat, KNOWN);
+        brand(skills, KNOWN);
+        brandList();
+      };
+      $("mg-logo").addEventListener("change", logos, { signal });
+      $("mg-server").addEventListener("change", () => {
+        chat.openSkillEditor();
+        list.reload({ widgets: "all" });
+        void readSkills();
+      }, { signal });
+      $("mg-dark").addEventListener("change", ({ target }) => {
+        for (const element of [chat, skills]) {
+          if (target.checked) {
+            element.setAttribute("theme", "dark");
+          } else {
+            element.removeAttribute("theme");
+          }
+        }
+        // A widget has no theme of its own: it takes the color-scheme of the page around it.
+        $("mg-list").parentElement.style.colorScheme = target.checked ? "dark" : "";
+      }, { signal });
+    })();
   }
   if (on("skill-editor")) {
     chat.getHeaders = () => ({

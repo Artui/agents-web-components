@@ -48,7 +48,7 @@ const without = (body: object, key: string) =>
 const GOOD: Record<string, unknown[]> = {
   agent: [
     AGENT,
-    { ...AGENT, state: "off", pausedReason: "", sponsor: "" },
+    { ...AGENT, state: "off", pausedReason: "", steward: "" },
     { ...AGENT, state: "on", pausedReason: "" },
     { ...AGENT, state: "off" },
     { ...AGENT, state: "paused", pausedReason: "It failed." },
@@ -72,7 +72,7 @@ const GOOD: Record<string, unknown[]> = {
   limits: [LIMITS, { runUsd: "0", dayUsd: "12345678.1234" }],
   amount: [null, "0", "5", "5.0000", "0.5"],
   error: [{ error: "No." }, { error: "No.", field: "name", code: "x", params: { limit: 120 } }],
-  needsSponsor: [{ error: "No.", code: "needs_sponsor" }],
+  needsSteward: [{ error: "No.", code: "needs_steward" }],
 };
 const BAD: Record<string, [string, unknown][]> = {
   agent: [
@@ -88,7 +88,7 @@ const BAD: Record<string, [string, unknown][]> = {
     ["paused with an empty reason", { ...AGENT, state: "paused", pausedReason: "" }],
     ["on with a reason", { ...AGENT, pausedReason: "It failed." }],
     ["off with a reason", { ...AGENT, state: "off", pausedReason: "It failed." }],
-    ["a sponsor that is no name", { ...AGENT, sponsor: { id: 7 } }],
+    ["a steward that is no name", { ...AGENT, steward: { id: 7 } }],
     ["limits for a caller not said to write", { ...AGENT, limits: LIMITS }],
     ["limits for a caller who may not write", { ...AGENT, canWrite: false, limits: LIMITS }],
     ["limits that are null", { ...AGENT, canWrite: true, limits: null }],
@@ -129,7 +129,7 @@ const BAD: Record<string, [string, unknown][]> = {
     ["nine digits before it", "123456789"],
   ],
   error: [["no error", { field: "name" }]],
-  needsSponsor: [
+  needsSteward: [
     ["no code", { error: "No." }],
     ["another code", { error: "No.", code: "conflict" }],
   ],
@@ -174,7 +174,7 @@ describe("the named agents page", () => {
         "error",
         "limitsRequest",
         "list",
-        "needsSponsor",
+        "needsSteward",
       ]),
     );
   });

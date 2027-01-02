@@ -1,9 +1,14 @@
 import type { NoticeStrings } from "../a2ui/core/notice_strings.js";
 import type { OfferedData } from "../a2ui/core/offered_data.js";
+import type { Managed } from "../core/managed.js";
 import type { PayloadStrings } from "../ui/progress/payload_strings.js";
+import type { UiStrings } from "../ui/ui_strings.js";
 
 /** The element's text. A `{token}` is filled by the element. */
-export interface WidgetStrings extends PayloadStrings, Omit<NoticeStrings, "noticeUnsent"> {
+export interface WidgetStrings
+  extends PayloadStrings,
+    Pick<UiStrings, "argumentNotShown" | "argumentsNotShown">,
+    Omit<NoticeStrings, "noticeUnsent"> {
   readonly loading: string;
   /** The widget could not be fetched or drawn. */
   readonly failed: string;
@@ -143,6 +148,8 @@ export interface WidgetStrings extends PayloadStrings, Omit<NoticeStrings, "noti
   readonly shareFrozenPath: string;
   /** Beside the title of a widget that others see too. */
   readonly sharedMark: string;
+  /** Under the title of a widget that someone made for others to use: `{name}` manages it. */
+  readonly managedBy: string;
   /** A `403` to either, then any other failure; a `400` for another reason says the server's own message. */
   readonly shareForbidden: string;
   readonly unshareForbidden: string;
@@ -207,6 +214,8 @@ export interface ListedWidget {
   readonly title: string;
   /** Whether others see it too, so that deleting it takes it from them. */
   readonly shared: boolean;
+  /** Who manages it; absent for an ordinary widget. */
+  readonly managed?: Managed;
 }
 
 /** `detail` of {@link WIDGETS_LOADED_EVENT}: how many widgets the list holds, and which, in its order. */
@@ -334,6 +343,8 @@ export interface WidgetDetail {
   readonly minRefreshSeconds: number;
   /** Goes up when the widget is saved again; `null` from a server that does not say. */
   readonly version: number | null;
+  /** Who manages it, or `null` for an ordinary widget. */
+  readonly managed: Managed | null;
 }
 
 /** One leg's answer, read. */

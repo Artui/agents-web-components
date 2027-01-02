@@ -20,6 +20,56 @@ export const SKILL_ONLY_STYLES: string = `
   color: var(--_muted);
 }
 
+/* Who manages a skill: the words, or the page's own content in their place. */
+.skill-managed {
+  color: var(--_muted);
+  font-size: var(--_text-xs);
+  overflow-wrap: anywhere;
+}
+
+/* An image fits a narrow panel, and has room from the lines around it. */
+.skill-managed ::slotted(*) {
+  max-width: 100%;
+  margin-block: 3px;
+}
+
+.skill-view-notice {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.skill-view-notice p {
+  margin: 0;
+}
+
+.skill-view-notice a {
+  justify-self: start;
+  color: inherit;
+}
+
+.skill-view-notice .skill-managed {
+  color: inherit;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.skill-view {
+  margin: 16px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.skill-view dt {
+  font-size: var(--_text-sm);
+  font-weight: 600;
+}
+
+/* As it was written, its line ends included. */
+.skill-view dd {
+  margin: 4px 0 16px;
+  white-space: pre-wrap;
+}
+
 .skill-field-slash {
   display: flex;
   align-items: center;

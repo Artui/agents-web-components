@@ -152,7 +152,7 @@ function saying(messages: readonly Message[] = TURNS as readonly Message[]) {
 }
 
 describe("the ready-made message", () => {
-  it("is the first row, marked, with nothing to press, over the starters", async () => {
+  it("is the first row, marked, with nothing to press but How this works, over the starters", async () => {
     const el = mount({ "user-name": "Ada", "data-starters": '["Plan my week"]' });
     await settle();
 
@@ -160,12 +160,12 @@ describe("the ready-made message", () => {
     expect(first.querySelector(".welcome-message")).not.toBeNull();
     expect(
       [...first.querySelectorAll(".welcome-message > *")].map((each) => each.className),
-    ).toEqual(["welcome-mark", ""]);
+    ).toEqual(["welcome-mark", "", "welcome-how"]);
     expect(texts(el, ".welcome-mark")).toEqual(["Ready-made"]);
     expect(texts(el, ".welcome-hello")).toEqual(["Hello, Ada"]);
     expect(texts(el, ".welcome-text")).toEqual(["I find orders."]);
     expect(facts(el)).toEqual([APPROVAL, STOP]);
-    expect(first.querySelector("button, .message-actions")).toBeNull();
+    expect(first.querySelector("button:not(.welcome-how), .message-actions")).toBeNull();
     expect(all(el, ".suggestion-chip").length).toBe(1);
     expect(el.hasAttribute("data-empty")).toBe(true);
     expect(all(el, ".welcome").length).toBe(0);
@@ -264,7 +264,7 @@ describe("a conversation that was saved", () => {
     await settle();
 
     expect(all(el, ".message").map((each) => each.textContent?.trim())).toEqual([
-      `Ready-made${HELLO}I find orders.${APPROVAL}${STOP}`,
+      `Ready-made${HELLO}I find orders.${APPROVAL}${STOP}How this works`,
       "Which orders are late?",
       "Two of them.",
     ]);

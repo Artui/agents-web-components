@@ -5,12 +5,12 @@ import { SKILL_ONLY_STYLES } from "../ui/skill_editor/skill_only_styles.js";
 import { EditorElement } from "../ui/standalone/editor_element.js";
 import { SkillEditorClient } from "./skill_editor_client.js";
 import { DEFAULT_AG_UI_SKILLS_STRINGS } from "./skills_element_strings.js";
-import type { AgUiSkillsStrings, SkillsChat } from "./skills_element_types.js";
+import type { AgUiSkillsStrings, ListedSkill, SkillsChat } from "./skills_element_types.js";
 
 /**
  * `<ag-ui-skills>`: the stored-skill editor as an element of its own, for a
- * page that places it away from the chat: the skills the caller may write,
- * an empty state, and the form for one. The same view `<ag-ui-chat>` opens in
+ * page that places it away from the chat: the skills the caller may write or
+ * only read, an empty state, and the form for one. The same view `<ag-ui-chat>` opens in
  * its panel.
  *
  * Reads `data-skill-editor-url` (django-ag-ui's `SkillEditorView`), its own or
@@ -50,6 +50,17 @@ export class AgUiSkills extends EditorElement<AgUiSkillsStrings> {
       },
       onClose: () => undefined,
     });
+  }
+
+  /**
+   * The skills of the list, in its order, as last read or written: none before the first answer,
+   * which {@link refresh} waits for. Each time a copy, so that a page that changes it changes
+   * nothing here.
+   */
+  get skills(): readonly ListedSkill[] {
+    return this.#editor.listed.map(({ id, name, managed }) =>
+      structuredClone({ id, name, ...(managed && { managed }) }),
+    );
   }
 
   /**

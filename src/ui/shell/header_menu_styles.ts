@@ -31,6 +31,12 @@ export const HEADER_MENU_STYLES: string = `
   overflow: hidden;
 }
 
+/* Said of each item too, and against the host: a part rule that makes the header's
+   buttons visible would put these back in reach of a screen reader. */
+.header-menu[hidden] > .header-btn {
+  visibility: hidden !important;
+}
+
 /* A control in the menu is a row: its glyph, then its name, in the panel's ink
    rather than the header's, since the menu sits on the panel. The leading :host
    is there for weight, not scope: each theme restates the header button's ink

@@ -32,6 +32,7 @@ export {
   GUIDES_OFFERED_CUSTOM_NAME,
   HEADER_CONTROLS,
   type HeaderControl,
+  HOW_IT_WORKS_EVENT,
   INBOX_CHANGE_EVENT,
   INVALIDATE_CUSTOM_NAME,
   INVALIDATE_EVENT,
@@ -52,6 +53,7 @@ export {
   RUN_FINISHED_EVENT,
   RUN_STARTED_EVENT,
   SHEET_DETENT_EVENT,
+  SKILL_COPY_EVENT,
   SKILLS_CHANGE_EVENT,
   STATE_EVENT,
   SUBMIT_EVENT,
@@ -133,6 +135,7 @@ export type { RunErrorDetail } from "./core/events/run_error_detail.js";
 export type { RunFinishedDetail } from "./core/events/run_finished_detail.js";
 export type { RunStartedDetail } from "./core/events/run_started_detail.js";
 export type { SheetDetentDetail } from "./core/events/sheet_detent_detail.js";
+export type { SkillCopyDetail, SkillCopyDraft } from "./core/events/skill_copy_detail.js";
 export type { SkillsChange, SkillsChangeDetail } from "./core/events/skills_change_detail.js";
 export type { StateDetail } from "./core/events/state_detail.js";
 export type { SubmitDetail } from "./core/events/submit_detail.js";

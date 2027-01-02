@@ -133,6 +133,41 @@ describe("scripts/check-contract", () => {
     expect(run("--write", "--base-file", base)).toEqual({ code: 0, stderr: "" });
   });
 
+  describe("the rename of sponsor to steward in named-agents.schema.json", () => {
+    const NAMED_AGENTS = "docs/contract/named-agents.schema.json";
+    const BEFORE = "sha256:2f7b6074b5097ff0b122136d4e9d052d42f541dc722e1a4e7667e15a739d44cd";
+    const REFUSED = "without a contractVersion bump: named-agents.schema.json";
+
+    function baseWith(name: string, digest: string): string {
+      const base = saveBase();
+      const body = JSON.parse(readFileSync(base, "utf8")) as { schemas: Record<string, string> };
+      body.schemas[name] = digest;
+      writeFileSync(base, JSON.stringify(body));
+      return base;
+    }
+
+    it("needs no bump", () => {
+      const base = baseWith("named-agents.schema.json", BEFORE);
+      expect(run("--base-file", base)).toEqual({ code: 0, stderr: "" });
+    });
+
+    it("still needs the bump with any other change to that schema beside it, or after it", () => {
+      const before = baseWith("named-agents.schema.json", BEFORE);
+      const after = join(root, "after.json");
+      cpSync(path("docs/contract/versions.json"), after);
+      edit(NAMED_AGENTS, (text) => text.replace('"const": "needs_steward"', '"const": "other"'));
+      expect(run("--write", "--base-file", before).stderr).toContain(REFUSED);
+      expect(run("--base-file", after).stderr).toContain(REFUSED);
+    });
+
+    it("still needs the bump from any other hash, and for any other schema", () => {
+      const other = baseWith("named-agents.schema.json", `sha256:${"0".repeat(64)}`);
+      expect(run("--base-file", other).stderr).toContain(REFUSED);
+      const threads = baseWith("threads.schema.json", BEFORE);
+      expect(run("--base-file", threads).stderr).toContain("bump: threads.schema.json");
+    });
+  });
+
   it("keeps a required property named description, which is part of the contract", () => {
     editSchema((schema) => {
       schema.$defs.row.required.push("description");

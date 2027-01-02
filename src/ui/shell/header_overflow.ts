@@ -63,8 +63,11 @@ export class HeaderOverflow {
     this.trigger.addEventListener("click", (event) => this.toggle(event.detail === 0), { signal });
     this.trigger.addEventListener("keydown", (event) => this.#onTriggerKey(event), { signal });
     this.menu.addEventListener("keydown", (event) => this.#onMenuKey(event), { signal });
-    // An item's own listener has run by now; the menu has done its job.
-    this.menu.addEventListener("click", () => this.close(), { signal });
+    // An item's own listener has run by now; the menu has done its job. An item that moved the
+    // focus nowhere, as Theme, would take it along out of sight.
+    this.menu.addEventListener("click", () => this.close(this.menu.contains(this.#active())), {
+      signal,
+    });
     this.menu.addEventListener("focusout", (event) => this.#onFocusOut(event), { signal });
     document.addEventListener("pointerdown", (event) => this.#onOutside(event), { signal });
     const observer = new ResizeObserver(() => this.fit());

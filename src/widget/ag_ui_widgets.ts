@@ -23,6 +23,7 @@ import type { AgUiWidget } from "./ag_ui_widget.js";
 import { DeleteControl } from "./delete_control.js";
 import { keptNames } from "./kept_names.js";
 import { ON_PAPER } from "./on_paper.js";
+import { MANAGED_MARK, passSlot } from "./pass_slot.js";
 import { PRINT_ALL_TEXTS } from "./print_all_text.js";
 import { printOnPaper } from "./print_on_paper.js";
 import { PrintWait } from "./print_wait.js";
@@ -169,6 +170,7 @@ const CARD_PARTS = [
   "share-status-failed",
   "share-refused",
   "shared-mark",
+  "managed-mark",
   // Of a surface, its states only: a token reaches every component, and never a state.
   "a2ui-text-caption",
   "a2ui-image-avatar",
@@ -208,6 +210,8 @@ interface Card {
   readonly deletion: DeleteControl;
   readonly sharing: ShareControl;
   readonly mark: SharedMark;
+  /** What the page gives in place of who manages the widget. */
+  readonly managed: HTMLSlotElement;
 }
 
 /** Why a card left the list on its viewer's word, as the key of what is said of it. */
@@ -235,7 +239,8 @@ type Left = "unpinned" | "deleted" | "unshared" | "shareGone";
  * once the server has no such widget. Where the server says the viewer may share its
  * widget, or take it back, a card has a button for that too, or a line that says why it
  * cannot be shared, which `data-share-button="false"` turns off. A shared one is marked,
- * with the page's own content where a child of the list is in the slot `shared-mark-<id>`.
+ * with the page's own content where a child of the list is in the slot `shared-mark-<id>`,
+ * and a managed one says who manages it, which the slot `managed-mark-<id>` replaces likewise.
  * The Print all button above the cards prints every card the list shows as one report,
  * and `data-print-all-button="false"` takes it off. `data-print-all-text` names what
  * stays of the text beside the widgets there, and `data-print-page-header` what stays
@@ -444,10 +449,11 @@ export class AgUiWidgets extends HTMLElement {
    * Each time a copy, so that a page that changes it changes nothing here.
    */
   get widgets(): readonly ListedWidget[] {
-    return [...this.#cards.values()].map(({ row: { id, title, shared } }) => ({
+    return [...this.#cards.values()].map(({ row: { id, title, shared, managed } }) => ({
       id,
       title,
       shared,
+      ...(managed === undefined ? {} : { managed: structuredClone(managed) }),
     }));
   }
 
@@ -796,8 +802,11 @@ export class AgUiWidgets extends HTMLElement {
     this.#drawControls();
     const cards = [...this.#cards.values()].map(({ element }) => element);
     const focused = this.#root.activeElement;
-    // What a page gives for the mark is the page's own, so the focus in it is not in this root.
-    const held = drawn.find(({ element, mark }) => element === focused || mark.focused)?.element;
+    // What a page gives for a mark is the page's own, so the focus in it is not in this root.
+    const held = drawn.find(
+      ({ element, mark, managed }) =>
+        element === focused || mark.focused || managed.matches(":focus-within"),
+    )?.element;
     const left = before.findIndex((card) => card === held && !cards.includes(card));
     for (const card of before) {
       if (!cards.includes(card)) {
@@ -874,7 +883,13 @@ export class AgUiWidgets extends HTMLElement {
         }
       },
     );
-    return { element: card, deletion, sharing, mark: new SharedMark(card, id) };
+    return {
+      element: card,
+      deletion,
+      sharing,
+      mark: new SharedMark(card, id),
+      managed: passSlot(card, MANAGED_MARK, id),
+    };
   }
 
   /** Show Print all while some card has a widget, or one on its way, and the browser can print. */

@@ -9,6 +9,7 @@ import { isOwnThread } from "./is_own_thread.js";
 import { listOnce } from "./list_once.js";
 import { saidNewcomer } from "./said_newcomer.js";
 import { WelcomeCard } from "./welcome_card.js";
+import { welcomeFacts } from "./welcome_facts.js";
 import { type WelcomeForm, welcomeForm } from "./welcome_form.js";
 import { WelcomeMessage } from "./welcome_message.js";
 import { welcomeTold } from "./welcome_told.js";
@@ -46,6 +47,8 @@ export interface WelcomeHost {
   /** Put `row` ahead of the conversation, or nothing for `null`, and `draw` it where it stands. */
   readonly lead: (row: HTMLElement | null, draw: () => void) => void;
   readonly shown: (detail: WelcomeDetail) => void;
+  /** The link to How this works was pressed. */
+  readonly how: () => void;
 }
 
 /** What the conversation list says of the person, and of the conversation on screen. */
@@ -97,7 +100,7 @@ interface Pending extends Asked {
  */
 export class Welcome {
   readonly #host: WelcomeHost;
-  readonly #card = new WelcomeCard();
+  readonly #card: WelcomeCard;
   readonly #message: WelcomeMessage;
   /** What the message on view says, or `null` with none on view. */
   #words: WelcomeWords | null = null;
@@ -115,7 +118,8 @@ export class Welcome {
 
   constructor(host: WelcomeHost) {
     this.#host = host;
-    this.#message = new WelcomeMessage(host.element);
+    this.#card = new WelcomeCard(host.how);
+    this.#message = new WelcomeMessage(host.element, host.how);
   }
 
   /** What is shown in the conversation on screen, or `null` before that and without a welcome. */
@@ -131,6 +135,13 @@ export class Welcome {
   /** What the empty state holds of it, ahead of the starters. */
   get nodes(): readonly HTMLElement[] {
     return this.#drawn === "card" ? [this.#card.element] : [];
+  }
+
+  /** What a new person is told of the chat as it is now; with `needed`, never nothing. */
+  facts(needed: boolean): readonly string[] {
+    const { element, strings, hasPlace, hasApprovalCards } = this.#host;
+    const controls = { place: hasPlace(), approvals: hasApprovalCards() };
+    return welcomeFacts(element, strings(), controls, needed);
   }
 
   /**
@@ -338,10 +349,11 @@ export class Welcome {
       this.#decision = { ...this.#decision, newcomer };
       const words = welcomeWords(element, strings(), this.#decision);
       if (this.#decision.form === "card") {
-        this.#card.draw(words, newcomer);
+        this.#card.draw(words, newcomer, strings().howItWorks);
       } else {
         this.#words = words;
-        drawMessage = () => this.#message.draw(words, newcomer, strings().welcomeMark);
+        const labels = { mark: strings().welcomeMark, how: strings().howItWorks };
+        drawMessage = () => this.#message.draw(words, newcomer, labels);
       }
       this.#stale = false;
       this.#drawn = this.#decision.form;

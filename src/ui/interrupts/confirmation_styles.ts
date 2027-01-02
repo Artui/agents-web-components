@@ -1,5 +1,7 @@
 // The confirmation card for a destructive client tool, and the editable
 // arguments an approval shares with it.
+import { NOT_SHOWN_ROW_STYLES } from "../progress/arguments_not_shown_styles.js";
+
 export const CONFIRMATION_STYLES: string = `
 /* Inline confirmation card — lives in the transcript, no overlay. */
 .confirm {
@@ -75,6 +77,7 @@ export const CONFIRMATION_STYLES: string = `
   font-size: 12px;
 }
 
+${NOT_SHOWN_ROW_STYLES}
 .confirm-actions {
   display: flex;
   flex-wrap: wrap;

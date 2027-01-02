@@ -29,7 +29,8 @@ Checked here:
    adding one needs no bump; an added route not marked so, a base route made
    optional or otherwise changed, and any other change to the surface, still do.
    A route map the base has and the tree lacks does too. A ``--base-file``
-   carries no map, only its hash, so the whole map is compared.
+   carries no map, only its hash, so the whole map is compared. A change listed in
+   ACCEPTED, from one exact hash to another, needs no bump.
 
 Exit 0 when all hold, 1 with every failure listed otherwise.
 """
@@ -55,6 +56,15 @@ SCHEMA_MAPS = frozenset({"properties", "patternProperties", "$defs", "dependentS
 BRANCHES = frozenset({"allOf", "anyOf", "oneOf", "then", "else"})
 # A condition: leaving a property out of one would change what it matches.
 CONDITIONS = frozenset({"if", "not"})
+# Changes accepted without a bump, as schema: (hash before, hash after). Dead once the base has the
+# second hash, so an entry goes with the release after its own.
+ACCEPTED = {
+    # sponsor became steward in 0.93.0, before any released server served named agents.
+    "named-agents.schema.json": (
+        "sha256:2f7b6074b5097ff0b122136d4e9d052d42f541dc722e1a4e7667e15a739d44cd",
+        "sha256:c5985c7fd2dd0194fb167eb3a75ed9323d2468d619fb837161dbf7f87b6c1c4e",
+    ),
+}
 
 
 def required_names(node: object) -> set[str]:
@@ -219,7 +229,7 @@ def check(root: Path, base: dict | None, write: bool) -> list[str]:
         changed = [
             name
             for name, digest in base.get("schemas", {}).items()
-            if hashes.get(name) != digest
+            if hashes.get(name) != digest and ACCEPTED.get(name) != (digest, hashes.get(name))
         ]
         compared = route_map
         if route_body is not None:

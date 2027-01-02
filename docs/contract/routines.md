@@ -87,7 +87,7 @@ give the caller that thread. As recorded, a routine the caller created:
 }
 ```
 
-A standing duty, listed to a caller who may write and run it but does not sponsor its agent, so
+A standing duty, listed to a caller who may write and run it but is not its agent's steward, so
 its firings' threads are not theirs:
 
 ```json

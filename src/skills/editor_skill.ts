@@ -1,7 +1,8 @@
+import type { Managed } from "../core/managed.js";
+
 /**
  * A stored skill as django-ag-ui's skill editor endpoint serves it: the one
- * place a skill's body reaches the browser, and only for a skill the caller
- * may write.
+ * place a skill's body reaches the browser.
  */
 export interface EditorSkill {
   /** The server's id for the row, used in the item URL. */
@@ -28,10 +29,19 @@ export interface EditorSkill {
    * server offers no move.
    */
   readonly scopes?: readonly string[];
+  /** `false` where the caller may only read it, which this key alone says. */
+  readonly editable?: false;
+  /** `false` where a read-only skill is not to be copied. */
+  readonly copyable?: false;
+  /** Who manages it; absent for an ordinary skill. */
+  readonly managed?: Managed;
 }
 
 /**
- * What a create or a replace sends: an {@link EditorSkill} less `id`, `enabled`
- * and `scopes`. Only a create sends `scope`, where the person chose one.
+ * What a create or a replace sends: an {@link EditorSkill} less what the server
+ * alone says. Only a create sends `scope`, where the person chose one.
  */
-export type EditorSkillDraft = Omit<EditorSkill, "id" | "enabled" | "scopes">;
+export type EditorSkillDraft = Omit<
+  EditorSkill,
+  "id" | "enabled" | "scopes" | "editable" | "copyable" | "managed"
+>;

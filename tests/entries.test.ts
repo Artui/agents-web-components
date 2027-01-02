@@ -51,6 +51,7 @@ const SHARED: readonly string[] = [
   "OPEN_EDITOR_EVENT",
   "ROUTINES_CHANGE_EVENT",
   "SKILLS_CHANGE_EVENT",
+  "SKILL_COPY_EVENT",
 ];
 
 const MANIFEST = JSON.parse(readFileSync("package.json", "utf8")) as Manifest;
@@ -533,6 +534,7 @@ describe("the package entries", () => {
       "OPEN_EDITOR_EVENT",
       "SKILLS_CHANGE_EVENT",
       "SKILLS_TAG",
+      "SKILL_COPY_EVENT",
       "SKILL_DRAFT_EVENT",
       "defineSkills",
     ]);

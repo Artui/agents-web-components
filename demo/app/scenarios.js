@@ -63,7 +63,7 @@ export const SCENARIOS = [
     title: "Welcoming a new person",
     since: "0.91.0",
     summary:
-      "What data-welcome shows: hello, one sentence on what the agent does, what a new person should know, and the starters. As a card it leaves with the first message. As a ready-made message it stays above the conversation, and each run is told what it says. The conversation list says who is new, or the host does. Nothing here asks a model.",
+      "What data-welcome shows: hello, one sentence on what the agent does, what a new person should know, and the starters. As a card it leaves with the first message. As a ready-made message it stays above the conversation, and each run is told what it says. The conversation list says who is new, or the host does. How this works, in the More menu and on the welcome, tells it again beside what else the chat has. Nothing here asks a model.",
     prompts: [["Send the first message", "echo hello"]],
     attrs: {
       "data-welcome": "card",
@@ -168,6 +168,21 @@ export const SCENARIOS = [
     summary:
       "A caller's own stored skills: the Skills button and the palette's Manage skills row open a full-panel editor, writes carry the live CSRF header, and a skill the agent saves reaches the palette without a reload (0.7.0). A skill's form shares it and takes it back, and a new one is personal or the company's (0.73.0).",
     prompts: [["Draft one with the agent", "/create-skill"]],
+    attrs: {
+      "data-skills-url": "/skills/",
+      "data-skill-editor-url": "/skills/editor/",
+      "data-skill-editor-button": "",
+      "data-slash-commands": "true",
+    },
+  },
+  {
+    slug: "managed",
+    group: "Conversation",
+    title: "Skills and widgets others manage",
+    since: "0.93.0",
+    summary:
+      "Three skills the person may use and not change, in the editor's list: two that say who manages them, and a colleague's. Each opens read only, with the reason and a link where the server gives them, and Copy as my own opens a new skill with its text, unless the server says not to. One widget below says who manages it under its title. The page can put a company's logo in place of the words, name the copy itself and hide the read-only rows. A server older than these skills answers the plain list.",
+    prompts: [],
     attrs: {
       "data-skills-url": "/skills/",
       "data-skill-editor-url": "/skills/editor/",
@@ -373,6 +388,21 @@ export const SCENARIOS = [
       ["Keys that read alike", "merge the two users"],
     ],
     attrs: { "data-tools-url": "/tools/", "data-tool-result-nested": "expand" },
+  },
+  {
+    slug: "hidden-arguments",
+    group: "Tools and approvals",
+    title: "Arguments a card leaves out",
+    since: "0.93.0",
+    summary:
+      "An argument the server marks x-hidden is left out of the list on a card that asks. The card says how many it leaves out, with View raw beside the line to see them.",
+    prompts: [
+      ["One hidden argument", "pay the invoice"],
+      ["Several, some in a list", "send the parcels"],
+      ["A confirmation", "archive the customer"],
+      ["A call past five hundred levels", "file the endless folder"],
+    ],
+    attrs: { "data-tools-url": "/tools/" },
   },
   {
     slug: "connectors",

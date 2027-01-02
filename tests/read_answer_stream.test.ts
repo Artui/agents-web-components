@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readAnswerStream } from "../src/answer/read_answer_stream.js";
 import recorded from "./fixtures/answers.json";
+import ended from "./fixtures/cancelled_outcome_answer.json";
 
 function sse(events: readonly object[]): () => Promise<Response> {
   const body = events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("");
@@ -270,6 +271,42 @@ describe("readAnswerStream", () => {
     expect(text).toBe("whole");
     live.fail(new TypeError("network error"));
     await expect(closed).resolves.toBeUndefined();
+  });
+
+  it("rejects a recorded run that finished with a cancelled outcome", async () => {
+    expect(ended.cancelledFollow.body).toContain('"outcome":{"type":"cancelled"}');
+    await expect(read(chunked([ended.cancelledFollow.body]))).rejects.toThrow("cancelled");
+  });
+
+  it("rejects a cancelled run only once its response has closed", async () => {
+    const live = open();
+    const rejected = vi.fn();
+    const reading = readAnswerStream(live.response, () => undefined);
+    reading.catch(rejected);
+    live.push(ended.cancelledStream.body);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(rejected).not.toHaveBeenCalled();
+    live.close();
+    await expect(reading).rejects.toThrow("cancelled");
+  });
+
+  it("bounds the wait for a cancelled run's close by stallMs", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const live = open();
+    const reading = readAnswerStream(live.response, () => undefined, undefined, {
+      stallMs: 60_000,
+    });
+    const refused = expect(reading).rejects.toThrow("cancelled");
+    live.push(ended.cancelledStream.body);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await refused;
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("takes a run that finished with another outcome as whole", async () => {
+    const finished = { ...FINISHED, outcome: { type: "success" } };
+    const { text } = await read(sse([STARTED, START_A, said("whole"), finished]));
+    expect(text).toBe("whole");
   });
 
   it("rejects an aborted request, before or during the response", async () => {

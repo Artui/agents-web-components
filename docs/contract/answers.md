@@ -29,8 +29,8 @@ element draws each stored answer. The consumer is `AgUiAnswer` in
 
 A `400` (no `subject`) and a `404` (unknown skill or subject, or a subject the caller may not
 read) are `{"error": "..."}`. The streams are AG-UI event streams; the element reads `RUN_STARTED`'s `threadId` and `runId`
-and the assistant's `TEXT_MESSAGE_*` text, and the answer is whole at `RUN_FINISHED`; a `RUN_ERROR` or a stream
-cut short fails it.
+and the assistant's `TEXT_MESSAGE_*` text, and the answer is whole at `RUN_FINISHED`, unless that event's
+`outcome` is `{"type": "cancelled"}`. Such an outcome, a `RUN_ERROR` or a stream cut short fails it.
 
 ## How the element walks the routes
 
@@ -69,9 +69,14 @@ after closing its own request, with the headers, CSRF token and credentials of t
 (django-ag-ui: within about ten seconds) and then stores nothing, so a previous answer stays. A run that
 completes before that still stores its answer. `GET` the answer to learn how it ended.
 
-A server may end a cancelled run's stream with a plain `RUN_FINISHED`, as django-ag-ui 0.150.0 does. So when the element
-follows a run after asking for a cancel, it shows the text as the answer only if the `GET` sent once the stream has
-closed gives that run's `run_id`, and fails otherwise.
+django-ag-ui 0.151.0 and later end the stream of a run that was cancelled, or that passed its run timeout, with
+`RUN_FINISHED` carrying `"outcome": {"type": "cancelled"}`, on the `POST`'s own stream and on `events/`
+(recorded in `tests/fixtures/cancelled_outcome_answer.json`). The element fails the answer once that response has
+closed, whether or not it asked for the cancel.
+
+A server may instead end a cancelled run's stream with a plain `RUN_FINISHED`, as django-ag-ui 0.150.0 does. So when
+the element follows a run after asking for a cancel, and the stream ends that way, it shows the text as the answer only
+if the `GET` sent once the stream has closed gives that run's `run_id`, and fails otherwise.
 
 The request names an answer and not a run, so it stops whichever run is writing that answer when it arrives. Record the
 cancel before answering: the element holds its next `POST` for the same answer until this one is answered, or has gone
@@ -139,4 +144,5 @@ Every other refusal is `{"error": "..."}` alone: `404 {"error": "no such answer"
 | --- | --- |
 | `run_id`, `message_id` | the element's host API (`runId`, `messageId`); django-ag-ui sends them from 0.102.0; an older server leaves them out |
 | `answers/<skill>/cancel/` | the element under `data-cancel-on-stop`; django-ag-ui serves it from 0.141.0 on a mount with `detach=True` |
+| `"outcome": {"type": "cancelled"}` on `RUN_FINISHED` | the element, which fails the answer; django-ag-ui sends it from 0.151.0 |
 | a live `events/` stream that holds the connection while the run writes | the element reads it to its end either way |

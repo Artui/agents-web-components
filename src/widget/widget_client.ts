@@ -1,5 +1,6 @@
 import { isObject } from "../a2ui/core/is_object.js";
 import type { UserAction } from "../a2ui/core/user_action.js";
+import { parseManaged } from "../core/managed.js";
 import { roundsAnInteger } from "./rounds_an_integer.js";
 import type {
   ClientCall,
@@ -176,6 +177,7 @@ function readList(body: unknown): readonly WidgetRow[] | null {
         string,
         unknown
       >;
+      const managed = parseManaged((row as Record<string, unknown>)["managed"]);
       rows.set(id, {
         id,
         title: text(title) ?? id,
@@ -184,6 +186,7 @@ function readList(body: unknown): readonly WidgetRow[] | null {
         scopes: Array.isArray(scopes) ? scopes : [],
         deletable: deletable !== false,
         shareRefused: text(shareRefused),
+        ...(managed === null ? {} : { managed }),
       });
     }
   }
@@ -215,6 +218,7 @@ function readDetail(body: unknown): WidgetDetail | null {
     unbound: named("actions", "name", "unbound"),
     minRefreshSeconds: typeof floor === "number" && floor >= 0 ? floor : DEFAULT_FLOOR_SECONDS,
     version: readVersion(body),
+    managed: parseManaged(body["managed"]),
   };
 }
 

@@ -242,12 +242,13 @@ How deep it opens depends on the card:
   inside one another. Anything deeper is drawn as its count, and is in View raw.
 
 A list too tall for its box scrolls in it, and on a card that asks a shade lies on the lower edge until the
-end is in view.
+end is in view. The approval card's own list has no box, so there only a value written out as JSON scrolls.
 
 A nested field marked [`x-hidden`](#what-the-server-says-about-each-argument)
 is left out of the list, as a top-level argument is. A nested value whose every field is hidden (and a
 list whose `items` are marked hidden) draws as its count, which says that something is there without
-showing it. View raw and Edit as JSON show everything, hidden fields included.
+showing it. View raw and Edit as JSON show everything, hidden fields included, and a card that asks
+[says how many it leaves out](#arguments-a-card-leaves-out).
 
 A result keeps the counts, since it can hold far more than a call. A page that wants results opened
 the same way, in the readable list and in [titled rows](#a-list-result-drawn-as-titled-rows), says so:
@@ -321,7 +322,8 @@ Per argument:
   `+HH:MM` or `+HHMM` offset (or `-`); without an offset the time is read in the browser's
   zone. Anything else is drawn as written: a date-time under `date`, 31 February, hour 24, a
   date with words around it;
-- `x-hidden: true` leaves the argument out of the list; View raw and Edit as JSON still show it;
+- `x-hidden: true` leaves the argument out of the list; View raw and Edit as JSON still show it, and a
+  card that asks [says so](#arguments-a-card-leaves-out);
 - `properties` says the same of an object's fields, and `items` of a list's elements (see
   [the tools contract](contract/tools.md#nested-arguments)). A nested key it does not describe reads
   under its prettified name.
@@ -331,6 +333,46 @@ exact key instead, as JSON writes it. The approval card's edit fields are labell
 
 A malformed `arguments` costs only itself: the entry keeps its label. The result region never
 reads them, since a result's keys are not arguments; it reads the entry's `result` instead.
+
+#### Arguments a card leaves out
+
+A person should not approve something without being told that it is there. So where the list on a card that
+asks leaves out an argument marked `x-hidden`, the card says how many, "1 argument is not shown" or "3
+arguments are not shown", with **View raw** beside the line. There is no setting for it. To show an argument
+in the list instead, stop marking it.
+
+| Card | Where the line is |
+| --- | --- |
+| The approval card, under [`approveWithEdits`](#editing-a-gated-call-before-approving-it) | under the list, and under the fields while **Edit** is open. View raw then shows the call with the edits |
+| The tool card of a call a person is asked about | in the heading row of its arguments, also once answered |
+| The [confirmation](concepts.md) of a client-side tool | above the list |
+| The [question before a widget's action](widget.md#consent) | above the list |
+
+In a run that asks about several calls, each card speaks for its own call. An
+`approvalRenderer` or a `confirmationRenderer` of your own draws no line, and the tool card beside it does.
+
+The number is of this call, counted as the list is drawn:
+
+- one for each hidden argument or field the call carries, `null` and empty ones too. One that the schema
+  marks and the call does not have is not counted;
+- a hidden field of a list's elements counts once in each element that has it: two parcels with a hidden
+  `insured_for` are two;
+- a list whose `items` are hidden counts one for each element;
+- a hidden object or list counts once, whatever it holds;
+- what is past the twenty levels a card opens is not counted, because it is written out as JSON there, hidden
+  fields included. So the number is never less than what is left out.
+
+There is no line where nothing is left out: with no hidden argument in the call, while View raw or the JSON
+field shows the whole call, and on an approval or a confirmation whose every argument is hidden, which shows
+the exact text at once. Nor is there one over arguments that your
+[`formatToolPayload`](#on-a-card-that-asks) draws. It is given every argument, so what it leaves out is for it
+to say; View raw stays beside it.
+
+The line comes before the button that runs the call, and describes it, so a screen reader says it with
+*Approve*, *Confirm* or *Agree* too. The strings are `argumentNotShown` for one and `argumentsNotShown`, with
+`{count}`, for more. The parts are `arguments-not-shown` (the line), `arguments-not-shown-row` (the line and
+its control, on the approval, the confirmation and a widget's question), and `approval-raw-toggle`,
+`confirm-raw-toggle` and `consent-raw-toggle` (View raw on each), which is `tool-card-raw-toggle` on every card.
 
 #### A list result drawn as titled rows
 
@@ -426,7 +468,8 @@ chat.formatToolPayload = (payload) => {
 };
 ```
 
-- **View raw stays** beside what you draw, with the exact call. What you round or leave out is approved all the same.
+- **View raw stays** beside what you draw, with the exact call. What you round or leave out is approved all the same,
+  and no line says [how many arguments are not shown](#arguments-a-card-leaves-out).
 - **A formatter that throws** is logged and the built-in rendering is drawn, as if it had returned `null`. On a call's
   arguments that is so on every card, so the person can still read the call and answer. On a result the tool card
   draws its rows, list or raw text, and opens as usual; the run and a restored transcript carry on.
@@ -914,7 +957,7 @@ client tool's own `parameters.properties`) and no argument is nested, the list h
   value among the argument's `oneOf` choices a select over their titles that sends the
   choice's `const`, a `YYYY-MM-DD` day under `format: date` a date field, and anything else a
   text field (a text area if it has a line break). An `x-hidden` argument gets no field and is
-  sent as it came. An emptied text field sends `""`, and one that was `null` stays `null`;
+  sent as it came, and [the card says so](#arguments-a-card-leaves-out). An emptied text field sends `""`, and one that was `null` stays `null`;
   an emptied number or date field refuses on the card, naming the field, as unparseable JSON
   does. A field left as it was is not an edit, so an untouched form approves as proposed.
 - **Edit as JSON** opens the JSON field described above, unchanged.

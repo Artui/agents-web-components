@@ -4,6 +4,7 @@ import {
   ICON_CHEVRON_DOWN,
   ICON_CONNECTORS,
   ICON_HISTORY,
+  ICON_HOW_IT_WORKS,
   ICON_MAXIMIZE,
   ICON_NEW_CHAT,
   ICON_ROUTINES,
@@ -39,6 +40,7 @@ export interface HeaderOptions {
   readonly onConnectors: (() => void) | null;
   /** Whether the connectors entry is a header button rather than a More row. */
   readonly connectorsButton: boolean;
+  readonly onHowItWorks: () => void;
   readonly onHistory: () => void;
   readonly onCheckpoints: () => void;
   readonly onNewChat: () => void;
@@ -138,6 +140,9 @@ export function buildHeader(options: HeaderOptions): BuiltHeader {
     connectors = headerButton("connectors", strings.connectors, ICON_CONNECTORS);
     connectors.addEventListener("click", options.onConnectors);
   }
+  // Menu-only, and only while the chat has a welcome.
+  const how = headerButton("how-it-works", strings.howItWorks, ICON_HOW_IT_WORKS);
+  how.addEventListener("click", options.onHowItWorks);
   const inRow = options.connectorsButton ? connectors : null;
   // Optional built-in theme toggle: off unless the host opts in, so
   // it never competes with a host-supplied switch in `slot="header-actions"`.
@@ -174,8 +179,8 @@ export function buildHeader(options: HeaderOptions): BuiltHeader {
     row,
     // The first to leave the row as it narrows; new chat and the window controls never do.
     movable: present([toggle, inRow, skills, routines, shown, history]),
-    menuOnly: present([make, inRow === null ? connectors : null]),
-    unoffered: present([make, maximize]),
+    menuOnly: present([make, inRow === null ? connectors : null, how]),
+    unoffered: present([make, maximize, how]),
     label: strings.moreControls,
     signal: options.signal,
   });
@@ -191,6 +196,7 @@ export function buildHeader(options: HeaderOptions): BuiltHeader {
     maximize,
     collapse,
     "make-routine": make,
+    "how-it-works": how,
   };
   return { header, checkpoints, maximize, collapse, named, overflow };
 }

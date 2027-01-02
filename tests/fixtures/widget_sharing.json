@@ -1,7 +1,7 @@
 {
   "recordedBy": "record_widget_sharing_fixture.py",
-  "djangoAgUi": "0.120.0",
-  "djangoSpecAgents": "0.64.0",
+  "djangoAgUi": "0.151.0",
+  "djangoSpecAgents": "0.82.0",
   "answers": {
     "list": {
       "status": 200,
@@ -442,6 +442,189 @@
         "error": "A shared live widget cannot freeze \"/title\".",
         "field": "scope",
         "reason": "frozen_path"
+      }
+    },
+    "listManaged": {
+      "status": 200,
+      "body": {
+        "widgets": [
+          {
+            "id": "8",
+            "title": "Renewals, sent and locked",
+            "scope": "shared",
+            "mode": "live",
+            "pinned": false,
+            "createdAt": "2026-12-14T12:00:00+00:00",
+            "updatedAt": "2026-12-14T12:00:00+00:00",
+            "scopes": [],
+            "deletable": false,
+            "managed": {
+              "by": "Northwind",
+              "reason": "Customer Success keeps it up to date.",
+              "link": {
+                "url": "https://help.example/templates",
+                "label": "About templates"
+              },
+              "custom": {
+                "templateId": "renewals-2"
+              }
+            }
+          },
+          {
+            "id": "1",
+            "title": "Open invoices",
+            "scope": "personal",
+            "mode": "live",
+            "pinned": false,
+            "createdAt": "2026-12-14T12:00:00+00:00",
+            "updatedAt": "2026-12-14T12:00:00+00:00",
+            "scopes": [
+              "shared"
+            ],
+            "deletable": true
+          },
+          {
+            "id": "2",
+            "title": "Invoices to chase",
+            "scope": "personal",
+            "mode": "live",
+            "pinned": false,
+            "createdAt": "2026-12-14T11:00:00+00:00",
+            "updatedAt": "2026-12-14T11:00:00+00:00",
+            "scopes": [
+              "shared"
+            ],
+            "deletable": true
+          },
+          {
+            "id": "3",
+            "title": "Invoices at the end of March",
+            "scope": "shared",
+            "mode": "snapshot",
+            "savedAt": "2026-12-14T10:00:00+00:00",
+            "savedBy": "Ana Sousa",
+            "pinned": false,
+            "createdAt": "2026-12-14T10:00:00+00:00",
+            "updatedAt": "2026-12-14T10:00:00+00:00",
+            "scopes": [
+              "personal"
+            ],
+            "deletable": true
+          },
+          {
+            "id": "4",
+            "title": "Invoices as I saw them",
+            "scope": "personal",
+            "mode": "live",
+            "pinned": false,
+            "createdAt": "2026-12-14T09:00:00+00:00",
+            "updatedAt": "2026-12-14T09:00:00+00:00",
+            "scopes": [],
+            "deletable": true,
+            "shareRefused": "frozen_path"
+          },
+          {
+            "id": "6",
+            "title": "Budget, locked",
+            "scope": "shared",
+            "mode": "snapshot",
+            "savedAt": "2026-12-14T07:00:00+00:00",
+            "savedBy": "rui",
+            "pinned": false,
+            "createdAt": "2026-12-14T07:00:00+00:00",
+            "updatedAt": "2026-12-14T07:00:00+00:00",
+            "scopes": [],
+            "deletable": false
+          },
+          {
+            "id": "7",
+            "title": "Left by someone",
+            "scope": "shared",
+            "mode": "snapshot",
+            "savedAt": "2026-12-14T06:00:00+00:00",
+            "pinned": false,
+            "createdAt": "2026-12-14T06:00:00+00:00",
+            "updatedAt": "2026-12-14T06:00:00+00:00",
+            "scopes": [],
+            "deletable": true
+          }
+        ],
+        "modes": {
+          "personal": [
+            "live",
+            "snapshot"
+          ],
+          "shared": [
+            "live",
+            "snapshot"
+          ]
+        }
+      }
+    },
+    "fetchManaged": {
+      "status": 200,
+      "body": {
+        "id": "8",
+        "title": "Renewals, sent and locked",
+        "scope": "shared",
+        "mode": "live",
+        "pinned": false,
+        "catalogId": "https://example.test/catalogs/invoices/v1",
+        "operations": [
+          {
+            "version": "1.0",
+            "createSurface": {
+              "surfaceId": "invoices",
+              "catalogId": "https://example.test/catalogs/invoices/v1",
+              "components": [
+                {
+                  "id": "root",
+                  "component": "Button",
+                  "child": "label",
+                  "action": {
+                    "event": {
+                      "name": "press",
+                      "context": {}
+                    }
+                  }
+                },
+                {
+                  "id": "label",
+                  "component": "Text",
+                  "text": {
+                    "path": "/invoices"
+                  }
+                }
+              ],
+              "dataModel": {}
+            }
+          }
+        ],
+        "paths": [
+          {
+            "path": "/invoices",
+            "binding": "bound"
+          }
+        ],
+        "actions": [
+          {
+            "name": "press",
+            "binding": "bound"
+          }
+        ],
+        "minRefreshSeconds": 60,
+        "version": 1,
+        "managed": {
+          "by": "Northwind",
+          "reason": "Customer Success keeps it up to date.",
+          "link": {
+            "url": "https://help.example/templates",
+            "label": "About templates"
+          },
+          "custom": {
+            "templateId": "renewals-2"
+          }
+        }
       }
     }
   }
